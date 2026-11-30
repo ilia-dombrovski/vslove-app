@@ -8,11 +8,11 @@ const end = source.indexOf("\n  // друг ищется",start);
 assert.ok(start>=0 && end>start,"Atomic publisher must be present in auth.js");
 const writes=[],cards=[],timers=[],notices=[];
 let fail=false,day="2026-11-20",cloudProfileReady=true;
-const build=new Function("writes","cards","timers","notices","isFail","getReady",`
+const friendPreviews = { friend: { n: "Друг", p: "" } };
+const build=new Function("writes","cards","timers","notices","isFail","getReady","friendCardIndex",`
   let pubTimer=null,presenceSequence=0,presencePending=false,globeHide=false;
   let progressVerified=true,profileReady=true,lastFof="";
-  const me={uid:"reader",photoURL:""},myRef="profiles/reader",myCode="ABC123",
-        myFriends=[],friendData={},db={};
+  const me={uid:"reader",photoURL:""},myRef="profiles/reader",myCode="ABC123",db={};
   const F={
     serverTimestamp:()=>({server:true}),
     doc:(_,...parts)=>parts.join("/"),
@@ -49,12 +49,13 @@ const build=new Function("writes","cards","timers","notices","isFail","getReady"
   return {publishSummary,hidden:v=>{globeHide=v},pending:()=>presencePending,
      ready:v=>{profileReady=v}};
 `);
-const pub=build(writes,cards,timers,notices,()=>fail,()=>cloudProfileReady);
+const pub=build(writes,cards,timers,notices,()=>fail,()=>cloudProfileReady,()=>friendPreviews);
 const privateProgress={v:3,schedDef:{id:"spb"},nt:{read:[0],log:[]},ot:{read:[0,1],log:[]}};
 const checkRefs=batch=>{
   assert.deepEqual(batch.map(x=>x.ref),["users/reader","profiles/reader","globe/reader"]);
   assert.deepEqual(batch.map(x=>x.op),["set","set","set"]);
   assert.deepEqual(batch[0].data,privateProgress);
+  assert.deepEqual(batch[1].data.fof,friendPreviews);
   assert.equal(batch[1].data.globeSchedule.passages[0].ref,"Исх. 2:1–25");
   assert.equal(batch[2].data.refs[0],"Ветхий Завет: Исх. 2:1–25");
   assert.equal(batch[1].data.flameDay,"2026-11-20");

@@ -97,8 +97,10 @@
     // Friend-facing data can still be rendered by the old bookshelf UI.
     app.openBooks(summary.books,"Друг");
     try {
-      equal(!!document.querySelector(".bshelf.lib"),true);
-      equal(document.querySelector(".bshelf.lib .libsum").textContent.includes("1"),true);
+      const genesisSpine = element('.bshelf.lib .spine[title="Бытие"]');
+      equal(genesisSpine.classList.contains("unread"), false);
+      genesisSpine.click();
+      equal(element(".bshelf.lib .libinfo").textContent.includes("прочитана"), true);
     } finally {
       document.querySelector(".bshelf.lib .fclose").click();
     }
@@ -212,11 +214,11 @@
       lit:yesterday,seen:yesterday,spots:[{b:book,l:true}]};
     globe.open({people:[user]});
     try {
-      equal(element(".gstat").textContent.includes("горят сегодня: 0"),true);
+      equal(element(".gstat").textContent.includes("пламенеют: 0"),true);
       globe.setPeople([{...user,lit:today,seen:today}]);
-      equal(element(".gstat").textContent.includes("горят сегодня: 1"),true);
+      equal(element(".gstat").textContent.includes("пламенеют: 1"),true);
       globe.setPeople([{...user,lit:"",seen:yesterday}]);
-      equal(element(".gstat").textContent.includes("горят сегодня: 0"),true);
+      equal(element(".gstat").textContent.includes("пламенеют: 0"),true);
     } finally {globe.close();}
   });
 
@@ -227,6 +229,14 @@
     window.ogSetPage("plan");
     element('button[aria-label="Сделать главным: Читаю служение"]').click();
     const globe = window.OgonekGlobe;
+    equal(app.getState().globeSchedule, id);
+    equal(app.summary().globeSchedule.name, "Церковь в Санкт-Петербурге");
+    const church = window.OgonekBibleSchedule.buildSched({ id: "spb" });
+    const completedTrack = () => ({
+      read: church.plan.map((_, index) => index),
+      log: church.plan.map((_, index) => ({ p: index, d: app.today() })),
+    });
+    app.setState({ ...app.getState(), nt: completedTrack(), ot: completedTrack() });
     const position = globe.schedulePosition(app.summary().globeSchedule, app.today());
     equal(position.plan, name);
     equal(position.b, -1);
@@ -244,10 +254,11 @@
       equal(element(".gisl").textContent.includes("1"), true);
       element(".gisl").click();
       equal(element(".gcard .gname").textContent, "🏝 Выбирают");
-      element(".gchip").click(); // Все
-      element(".gchip").nextElementSibling.click(); // Горят
-      const me = [...document.querySelectorAll(".gchip")].find(b => b.textContent.trim() === "Я");
-      me.click(); // Пользователь с иным расписанием по-прежнему доступен
+      const filter = label => [...document.querySelectorAll(".gchips .gchip")]
+        .find(button => button.textContent.trim() === label);
+      filter("Все").click();
+      filter("Пламенеют").click();
+      filter("Я").click();
       equal(element(".gcard .gname").textContent, "Руслан (вы)");
       equal(element(".gcard .gline:last-child").textContent, name);
     } finally {
