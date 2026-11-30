@@ -1,7 +1,8 @@
 export default {
   async scheduled(event, env) {
     if (!env.GITHUB_ACTIONS_TOKEN) throw new Error("Missing GitHub Actions token");
-    const response = await fetch("https://api.github.com/repos/vslole-app/fire-app/actions/workflows/remind.yml/dispatches", {
+    const repo = env.GITHUB_REPO || "ilia-dombrovski/vslove-app";
+    const response = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/remind.yml/dispatches`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${env.GITHUB_ACTIONS_TOKEN}`,
