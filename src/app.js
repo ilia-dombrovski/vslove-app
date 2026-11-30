@@ -70,7 +70,7 @@ function save(){
   return p;
 }
 
-const {datesOf,keyHasPart,activeKeys,bothSet,repaidDays,streakGap,withFrozen,streakOf,anySet,streak,planIdx,readBy,freezesNow,coveredDay,applyFreezes,level,REPAIR_WIN,REPAIR_MAX}=window.OgonekReadingProgress.create({getState:()=>state,KEYS,DAYS,WD,PLAN_START,today,add,dayNo,isOffDay,part,dueBy,todayP,save});
+const {bibleReadDates,datesOf,keyHasPart,activeKeys,bothSet,repaidDays,streakGap,withFrozen,streakOf,anySet,streak,planIdx,readBy,freezesNow,coveredDay,applyFreezes,level,REPAIR_WIN,REPAIR_MAX}=window.OgonekReadingProgress.create({getState:()=>state,KEYS,DAYS,WD,PLAN_START,today,add,dayNo,isOffDay,part,dueBy,todayP,save,primaryBible:!SCHED.ms});
 
 /* (awards are defined after the reaction helpers below) */
 
@@ -135,13 +135,13 @@ function render(){
   try{noteFinished()}catch(e){console.warn(e)}
   const t=today(), st=streak(), both=bothSet().has(t), lv=level(state.xp);
   $("streak").textContent=st; $("streakWord").textContent=plural(st,"день подряд","дня подряд","дней подряд");
-  const AK=activeKeys(), nDone=AK.filter(k=>datesOf(k).has(t)).length;
+  const AK=SCHED.ms?[]:activeKeys(), nDone=AK.filter(k=>datesOf(k).has(t)).length;
   // 0 заветов — огонёк погас; часть — внутри загорается маленький огонёк; все отрывки дня — горит полностью.
   // Если в расписании один завет, огонёк сразу горит полностью.
   // огонёк в полную силу — когда прочитана вся Библия на сегодня (основное расписание и свои расписания по Библии);
-  // книги служения, Жизнеизучение и челлендж на силу огонька не влияют, но тоже зажигают его и держат серию
+  // Книги служения и Жизнеизучение не зажигают пламя и не поддерживают библейскую серию.
   let xd=0,xt=0;try{const c=xCount(true);xd=c[0];xt=c[1]}catch(e){}
-  const litAny=nDone+xd>0||anySet().has(t);
+  const litAny=bibleReadDates().has(t);
   $("heroFlame").classList.toggle("off",!litAny);$("heroFlame").classList.toggle("half",litAny&&nDone+xd<AK.length+xt);
   $("heroSub").textContent="";
   // Спокойная подсказка только о непрочитанных отрывках.
@@ -171,7 +171,7 @@ function render(){
   // calendar: 5 weeks ending this week (Mon first)
   const cal=$("cal");cal.textContent="";
   ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"].forEach(w=>cal.append(el("div","wd",w)));
-  const now=parse(t), dow=(now.getDay()+6)%7, startD=add(t,-dow-28), bs=bothSet(), any=anySet(), frz=new Set(state.frzDays);
+  const now=parse(t), dow=(now.getDay()+6)%7, startD=add(t,-dow-28), bs=SCHED.ms?new Set():bothSet(), any=anySet(), frz=new Set(SCHED.ms?[]:state.frzDays);
   for(let i=0;i<35;i++){
     const d=add(startD,i),e=el("div","cell",parse(d).getDate());
     if(bs.has(d))e.classList.add("done");else if(any.has(d))e.classList.add("half");else if(frz.has(d))e.classList.add("frozen");
@@ -774,7 +774,7 @@ function complete(k,pp){
   const frzBefore=freezesNow();
   const fromEl=document.querySelectorAll("#testaments .tcard")[KEYS.indexOf(k)], fromBox=fromEl&&(fromEl.querySelector(".nextmark")||fromEl).getBoundingClientRect();
   st.log.push({d:t,p}); st.read.push(p);
-  try{autoRepair()}catch(e){console.warn(e)} // дочитали вчерашнее — серия возвращается до подсчёта праздника
+  try{if(!SCHED.ms)autoRepair()}catch(e){console.warn(e)} // дочитали вчерашнее — серия возвращается до подсчёта праздника
   let gain=XP_PART;
   const bothNow=!bothBefore&&bothSet().has(t);
   const common=streak();
@@ -783,9 +783,11 @@ function complete(k,pp){
   state.xp+=gain;
   save(); render();
   const newAw=awards().filter(a=>a.ok).length-awBefore;
-  if(firstK){ignite($("flame-"+k),bothNow?0:1); if(!bothNow)ignite($("heroFlame"),0);} // в большом огне загорается маленький огонёк
+  if(firstK){ignite($("flame-"+k),bothNow?0:1); if(!SCHED.ms&&!bothNow)ignite($("heroFlame"),0);} // в большом огне загорается маленький огонёк
   else{const ms=document.querySelectorAll("#minis-"+k+" .mini");ignite(ms[ms.length-1],1)}
-  if(bothNow){
+  if(SCHED.ms){
+    toast("Отмечено ✓",{label:"Отменить",fn:undoLast});
+  }else if(bothNow){
     ignite($("heroFlame"),2);
     // Без полноэкранного поздравления: пламя разгорается, остаётся возможность отменить отметку.
     const msg="Оба отрывка прочитаны ✓"+(freezesNow()>frzBefore?" · +1 заморозка":"")+(newAw>0?" · Новая награда!":"");
@@ -1150,7 +1152,7 @@ function switchPlan(def){
   state.plans=state.plans||{};
   // текущий прогресс откладываем — к этому расписанию можно вернуться
   if(KEYS.some(k=>state[k].read.length)||state.frzDays.length)state.plans[SCHED.id]={nt:state.nt,ot:state.ot,frzDays:state.frzDays,def:SCHED.def};
-  state.hist=[...new Set([...(state.hist||[]),...state.nt.log.map(x=>x.d),...state.ot.log.map(x=>x.d),...state.frzDays])].sort().slice(-800);
+  if(!SCHED.ms)state.hist=[...new Set([...(state.hist||[]),...state.nt.log.map(x=>x.d),...state.ot.log.map(x=>x.d),...state.frzDays])].sort().slice(-800);
   const back=def.id!==SCHED.id&&state.plans[def.id]&&!def.fresh?state.plans[def.id]:null;
   delete def.fresh;
   state.nt=back?back.nt:{log:[],read:[]}; state.ot=back?back.ot:{log:[],read:[]}; state.frzDays=back?back.frzDays||[]:[];
@@ -1692,7 +1694,7 @@ function deletePlan(id){
   if(id==="spb")return;
   const keepDates=st=>((st&&st.nt&&st.nt.log)||[]).concat((st&&st.ot&&st.ot.log)||[]).map(x=>x.d).concat((st&&st.frzDays)||[]);
   if(id===SCHED.id){
-    state.hist=[...new Set([...(state.hist||[]),...keepDates(state)])].sort().slice(-800);
+    if(!SCHED.ms)state.hist=[...new Set([...(state.hist||[]),...keepDates(state)])].sort().slice(-800);
     const back=(state.plans||{}).spb;
     state.nt=back?back.nt:{log:[],read:[]};state.ot=back?back.ot:{log:[],read:[]};state.frzDays=back?back.frzDays||[]:[];
     if(state.plans)delete state.plans.spb;
@@ -1701,7 +1703,7 @@ function deletePlan(id){
     const done=()=>location.reload();let p=null;try{p=save()}catch(e){}
     Promise.race([Promise.resolve(p),new Promise(r=>setTimeout(r,2500))]).then(done,done);toast("Расписание удалено");return true;
   }
-  const x=(state.plans||{})[id];if(x)state.hist=[...new Set([...(state.hist||[]),...keepDates(x)])].sort().slice(-800);
+  const x=(state.plans||{})[id];if(x&&!xDef(id)?.ms&&!x.def?.ms)state.hist=[...new Set([...(state.hist||[]),...keepDates(x)])].sort().slice(-800);
   if(state.plans)delete state.plans[id];if(state.myScheds)delete state.myScheds[id];save();toast("Расписание удалено");return false;
 }
 function openPlanEditor(){
@@ -1759,7 +1761,7 @@ function noReads(){
 /* ---------- Несколько расписаний сразу ----------
    Основное (SCHED) — как раньше: серия, путь и вопросы. Остальные включённые (state.extra) читаются рядом:
    их прогресс — в state.plans[id], на главной у каждого свой блок. Челлендж включается переключателем (tracks.conf).
-   Серия: день засчитан, если прочитан хотя бы один отрывок из любого расписания; огонёк горит полностью — когда прочитано всё. */
+   Серия: день засчитан, если прочитан хотя бы один отрывок Библии; огонёк горит полностью — когда прочитаны все библейские отрывки дня. */
 function xDef(id){if(id==="spb")return {id:"spb"};return (state.myScheds||{})[id]||((state.plans||{})[id]||{}).def||null}
 function xOnMain(){return xOn().filter(id=>{const d=xDef(id);return d&&!d.ms&&String(id).indexOf("fire-")!==0})}
 /* основным стала книга служения или расписание группы, а церковь — дополнительным: вернуть церковь основной с её прогрессом */
@@ -1783,7 +1785,7 @@ function xCount(bible){let d=0,t=0;const left=[];xOn().forEach(id=>{const S=xS(i
   const tt=tracks();if(!bible&&tt.spb&&tt.conf&&confSt().joined&&today()<="2026-10-28"){let all=false;try{const r=confRead();all=CONF_UNITS.every(u=>r.has(u.i))}catch(e){}
     const rd=confSt().log.some(x=>x.d===today());if(!all||rd){t++;if(rd)d++;else left.push("челлендж «Божья гора»")}}
   xCount.left=left;return [d,t]}
-function xMark(id,k,p){const bkB=bkSnap();setTimeout(()=>{try{bkCheck(bkB)}catch(e){}},0);try{const S=xS(id);askVerseSoon(k,p,1400,part2(S,k,p),id)}catch(e){}const st=xSt(id);const first=!anySet().has(today());st[k].log.push({d:today(),p});if(!st[k].read.includes(p))st[k].read.push(p);state.xp=(state.xp||0)+5;save();render();
+function xMark(id,k,p){const bkB=bkSnap();setTimeout(()=>{try{bkCheck(bkB)}catch(e){}},0);try{const S=xS(id);askVerseSoon(k,p,1400,part2(S,k,p),id)}catch(e){}const st=xSt(id);const first=!!xS(id)&&!xS(id).ms&&!bibleReadDates().has(today());st[k].log.push({d:today(),p});if(!st[k].read.includes(p))st[k].read.push(p);state.xp=(state.xp||0)+5;save();render();
   const c=xCount();try{if(first)ignite($("heroFlame"),1)}catch(e){}toast(first?"Пламя зажглось — день засчитан в серию":"Отмечено ✓")}
 function xUndo(id,k){const st=xSt(id),l=st[k].log;for(let i=l.length-1;i>=0;i--)if(l[i].d===today()){const p=l.splice(i,1)[0].p;if(!l.some(y=>y.p===p))st[k].read=st[k].read.filter(x=>x!==p);break}save();render()}
 function xDate(S,p){return parse(add(S.start,p)).toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"long"})}
@@ -2545,8 +2547,7 @@ function summary(){
   // стихи, которые затронули: друзья видят их в профиле и на пути
   out.notes=(Array.isArray(state.notes)?state.notes:[]).slice(0,10).map(n=>({d:n.d,v:String(n.v||"").slice(0,40),r:String(n.r||"").slice(0,80),w:String(n.w||"").slice(0,1000)}));
   out.globeSchedule=globeSchedule();
-  {let xd=0;try{xd=xCount(true)[0]}catch(e){}
-   out.heroFlameDay=(activeKeys().some(k=>datesOf(k).has(today()))||xd>0||anySet().has(today()))?today():"";}
+  out.heroFlameDay=bibleReadDates().has(today())?today():"";
   {const np=noPlan();out.noPlan=np;out.chosen=!np} // оба флага явно: профиль сохраняется с merge, старый флаг иначе остаётся
   return out;
 }
@@ -3672,7 +3673,7 @@ function repairInfo(){
 function autoRepair(){
   const n=repaidDays().size,was=state.repN||0;if(n===was)return false;
   state.repN=n;if(n>was){const st=streak();state.best=Math.max(state.best||0,st);
-    const g=streakGap();if(!g||!g.ok)setTimeout(()=>{try{ignite($("heroFlame"),2)}catch(e){}toast("Пропуск закрыт — серия снова "+st+" "+plural(st,"день","дня","дней")+" подряд!")},400)}
+    const g=streakGap();if(!g||!g.ok)setTimeout(()=>{try{if(bibleReadDates().has(today()))ignite($("heroFlame"),2)}catch(e){}toast("Пропуск закрыт — серия снова "+st+" "+plural(st,"день","дня","дней")+" подряд!")},400)}
   save();return false;
 }
 function renderRepair(){
