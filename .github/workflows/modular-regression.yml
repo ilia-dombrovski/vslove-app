@@ -3,7 +3,7 @@ on:
   push:
     branches: [refactor/modular-architecture]
   pull_request:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
 permissions:
   contents: read
