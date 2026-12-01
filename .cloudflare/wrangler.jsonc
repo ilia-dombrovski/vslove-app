@@ -1,0 +1,11 @@
+{
+  "name": "vslove-test",
+  "compatibility_date": "2025-01-01",
+  "workers_dev": false,
+  "assets": {
+    "directory": "../dist"
+  },
+  "routes": [
+    { "pattern": "test.bible-fire.ru", "custom_domain": true }
+  ]
+}
