@@ -1,0 +1,65 @@
+name: Deploy test site (dev)
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: vslove-test-hosting
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/dev' && github.repository_id == '1403143007'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools@15.34.2 --no-audit --no-fund
+      - name: Build isolated test site
+        id: build
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --retry 3 -fsSL https://vslove-test.web.app/firebase-config.js -o "$RUNNER_TEMP/test-config.js"
+          node --input-type=commonjs - "$RUNNER_TEMP/test-config.js" <<'NODE'
+          const fs = require('fs');
+          const {spawnSync} = require('child_process');
+          const config = JSON.parse(fs.readFileSync(process.argv[2], 'utf8').replace(/^[^{]*/, '').replace(/;\s*$/, ''));
+          if (config.projectId !== 'vslove-test' || !/^\d+$/.test(config.messagingSenderId || '') || !String(config.appId).startsWith('1:' + config.messagingSenderId + ':web:')) throw new Error('Unexpected Firebase test configuration');
+          const env = {...process.env};
+          for (const [k,v] of Object.entries(config)) env['FIREBASE_' + k.replace(/[A-Z]/g, x => '_' + x).toUpperCase()] = String(v);
+          const result = spawnSync('node', ['.cloudflare/build-test.mjs'], {env, stdio:'inherit'});
+          if (result.status !== 0) process.exit(1);
+          const hosting = JSON.parse(fs.readFileSync('firebase.test.json','utf8')).hosting;
+          if (hosting.site !== 'vslove-test' || hosting.public !== 'dist') throw new Error('Unexpected Hosting destination');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'provider=projects/' + config.messagingSenderId + '/locations/global/workloadIdentityPools/vslove-gh-dev/providers/github-dev\n');
+          NODE
+      - name: Authenticate to test project
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: vslove-test
+          workload_identity_provider: ${{ steps.build.outputs.provider }}
+          service_account: github-hosting-dev@vslove-test.iam.gserviceaccount.com
+      - name: Deploy test Hosting only
+        run: firebase deploy --only hosting --project vslove-test --config firebase.test.json --non-interactive
+      - name: Verify published version
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected=$(node -p 'require("./dist/version.json").B')
+          for attempt in 1 2 3 4 5 6; do
+            actual=$(curl -fsSL "https://vslove-test.web.app/version.json?run=$GITHUB_RUN_ID-$attempt" | node -pe 'JSON.parse(require("fs").readFileSync(0,"utf8")).B' || true)
+            if [ "$actual" = "$expected" ]; then
+              echo "Published version: $actual"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Expected $expected, got $actual"
+          exit 1
