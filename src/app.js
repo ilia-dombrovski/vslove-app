@@ -901,7 +901,8 @@ function gemPick(groups){
   // По возможности шесть разных стихов в двух заданиях.
   const overlap=q=>q.verses.filter(v=>refs.has(v.book+" "+v.cv)).length;
   const second=matches.slice(1).sort((a,b)=>overlap(a)-overlap(b))[0];
-  return gemShuffle([gemShuffle(groups.chapter)[0],...gemShuffle(groups.text).slice(0,7),first,second]);
+  const text=gemShuffle(groups.text).slice(0,7);
+  return [...text.slice(0,3),first,second,...text.slice(3,6),gemShuffle(groups.chapter)[0],text[6]];
 }
 function gemShuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function chapRange(ref){let m=/^(\d+):\d+[–—-](\d+):\d+$/.exec(ref);if(m)return [+m[1],+m[2]];m=/^(\d+)[–—-](\d+)$/.exec(ref);if(m)return [+m[1],+m[2]];const a=parseInt(ref,10)||1;return [a,a]}
@@ -944,7 +945,7 @@ function renderGems(){
   else if(ready)box.append(gemButton("Начать тест · 10 вопросов",startGemTest));
   else box.append(el("p","hint","Для нового теста нужны непройденные задания: глава "+Math.min(groups.chapter.length,1)+"/1, текст "+Math.min(groups.text.length,7)+"/7, сопоставление "+Math.min(groups.match.length,2)+"/2. Прочитайте новые отрывки."));
   if(pending.length)box.append(gemButton("Повторить ошибки · "+pending.length+" · +1 за исправление",startGemReview));
-  box.append(el("p","hint","В каждом новом тесте: 1 вопрос о главе, 7 по тексту и 2 на сопоставление трёх стихов с тремя ссылками."));
+  box.append(el("p","hint","В каждом новом тесте: 3 вопроса по тексту, 2 сопоставления, 3 по тексту, 1 о главе и 1 завершающий по тексту."));
   if(g.tests)box.append(el("p","hint","Тестов: "+g.tests+", из них 10 из 10: "+g.perfect+". В запасе: по тексту "+groups.text.length+", по главам "+groups.chapter.length+", сопоставлений "+groups.match.length+"."));
 }
 let gemRun=null;
@@ -969,7 +970,7 @@ function gemRefs(it){
 }
 function gemFeedback(sheet,it,ok,answer){
   const box=el("div","qcard");box.append(el("b",null,ok?"Верно!":"Обратимся к Слову"));
-  if(answer)box.append(el("p","qtext",answer));
+  if(answer){if(it.kind==="match")answer.split("\n").forEach(line=>box.append(el("p","qtext",line)));else box.append(el("p","qtext",answer));}
   gemRefs(it).forEach(v=>{const a=el("a","linkbtn",v.book+" "+v.ref);a.href=chapterUrl(v);a.target="_blank";a.rel="noopener";box.append(a)});
   sheet.append(box);
 }
@@ -1000,18 +1001,53 @@ function drawGemQ(){
     sheet.append(gemButton(r.res.length===r.qs.length?"Результат":"Следующий вопрос",()=>{delete r.feedback;if(r.review||r.res.length===r.qs.length)finishGem();else{save();drawGemQ()}},"btn-main"));return;
   }
   if(it.kind==="match"){
-    sheet.append(el("div","qref","Важные стихи · Восстановительный перевод"),el("div","qtext","Сопоставьте три ссылки и три отрывка стихов"),el("p","hint","Выберите ссылку, затем соответствующий отрывок."));
-    const vv=it.verses,order=gemShuffle([0,1,2]),pairs={},refs=el("div","qopts"),texts=el("div","qopts"),grid=el("div");
-    grid.style.cssText="display:grid;grid-template-columns:minmax(0,0.8fr) minmax(0,1.8fr);gap:10px;align-items:start";
-    let selected=0;
-    const status=el("p","hint"),check=gemButton("Проверить",()=>{if(Object.keys(pairs).length!==3)return;gemAnswer(it,[0,1,2].every(j=>pairs[j]===j),vv.map(v=>v.book+" "+v.cv+" — "+v.text).join("\n"))},"btn-main");
-    const redraw=()=>{refs.textContent="";texts.textContent="";vv.forEach((v,j)=>{const b=gemButton(v.book+" "+v.cv+(pairs[j]!==undefined?" · "+(order.indexOf(pairs[j])+1):""),()=>{selected=j;redraw()},"qopt");b.style.borderColor=selected===j?"#37b6e8":"";b.setAttribute("aria-pressed",String(selected===j));refs.append(b)});
-      order.forEach((j,n)=>{const owner=Object.keys(pairs).find(k=>pairs[k]===j),b=gemButton((n+1)+". "+vv[j].text,()=>{if(owner!==undefined)delete pairs[owner];pairs[selected]=j;const next=[0,1,2].find(k=>pairs[k]===undefined);if(next!==undefined)selected=next;redraw()},"qopt");if(owner!==undefined)b.style.borderColor="#37b6e8";texts.append(b)});
-      status.textContent="Сопоставлено: "+Object.keys(pairs).length+" из 3";check.disabled=Object.keys(pairs).length!==3;
+    sheet.append(el("div","qref","Важные стихи · Восстановительный перевод"),el("div","qtext","Сопоставьте три ссылки и три отрывка стихов"),el("p","hint","Нажмите на ячейку рядом со ссылкой, затем выберите стих. Чтобы заменить стих, выберите заполненную ячейку и очистите её."));
+    const vv=it.verses,refs=el("div","qopts"),texts=el("div","qopts");
+    if(!r.matchDraft||r.matchDraft.id!==it.id){
+      r.matchDraft={id:it.id,order:gemShuffle([0,1,2]),refOrder:gemShuffle([0,1,2]),pairs:{},selected:null};
+    }
+    const draft=r.matchDraft,order=draft.order,pairs=draft.pairs;
+    const persist=()=>{if(!r.review&&g.active===r)save()};
+    const status=el("p","hint");
+    const check=gemButton("Проверить",()=>{
+      if(Object.keys(pairs).length!==3)return;
+      const ok=[0,1,2].every(j=>pairs[j]===j);
+      delete r.matchDraft;
+      gemAnswer(it,ok,vv.map(v=>v.book+" "+v.cv+" — "+v.text).join("\n"));
+    },"btn-main");
+    const redraw=()=>{
+      refs.textContent="";texts.textContent="";
+      draft.refOrder.forEach(j=>{
+        const row=el("div"),label=el("b",null,vv[j].book+" "+vv[j].cv);
+        row.style.cssText="display:grid;grid-template-columns:6.5rem minmax(0,1fr);align-items:center;gap:8px";
+        const filled=Object.prototype.hasOwnProperty.call(pairs,j);
+        const slot=gemButton(filled?vv[pairs[j]].text:"Выберите стих",()=>{draft.selected=j;persist();redraw()},"qopt");
+        slot.style.cssText="min-height:54px;font-size:.88rem;font-weight:500;line-height:1.35;overflow-wrap:anywhere;"+(draft.selected===j?"border-color:#37b6e8;":"")+(filled?"":"border-style:dashed;");
+        slot.setAttribute("aria-label",vv[j].book+" "+vv[j].cv+(filled?": "+vv[pairs[j]].text:": пустая ячейка"));
+        slot.setAttribute("aria-pressed",String(draft.selected===j));
+        row.append(label,slot);refs.append(row);
+      });
+      const remaining=order.filter(j=>!Object.values(pairs).includes(j));
+      remaining.forEach(j=>{
+        const b=gemButton(vv[j].text,()=>{
+          const selected=draft.selected;
+          if(selected===null){toast("Сначала выберите ячейку рядом со ссылкой");return}
+          pairs[selected]=j;
+          const next=draft.refOrder.find(k=>!Object.prototype.hasOwnProperty.call(pairs,k));
+          draft.selected=next===undefined?null:next;persist();redraw();
+        },"qopt");
+        b.style.cssText="font-size:.9rem;font-weight:500;line-height:1.4;overflow-wrap:anywhere";
+        texts.append(b);
+      });
+      status.textContent="Сопоставлено: "+Object.keys(pairs).length+" из 3";
+      check.disabled=Object.keys(pairs).length!==3;
     };
-    grid.append(refs,texts);sheet.append(grid,status,check);redraw();return;
+    const clear=gemButton("Очистить выбранную ячейку",()=>{
+      if(draft.selected!==null){delete pairs[draft.selected];persist();redraw()}
+    },"linkbtn");
+    sheet.append(refs,clear,el("div","qref","Стихи для выбора"),texts,status,check);redraw();persist();return;
   }
-  const v=gemRefs(it)[0];sheet.append(el("div","qref",it.chap?FULL[it.chap.book]+" · вопрос о главе":v.book+" "+v.ref),el("div","qtext",it.q[0]));
+  sheet.append(el("div","qref",it.chap?"Номер главы":"Знание текста · Восстановительный перевод"),el("div","qtext",it.q[0]));
   const opts=el("div","qopts");gemShuffle(it.q.slice(1)).forEach(o=>opts.append(gemButton(o,()=>gemAnswer(it,o===it.q[1],it.q[1]),"qopt")));sheet.append(opts)
 }
 function finishGem(){
