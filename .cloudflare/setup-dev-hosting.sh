@@ -25,7 +25,7 @@ if ! gcloud iam workload-identity-pools providers describe "$PROVIDER" --workloa
 fi
 # Do not silently reuse a provider with different or more permissive settings.
 gcloud iam workload-identity-pools providers describe "$PROVIDER" --workload-identity-pool="$POOL" --location=global --project="$P" --format=json | python3 -c 'import json,sys; p=json.load(sys.stdin); assert p.get("attributeCondition")==sys.argv[1] and p.get("oidc",{}).get("issuerUri")=="https://token.actions.githubusercontent.com" and p.get("attributeMapping")=={"google.subject":"assertion.sub","attribute.repository_id":"assertion.repository_id"} and not p.get("disabled"), "Unexpected existing provider settings"' "$CONDITION"
-for ROLE in roles/firebasehosting.admin roles/serviceusage.apiKeysViewer; do
+for ROLE in roles/firebasehosting.admin roles/serviceusage.apiKeysViewer roles/serviceusage.serviceUsageConsumer; do
   gcloud projects add-iam-policy-binding "$P" --member="serviceAccount:$EMAIL" --role="$ROLE" --condition=None --quiet
 done
 gcloud iam service-accounts add-iam-policy-binding "$EMAIL" --role=roles/iam.workloadIdentityUser --member="principalSet://iam.googleapis.com/projects/$NUMBER/locations/global/workloadIdentityPools/$POOL/attribute.repository_id/$REPO_ID" --project="$P" --condition=None --quiet

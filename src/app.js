@@ -1004,7 +1004,6 @@ function renderGems(){
   else if(ready)box.append(gemButton("Начать тест · 10 вопросов",startGemTest));
   else box.append(el("p","hint","Для нового теста нужны непройденные задания: глава "+Math.min(groups.chapter.length,1)+"/1, текст "+Math.min(groups.text.length,7)+"/7, сопоставление "+Math.min(groups.match.length,2)+"/2. Прочитайте новые отрывки."));
   if(pending.length)box.append(gemButton("Повторить ошибки · "+pending.length+" · +1 за исправление",startGemReview));
-  box.append(el("p","hint","В каждом новом тесте: 3 вопроса по тексту, 2 сопоставления, 3 по тексту, 1 о главе и 1 завершающий по тексту."));
   if(g.tests)box.append(el("p","hint","Тестов: "+g.tests+", из них 10 из 10: "+g.perfect+". В запасе: по тексту "+groups.text.length+", по главам "+groups.chapter.length+", сопоставлений "+groups.match.length+"."));
 }
 let gemRun=null,gemMatchCleanup=null;
