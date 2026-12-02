@@ -1,0 +1,22 @@
+{
+  "hosting": {
+    "site": "vslove-test",
+    "public": "dist",
+    "ignore": [
+      "_headers",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex, nofollow"
+          }
+        ]
+      }
+    ]
+  }
+}
