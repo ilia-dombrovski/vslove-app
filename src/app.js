@@ -859,32 +859,34 @@ function gemReward(right,last,streak){
 // Отрывки цитат из служения Уитнесса Ли; начальный перечень для проверки.
 // Полный текст Восстановительного перевода и ссылки на точные стихи
 // существующих вопросов требуют отдельной редакторской сверки.
-const GEM_VERSES=[
- {book:"Мф.",cv:"5:3",text:"Блаженны нищие духом, ибо их есть царство небес",source:"https://ministrybooks.online/?mb=162&part=96",start:"Блаженны нищие духом,",end:"ибо их есть царство небес",word:"нищие",alts:["чистые","кроткие"]},
- {book:"Мф.",cv:"5:8",text:"Блаженны чистые сердцем, ибо они увидят Бога",source:"https://mail.ministrybooks.online/?mb=257&part=4",start:"Блаженны чистые сердцем,",end:"ибо они увидят Бога",word:"чистые",alts:["нищие","кроткие"]},
- {book:"Мф.",cv:"16:18",text:"На этой скале Я построю Мою церковь",source:"https://ministrybooks.online/?mb=181&part=27",start:"На этой скале",end:"Я построю Мою церковь",word:"скале",alts:["земле","горе"]},
- {book:"Ин.",cv:"14:6",text:"Я есть путь, и действительность, и жизнь",source:"https://www.ministrybooks.online/?mb=648&part=10",start:"Я есть путь,",end:"и действительность, и жизнь",word:"действительность",alts:["благодать","свет"]},
- {book:"Ин.",cv:"15:5",text:"Я есть лоза, вы — ветви",source:"https://www.ministrybooks.online/?mb=257&part=24",start:"Я есть лоза,",end:"вы — ветви",word:"лоза",alts:["хлеб","свет"]},
- {book:"Ин.",cv:"1:14",text:"И Слово стало плотью",source:"https://www.ministrybooks.online/?mb=650&part=2",start:"И Слово стало",end:"плотью",word:"плотью",alts:["духом","жизнью"]}
-];
-// Дополнительные короткие фрагменты сверены по Восстановительному переводу.
-// Индексы первых шести стихов сохраняются ради совместимости старых идентификаторов.
-const GEM_MATCH_VERSES=GEM_VERSES.concat([
- {book:"Мф.",cv:"1:21",text:"спасёт Свой народ от их грехов",source:"https://mybible.ws/bibliya/evangelie-po-matfeyu/1/"},
- {book:"Мф.",cv:"2:15",text:"Из Египта Я призвал Моего Сына",source:"https://mybible.ws/bibliya/evangelie-po-matfeyu/2/"},
- {book:"Мф.",cv:"3:17",text:"Это Мой Сын, Возлюбленный, в котором Я нашёл отраду",source:"https://mybible.ws/bibliya/evangelie-po-matfeyu/3/"},
- {book:"Мф.",cv:"4:4",text:"Не одним хлебом будет жить человек",source:"https://mybible.ws/bibliya/evangelie-po-matfeyu/4/"},
- {book:"Быт.",cv:"1:26",text:"Сделаем человека по Нашему образу, согласно Нашему подобию",source:"https://mybible.ws/bibliya/bytie/1/"},
- {book:"Быт.",cv:"2:7",text:"вдохнул в его ноздри дыхание жизни, и человек стал живой душой",source:"https://mybible.ws/bibliya/bytie/2/"},
- {book:"Быт.",cv:"3:15",text:"Он поразит тебя в голову, А ты поразишь его в пяту",source:"https://mybible.ws/bibliya/bytie/3/"}
-]);
+// Источник: предоставленный владельцем PDF «В Слове. Важные стихи. Ветхий и Новый Завет».
+const GEM_MATCH_VERSES=window.OgonekImportantVerses||[];
+const GEM_LEGACY_REFS=["Мф. 5:3","Мф. 5:8","Мф. 16:18","Ин. 14:6","Ин. 15:5","Ин. 1:14","Мф. 1:21","Мф. 2:15","Мф. 3:17","Мф. 4:4","Быт. 1:26","Быт. 2:7","Быт. 3:15"];
 function gemMatchPool(verses,readVerse,used){
-  const eligible=verses.map((v,i)=>({v,i})).filter(x=>readVerse(x.v)),out=[];
-  for(let a=0;a<eligible.length;a++)for(let b=a+1;b<eligible.length;b++)for(let c=b+1;c<eligible.length;c++){
-    const triple=[eligible[a],eligible[b],eligible[c]],key=triple.map(x=>x.i).join("-");
-    // Не выдаём уже пройденные задания под новым идентификатором.
-    const id=key==="0-1-2"?"match-v1-0":key==="3-4-5"?"match-v1-1":"match-v2-"+key;
-    if(!used.has(id))out.push({id,b:4,kind:"match",verses:triple.map(({v})=>({book:v.book,cv:v.cv,text:v.text}))});
+  const keyOf=v=>v.book+" "+v.cv;
+  const legacyIndex=new Map(GEM_LEGACY_REFS.map((v,i)=>[v,i]));
+  const eligible=verses.map((v,i)=>({v,i})).filter(x=>typeof x.v.text==="string"&&x.v.text.trim()&&readVerse(x.v));
+  const out=[],seen=new Set(),n=eligible.length;
+  const add=(a,b,c)=>{
+    if(a===b||a===c||b===c)return;
+    const triple=[eligible[a],eligible[b],eligible[c]].sort((x,y)=>x.i-y.i);
+    if(new Set(triple.map(x=>x.v.text.trim())).size!==3)return;
+    const key=triple.map(x=>x.i).join("-"),id="match-pdf-v1-"+key;
+    if(seen.has(id)||used.has(id))return;seen.add(id);
+    const old=triple.map(x=>legacyIndex.get(keyOf(x.v)));
+    if(old.every(Number.isInteger)){
+      const k=old.sort((x,y)=>x-y).join("-");
+      const legacyId=k==="0-1-2"?"match-v1-0":k==="3-4-5"?"match-v1-1":"match-v2-"+k;
+      if(used.has(legacyId))return;
+    }
+    out.push({id,b:4,kind:"match",verses:triple.map(({v})=>({book:v.book,cv:v.cv,text:v.text}))});
+  };
+  if(n<=16){
+    for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)for(let c=b+1;c<n;c++)add(a,b,c);
+  }else{
+    // Линейное число сочетаний вместо миллионов троек при прочтении всей Библии.
+    const d=Math.floor(n/3);
+    for(let a=0;a<n;a++)for(const [x,y] of [[1,2],[1,3],[2,4],[3,7],[d,2*d],[d+1,2*d+2],[5,11],[7,13]])add(a,(a+x)%n,(a+y)%n);
   }
   return out;
 }
@@ -924,16 +926,6 @@ function gemPool(){
   });
   const readVerse=v=>CHAPTERS.some(ch=>ch.book===v.book&&ch.c===parseInt(v.cv,10)&&ch.ps.every(p=>r[ch.k].has(p)));
   out.push(...gemMatchPool(GEM_MATCH_VERSES,readVerse,used));
-  GEM_VERSES.forEach((v,i)=>{
-    if(!readVerse(v))return;
-    const id="fill-v1-"+i;
-    if(!used.has(id))out.push({id,b:4,book:v.book,cv:v.cv,q:["Восполните пропущенное слово: "+v.text.replace(v.word,"…"),v.word,...v.alts]});
-    const cid="continue-v1-"+i;
-    if(!used.has(cid)){
-      const others=GEM_VERSES.filter((x,j)=>j!==i&&x.end!==v.end&&readVerse(x)).map(x=>x.end);
-      if(others.length>=2)out.push({id:cid,b:4,book:v.book,cv:v.cv,q:["Продолжите отрывок стиха: "+v.start,v.end,...others.slice(0,2)]});
-    }
-  });
   return out;
 }
 function gemPending(){const g=state.gems;return Object.keys(g.review||{}).filter(id=>g.review[id]&&!(g.corrected||{})[id]);}
