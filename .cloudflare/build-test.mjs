@@ -1,4 +1,4 @@
-// Сборка тестовой копии (test.bible-fire.ru) в Cloudflare.
+// Сборка тестовой копии (test.bible-fire.ru) для Firebase Hosting.
 // Копирует статический сайт в dist/ и подменяет firebase-config.js конфигом тестового
 // проекта Firebase из переменных окружения сборки. Боевой конфиг в репозитории не меняется,
 // поэтому слияние dev в main его не затронет.
@@ -17,7 +17,7 @@ const VARS = {
 // Не попадает на сайт. functions/ нельзя оставлять: это Firebase Functions, а не сайт.
 const SKIP = new Set([
   ".git", ".github", ".cloudflare", ".claude", "functions", "tests", "docs", "dist",
-  "node_modules", "CNAME", "AGENTS.md", "README.md", "firebase.json", "firestore.rules"
+  "node_modules", "CNAME", "AGENTS.md", "README.md", "firebase.json", "firebase.test.json", ".firebase", "firebase-debug.log", "firestore.rules"
 ]);
 
 const config = {};
@@ -33,6 +33,11 @@ if (missing.length) {
 // Тестовая копия не должна писать в боевую базу, даже если переменные заданы по ошибке.
 if (Object.values(config).some(value => value.includes(PROD_PROJECT))) {
   console.error(`Конфиг указывает на боевой проект ${PROD_PROJECT}, сборка остановлена`);
+  process.exit(1);
+}
+
+if (config.projectId !== "vslove-test") {
+  console.error("Ожидается тестовый проект vslove-test");
   process.exit(1);
 }
 

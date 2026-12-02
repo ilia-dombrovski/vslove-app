@@ -4,8 +4,5 @@
   "workers_dev": false,
   "assets": {
     "directory": "../dist"
-  },
-  "routes": [
-    { "pattern": "test.bible-fire.ru", "custom_domain": true }
-  ]
+  }
 }
