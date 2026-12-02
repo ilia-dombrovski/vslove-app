@@ -867,7 +867,40 @@ const GEM_VERSES=[
  {book:"Ин.",cv:"15:5",text:"Я есть лоза, вы — ветви",source:"https://www.ministrybooks.online/?mb=257&part=24",start:"Я есть лоза,",end:"вы — ветви",word:"лоза",alts:["хлеб","свет"]},
  {book:"Ин.",cv:"1:14",text:"И Слово стало плотью",source:"https://www.ministrybooks.online/?mb=650&part=2",start:"И Слово стало",end:"плотью",word:"плотью",alts:["духом","жизнью"]}
 ];
-const GEM_GROUPS=[[0,1,2],[3,4,5]];
+// Дополнительные короткие фрагменты сверены по Восстановительному переводу.
+// Индексы первых шести стихов сохраняются ради совместимости старых идентификаторов.
+const GEM_MATCH_VERSES=GEM_VERSES.concat([
+ {book:"Мф.",cv:"1:21",text:"спасёт Свой народ от их грехов",source:"https://mybible.ws/bibliya/evangelie-po-matfeyu/1/"},
+ {book:"Мф.",cv:"2:15",text:"Из Египта Я призвал Моего Сына",source:"https://mybible.ws/bibliya/evangelie-po-matfeyu/2/"},
+ {book:"Мф.",cv:"3:17",text:"Это Мой Сын, Возлюбленный, в котором Я нашёл отраду",source:"https://mybible.ws/bibliya/evangelie-po-matfeyu/3/"},
+ {book:"Мф.",cv:"4:4",text:"Не одним хлебом будет жить человек",source:"https://mybible.ws/bibliya/evangelie-po-matfeyu/4/"},
+ {book:"Быт.",cv:"1:26",text:"Сделаем человека по Нашему образу, согласно Нашему подобию",source:"https://mybible.ws/bibliya/bytie/1/"},
+ {book:"Быт.",cv:"2:7",text:"вдохнул в его ноздри дыхание жизни, и человек стал живой душой",source:"https://mybible.ws/bibliya/bytie/2/"},
+ {book:"Быт.",cv:"3:15",text:"Он поразит тебя в голову, А ты поразишь его в пяту",source:"https://mybible.ws/bibliya/bytie/3/"}
+]);
+function gemMatchPool(verses,readVerse,used){
+  const eligible=verses.map((v,i)=>({v,i})).filter(x=>readVerse(x.v)),out=[];
+  for(let a=0;a<eligible.length;a++)for(let b=a+1;b<eligible.length;b++)for(let c=b+1;c<eligible.length;c++){
+    const triple=[eligible[a],eligible[b],eligible[c]],key=triple.map(x=>x.i).join("-");
+    // Не выдаём уже пройденные задания под новым идентификатором.
+    const id=key==="0-1-2"?"match-v1-0":key==="3-4-5"?"match-v1-1":"match-v2-"+key;
+    if(!used.has(id))out.push({id,b:4,kind:"match",verses:triple.map(({v})=>({book:v.book,cv:v.cv,text:v.text}))});
+  }
+  return out;
+}
+function gemComposition(pool){
+  return {chapter:pool.filter(x=>x.b===3),text:pool.filter(x=>x.b===1||x.b===2),match:pool.filter(x=>x.kind==="match")};
+}
+function gemReady(groups){return groups.chapter.length>=1&&groups.text.length>=7&&groups.match.length>=2}
+function gemPick(groups){
+  if(!gemReady(groups))return [];
+  const matches=gemShuffle(groups.match),first=matches[0];
+  const refs=new Set(first.verses.map(v=>v.book+" "+v.cv));
+  // По возможности шесть разных стихов в двух заданиях.
+  const overlap=q=>q.verses.filter(v=>refs.has(v.book+" "+v.cv)).length;
+  const second=matches.slice(1).sort((a,b)=>overlap(a)-overlap(b))[0];
+  return gemShuffle([gemShuffle(groups.chapter)[0],...gemShuffle(groups.text).slice(0,7),first,second]);
+}
 function gemShuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function chapRange(ref){let m=/^(\d+):\d+[–—-](\d+):\d+$/.exec(ref);if(m)return [+m[1],+m[2]];m=/^(\d+)[–—-](\d+)$/.exec(ref);if(m)return [+m[1],+m[2]];const a=parseInt(ref,10)||1;return [a,a]}
 const CHAPTERS=(()=>{const m=new Map();
@@ -890,10 +923,7 @@ function gemPool(){
     if(w.length===2)out.push({id,b:3,k:ch.k,p:ch.ps[ch.ps.length-1],chap:{book:ch.book,c:ch.c},q:[q,"Глава "+ch.c,"Глава "+w[0],"Глава "+w[1]]});
   });
   const readVerse=v=>CHAPTERS.some(ch=>ch.book===v.book&&ch.c===parseInt(v.cv,10)&&ch.ps.every(p=>r[ch.k].has(p)));
-  GEM_GROUPS.forEach((group,i)=>{
-    const vv=group.map(n=>GEM_VERSES[n]), id="match-v1-"+i;
-    if(vv.every(readVerse)&&!used.has(id))out.push({id,b:4,kind:"match",verses:vv.map(v=>({book:v.book,cv:v.cv,text:v.text}))});
-  });
+  out.push(...gemMatchPool(GEM_MATCH_VERSES,readVerse,used));
   GEM_VERSES.forEach((v,i)=>{
     if(!readVerse(v))return;
     const id="fill-v1-"+i;
@@ -911,19 +941,19 @@ function gemButton(label,fn,cls="btn-gem"){const b=el("button",cls,label);b.type
 function renderGems(){
   const g=state.gems,box=$("gemsBody");if(!box)return;box.textContent="";box.className="gemsbody";
   $("gemCount").textContent=g.n;
-  const ch=chaptersDone(),pool=gemPool(),sum=$("gemSum"),pending=gemPending();
-  if(sum)sum.textContent=g.active?"тест начат":ch<GEM_UNLOCK?ch+" из "+GEM_UNLOCK+" глав":pool.length>=GEM_N?"тест готов":"";
+  const ch=chaptersDone(),pool=gemPool(),groups=gemComposition(pool),ready=gemReady(groups),sum=$("gemSum"),pending=gemPending();
+  if(sum)sum.textContent=g.active?"тест начат":ch<GEM_UNLOCK?ch+" из "+GEM_UNLOCK+" глав":ready?"тест готов":"";
   const table=el("div","ladder");table.style.gridTemplateColumns="repeat(3,minmax(0,1fr))";
   [[10,5],[9,4],[8,3],[7,2],["5–6",1],["0–4",0]].forEach(([s,n])=>{const st=el("div","lstep"),b=el("b");b.append(el("span","gemicon"),document.createTextNode(String(n)));st.append(b,el("span",null,s+" из 10"));table.append(st)});
   box.append(table,el("p","muted","Алмазы — за знание текста Слова. +1 за улучшение результата; +3 за каждые пять тестов подряд с 7 и более верными ответами."));
   if(g.lastScore!=null)box.append(el("p","hint","Последний результат: "+g.lastScore+"/10. Серия успешных тестов: "+((g.successStreak||0)%5)+" из 5."));
   if(g.active)box.append(gemButton("Продолжить тест · "+g.active.res.length+" из 10",startGemTest));
   else if(ch<GEM_UNLOCK){box.append(el("p","muted","Первый тест после "+GEM_UNLOCK+" прочитанных глав: "+ch+" из "+GEM_UNLOCK+"."));const bar=el("div","gbar"),i=el("i");i.style.width=ch/GEM_UNLOCK*100+"%";bar.append(i);box.append(bar)}
-  else if(pool.length>=GEM_N)box.append(gemButton("Начать тест · 10 вопросов",startGemTest));
-  else box.append(el("p","hint","Прочитайте новые отрывки, чтобы накопить 10 новых вопросов. Сейчас: "+pool.length+"."));
+  else if(ready)box.append(gemButton("Начать тест · 10 вопросов",startGemTest));
+  else box.append(el("p","hint","Для нового теста нужны непройденные задания: глава "+Math.min(groups.chapter.length,1)+"/1, текст "+Math.min(groups.text.length,7)+"/7, сопоставление "+Math.min(groups.match.length,2)+"/2. Прочитайте новые отрывки."));
   if(pending.length)box.append(gemButton("Повторить ошибки · "+pending.length+" · +1 за исправление",startGemReview));
-  box.append(el("p","hint","Важные стихи: сопоставление, продолжение и пропущенные слова — по мере чтения соответствующих глав."));
-  if(g.tests)box.append(el("p","hint","Тестов: "+g.tests+", из них 10 из 10: "+g.perfect+". Вопросов в запасе: "+pool.length+"."));
+  box.append(el("p","hint","В каждом новом тесте: 1 вопрос о главе, 7 по тексту и 2 на сопоставление трёх стихов с тремя ссылками."));
+  if(g.tests)box.append(el("p","hint","Тестов: "+g.tests+", из них 10 из 10: "+g.perfect+". В запасе: по тексту "+groups.text.length+", по главам "+groups.chapter.length+", сопоставлений "+groups.match.length+"."));
 }
 let gemRun=null;
 function closeGem(){const m=document.querySelector(".gmodal");if(m)m.remove();document.removeEventListener("keydown",gemEsc);gemRun=null}
@@ -931,12 +961,8 @@ function gemEsc(e){if(e.key==="Escape")closeGem()}
 function openGem(run){closeGem();gemRun=run;const modal=el("div","fmodal gmodal"),sheet=el("div","fsheet gtest");sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");modal.append(sheet);document.body.append(modal);document.addEventListener("keydown",gemEsc);drawGemQ()}
 function startGemTest(){
   const g=state.gems;if(g.active){openGem(g.active);return}
-  if(chaptersDone()<GEM_UNLOCK)return;const pool=gemPool();if(pool.length<GEM_N)return;
-  // Один новый формат в тесте, до четырех вопросов о главах; остальные по тексту.
-  const special=gemShuffle(pool.filter(x=>x.b===4)),match=special.find(x=>x.kind==="match"),chosen=match||special[0];
-  const chq=gemShuffle(pool.filter(x=>x.b===3)).slice(0,4);
-  const preferred=(chosen?[chosen]:[]).concat(chq,gemShuffle(pool.filter(x=>x.b===2||x.b===1)));
-  const ids=new Set(preferred.map(x=>x.id)),pick=gemShuffle(preferred.concat(gemShuffle(pool.filter(x=>!ids.has(x.id)))).slice(0,GEM_N));
+  if(chaptersDone()<GEM_UNLOCK)return;
+  const pick=gemPick(gemComposition(gemPool()));if(pick.length!==GEM_N)return;
   g.used=[...new Set(g.used.concat(pick.map(x=>x.id)))];g.active={qs:pick,res:[],review:false};save();openGem(g.active);renderGems()
 }
 function startGemReview(){
