@@ -846,131 +846,173 @@ $("celebClose").addEventListener("click",()=>{$("celebrate").hidden=true;setTime
 
 
 
-/* ---------- Алмазы: тест из 10 вопросов, вопросы не повторяются ---------- */
-const GEM_LADDER=[1,5,10,20], GEM_UNLOCK=10, GEM_N=10;
-// главы: глава закрыта, когда прочитаны все отрывки плана, которые её касаются
-// главы отрывка: «3:1–4:22» → [3,4], «5:1–20» → [5,5], «2–4» → [2,4], «7» → [7,7]
+
+/* ---------- Алмазы: награда за знание текста и повторение ---------- */
+const GEM_UNLOCK=10, GEM_N=10;
+function gemReward(right,last,streak){
+  const base=right>=10?5:right===9?4:right===8?3:right===7?2:right>=5?1:0;
+  const improvement=Number.isInteger(last)&&right>last?1:0;
+  const next=right>=7?(streak||0)+1:0;
+  const bonus=next>0&&next%5===0?3:0;
+  return {base,improvement,bonus,next,total:base+improvement+bonus};
+}
+// Отрывки цитат из служения Уитнесса Ли; начальный перечень для проверки.
+// Полный текст Восстановительного перевода и ссылки на точные стихи
+// существующих вопросов требуют отдельной редакторской сверки.
+const GEM_VERSES=[
+ {book:"Мф.",cv:"5:3",text:"Блаженны нищие духом, ибо их есть царство небес",source:"https://ministrybooks.online/?mb=162&part=96",start:"Блаженны нищие духом,",end:"ибо их есть царство небес",word:"нищие",alts:["чистые","кроткие"]},
+ {book:"Мф.",cv:"5:8",text:"Блаженны чистые сердцем, ибо они увидят Бога",source:"https://mail.ministrybooks.online/?mb=257&part=4",start:"Блаженны чистые сердцем,",end:"ибо они увидят Бога",word:"чистые",alts:["нищие","кроткие"]},
+ {book:"Мф.",cv:"16:18",text:"На этой скале Я построю Мою церковь",source:"https://ministrybooks.online/?mb=181&part=27",start:"На этой скале",end:"Я построю Мою церковь",word:"скале",alts:["земле","горе"]},
+ {book:"Ин.",cv:"14:6",text:"Я есть путь, и действительность, и жизнь",source:"https://www.ministrybooks.online/?mb=648&part=10",start:"Я есть путь,",end:"и действительность, и жизнь",word:"действительность",alts:["благодать","свет"]},
+ {book:"Ин.",cv:"15:5",text:"Я есть лоза, вы — ветви",source:"https://www.ministrybooks.online/?mb=257&part=24",start:"Я есть лоза,",end:"вы — ветви",word:"лоза",alts:["хлеб","свет"]},
+ {book:"Ин.",cv:"1:14",text:"И Слово стало плотью",source:"https://www.ministrybooks.online/?mb=650&part=2",start:"И Слово стало",end:"плотью",word:"плотью",alts:["духом","жизнью"]}
+];
+const GEM_GROUPS=[[0,1,2],[3,4,5]];
+function gemShuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function chapRange(ref){let m=/^(\d+):\d+[–—-](\d+):\d+$/.exec(ref);if(m)return [+m[1],+m[2]];m=/^(\d+)[–—-](\d+)$/.exec(ref);if(m)return [+m[1],+m[2]];const a=parseInt(ref,10)||1;return [a,a]}
 const CHAPTERS=(()=>{const m=new Map();
   PLAN.forEach((d,p)=>KEYS.forEach(k=>{const book=d[T[k].bi],ref=d[T[k].ri];if(!book||!ref||!BOOK[book])return;
-    const [a,b]=chapRange(ref), tk=BOOK[book].t; // ключ вопроса — по завету книги: "nt|Мф.|5"
+    const [a,b]=chapRange(ref), tk=BOOK[book].t;
     for(let c=a;c<=b;c++){const key=tk+"|"+book+"|"+c;if(!m.has(key))m.set(key,{k,ps:[]});m.get(key).ps.push(p)}
   }));
   return [...m.entries()].map(([key,x])=>{const [,book,c]=key.split("|");return {key,k:x.k,book,c:+c,ps:x.ps}});
 })();
+const BOOKCH=Object.fromEntries(BOOKS.map(b=>[b.a,b.v.length]));
 function chaptersDone(){const r=Object.fromEntries(KEYS.map(k=>[k,readSet(k)]));return CHAPTERS.filter(c=>c.ps.every(p=>r[c.k].has(p))).length}
 function gemPool(){
-  const used=new Set(state.gems.used), out=[];
+  const used=new Set(state.gems.used), out=[], r=Object.fromEntries(KEYS.map(k=>[k,readSet(k)]));
   KEYS.forEach(k=>state[k].read.forEach(p=>{
     [[2,QUIZ2],[1,QUIZ]].forEach(([b,Q])=>{const id=b+"-"+k+"-"+p;if(Q[p]&&Q[p][k]&&!used.has(id))out.push({id,b,k,p,q:Q[p][k]})});
   }));
-  // вопросы «В какой главе…» — по полностью прочитанным главам
-  const r=Object.fromEntries(KEYS.map(k=>[k,readSet(k)]));
-  CHAPTERS.forEach(ch=>{const q=QCH[ch.key], id="3-"+ch.key; if(!q||used.has(id)||!ch.ps.every(p=>r[ch.k].has(p)))return;
-    const max=BOOKCH[ch.book]||ch.c+4, near=[];for(let d=-4;d<=4;d++){const x=ch.c+d;if(d&&x>=1&&x<=max)near.push(x)}
+  CHAPTERS.forEach(ch=>{const q=QCH[ch.key],id="3-"+ch.key;if(!q||used.has(id)||!ch.ps.every(p=>r[ch.k].has(p)))return;
+    const max=BOOKCH[ch.book]||ch.c+4,near=[];for(let d=-4;d<=4;d++){const x=ch.c+d;if(d&&x>=1&&x<=max)near.push(x)}
     const w=shuffled(near,ch.c*7+ch.book.length).slice(0,2);
-    out.push({id,b:3,k:ch.k,p:ch.ps[ch.ps.length-1],chap:ch,q:[q,"Глава "+ch.c,"Глава "+w[0],"Глава "+w[1]]});
+    if(w.length===2)out.push({id,b:3,k:ch.k,p:ch.ps[ch.ps.length-1],chap:{book:ch.book,c:ch.c},q:[q,"Глава "+ch.c,"Глава "+w[0],"Глава "+w[1]]});
+  });
+  const readVerse=v=>CHAPTERS.some(ch=>ch.book===v.book&&ch.c===parseInt(v.cv,10)&&ch.ps.every(p=>r[ch.k].has(p)));
+  GEM_GROUPS.forEach((group,i)=>{
+    const vv=group.map(n=>GEM_VERSES[n]), id="match-v1-"+i;
+    if(vv.every(readVerse)&&!used.has(id))out.push({id,b:4,kind:"match",verses:vv.map(v=>({book:v.book,cv:v.cv,text:v.text}))});
+  });
+  GEM_VERSES.forEach((v,i)=>{
+    if(!readVerse(v))return;
+    const id="fill-v1-"+i;
+    if(!used.has(id))out.push({id,b:4,book:v.book,cv:v.cv,q:["Восполните пропущенное слово: "+v.text.replace(v.word,"…"),v.word,...v.alts]});
+    const cid="continue-v1-"+i;
+    if(!used.has(cid)){
+      const others=GEM_VERSES.filter((x,j)=>j!==i&&x.end!==v.end&&readVerse(x)).map(x=>x.end);
+      if(others.length>=2)out.push({id:cid,b:4,book:v.book,cv:v.cv,q:["Продолжите отрывок стиха: "+v.start,v.end,...others.slice(0,2)]});
+    }
   });
   return out;
 }
-const BOOKCH=Object.fromEntries(BOOKS.map(b=>[b.a,b.v.length]));
-const gemNext=()=>GEM_LADDER[Math.min(state.gems.step,GEM_LADDER.length-1)];
+function gemPending(){const g=state.gems;return Object.keys(g.review||{}).filter(id=>g.review[id]&&!(g.corrected||{})[id]);}
+function gemButton(label,fn,cls="btn-gem"){const b=el("button",cls,label);b.type="button";b.addEventListener("click",fn);return b}
 function renderGems(){
-  const g=state.gems, box=$("gemsBody"); if(!box)return; box.textContent=""; box.className="gemsbody";
+  const g=state.gems,box=$("gemsBody");if(!box)return;box.textContent="";box.className="gemsbody";
   $("gemCount").textContent=g.n;
-  const ch=chaptersDone(), sum=$("gemSum");
-  if(sum)sum.textContent=ch<GEM_UNLOCK?ch+" из "+GEM_UNLOCK+" глав":(gemPool().length>=GEM_N?"тест готов":"");
-  if(ch<GEM_UNLOCK){
-    box.append(el("p","muted","Тест откроется, когда вы прочитаете "+GEM_UNLOCK+" глав. Прочитано полностью: "+ch+" из "+GEM_UNLOCK+"."));
-    const bar=el("div","gbar"),i=el("i");i.style.width=(ch/GEM_UNLOCK*100)+"%";bar.append(i);box.append(bar);
-    box.append(el("p","hint","Тест — 10 вопросов. 10 из 10 подряд дают 1, 5, 10, 20 алмазов."));
-    return;
-  }
-  const lad=el("div","ladder");
-  GEM_LADDER.forEach((v,i)=>{const st=el("div","lstep"+(i<g.step?" done":"")+(i===Math.min(g.step,GEM_LADDER.length-1)?" cur":""));
-    const b=el("b");b.append(el("span","gemicon"),document.createTextNode(String(v)));
-    st.append(b,el("span",null,i===GEM_LADDER.length-1?(i+1)+"-й и далее":(i+1)+"-й тест"));lad.append(st)});
-  box.append(lad);
-  const pool=gemPool();
-  box.append(el("p","muted",g.step?"Идеальных тестов подряд: "+g.step+". Следующий 10 из 10 даст "+gemNext()+" "+plural(gemNext(),"алмаз","алмаза","алмазов")+". Одна ошибка — и лестница начнётся сначала.":"Ответьте на 10 из 10 — получите "+gemNext()+" "+plural(gemNext(),"алмаз","алмаза","алмазов")+". Каждый следующий идеальный тест подряд даёт больше."));
-  if(pool.length>=GEM_N){
-    const b=el("button","btn-gem","Начать тест · 10 вопросов");b.type="button";b.addEventListener("click",startGemTest);box.append(b);
-  }else{
-    box.append(el("p","hint","Все вопросы по прочитанному уже были в тестах. Прочитайте новые отрывки — накопится "+GEM_N+" новых вопросов (сейчас "+pool.length+")."));
-  }
+  const ch=chaptersDone(),pool=gemPool(),sum=$("gemSum"),pending=gemPending();
+  if(sum)sum.textContent=g.active?"тест начат":ch<GEM_UNLOCK?ch+" из "+GEM_UNLOCK+" глав":pool.length>=GEM_N?"тест готов":"";
+  const table=el("div","ladder");table.style.gridTemplateColumns="repeat(3,minmax(0,1fr))";
+  [[10,5],[9,4],[8,3],[7,2],["5–6",1],["0–4",0]].forEach(([s,n])=>{const st=el("div","lstep"),b=el("b");b.append(el("span","gemicon"),document.createTextNode(String(n)));st.append(b,el("span",null,s+" из 10"));table.append(st)});
+  box.append(table,el("p","muted","Алмазы — за знание текста Слова. +1 за улучшение результата; +3 за каждые пять тестов подряд с 7 и более верными ответами."));
+  if(g.lastScore!=null)box.append(el("p","hint","Последний результат: "+g.lastScore+"/10. Серия успешных тестов: "+((g.successStreak||0)%5)+" из 5."));
+  if(g.active)box.append(gemButton("Продолжить тест · "+g.active.res.length+" из 10",startGemTest));
+  else if(ch<GEM_UNLOCK){box.append(el("p","muted","Первый тест после "+GEM_UNLOCK+" прочитанных глав: "+ch+" из "+GEM_UNLOCK+"."));const bar=el("div","gbar"),i=el("i");i.style.width=ch/GEM_UNLOCK*100+"%";bar.append(i);box.append(bar)}
+  else if(pool.length>=GEM_N)box.append(gemButton("Начать тест · 10 вопросов",startGemTest));
+  else box.append(el("p","hint","Прочитайте новые отрывки, чтобы накопить 10 новых вопросов. Сейчас: "+pool.length+"."));
+  if(pending.length)box.append(gemButton("Повторить ошибки · "+pending.length+" · +1 за исправление",startGemReview));
+  box.append(el("p","hint","Важные стихи: сопоставление, продолжение и пропущенные слова — по мере чтения соответствующих глав."));
   if(g.tests)box.append(el("p","hint","Тестов: "+g.tests+", из них 10 из 10: "+g.perfect+". Вопросов в запасе: "+pool.length+"."));
 }
 let gemRun=null;
-function closeGem(){const m=document.querySelector(".gmodal");if(m)m.remove();document.removeEventListener("keydown",gemEsc)}
-function gemEsc(e){if(e.key==="Escape"&&gemRun&&gemRun.done)closeGem()}
+function closeGem(){const m=document.querySelector(".gmodal");if(m)m.remove();document.removeEventListener("keydown",gemEsc);gemRun=null}
+function gemEsc(e){if(e.key==="Escape")closeGem()}
+function openGem(run){closeGem();gemRun=run;const modal=el("div","fmodal gmodal"),sheet=el("div","fsheet gtest");sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");modal.append(sheet);document.body.append(modal);document.addEventListener("keydown",gemEsc);drawGemQ()}
 function startGemTest(){
-  const pool=gemPool(); if(pool.length<GEM_N)return;
-  // сначала вопросы второй базы, затем первой; внутри — случайно
-  const rnd=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-  // до 4 вопросов «в какой главе», остальные — по тексту прочитанных отрывков
-  const chq=rnd(pool.filter(x=>x.b===3)).slice(0,4);
-  const pick=chq.concat(rnd(pool.filter(x=>x.b===2)),rnd(pool.filter(x=>x.b===1)),rnd(pool.filter(x=>x.b===3)).filter(x=>!chq.includes(x))).slice(0,GEM_N);
-  rnd(pick);
-  // вопросы считаются использованными сразу: тест нельзя «переиграть»
-  state.gems.used=state.gems.used.concat(pick.map(x=>x.id)); state.gems.tests++;
-  gemRun={qs:pick,i:0,res:[],done:false}; state.gems.open=1; save();
-  closeGem();
-  const modal=el("div","fmodal gmodal"), sheet=el("div","fsheet gtest");
-  sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");
-  modal.append(sheet);document.body.append(modal);document.addEventListener("keydown",gemEsc);
-  drawGemQ();
+  const g=state.gems;if(g.active){openGem(g.active);return}
+  if(chaptersDone()<GEM_UNLOCK)return;const pool=gemPool();if(pool.length<GEM_N)return;
+  // Один новый формат в тесте, до четырех вопросов о главах; остальные по тексту.
+  const special=gemShuffle(pool.filter(x=>x.b===4)),match=special.find(x=>x.kind==="match"),chosen=match||special[0];
+  const chq=gemShuffle(pool.filter(x=>x.b===3)).slice(0,4);
+  const preferred=(chosen?[chosen]:[]).concat(chq,gemShuffle(pool.filter(x=>x.b===2||x.b===1)));
+  const ids=new Set(preferred.map(x=>x.id)),pick=gemShuffle(preferred.concat(gemShuffle(pool.filter(x=>!ids.has(x.id)))).slice(0,GEM_N));
+  g.used=[...new Set(g.used.concat(pick.map(x=>x.id)))];g.active={qs:pick,res:[],review:false};save();openGem(g.active);renderGems()
+}
+function startGemReview(){
+  const g=state.gems, id=gemPending()[0];if(!id)return;
+  openGem({qs:[g.review[id]],res:[],review:true});
+}
+function gemRefs(it){
+  if(it.kind==="match")return it.verses.map(v=>({book:v.book,ref:v.cv}));
+  if(it.book&&it.cv)return [{book:it.book,ref:it.cv}];
+  if(it.chap)return [{book:it.chap.book,ref:String(it.chap.c)}];
+  return [part(it.k,it.p)];
+}
+function gemFeedback(sheet,it,ok,answer){
+  const box=el("div","qcard");box.append(el("b",null,ok?"Верно!":"Обратимся к Слову"));
+  if(answer)box.append(el("p","qtext",answer));
+  gemRefs(it).forEach(v=>{const a=el("a","linkbtn",v.book+" "+v.ref);a.href=chapterUrl(v);a.target="_blank";a.rel="noopener";box.append(a)});
+  sheet.append(box);
+}
+function gemAnswer(it,ok,answer){
+  const r=gemRun,g=state.gems;if(!r||r.done||r.res.length>=r.qs.length||r.qs[r.res.length].id!==it.id)return;
+  if(!r.review&&g.active!==r){closeGem();return}
+  r.res.push(ok);r.feedback={ok,answer};
+  if(r.review){
+    if(ok&&g.review&&g.review[it.id]&&!(g.corrected||{})[it.id]){
+      g.corrected=g.corrected||{};g.corrected[it.id]=true;delete g.review[it.id];g.n+=1;save();renderGems();r.gain=1;
+    }
+  }else{
+    if(!ok){g.review=g.review||{};if(!(g.corrected||{})[it.id])g.review[it.id]=it}
+    save();
+  }
+  vibrate(ok?[30]:[160]);drawGemQ()
 }
 function drawGemQ(){
-  const sheet=document.querySelector(".gmodal .fsheet"); if(!sheet)return; sheet.textContent="";
-  const r=gemRun, it=r.qs[r.i];
-  const head=el("div","fhead"), ht=el("div");
-  ht.append(el("h2",null,"Вопрос "+(r.i+1)+" из "+GEM_N),el("div","hint","Нужно 10 из 10"));
-  const x=el("button","fclose","×");x.type="button";x.setAttribute("aria-label","Прервать тест");
-  x.addEventListener("click",()=>{
-    if(x.dataset.armed){finishGem(true);return}
-    x.dataset.armed="1";toast("Нажмите × ещё раз: тест будет прерван, вопросы сгорят");setTimeout(()=>delete x.dataset.armed,3500);
-  });
-  head.append(ht,x);
-  const prog=el("div","gprog");for(let i=0;i<GEM_N;i++)prog.append(el("i",i<r.res.length?(r.res[i]?"ok":"no"):i===r.i?"now":null));
-  const ref=el("div","qref",it.chap?FULL[it.chap.book]+" · вопрос о главе":T[it.k].label+" · "+refStr(part(it.k,it.p)));
-  const q=el("div","qtext",it.q[0]);
-  const opts=el("div","qopts");
-  const order=[it.q[1],it.q[2],it.q[3]];for(let i=2;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
-  order.forEach(o=>{const b=el("button","qopt");b.type="button";const mark=el("span","qmark");b.append(el("span",null,o),mark);
-    b.addEventListener("click",()=>{
-      const ok=o===it.q[1]; r.res.push(ok);
-      opts.querySelectorAll("button").forEach(btn=>{btn.disabled=true;const t=btn.firstChild.textContent;
-        if(t===it.q[1]){btn.classList.add("right");btn.querySelector(".qmark").innerHTML=CHECK_SVG}
-        else if(btn===b){btn.classList.add("wrong");btn.querySelector(".qmark").innerHTML=CROSS_SVG}});
-      vibrate(ok?[30]:[160]);
-      prog.children[r.i].className=ok?"ok":"no";
-      setTimeout(()=>{r.i++; if(r.i>=GEM_N)finishGem(false); else drawGemQ()},ok?900:1800);
-    });
-    opts.append(b)});
-  sheet.append(head,prog,ref,q,opts);
-  const f=opts.querySelector("button");if(f)f.focus();
-}
-function finishGem(aborted){
-  const r=gemRun, g=state.gems, right=r.res.filter(Boolean).length, perfect=!aborted&&right===GEM_N;
-  let gain=0;
-  if(perfect){gain=gemNext();g.n+=gain;g.step++;g.perfect++}else g.step=0;
-  delete g.open; r.done=true; save(); render();
-  const sheet=document.querySelector(".gmodal .fsheet"); if(!sheet){gemRun=null;return}
-  sheet.textContent="";sheet.className="fsheet gresult";
-  sheet.append(el("span","gemicon"));
-  sheet.append(el("div","score",(aborted?r.res.filter(Boolean).length:right)+" из "+GEM_N));
-  if(perfect){
-    sheet.append(el("div","gain","+"+gain+" "+plural(gain,"алмаз","алмаза","алмазов")));
-    sheet.append(el("p","muted","Следующий тест 10 из 10 даст "+gemNext()+" "+plural(gemNext(),"алмаз","алмаза","алмазов")+"."));
-    const rc=sheet.getBoundingClientRect();burst(rc.left+rc.width/2,rc.top+80,48);vibrate([60,40,60,40,200]);
-  }else{
-    sheet.append(el("p","muted",aborted?"Тест прерван. Лестница начнётся сначала: следующий 10 из 10 даст 1 алмаз.":"Алмазы даются только за 10 из 10. Лестница начнётся сначала: следующий идеальный тест даст 1 алмаз."));
+  const sheet=document.querySelector(".gmodal .fsheet");if(!sheet||!gemRun)return;sheet.textContent="";
+  const r=gemRun,g=state.gems, i=r.feedback?r.res.length-1:r.res.length,it=r.qs[i];
+  if(!it){finishGem();return}
+  const head=el("div","fhead"),ht=el("div");ht.append(el("h2",null,r.review?"Повторение прочитанного":"Вопрос "+(i+1)+" из "+GEM_N),el("div","hint",r.review?"+1 за впервые исправленную ошибку":"Алмазы за правильные ответы"));
+  const x=gemButton("×",closeGem,"fclose");x.setAttribute("aria-label","Закрыть и продолжить позже");head.append(ht,x);sheet.append(head);
+  const prog=el("div","gprog");for(let j=0;j<r.qs.length;j++)prog.append(el("i",j<r.res.length?(r.res[j]?"ok":"no"):j===i?"now":null));sheet.append(prog);
+  if(r.feedback){
+    sheet.append(el("div","qtext",it.kind==="match"?"Сопоставьте стихи и ссылки":it.q[0]));
+    gemFeedback(sheet,it,r.feedback.ok,r.feedback.answer);
+    sheet.append(gemButton(r.res.length===r.qs.length?"Результат":"Следующий вопрос",()=>{delete r.feedback;if(r.review||r.res.length===r.qs.length)finishGem();else{save();drawGemQ()}},"btn-main"));return;
   }
-  const b=el("button","btn-main","Готово");b.type="button";b.addEventListener("click",()=>{closeGem();gemRun=null});
-  sheet.append(b);b.focus();
+  if(it.kind==="match"){
+    sheet.append(el("div","qref","Важные стихи · Восстановительный перевод"),el("div","qtext","Сопоставьте три ссылки и три отрывка стихов"),el("p","hint","Выберите ссылку, затем соответствующий отрывок."));
+    const vv=it.verses,order=gemShuffle([0,1,2]),pairs={},refs=el("div","qopts"),texts=el("div","qopts"),grid=el("div");
+    grid.style.cssText="display:grid;grid-template-columns:minmax(0,0.8fr) minmax(0,1.8fr);gap:10px;align-items:start";
+    let selected=0;
+    const status=el("p","hint"),check=gemButton("Проверить",()=>{if(Object.keys(pairs).length!==3)return;gemAnswer(it,[0,1,2].every(j=>pairs[j]===j),vv.map(v=>v.book+" "+v.cv+" — "+v.text).join("\n"))},"btn-main");
+    const redraw=()=>{refs.textContent="";texts.textContent="";vv.forEach((v,j)=>{const b=gemButton(v.book+" "+v.cv+(pairs[j]!==undefined?" · "+(order.indexOf(pairs[j])+1):""),()=>{selected=j;redraw()},"qopt");b.style.borderColor=selected===j?"#37b6e8":"";b.setAttribute("aria-pressed",String(selected===j));refs.append(b)});
+      order.forEach((j,n)=>{const owner=Object.keys(pairs).find(k=>pairs[k]===j),b=gemButton((n+1)+". "+vv[j].text,()=>{if(owner!==undefined)delete pairs[owner];pairs[selected]=j;const next=[0,1,2].find(k=>pairs[k]===undefined);if(next!==undefined)selected=next;redraw()},"qopt");if(owner!==undefined)b.style.borderColor="#37b6e8";texts.append(b)});
+      status.textContent="Сопоставлено: "+Object.keys(pairs).length+" из 3";check.disabled=Object.keys(pairs).length!==3;
+    };
+    grid.append(refs,texts);sheet.append(grid,status,check);redraw();return;
+  }
+  const v=gemRefs(it)[0];sheet.append(el("div","qref",it.chap?FULL[it.chap.book]+" · вопрос о главе":v.book+" "+v.ref),el("div","qtext",it.q[0]));
+  const opts=el("div","qopts");gemShuffle(it.q.slice(1)).forEach(o=>opts.append(gemButton(o,()=>gemAnswer(it,o===it.q[1],it.q[1]),"qopt")));sheet.append(opts)
 }
-// тест, брошенный при закрытии страницы, считается прерванным
-if(state.gems.open){delete state.gems.open;state.gems.step=0;save()}
+function finishGem(){
+  const r=gemRun,g=state.gems;if(!r||r.done||r.res.length!==r.qs.length)return;const right=r.res.filter(Boolean).length;let gain=0,detail="";
+  if(r.review){gain=r.gain||0;detail=right?(gain?"Ошибка исправлена.":"Этот вопрос уже исправлен."):"Вернитесь к тексту и попробуйте ещё раз."}
+  else{
+    if(g.active!==r){closeGem();return}
+    const result=gemReward(right,g.lastScore,g.successStreak);
+    gain=result.total;g.n+=gain;g.lastScore=right;g.successStreak=result.next;g.step=0;g.tests++;if(right===GEM_N)g.perfect++;
+    delete g.active;delete g.open;
+    detail="За ответы: "+result.base+(result.improvement?" · За улучшение: +1":"")+(result.bonus?" · За пять успешных тестов: +3":"");
+    save();renderGems()
+  }
+  r.done=true;const sheet=document.querySelector(".gmodal .fsheet");if(!sheet)return;sheet.textContent="";sheet.className="fsheet gresult";
+  sheet.append(el("span","gemicon"),el("div","score",right+" из "+r.qs.length),el("div","gain","+"+gain+" "+plural(gain,"алмаз","алмаза","алмазов")),el("p","muted",detail),gemButton("Готово",closeGem,"btn-main"));
+  if(gain){const rc=sheet.getBoundingClientRect();burst(rc.left+rc.width/2,rc.top+80,48);vibrate([60,40,60,40,200])}
+}
+// Старый формат прерванного теста не содержит самих вопросов.
+if(state.gems.open&&!state.gems.active){delete state.gems.open}
 
 /* в карточках заветов двойное нажатие не увеличивает экран:
    нажатие на кнопку обрабатываем сами и отменяем стандартный жест браузера */
@@ -1127,7 +1169,7 @@ $("freezeChip").addEventListener("click",()=>toast("Заморозка — эт�
      [SNOW,"<b>Заморозки.</b> Если читаете вперёд графика по обоим заветам, копятся заморозки. Пропустили день — заморозка сохранит серию."],
      ['<svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="var(--flame)"/><text x="15" y="19" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">12</text></svg>',"<b>Кружки на пути</b> — дни расписания церкви, в кружке число месяца. Оранжевый — прочитаны оба завета, светлый — один. Синий пунктир «По плану сегодня» показывает, где все должны быть сегодня. Кто читает по своему расписанию, стоит в тот день, где читается его книга и глава."],
      ['<svg viewBox="0 0 30 30"><rect x="3" y="7" width="24" height="16" rx="4" fill="var(--surface)" stroke="var(--s-ot)" stroke-width="1.6"/><rect x="7" y="11" width="3" height="8" rx="1" fill="var(--s-ot)"/></svg>',"<b>Таблички с книгами</b> на пути показывают, где начинается новая книга: Исход, Левит, Числа… Пролистайте путь вверх — увидите весь путь."],
-     [GEM,"<b>Алмазы</b> — за тесты по прочитанным главам. Даются только за 10 правильных ответов из 10."]
+     [GEM,"<b>Алмазы</b> — за тесты по прочитанным главам. Начисляются за правильные ответы и исправление ошибок."]
     ].forEach(([ic,t])=>{const li=el("li"),k=el("span","gk");k.innerHTML=ic;const p=el("p");p.innerHTML=t;li.append(k,p);ul.append(li)});
     d.append(ul);
     // 7. советы
@@ -2551,7 +2593,7 @@ function summary(){
   {const np=noPlan();out.noPlan=np;out.chosen=!np} // оба флага явно: профиль сохраняется с merge, старый флаг иначе остаётся
   return out;
 }
-window.__gemDebug={chaptersDone:()=>chaptersDone(),pool:()=>gemPool().length,cur:()=>gemRun&&gemRun.qs[gemRun.i]&&gemRun.qs[gemRun.i].q[1],gems:()=>state.gems};
+window.__gemDebug={chaptersDone:()=>chaptersDone(),pool:()=>gemPool().length,cur:()=>gemRun&&gemRun.qs[gemRun.res.length]&&gemRun.qs[gemRun.res.length].q&&gemRun.qs[gemRun.res.length].q[1],gems:()=>state.gems};
 /* ---------- Конференция школьников (онлайн, 29 октября – 1 ноября 2026) ----------
    Отдельное расписание: Исход 19–20 и Псалом 119. Его нужно прочитать до 28 октября включительно.
    Объём делится поровну на дни от сегодняшнего до 28 октября; если день пропущен, остаток снова
