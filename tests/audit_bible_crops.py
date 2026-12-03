@@ -3,6 +3,8 @@ Requires pillow and playwright. The three owner-approved controls must agree
 with iPhone geometry before the bank is measured. No screenshots/text saved.
 """
 import argparse
+import hashlib
+import os
 import io
 import json
 import math
@@ -168,31 +170,80 @@ def network_probe(context):
     except Exception as e:print("DIRECT FAILED",type(e).__name__,flush=True)
     finally:page.close()
 
+def valid_item(p):
+    if not isinstance(p,dict) or type(p.get("lines")) is not int or p["lines"]<1:
+        return False
+    if p["lines"]>=15:
+        return p.get("excluded") is True
+    m=p.get("mask")
+    if not isinstance(m,dict):return False
+    nums=[p.get("top"),p.get("bottom"),m.get("x"),m.get("y"),m.get("w"),m.get("h")]
+    if not all(type(n) is int for n in nums):return False
+    return (0<=p["top"]<p["bottom"]<=HEIGHT and p["bottom"]-p["top"]>=32
+            and m["w"]>=4 and m["h"]>=4 and 0<=m["x"]<m["x"]+m["w"]<=WIDTH
+            and p["top"]<=m["y"]<m["y"]+m["h"]<=p["bottom"]
+            and m.get("color")=="#63583b")
+
+def checkpoint(refs,path,resume=True):
+    digest=hashlib.sha256(json.dumps(refs,ensure_ascii=False,separators=(",",":")).encode()).hexdigest()
+    fresh={"version":2,"viewport":[WIDTH,HEIGHT],"bank":digest,"total":len(refs),"controls":{},"items":{},"errors":{}}
+    if not resume or not Path(path).exists():return fresh
+    old=json.loads(Path(path).read_text(encoding="utf-8"))
+    if old.get("version")!=2 or old.get("bank")!=digest or old.get("viewport")!=[WIDTH,HEIGHT]:
+        raise ValueError("Checkpoint does not match the current bank/layout; use --fresh or a different --out")
+    allowed={p for _,p in refs}
+    fresh["items"]={k:v for k,v in old.get("items",{}).items() if k in allowed and valid_item(v)}
+    fresh["errors"]={k:str(v)[:3500] for k,v in old.get("errors",{}).items() if k in allowed and k not in fresh["items"]}
+    return fresh
+
+def save_report(report,path):
+    dest=Path(path);dest.parent.mkdir(parents=True,exist_ok=True)
+    temp=dest.with_name(dest.name+".tmp")
+    temp.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+    os.replace(temp,dest)
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--limit",type=int,default=0,help="0 = full bank after control checks")
     parser.add_argument("--out",default="bible-crop-audit.json")
     parser.add_argument("--apply",help="Write measured JS only if every reference passes")
+    parser.add_argument("--fresh",action="store_true",help="Do not resume an existing version 2 checkpoint")
+    parser.add_argument("--chrome-path",help="Path to installed Chrome or Chromium")
+    parser.add_argument("--headed",action="store_true",help="Run with a visible browser on the local computer")
+    parser.add_argument("--retries",type=int,default=2,choices=range(1,4))
     args=parser.parse_args()
     refs=data()
-    report={"version":1,"viewport":[WIDTH,HEIGHT],"total":len(refs),"controls":{},"items":{},"errors":{}}
+    report=checkpoint(refs,args.out,not args.fresh)
+    print("RESUME",len(report["items"]),"previously measured of",len(refs),flush=True)
     def save():
-        Path(args.out).write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+        save_report(report,args.out)
+    def retry(page,path):
+        last=None
+        for attempt in range(args.retries):
+            try:
+                result=measure(page,path)
+                if not valid_item(result):raise ValueError("invalid measured geometry")
+                return result
+            except Exception as e:
+                last=e
+                if attempt+1<args.retries:page.wait_for_timeout(1000*(attempt+1))
+        raise last
     with sync_playwright() as p:
-        chrome=shutil.which("google-chrome") or shutil.which("chromium")
-        browser=p.chromium.launch(channel="chrome" if not chrome else None,executable_path=chrome,headless=True,args=["--no-sandbox"])
+        chrome=args.chrome_path or shutil.which("google-chrome") or shutil.which("chromium")
+        browser=p.chromium.launch(channel="chrome" if not chrome else None,executable_path=chrome,headless=not args.headed,args=["--no-sandbox"])
         context=browser.new_context(viewport={"width":390,"height":844},device_scale_factor=1,color_scheme="dark",is_mobile=True,has_touch=True)
         page=context.new_page()
         page.on("requestfailed",lambda req: print("PUBLISHER REQUEST FAILED",req.failure,flush=True) if req.url.startswith(BASE) and req.is_navigation_request() else None)
-        page.set_content('<meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0}iframe{display:block;width:340px;height:480px;border:0}</style><iframe sandbox="allow-scripts allow-same-origin"></iframe>')
+        page.set_content('<meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0}iframe{display:block;width:340px;height:480px;border:0}</style><iframe referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin"></iframe>')
         try:
             for path,expected in CONTROLS.items():
                 try:
-                    result=measure(page,path)
+                    result=retry(page,path)
                     report["controls"][path]=result
                     print("CONTROL",path,json.dumps(result),flush=True)
                     if abs(result["top"]-expected[0])>5 or abs(result["bottom"]-expected[1])>5:
                         raise ValueError("different layout from approved phone")
+                    report["errors"].pop(path,None)
                 except Exception as e:
                     report["errors"][path]=str(e).splitlines()[0][:3500]
                     print("CONTROL FAILED",path,report["errors"][path],flush=True)
@@ -201,9 +252,11 @@ def main():
             # Single browser; at most one navigation per second, abort repeated failures.
             failures=0
             for ref,path in (refs[:args.limit] if args.limit else refs):
+                if path in report["items"] and path not in report["controls"]:continue
                 started=time.monotonic()
                 try:
-                    report["items"][path]=report["controls"].get(path) or measure(page,path)
+                    report["items"][path]=report["controls"].get(path) or retry(page,path)
+                    report["errors"].pop(path,None)
                     failures=0
                     print("MEASURED",path,json.dumps(report["items"][path],separators=(",",":")),flush=True)
                 except Exception as e:
