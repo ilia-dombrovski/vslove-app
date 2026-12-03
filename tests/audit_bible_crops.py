@@ -101,13 +101,18 @@ def diagnostics(frame,page,number):
         return {"error":type(e).__name__}
 
 def measure(page,path):
-    frame=page.frames[1]
-    # Load using actual iframe src, as in the app, not frame.goto().
-    page.locator("iframe").evaluate("(e,url)=>e.src=url",BASE+path)
+    # Replace the entire browsing context so a hung navigation cannot leak
+    # a previous verse or prevent a real reload of the same URL.
+    page.locator("iframe").evaluate("""(e,url)=>{
+      const fresh=e.cloneNode(false);fresh.src=url;e.replaceWith(fresh);
+    }""",BASE+path)
     last=None
-    for _ in range(24):
+    frame=None
+    for _ in range(40):
         page.wait_for_timeout(500)
-        frame=page.frames[1]
+        frames=page.frames[1:]
+        if not frames:continue
+        frame=frames[0]
         if frame.url.rstrip("/")!=(BASE+path).rstrip("/"):
             continue
         try:
@@ -129,7 +134,7 @@ def measure(page,path):
             last=result
         except (ValueError,TimeoutError):
             last=None
-    raise ValueError("highlight/verse number not verified; "+json.dumps(diagnostics(frame,page,path.rsplit('/',1)[1]),ensure_ascii=False))
+    raise ValueError("highlight/verse number not verified; "+json.dumps(diagnostics(frame,page,path.rsplit('/',1)[1]) if frame else {"frame":"missing"},ensure_ascii=False))
 
 def verified_apply(report,refs,path):
     # Fail closed: no generated data file is replaced on partial or failed audit.
@@ -148,7 +153,7 @@ def verified_apply(report,refs,path):
         items[key]=p
     Path(path).write_text("// Generated from successful geometry measurements; no verse text.\nwindow.OgonekBibleMeasuredCrops="+json.dumps(items,ensure_ascii=False,separators=(",",":"))+";\n",encoding="utf-8")
 
-def network_probe(context):
+def network_probe(context,path="1kings/7/7"):
     # Compare publisher top-level navigation with the embedded version.
     # Log only resource origin/path and status, never bodies or query strings.
     page=context.new_page()
@@ -163,7 +168,7 @@ def network_probe(context):
     page.on("requestfailed",lambda req:event("failed",req,req.failure))
     page.on("response",lambda res:event("response",res.request,res.status) if res.request.resource_type in ("document","xhr","fetch","script") else None)
     try:
-        try:page.goto(BASE+"gen/1/26",wait_until="domcontentloaded",timeout=12000)
+        try:page.goto(BASE+path,wait_until="domcontentloaded",timeout=12000)
         except TimeoutError:pass
         page.wait_for_timeout(5000)
         print("DIRECT",page.evaluate("""() => ({nodes:document.getElementsByTagName('*').length,scrollY:scrollY,ready:document.readyState})"""),flush=True)
@@ -211,6 +216,10 @@ def main():
     parser.add_argument("--chrome-path",help="Path to installed Chrome or Chromium")
     parser.add_argument("--headed",action="store_true",help="Run with a visible browser on the local computer")
     parser.add_argument("--retries",type=int,default=2,choices=range(1,4))
+    parser.add_argument("--passes",type=int,default=5,choices=range(1,11))
+    parser.add_argument("--backoff",type=int,default=30,help="Seconds between passes; capped at 5 minutes")
+    parser.add_argument("--max-minutes",type=int,default=100)
+    parser.add_argument("--probe",default="1kings/7/7",help="Additional publisher verse to test availability")
     args=parser.parse_args()
     refs=data()
     report=checkpoint(refs,args.out,not args.fresh)
@@ -234,44 +243,76 @@ def main():
         context=browser.new_context(viewport={"width":390,"height":844},device_scale_factor=1,color_scheme="dark",is_mobile=True,has_touch=True)
         page=context.new_page()
         page.on("requestfailed",lambda req: print("PUBLISHER REQUEST FAILED",req.failure,flush=True) if req.url.startswith(BASE) and req.is_navigation_request() else None)
-        page.set_content('<meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0}iframe{display:block;width:340px;height:480px;border:0}</style><iframe referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin"></iframe>')
+        # Use the same top-level origin as the actual test app; serve only
+        # the small local measurement harness, never copy publisher content.
+        harness="https://test.bible-fire.ru/__crop_audit_harness"
+        html='<meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0}iframe{display:block;width:340px;height:480px;border:0}</style><iframe referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin"></iframe>'
+        page.route(harness,lambda route:route.fulfill(status=200,content_type="text/html",body=html))
+        page.goto(harness,wait_until="domcontentloaded")
+        deadline=time.monotonic()+max(1,args.max_minutes)*60
+        selected=refs[:args.limit] if args.limit else refs
         try:
-            for path,expected in CONTROLS.items():
-                try:
-                    result=retry(page,path)
-                    report["controls"][path]=result
-                    print("CONTROL",path,json.dumps(result),flush=True)
-                    if abs(result["top"]-expected[0])>5 or abs(result["bottom"]-expected[1])>5:
-                        raise ValueError("different layout from approved phone")
-                    report["errors"].pop(path,None)
-                except Exception as e:
-                    report["errors"][path]=str(e).splitlines()[0][:3500]
-                    print("CONTROL FAILED",path,report["errors"][path],flush=True)
-                    network_probe(context)
-                    return 2
-            # Single browser; at most one navigation per second, abort repeated failures.
-            failures=0
-            for ref,path in (refs[:args.limit] if args.limit else refs):
-                if path in report["items"] and path not in report["controls"]:continue
-                started=time.monotonic()
-                try:
-                    report["items"][path]=report["controls"].get(path) or retry(page,path)
-                    report["errors"].pop(path,None)
+            for pass_no in range(1,args.passes+1):
+                if time.monotonic()>=deadline:break
+                print("PASS",pass_no,"of",args.passes,"; measured",len(report["items"]),"/",len(refs),flush=True)
+                # Revalidate controls on each pass. Do not apply a bank whose
+                # layout is incompatible with the known correct phone samples.
+                report["controls"]={}
+                for path,expected in CONTROLS.items():
+                    try:
+                        result=retry(page,path)
+                        if abs(result["top"]-expected[0])>5 or abs(result["bottom"]-expected[1])>5:
+                            raise ValueError("different layout from approved phone")
+                        report["controls"][path]=result
+                        report["items"][path]=result
+                        report["errors"].pop(path,None)
+                        print("CONTROL",path,json.dumps(result),flush=True)
+                    except Exception as e:
+                        report["errors"][path]=str(e).splitlines()[0][:3500]
+                        print("CONTROL FAILED",path,report["errors"][path],flush=True)
+                    save()
+                if len(report["controls"])!=len(CONTROLS):
+                    # An alternate public verse can distinguish a whole-site
+                    # outage from an individual control failure.
+                    try:
+                        result=retry(page,args.probe)
+                        print("PROBE OK",args.probe,json.dumps(result),flush=True)
+                    except Exception as e:
+                        print("PROBE FAILED",args.probe,str(e).splitlines()[0][:350],flush=True)
+                    if pass_no==1:network_probe(context,args.probe)
+                    # No unvalidated geometry is published. If no controls
+                    # work, avoid hammering the publisher with 1185 requests.
+                else:
                     failures=0
-                    print("MEASURED",path,json.dumps(report["items"][path],separators=(",",":")),flush=True)
-                except Exception as e:
-                    report["errors"][path]=str(e).splitlines()[0][:200]
-                    print("UNRESOLVED",path,report["errors"][path],flush=True)
-                    failures+=1
-                save()
-                if failures>=5:
-                    print("Stopped after five consecutive failures",flush=True)
-                    break
-                time.sleep(max(0,1.0-(time.monotonic()-started)))
+                    for ref,path in selected:
+                        if time.monotonic()>=deadline:break
+                        if path in report["items"]:continue
+                        started=time.monotonic()
+                        try:
+                            result=retry(page,path)
+                            report["items"][path]=result
+                            report["errors"].pop(path,None)
+                            failures=0
+                            print("MEASURED",path,json.dumps(result,separators=(",",":")),flush=True)
+                        except Exception as e:
+                            report["errors"][path]=str(e).splitlines()[0][:3500]
+                            print("UNRESOLVED",path,report["errors"][path],flush=True)
+                            failures+=1
+                        save()
+                        if failures>=5:
+                            print("Repeated failures; next pass will reopen controls and resume",flush=True)
+                            break
+                        time.sleep(max(0,1.0-(time.monotonic()-started)))
+                    if len(report["items"])==len(refs) and not report["errors"]:
+                        if args.apply:verified_apply(report,refs,args.apply)
+                        print("SUMMARY",len(report["items"]),"measured of",len(refs),flush=True)
+                        return 0
+                    if args.limit and all(path in report["items"] for _,path in selected):return 0
+                if pass_no<args.passes:
+                    delay=min(300,max(5,args.backoff)*pass_no,max(0,deadline-time.monotonic()))
+                    print("RETRY PASS IN",round(delay),"seconds",flush=True)
+                    time.sleep(delay)
             print("SUMMARY",len(report["items"]),"measured of",len(refs),";",len(report["errors"]),"unresolved",flush=True)
-            if len(report["items"])==len(refs) and not report["errors"]:
-                if args.apply:verified_apply(report,refs,args.apply)
-                return 0
             return 3
         finally:
             save()
