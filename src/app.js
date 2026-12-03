@@ -1022,7 +1022,7 @@ function renderGems(){
   else if(!g.retry)box.append(el("p","hint","Прочитайте ещё немного, чтобы открыть новый тест."));
   if(pending.length||g.retry||g.active){
     const actions=el("div","gem-actions");
-    if(pending.length)actions.append(gemButton("Работа над ошибками · "+pending.length,startGemReview,"gem-small-action"));
+    if(pending.length)actions.append(gemButton("Повторить ошибки · "+pending.length,startGemReview,"gem-small-action"));
     if(g.retry||g.active)actions.append(gemButton("Пройти заново",restartGemTest,"gem-small-action"));
     box.append(actions);
   }
@@ -1048,7 +1048,7 @@ function renderGems(){
   if(!ready&&!g.active&&ch>=GEM_UNLOCK)body.append(el("p","hint","Для нового теста: по главам "+Math.min(groups.chapter.length,1)+"/1, по тексту "+Math.min(groups.text.length,7)+"/7, сопоставление "+Math.min(groups.match.length,2)+"/2."));
   if(pending.length){
     const review=el("details","gem-review-help");
-    review.append(el("summary",null,"Работа над ошибками · "+pending.length));
+    review.append(el("summary",null,"Повторить ошибки · "+pending.length));
     const reviewBody=el("div","gem-help-body");
     reviewBody.append(gemButton("Повторить ошибки",startGemReview,"gem-small-action"));
     const next=g.review[pending[0]];
@@ -1130,7 +1130,7 @@ function drawGemQ(){
   if(gemFailed(r)&&!r.feedback){finishGem();return}
   const i=r.feedback?r.res.length-1:r.res.length,it=r.qs[i];
   if(!it){finishGem();return}
-  const head=el("div","fhead"),ht=el("div");ht.append(el("h2",null,r.review?"Работа над ошибками":"Вопрос "+(i+1)+" из "+GEM_N));
+  const head=el("div","fhead"),ht=el("div");ht.append(el("h2",null,r.review?"Повторить ошибки":"Вопрос "+(i+1)+" из "+GEM_N));
   const x=gemButton("×",closeGem,"fclose");x.setAttribute("aria-label","Закрыть и продолжить позже");head.append(ht,x);sheet.append(head);
   const prog=el("div","gprog");for(let j=0;j<r.qs.length;j++)prog.append(el("i",j<r.res.length?(r.res[j]?"ok":"no"):j===i?"now":null));sheet.append(prog);
   const answered=!!r.feedback;
@@ -1276,12 +1276,12 @@ function finishGem(){
   sheet.textContent="";sheet.className="fsheet gresult";
   if(failed){
     sheet.append(el("span","gemicon"),el("h2",null,"Тест завершён"),el("div","gem-failed-score","4 ошибки"),el("div","gain","+0 алмазов"),gemButton("Пройти заново",restartGemTest,"btn-main"));
-    if(gemPending().length)sheet.append(gemButton("Работа над ошибками",startGemReview,"gem-result-secondary"));
+    if(gemPending().length)sheet.append(gemButton("Повторить ошибки",startGemReview,"gem-result-secondary"));
     sheet.append(gemButton("Закрыть",closeGem,"linkbtn"));return;
   }
   sheet.append(el("span","gemicon"),el("div","score",right+" из "+r.qs.length),el("div","gain","+"+gain+" "+plural(gain,"алмаз","алмаза","алмазов")));
   const details=el("details","gem-result-details");details.append(el("summary",null,"Подробнее"),el("p","muted",detail));sheet.append(details);
-  if(!r.review&&gemPending().length)sheet.append(gemButton("Работа над ошибками",startGemReview,"gem-result-secondary"));
+  if(!r.review&&gemPending().length)sheet.append(gemButton("Повторить ошибки",startGemReview,"gem-result-secondary"));
   sheet.append(gemButton("Готово",closeGem,"btn-main"));
   if(gain){const rc=sheet.getBoundingClientRect();burst(rc.left+rc.width/2,rc.top+80,48);vibrate([60,40,60,40,200])}
 }
