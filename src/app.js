@@ -1037,6 +1037,12 @@ const GEM_BIBLE_MATCH_SCREEN_CROPS={
   "gen/2/2":{top:125,bottom:238,mask:{x:18,y:133,w:14,h:23,color:"#63583b"}},
   "gen/2/18":{top:125,bottom:212,mask:{x:18,y:133,w:24,h:23,color:"#63583b"}}
 };
+// Complete highlighted regions visible on the owner's four gallery screenshots.
+// The correction changes height only; clipped/shifted examples need measurement.
+const GEM_BIBLE_SCREENSHOT_LINES={
+  "num/6/24":2,"num/6/25":2,"num/6/26":2,"job/42/6":2,
+  "psa/2/7":3,"psa/2/8":3,"deut/6/5":3,"deut/30/14":3
+};
 // Fit the 3-, 4- and 9-line examples shown in the owner's successful
 // matching-screen screenshot. Other lengths remain unverified estimates.
 function gemBibleMatchProfile(lines,url){
@@ -1051,7 +1057,7 @@ function gemBibleQuizCrop(v,calibration){
   const url=gemOfficialVerseUrl(v);if(!url||!gemBibleFits(v,calibration))return null;
   const item=calibration.items[url+"@340x480"];
   const meta=GEM_MATCH_BY_REF.get(v.book+" "+v.cv);
-  const knownLines=item?.lines||meta?.lines||v.lines;
+  const knownLines=item?.lines||GEM_BIBLE_SCREENSHOT_LINES[url.slice(BIBLE.length)]||meta?.lines||v.lines;
   // Unknown lengths deliberately use the median known length until reviewed.
   const lines=knownLines||4;
   if(item?.verified)return null;
