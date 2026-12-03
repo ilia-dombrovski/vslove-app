@@ -9,7 +9,7 @@ from pathlib import Path
 import shutil
 import time
 from PIL import Image
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, TimeoutError
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "https://bible.recoveryversion.ru/"
@@ -50,12 +50,18 @@ def detect(png):
 def measure(page,path):
     # A real foreign frame with the same sandbox and fixed layout as the app.
     frame=page.frames[1]
-    frame.goto(BASE+path,wait_until="load",timeout=20000)
+    # Do not wait for unrelated scripts/images or tracking requests.
+    try:
+        response=frame.goto(BASE+path,wait_until="domcontentloaded",timeout=12000)
+        if response and response.status>=400:
+            raise ValueError("HTTP "+str(response.status))
+    except TimeoutError:
+        pass
     if not frame.url.startswith(BASE):
-        raise ValueError("unexpected redirect")
+        raise ValueError("navigation did not reach publisher: "+frame.url[:100])
     last=None
-    for _ in range(8):
-        page.wait_for_timeout(250)
+    for _ in range(12):
+        page.wait_for_timeout(400)
         try:
             bounds=detect(page.locator("iframe").screenshot(timeout=5000))
         except ValueError:
