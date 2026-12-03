@@ -1405,21 +1405,22 @@ function openGemBibleGallery(){
   function progress(){summary.textContent="Проверено: "+refs.filter(v=>checked.has(v.book+" "+v.cv)).length+" из "+refs.length}
   refs.forEach((v,i)=>{
     const key=v.book+" "+v.cv,crop=gemBibleQuizCrop(v,calibration);
-    const ref=el("div","qopt gem-match-ref gem-bible-gallery-ref");ref.style.gridRow=String(i+1);
+    const rowGrid=el("div","gem-match-board gem-bible-gallery-row");
+    const ref=el("div","qopt gem-match-ref gem-bible-gallery-ref");ref.style.gridRow="1";
     const checkLabel=el("label","gem-bible-gallery-check"),check=el("input");check.type="checkbox";check.checked=checked.has(key);
     check.addEventListener("change",()=>{if(check.checked)checked.add(key);else checked.delete(key);try{localStorage.setItem(checkedKey,JSON.stringify([...checked]))}catch(e){}progress()});
     checkLabel.append(check,document.createTextNode("Проверено"));
     ref.append(el("span",null,key),checkLabel);
     if(crop?.unknownLength)ref.append(el("small",null,"Длина неизвестна"));
     else if(crop?.estimated)ref.append(el("small",null,"Расчёт"));
-    const card=el("div","qopt gem-match-verse");card.style.gridRow=String(i+1);
+    const card=el("div","qopt gem-match-verse");card.style.gridRow="1";
     let slot=null;
     if(crop){
       slot=el("span","gem-bible-gallery-slot");
       slot.style.aspectRatio=GEM_BIBLE_FRAME_W+" / "+(crop.bottom-crop.top);
       slot.style.maxHeight=(crop.bottom-crop.top)+"px";card.append(slot);
     }else card.append(el("span","hint","Исключён или не помещается"));
-    rows.push({ref,card,slot,crop,key});board.append(ref,card);
+    rows.push({ref,card,slot,crop,key});rowGrid.append(ref,card);board.append(rowGrid);
   });
   sheet.append(toolbar,board);modal.append(sheet);document.body.append(modal);
   document.addEventListener("keydown",gemEsc);

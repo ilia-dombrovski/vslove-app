@@ -88,4 +88,4 @@ for(const [a,b,x,y] of [[0,5,0,8],[600,606,597,609],[1181,1185,1178,1185]]){
 }
 `,ctx);
 assert(app.includes('vslove-bible-gallery-index-v2')&&app.includes('active.delete(i)'));
-assert(css.includes('gem-bible-gallery-list{grid-template-rows:none')&&css.includes('gem-bible-gallery-slot'));
+assert(css.includes('gem-bible-gallery-list{display:flex')&&css.includes('gem-bible-gallery-row{grid-template-rows:auto')&&css.includes('gem-bible-gallery-slot'));
