@@ -55,10 +55,8 @@ function streakOf(set){let cur=today();if(!set.has(cur))cur=add(cur,-1);let n=0;
 // серия дней растёт, если в день прочитан хотя бы один завет (горит хотя бы маленький огонёк)
 function anySet(){return new Set([...bibleReadDates(),...legacyBibleHistory()])}
 const streak=k=>streakOf(withFrozen(k?datesOf(k):anySet()));
-/* заморозки = на сколько дней вы впереди плана (по обоим заветам).
-   Пропущенный день сохраняет серию, если к концу этого дня оба завета были прочитаны по плану включительно. */
-/* заморозки = на сколько дней вы впереди плана (по обоим заветам).
-   Пропущенный день сохраняет серию, если к концу этого дня оба завета были прочитаны по плану включительно. */
+/* Дни, прочитанные заранее, покрывают пропуск, если оба завета прочитаны по плану включительно.
+   Старые имена полей и функций сохранены для совместимости сохранённого прогресса. */
 const planIdx=d=>dueBy(d)-1;
 function readBy(k,d){return getState()[k].log.filter(x=>x.d<=d).length}
 function freezesNow(){if(!primaryBible)return 0;const t=today(),tp=Math.max(0,todayP());
