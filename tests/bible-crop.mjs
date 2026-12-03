@@ -67,3 +67,18 @@ vm.runInContext(`
 const finalShort=gemBibleDemoCrop({url:BIBLE+"gen/2/18",lines:3},gemBibleSeedCalibration(null));
 if(finalShort.top!==125||finalShort.bottom!==212)throw Error("Gen 2:18 bottom must exclude next verse");
 `,ctx);
+
+ctx.fullBank=data.window.OgonekImportantVerses.map((v,i)=>({...v,url:"https://bible.recoveryversion.ru/gen/99/"+(i+1)}));
+vm.runInContext(`
+const allCal=gemBibleSeedCalibration(null);
+for(const [n,bottom] of [[3,212],[4,238],[9,366]]){
+ if(gemBibleMatchProfile(n,BIBLE+"gen/99/18").bottom!==bottom)throw Error("Fit differs from successful screenshot");
+}
+if(gemBibleMatchProfile(15,BIBLE+"gen/99/18"))throw Error("Long verse accepted");
+const allQuestions=gemBibleDemoQuestions(fullBank,allCal);
+const shown=new Set(allQuestions.flatMap(q=>q.verses.map(v=>v.url)));
+if(shown.size!==563)throw Error("Missing eligible bank references: "+shown.size);
+if(allQuestions.some(q=>q.verses.length!==3||new Set(q.verses.map(v=>v.textGroup||v.url)).size!==3))throw Error("Invalid demo triple");
+if(fullBank.some(v=>!v.lines&&shown.has(v.url)))throw Error("Unknown length silently cropped");
+`,ctx);
+assert(app.includes("!run.demo&&!run.review")&&app.includes("function nextGemBibleDemo("));
