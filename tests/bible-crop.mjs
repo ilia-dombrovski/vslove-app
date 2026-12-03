@@ -74,6 +74,18 @@ GEM_MATCH_BY_REF.set("Быт. 5:24",{lines:2});
 if(!gemBibleQuizCrop({book:"Быт.",cv:"5:24",url:BIBLE+"gen/5/24"},allCal))throw Error("Saved reference cannot resolve metadata");
 `,ctx);
 assert(!app.includes("gemReplaceMatch(")&&!app.includes("заменить вопрос"));
-assert(app.includes('function openGemBibleGallery()')&&app.includes('pageSize=3'));
+assert(app.includes('function openGemBibleGallery()')&&!app.includes('pageSize=3'));
 assert(app.includes('gemBibleLiveFrame(crop,key)')&&app.includes('gemBibleLiveFrame(crop,"Стих "+(row+1)'));
 assert(app.includes('gemBibleResizeLiveFrame(live)')&&app.includes('vslove-bible-gallery-reviewed-v1'));
+const galleryStart=app.indexOf("function gemBibleGalleryLowerBound("),galleryEnd=app.indexOf("function openGemBibleGallery()",galleryStart);
+vm.runInContext(app.slice(galleryStart,galleryEnd),ctx);
+vm.runInContext(`
+if(gemBibleGalleryLowerBound(1185,i=>i>=600)!==600)throw Error("Gallery scroll binary search failed");
+if(gemBibleGalleryLowerBound(1185,()=>false)!==1185)throw Error("Gallery end failed");
+for(const [a,b,x,y] of [[0,5,0,8],[600,606,597,609],[1181,1185,1178,1185]]){
+ const window=gemBibleGalleryWindow(1185,a,b);
+ if(window[0]!==x||window[1]!==y)throw Error("Incorrect lazy frame window");
+}
+`,ctx);
+assert(app.includes('vslove-bible-gallery-index-v2')&&app.includes('active.delete(i)'));
+assert(css.includes('gem-bible-gallery-list{grid-template-rows:none')&&css.includes('gem-bible-gallery-slot'));
