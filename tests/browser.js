@@ -190,12 +190,12 @@
     // Friend-facing data can still be rendered by the old bookshelf UI.
     app.openBooks(summary.books,"Друг");
     try {
-      const genesisSpine = element('.bshelf.lib .spine[title="Бытие"]');
+      const genesisSpine = element('.fmodal .bshelf.lib .spine[title="Бытие"]');
       equal(genesisSpine.classList.contains("unread"), false);
       genesisSpine.click();
-      equal(element(".bshelf.lib .libinfo").textContent.includes("прочитана"), true);
+      equal(element(".fmodal .bshelf.lib .libinfo").textContent.includes("прочитана"), true);
     } finally {
-      document.querySelector(".bshelf.lib .fclose").click();
+      document.querySelector(".fmodal .bshelf.lib .fclose").click();
     }
   });
 
