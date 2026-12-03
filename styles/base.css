@@ -1418,8 +1418,8 @@ body.globe-open .fmodal .fsheet.lib-compact{
 .gmodal .gem-match-board{position:relative;display:grid;grid-template-columns:minmax(70px, .72fr) minmax(0,2.35fr);grid-template-rows:repeat(3,auto);column-gap:24px;row-gap:6px;align-items:center;min-width:0}
 .gmodal .gem-match-column{display:contents}
 .gmodal .gem-match-board .qopt{position:relative;min-width:0;width:100%;border-radius:10px;border-width:1.5px;line-height:1.25;margin:0}
-.gmodal .gem-match-board .gem-match-ref{grid-column:1;min-height:44px;padding:5px 3px;justify-content:center;text-align:center;font-size:.78rem;touch-action:none;user-select:none;-webkit-user-select:none;overflow-wrap:anywhere}
-.gmodal .gem-match-board .gem-match-verse{grid-column:2;min-height:44px;padding:7px 8px;align-items:center;font-size:.81rem;font-weight:500;overflow-wrap:anywhere;white-space:normal}
+.gmodal .gem-match-board .gem-match-ref{grid-column:1;min-height:44px;padding:5px 3px;justify-content:center;text-align:center;font-size:.85rem;touch-action:none;user-select:none;-webkit-user-select:none;overflow-wrap:anywhere}
+.gmodal .gem-match-board .gem-match-verse{grid-column:2;min-height:44px;padding:7px 8px;align-items:center;font-size:.96rem;font-weight:500;overflow-wrap:anywhere;white-space:normal}
 .gmodal .gem-match-sheet .btn-main{padding:10px;font-size:.95rem;background:#1d8cc4;box-shadow:0 2px 0 #13648c;border-radius:11px}
 .gmodal .gem-match-sheet .gem-answer-status{padding:2px 0}
 @media (max-width:560px){

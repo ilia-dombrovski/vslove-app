@@ -981,7 +981,7 @@ function gemReleaseUnanswered(g,run){
 }
 function gemRecordFailure(g,run){
   gemReleaseUnanswered(g,run);
-  g.retry={qs:run.qs};
+  delete g.retry;
   g.lastScore=run.res.filter(Boolean).length;
   g.lastIncomplete=run.res.length<run.qs.length;
   g.successStreak=0;g.step=0;g.tests++;
@@ -1019,11 +1019,10 @@ function renderGems(){
     box.append(el("p","hint","До первого теста: "+ch+"/"+GEM_UNLOCK+" глав"));
     const bar=el("div","gbar"),i=el("i");i.style.width=ch/GEM_UNLOCK*100+"%";bar.append(i);box.append(bar);
   }else if(ready)box.append(gemButton("Начать тест",startGemTest));
-  else if(!g.retry)box.append(el("p","hint","Прочитайте ещё немного, чтобы открыть новый тест."));
-  if(pending.length||g.retry||g.active){
+  else box.append(el("p","hint","Прочитайте ещё немного, чтобы открыть новый тест."));
+  if(pending.length){
     const actions=el("div","gem-actions");
     if(pending.length){const b=gemButton("Повторить",startGemReview,"gem-small-action");b.setAttribute("aria-label","Повторить ошибки: "+pending.length);actions.append(b)}
-    if(g.retry||g.active)actions.append(gemButton("Пройти заново",restartGemTest,"gem-small-action"));
     box.append(actions);
   }
   const footer=el("div","gem-footer");
@@ -1042,7 +1041,7 @@ function renderGems(){
     el("p","hint","+1 алмаз за улучшение результата по сравнению с предыдущим тестом."),
     el("p","hint","+3 алмаза за каждые пять тестов подряд с результатом не ниже 7 из 10."),
     el("p","hint","+1 алмаз за каждую впервые исправленную ошибку при повторении."),
-    el("p","hint","В тесте 10 вопросов: знание текста, сопоставление стихов со ссылками и номер главы. После четвёртой ошибки тест завершается без награды. Его можно пройти заново. Незавершённый тест можно продолжить позже."));
+    el("p","hint","В тесте 10 вопросов: знание текста, сопоставление стихов со ссылками и номер главы. После четвёртой ошибки тест завершается без награды. Нажмите «Повторить», чтобы последовательно ответить на все вопросы с ошибками. Незавершённый тест можно продолжить позже."));
   if(g.lastScore!=null)body.append(el("p","hint", "Последний результат: "+g.lastScore+"/10"+(g.lastIncomplete?" (досрочно)":"")+". Серия успешных тестов: "+((g.successStreak||0)%5)+" из 5."));
   if(!ready&&!g.active&&ch>=GEM_UNLOCK)body.append(el("p","hint","Для нового теста: по главам "+Math.min(groups.chapter.length,1)+"/1, по тексту "+Math.min(groups.text.length,7)+"/7, сопоставление "+Math.min(groups.match.length,2)+"/2."));
   if(pending.length){
@@ -1073,20 +1072,11 @@ function startGemTest(){
   delete g.retry;
   g.used=[...new Set(g.used.concat(pick.map(x=>x.id)))];g.active={qs:pick,res:[],review:false};save();openGem(g.active);renderGems()
 }
-function restartGemTest(){
-  const g=state.gems,active=g.active,previous=active||g.retry;
-  if(!previous||!Array.isArray(previous.qs)||previous.qs.length!==GEM_N)return;
-  if(active&&active.res.length&&!gemFailed(active)&&!confirm("Начать этот тест заново? Текущая попытка завершится без награды."))return;
-  if(active&&active.res.length)gemRecordFailure(g,active);
-  const qs=previous.qs;
-  g.used=[...new Set(g.used.concat(qs.map(x=>x.id)))];
-  delete g.retry;delete g.open;
-  g.active={qs,res:[],review:false};
-  save();openGem(g.active);renderGems();
-}
 function startGemReview(){
-  const g=state.gems, id=gemPending()[0];if(!id)return;
-  openGem({qs:[g.review[id]],res:[],review:true});
+  const g=state.gems,qs=gemPending().map(id=>g.review[id]).filter(Boolean);
+  if(!qs.length)return;
+  // One pass over all outstanding mistakes; wrong answers stay in the pool for the next pass.
+  openGem({qs,res:[],review:true,gain:0});
 }
 function gemRefs(it){
   if(it.kind==="match")return it.verses.map(v=>({book:v.book,ref:v.cv}));
@@ -1106,7 +1096,7 @@ function gemFeedback(sheet,r){
   gemFeedbackTimer=setTimeout(()=>{
     if(gemRun!==r||!r.feedback)return;
     gemFeedbackTimer=null;delete r.feedback;delete r.matchDraft;delete r.optionDraft;
-    if(r.review||gemFailed(r)||r.res.length===r.qs.length)finishGem();else{save();drawGemQ()}
+    if(gemFailed(r)||r.res.length===r.qs.length)finishGem();else{if(!r.review)save();drawGemQ()}
   },ok?900:1800);
 }
 function gemAnswer(it,ok,answer,choice){
@@ -1115,7 +1105,7 @@ function gemAnswer(it,ok,answer,choice){
   r.res.push(ok);r.feedback={ok,answer,choice:choice??null};
   if(r.review){
     if(ok&&g.review&&g.review[it.id]&&!(g.corrected||{})[it.id]){
-      g.corrected=g.corrected||{};g.corrected[it.id]=true;delete g.review[it.id];g.n+=1;save();renderGems();r.gain=1;
+      g.corrected=g.corrected||{};g.corrected[it.id]=true;delete g.review[it.id];g.n+=1;r.gain=(r.gain||0)+1;save();renderGems();
     }
   }else{
     if(!ok){g.review=g.review||{};if(!(g.corrected||{})[it.id])g.review[it.id]=it}
@@ -1129,9 +1119,9 @@ function drawGemQ(){
   if(gemFailed(r)&&!r.feedback){finishGem();return}
   const i=r.feedback?r.res.length-1:r.res.length,it=r.qs[i];
   if(!it){finishGem();return}
-  const head=el("div","fhead"),ht=el("div");ht.append(el("h2",null,r.review?"Повторить":"Вопрос "+(i+1)+" из "+GEM_N));
+  const head=el("div","fhead"),ht=el("div");ht.append(el("h2",null,r.review?"Повторение "+(i+1)+" из "+r.qs.length:"Вопрос "+(i+1)+" из "+GEM_N));
   const x=gemButton("×",closeGem,"fclose");x.setAttribute("aria-label","Закрыть и продолжить позже");head.append(ht,x);sheet.append(head);
-  const prog=el("div","gprog");for(let j=0;j<r.qs.length;j++)prog.append(el("i",j<r.res.length?(r.res[j]?"ok":"no"):j===i?"now":null));sheet.append(prog);
+  if(!r.review||r.qs.length<=20){const prog=el("div","gprog");for(let j=0;j<r.qs.length;j++)prog.append(el("i",j<r.res.length?(r.res[j]?"ok":"no"):j===i?"now":null));sheet.append(prog);}
   const answered=!!r.feedback;
   if(it.kind==="match"){
     sheet.classList.add("gem-match-sheet");
@@ -1251,7 +1241,7 @@ function finishGem(){
   const r=gemRun,g=state.gems,failed=gemFailed(r);
   if(!r||r.done||(!failed&&r.res.length!==r.qs.length))return;
   const right=r.res.filter(Boolean).length;let gain=0,detail="";
-  if(r.review){gain=r.gain||0;detail=right?(gain?"Ошибка исправлена.":"Этот вопрос уже исправлен."):"Вернитесь к тексту и попробуйте ещё раз."}
+  if(r.review){gain=r.gain||0;detail="Исправлено: "+right+" из "+r.qs.length+". Осталось ошибок: "+gemPending().length+"."}
   else{
     if(g.active!==r){closeGem();return}
     if(failed){
@@ -1270,13 +1260,13 @@ function finishGem(){
   clearTimeout(gemFeedbackTimer);gemFeedbackTimer=null;
   sheet.textContent="";sheet.className="fsheet gresult";sheet.scrollTop=0;
   if(failed){
-    sheet.append(el("span","gemicon"),el("h2",null,"Тест завершён"),el("div","gem-failed-score","4 ошибки"),el("div","gain","+0 алмазов"),gemButton("Пройти заново",restartGemTest,"btn-main"));
-    if(gemPending().length)sheet.append(gemButton("Повторить",startGemReview,"gem-result-secondary"));
+    sheet.append(el("span","gemicon"),el("h2",null,"Тест завершён"),el("div","gem-failed-score","4 ошибки"),el("div","gain","+0 алмазов"));
+    if(gemPending().length)sheet.append(gemButton("Повторить",startGemReview,"btn-main"));
     sheet.append(gemButton("Закрыть",closeGem,"linkbtn"));return;
   }
   sheet.append(el("span","gemicon"),el("div","score",right+" из "+r.qs.length),el("div","gain","+"+gain+" "+plural(gain,"алмаз","алмаза","алмазов")));
   const details=el("details","gem-result-details");details.append(el("summary",null,"Подробнее"),el("p","muted",detail));sheet.append(details);
-  if(!r.review&&gemPending().length)sheet.append(gemButton("Повторить",startGemReview,"gem-result-secondary"));
+  if(gemPending().length)sheet.append(gemButton("Повторить",startGemReview,"gem-result-secondary"));
   sheet.append(gemButton("Готово",closeGem,"btn-main"));
   if(gain){const rc=sheet.getBoundingClientRect();burst(rc.left+rc.width/2,rc.top+80,48);vibrate([60,40,60,40,200])}
 }
