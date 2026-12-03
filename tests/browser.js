@@ -72,6 +72,37 @@
     equal(element("#testaments .tlink").href, "https://bible.recoveryversion.ru/matt/1/1");
   });
 
+  await run("Алмазы открываются с главной, не занимают библиотеку и сохраняют баланс", () => {
+    const saved=app.fresh();saved.gems.n=18;
+    app.setState({...saved,planChosen:true});
+    const chip=element("#gemChip");
+    equal(chip.previousElementSibling.id,"freezeChip");
+    equal(chip.textContent.includes("Алмазы: 18"),true);
+    equal(chip.getBoundingClientRect().width>0,true);
+    equal(document.querySelector("#gemsCard"),null);
+    equal(document.querySelector("#gemsBody"),null);
+    chip.click();
+    try{
+      equal(element(".gem-menu-sheet").getAttribute("role"),"dialog");
+      equal(element("#gemCount").textContent,"18");
+      equal(element("#gemsBody").textContent.includes("Как это работает"),true);
+      equal(element("#gemsBody .gem-four").children.length,4);
+      app.setState({...app.getState(),gems:{...app.getState().gems,n:19}});
+      equal(element("#gemCount").textContent,"19");
+      equal(element("#gemChipText").textContent,"Алмазы: 19");
+    }finally{element(".gem-menu-modal .fclose").click();}
+    equal(document.querySelector(".gem-menu-modal"),null);
+    window.ogSetPage("awards");
+    equal(chip.getBoundingClientRect().width,0);
+    equal(document.querySelector("#gemsBody"),null);
+    equal(app.getState().gems.n,19);
+    window.ogSetPage("home");
+    chip.click();
+    document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));
+    equal(document.querySelector(".gem-menu-modal"),null);
+    equal(element("#gemChipText").textContent,"Алмазы: 19");
+  });
+
   await run("Гость видит нейтральные подписи даже с сохранённым полом", () => {
     app.setState({ ...app.getState(), gender: "f" });
     equal(element("#testaments .tbtn").textContent, "Отметить прочитанным");
