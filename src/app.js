@@ -1017,6 +1017,32 @@ function gemBibleEstimateLines(text){
   }
   return Math.min(20,lines);
 }
+// Fixed reference layout: scale the outer display, never reflow the foreign page.
+const GEM_BIBLE_FRAME_W=340,GEM_BIBLE_FRAME_H=480;
+function gemBibleMask(raw){
+  if(!raw||typeof raw!=="object")return null;
+  const nums=[raw.x,raw.y,raw.w,raw.h];
+  if(!nums.every(Number.isFinite))return null;
+  const x=Math.max(0,Math.min(GEM_BIBLE_FRAME_W-4,Math.round(raw.x)));
+  const y=Math.max(0,Math.min(GEM_BIBLE_FRAME_H-4,Math.round(raw.y)));
+  return {x,y,w:Math.max(4,Math.min(GEM_BIBLE_FRAME_W-x,Math.round(raw.w))),h:Math.max(4,Math.min(GEM_BIBLE_FRAME_H-y,Math.round(raw.h))),color:/^#[0-9a-f]{6}$/i.test(raw.color||"")?raw.color:"#63583b"};
+}
+function gemBibleImportCalibration(raw,allowed){
+  if(!raw||raw.version!==3||!raw.profiles||!raw.items)throw Error("Нужен файл настроек версии 3.");
+  const geometry=GEM_BIBLE_FRAME_W+"x"+GEM_BIBLE_FRAME_H,profiles={},items={};
+  function valid(p){return p&&Number.isInteger(p.top)&&Number.isInteger(p.bottom)&&p.top>=0&&p.bottom<=GEM_BIBLE_FRAME_H&&p.bottom-p.top>=32&&p.bottom-p.top<GEM_BIBLE_FRAME_H}
+  function entry(p){return {top:p.top,bottom:p.bottom,mask:gemBibleMask(p.mask)}}
+  for(const [key,p] of Object.entries(raw.profiles)){
+    if(!key.startsWith(geometry+":")||!/^(?:[1-9]|1\d|20)$/.test(key.slice(geometry.length+1))||!valid(p))continue;
+    profiles[key]=entry(p);
+  }
+  for(const [key,p] of Object.entries(raw.items)){
+    if(!key.endsWith("@"+geometry)||!allowed.has(key.slice(0,-geometry.length-1))||!valid(p)||!Number.isInteger(p.lines)||p.lines<1||p.lines>20)continue;
+    // Imported coordinates are suggestions until checked on this browser.
+    items[key]={...entry(p),lines:p.lines,verified:false};
+  }
+  return {profiles,items};
+}
 function openGemBiblePreview(verse){
   const refs=GEM_MATCH_VERSES.filter(v=>gemOfficialVerseUrl(v));
   if(!refs.length)return;
@@ -1039,11 +1065,12 @@ function openGemBiblePreview(verse){
   frame.setAttribute("sandbox","allow-scripts allow-same-origin");
   const shadeTop=el("div","gem-bible-shade-top"),shadeBottom=el("div","gem-bible-shade-bottom");
   shadeTop.setAttribute("aria-hidden","true");shadeBottom.setAttribute("aria-hidden","true");
-  stage.append(frame,shadeTop,shadeBottom);viewport.append(stage);
+  const numberMask=el("div","gem-bible-live-mask");numberMask.setAttribute("aria-hidden","true");
+  stage.append(frame,numberMask,shadeTop,shadeBottom);viewport.append(stage);
   const link=el("a","gem-bible-external","Открыть на официальном сайте");
   link.target="_blank";link.rel="noopener noreferrer";
   const editor=el("div","gem-bible-editor");
-  const note=el("p","hint","Прокрутите страницу до нужного стиха. Совместите верхнюю и нижнюю границы с его первой и последней строками.");
+  const note=el("p","hint","Не прокручивайте сайт после загрузки. Совместите границы с первой и последней строками подсвеченного стиха. Если стих не помещается, оставьте его непроверенным.");
   const topInput=el("input"),bottomInput=el("input");
   for(const input of [topInput,bottomInput]){input.type="range";input.min="0";input.step="1"}
   const topLabel=el("label",null,"Первая строка"),bottomLabel=el("label",null,"Последняя строка");
@@ -1053,10 +1080,23 @@ function openGemBiblePreview(verse){
   const reset=gemButton("Вся глава",()=>{top=0;bottom=height;setMode("read")},"gem-small-action");
   const edit=gemButton("Границы",()=>setMode(mode==="edit"?"read":"edit"),"gem-small-action");
   bar.append(edit,reset);
-  editor.append(note,topLabel,bottomLabel,apply);
-  let mode="read",top=0,bottom=360,height=360,current=null;
+  const maskToggle=el("input");maskToggle.type="checkbox";
+  const maskLabel=el("label",null,"Скрыть номер");maskLabel.append(maskToggle);
+  const maskEditor=el("div","gem-bible-mask-editor"),maskInputs={};
+  for(const [key,label,max,min] of [["x","Слева",336,0],["y","Сверху",476,0],["w","Ширина",80,4],["h","Высота",64,4]]){
+    const l=el("label",null,label),i=el("input");i.type="range";i.min=String(min);i.max=String(max);i.step="1";
+    maskInputs[key]=i;l.append(i);maskEditor.append(l);
+  }
+  const colorLabel=el("label",null,"Цвет маски"),maskColor=el("input");maskColor.type="color";colorLabel.append(maskColor);maskEditor.append(colorLabel);
+  editor.append(note,topLabel,bottomLabel,maskLabel,maskEditor,apply);
+  let mode="read",top=0,bottom=GEM_BIBLE_FRAME_H,height=GEM_BIBLE_FRAME_H,current=null,mask=null,loaded=false;
+  maskToggle.addEventListener("change",()=>{mask=maskToggle.checked?gemBibleMask({x:12,y:top+4,w:18,h:23,color:"#63583b"}):null;paint()});
+  for(const [key,input] of Object.entries(maskInputs))input.addEventListener("input",()=>{if(mask){mask=gemBibleMask({...mask,[key]:Number(input.value)});paint()}});
+  maskColor.addEventListener("input",()=>{if(mask){mask=gemBibleMask({...mask,color:maskColor.value});paint()}});
+  frame.addEventListener("load",()=>{loaded=true});
+
   // Calibration data is geometric metadata only, kept locally, never verse text.
-  const calibrationKey="vslove-bible-calibration-v2";
+  const calibrationKey="vslove-bible-calibration-v3";
   let calibration={profiles:{},items:{}};
   try{const saved=JSON.parse(localStorage.getItem(calibrationKey)||"null");if(saved&&saved.profiles&&saved.items)calibration=saved}catch(e){}
   const panel=el("details","gem-bible-calibration"),panelTitle=el("summary",null,"Настройка шаблонов");
@@ -1068,7 +1108,7 @@ function openGemBiblePreview(verse){
   const status=el("p","hint"),lineLabel=el("label",null,"Число строк на сайте");lineLabel.append(lines);
   const buttons=el("div","gem-bible-crop-actions");
   function saveCalibration(){try{localStorage.setItem(calibrationKey,JSON.stringify(calibration))}catch(e){status.textContent="Не удалось сохранить настройки на устройстве."}}
-  function geometryKey(){return Math.round(viewport.clientWidth)+"x"+height}
+  function geometryKey(){return GEM_BIBLE_FRAME_W+"x"+GEM_BIBLE_FRAME_H}
   function itemKey(url){return url+"@"+geometryKey()}
   function profileKey(){return geometryKey()+":"+lines.value}
   function lineCount(v){const saved=calibration.items[itemKey(gemOfficialVerseUrl(v))];return saved&&saved.lines?saved.lines:gemBibleEstimateLines(v.text)}
@@ -1089,18 +1129,20 @@ function openGemBiblePreview(verse){
   buttons.append(
     gemButton("Применить шаблон",()=>{
       const p=calibration.profiles[profileKey()];if(!p){status.textContent="Сначала сохраните шаблон для этой группы.";return}
-      ({top,bottom}=gemBibleCropBounds(p.top,p.bottom,height));setMode("edit");status.textContent="Проверьте начало и конец стиха.";
+      ({top,bottom}=gemBibleCropBounds(p.top,p.bottom,height));mask=gemBibleMask(p.mask);setMode("edit");status.textContent="Проверьте начало и конец стиха.";
     },"gem-small-action"),
     gemButton("Сохранить шаблон",()=>{
       if(mode!=="edit"&&mode!=="crop"){status.textContent="Сначала установите границы.";return}
       if(bottom-top>=height){status.textContent="Сузьте область до одного стиха.";return}
-      calibration.profiles[profileKey()]={top,bottom};saveCalibration();status.textContent="Шаблон сохранён для "+lines.value+" стр.";
+      calibration.profiles[profileKey()]={top,bottom,mask};saveCalibration();status.textContent="Шаблон сохранён для "+lines.value+" стр.";
     },"gem-small-action")
   );
   const approve=gemButton("Проверено · следующий",()=>{
     if(mode!=="edit"&&mode!=="crop"){status.textContent="Сначала проверьте границы.";return}
     if(bottom-top>=height){status.textContent="Сузьте область до одного стиха.";return}
-    calibration.items[itemKey(current)]={lines:Number(lines.value),top,bottom,verified:true};
+    if(!loaded||!mask||mask.y<top||mask.y+mask.h>bottom){status.textContent="Дождитесь загрузки и настройте маску внутри границ стиха.";return}
+    if(!confirm("Проверили после открытия ссылки: весь стих виден, номер и соседние стихи скрыты, слова не перекрыты?"))return;
+    calibration.items[itemKey(current)]={lines:Number(lines.value),top,bottom,mask,verified:true};
     saveCalibration();
     const idx=refs.findIndex(v=>gemOfficialVerseUrl(v)===current);
     const order=refs.slice(idx+1).concat(refs.slice(0,idx+1));
@@ -1108,35 +1150,56 @@ function openGemBiblePreview(verse){
     if(next)selectRef(next);else{refreshGroups();status.textContent="Все стихи выбранной группы проверены."}
   },"gem-small-action");
   const exportBtn=gemButton("Экспорт настроек",()=>{
-    const blob=new Blob([JSON.stringify({version:2,...calibration},null,2)],{type:"application/json"});
+    const blob=new Blob([JSON.stringify({version:3,...calibration},null,2)],{type:"application/json"});
     const url=URL.createObjectURL(blob),a=el("a");a.href=url;a.download="bible-crop-settings.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   },"gem-small-action");
-  panel.append(panelTitle,progress,group,groupPick,lineLabel,status,buttons,approve,exportBtn);
+  const importInput=el("input");importInput.type="file";importInput.accept=".json,application/json";importInput.hidden=true;
+  const importBtn=gemButton("Импорт настроек",()=>importInput.click(),"gem-small-action");
+  importInput.addEventListener("change",async()=>{
+    try{
+      const file=importInput.files?.[0];if(!file)return;if(file.size>2000000)throw Error("Слишком большой файл.");
+      const imported=gemBibleImportCalibration(JSON.parse(await file.text()),new Set(refs.map(gemOfficialVerseUrl)));
+      calibration.profiles={...calibration.profiles,...imported.profiles};
+      for(const [key,item] of Object.entries(imported.items))if(!calibration.items[key]?.verified)calibration.items[key]=item;
+      saveCalibration();show();status.textContent="Импортировано: "+Object.keys(imported.items).length+" стихов. Требуется визуальная проверка.";
+    }catch(e){status.textContent="Ошибка импорта: "+e.message}
+    finally{importInput.value=""}
+  });
+  panel.append(panelTitle,progress,group,groupPick,lineLabel,status,buttons,approve,exportBtn,importBtn,importInput);
+
 
   function storageKey(){
-    return "vslove-bible-crop-v1:"+current+"@"+Math.round(viewport.clientWidth)+"x"+height;
+    return "vslove-bible-crop-v3:"+current+"@"+geometryKey();
   }
   function dimensions(){
     // Freeze the iframe height during cropping so the site itself is not reflowed.
-    return Math.max(300,Math.min(520,Math.round(window.innerHeight*.55)));
+    return GEM_BIBLE_FRAME_H;
   }
   function paint(){
     const b=gemBibleCropBounds(top,bottom,height);top=b.top;bottom=b.bottom;
     topInput.max=String(bottom-32);bottomInput.min=String(top+32);bottomInput.max=String(height);
     topInput.value=String(top);bottomInput.value=String(bottom);
-    stage.style.height=height+"px";frame.style.height=height+"px";
-    viewport.style.height=(mode==="crop"?bottom-top:height)+"px";
-    stage.style.transform=mode==="crop"?"translateY("+(-top)+"px)":"none";
+    const scale=Math.min(1,(viewport.clientWidth||GEM_BIBLE_FRAME_W)/GEM_BIBLE_FRAME_W);
+    stage.style.width=GEM_BIBLE_FRAME_W+"px";stage.style.height=height+"px";
+    frame.style.width=GEM_BIBLE_FRAME_W+"px";frame.style.height=height+"px";
+    viewport.style.height=Math.ceil((mode==="crop"?bottom-top:height)*scale)+"px";
+    stage.style.transform="scale("+scale+") translateY("+(mode==="crop"?-top:0)+"px)";
+    numberMask.hidden=!mask||mode==="read";maskToggle.checked=!!mask;maskEditor.hidden=!mask;
+    if(mask){
+      for(const [key,input] of Object.entries(maskInputs))input.value=String(mask[key]);
+      maskColor.value=mask.color;
+      Object.assign(numberMask.style,{left:mask.x+"px",top:mask.y+"px",width:mask.w+"px",height:mask.h+"px",background:mask.color});
+    }
     viewport.dataset.mode=mode;editor.hidden=mode!=="edit";
     shadeTop.style.height=top+"px";shadeBottom.style.height=(height-bottom)+"px";
     edit.textContent=mode==="crop"?"Изменить границы":mode==="edit"?"Отмена":"Границы";
-    frame.style.pointerEvents=mode==="crop"?"none":"auto";
-    frame.tabIndex=mode==="crop"?-1:0;
+    frame.style.pointerEvents=mode==="read"?"auto":"none";
+    frame.tabIndex=mode==="read"?0:-1;
   }
   function setMode(next){
     if(next==="crop"){
       // Store geometry only, never the text or a screenshot of the official site.
-      try{localStorage.setItem(storageKey(),JSON.stringify({top,bottom}))}catch(e){}
+      try{localStorage.setItem(storageKey(),JSON.stringify({top,bottom,mask}))}catch(e){}
     }
     mode=next;paint();
   }
@@ -1145,21 +1208,21 @@ function openGemBiblePreview(verse){
   function show(){
     const v=(byBook.get(books.value)||[]).find(x=>x.cv===verses.value);
     const url=gemOfficialVerseUrl(v);if(!url)return;
-    current=url;height=dimensions();top=0;bottom=height;mode="read";
+    current=url;height=dimensions();top=0;bottom=height;mode="read";mask=null;loaded=false;
     // Saved bounds are offered in edit mode; the external site's scroll offset is unknown.
     // Always let the reader verify alignment before clipping.
     try{
       const saved=JSON.parse(localStorage.getItem(storageKey())||"null");
       if(saved&&Number.isFinite(saved.top)&&Number.isFinite(saved.bottom)){
-        ({top,bottom}=gemBibleCropBounds(saved.top,saved.bottom,height));mode="edit";
+        ({top,bottom}=gemBibleCropBounds(saved.top,saved.bottom,height));mask=gemBibleMask(saved.mask);mode="edit";
       }
     }catch(e){}
     const item=calibration.items[itemKey(current)];
     const estimated=gemBibleEstimateLines(v.text);
     lines.value=String(item?.lines||estimated||1);
     const profile=calibration.profiles[profileKey()];
-    if(item&&item.verified){({top,bottom}=gemBibleCropBounds(item.top,item.bottom,height));mode="edit";}
-    else if(profile&&mode==="read"){({top,bottom}=gemBibleCropBounds(profile.top,profile.bottom,height));mode="edit";}
+    if(item){({top,bottom}=gemBibleCropBounds(item.top,item.bottom,height));mask=gemBibleMask(item.mask);mode="edit";}
+    else if(profile&&mode==="read"){({top,bottom}=gemBibleCropBounds(profile.top,profile.bottom,height));mask=gemBibleMask(profile.mask);mode="edit";}
     status.textContent=item?.verified?"Границы ранее проверены; проверьте позицию после загрузки.":estimated?"Длина предварительная: уточните число строк на сайте.":"Укажите число строк по выделенному стиху.";
     paint();link.href=url;frame.src=url;refreshGroups();
   }
@@ -1178,7 +1241,7 @@ function openGemBiblePreview(verse){
   function resize(){
     const width=Math.round(viewport.clientWidth),next=dimensions();
     if(!width)return;
-    if(lastWidth&&width!==lastWidth||next!==height){height=next;top=0;bottom=height;mode="read";paint();refreshGroups()}
+    if(width!==lastWidth||next!==height){height=next;paint();refreshGroups()}
     lastWidth=width;
   }
   dialog.addEventListener("close",()=>{window.removeEventListener("resize",resize);dialog.remove()},{once:true});

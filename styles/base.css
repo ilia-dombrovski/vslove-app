@@ -1482,3 +1482,11 @@ body.globe-open .fmodal .fsheet.lib-compact{
 .gem-bible-preview .gem-bible-calibration select{width:100%;min-width:0;padding:7px;border-radius:8px;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
 .gem-bible-preview .gem-bible-calibration label{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6px;font-size:.8rem}
 .gem-bible-preview .gem-bible-calibration .hint{font-size:.76rem;margin:0}
+
+.gem-bible-preview .gem-bible-viewport{width:min(340px,100%);margin-inline:auto}
+.gem-bible-preview .gem-bible-stage{max-width:none;transform-origin:top left}
+.gem-bible-preview .gem-bible-stage iframe{max-width:none}
+.gem-bible-preview .gem-bible-live-mask{position:absolute;z-index:1;pointer-events:none}
+.gem-bible-preview .gem-bible-live-mask[hidden],.gem-bible-preview .gem-bible-mask-editor[hidden]{display:none}
+.gem-bible-preview .gem-bible-mask-editor{display:grid;gap:4px;padding:7px;border:1px solid var(--line);border-radius:8px}
+.gem-bible-preview .gem-bible-mask-editor input[type=color]{width:100%;height:28px}
