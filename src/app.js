@@ -1022,12 +1022,11 @@ function renderGems(){
   else if(!g.retry)box.append(el("p","hint","Прочитайте ещё немного, чтобы открыть новый тест."));
   if(pending.length||g.retry||g.active){
     const actions=el("div","gem-actions");
-    if(pending.length)actions.append(gemButton("Повторить ошибки · "+pending.length,startGemReview,"gem-small-action"));
+    if(pending.length){const b=gemButton("Повторить",startGemReview,"gem-small-action");b.setAttribute("aria-label","Повторить ошибки: "+pending.length);actions.append(b)}
     if(g.retry||g.active)actions.append(gemButton("Пройти заново",restartGemTest,"gem-small-action"));
     box.append(actions);
   }
   const footer=el("div","gem-footer");
-  if(g.tests)footer.append(el("span","gem-brief",g.tests+" "+plural(g.tests,"тест","теста","тестов")+" · "+g.perfect+" без ошибок"));
   const help=el("details","gem-help");help.open=helpOpen;
   const title=el("summary",null,"Как это работает");title.append(el("span","gem-help-arrow","⌄"));
   help.append(title);
@@ -1048,9 +1047,9 @@ function renderGems(){
   if(!ready&&!g.active&&ch>=GEM_UNLOCK)body.append(el("p","hint","Для нового теста: по главам "+Math.min(groups.chapter.length,1)+"/1, по тексту "+Math.min(groups.text.length,7)+"/7, сопоставление "+Math.min(groups.match.length,2)+"/2."));
   if(pending.length){
     const review=el("details","gem-review-help");
-    review.append(el("summary",null,"Повторить ошибки · "+pending.length));
+    review.append(el("summary",null,"Повторить · "+pending.length));
     const reviewBody=el("div","gem-help-body");
-    reviewBody.append(gemButton("Повторить ошибки",startGemReview,"gem-small-action"));
+    reviewBody.append(gemButton("Повторить",startGemReview,"gem-small-action"));
     const next=g.review[pending[0]];
     if(next){
       const links=el("div","gem-review-links");
@@ -1060,7 +1059,7 @@ function renderGems(){
     review.append(reviewBody);body.append(review);
   }
   help.append(body);
-  // Сводка и раскрываемая справка занимают одну строку, подробности — только при раскрытии.
+  // Подробности — только при раскрытии.
   footer.append(help);box.append(footer);
 }
 let gemRun=null,gemMatchCleanup=null,gemFeedbackTimer=null;
@@ -1125,17 +1124,18 @@ function gemAnswer(it,ok,answer,choice){
   vibrate(ok?[30]:[160]);drawGemQ()
 }
 function drawGemQ(){
-  const sheet=document.querySelector(".gmodal .fsheet");if(!sheet||!gemRun)return;if(gemMatchCleanup){gemMatchCleanup();gemMatchCleanup=null;}clearTimeout(gemFeedbackTimer);gemFeedbackTimer=null;sheet.classList.remove("gem-flash-right","gem-flash-wrong");sheet.textContent="";
+  const sheet=document.querySelector(".gmodal .fsheet");if(!sheet||!gemRun)return;if(gemMatchCleanup){gemMatchCleanup();gemMatchCleanup=null;}clearTimeout(gemFeedbackTimer);gemFeedbackTimer=null;sheet.classList.remove("gem-flash-right","gem-flash-wrong","gem-match-sheet");sheet.textContent="";sheet.scrollTop=0;
   const r=gemRun,g=state.gems;
   if(gemFailed(r)&&!r.feedback){finishGem();return}
   const i=r.feedback?r.res.length-1:r.res.length,it=r.qs[i];
   if(!it){finishGem();return}
-  const head=el("div","fhead"),ht=el("div");ht.append(el("h2",null,r.review?"Повторить ошибки":"Вопрос "+(i+1)+" из "+GEM_N));
+  const head=el("div","fhead"),ht=el("div");ht.append(el("h2",null,r.review?"Повторить":"Вопрос "+(i+1)+" из "+GEM_N));
   const x=gemButton("×",closeGem,"fclose");x.setAttribute("aria-label","Закрыть и продолжить позже");head.append(ht,x);sheet.append(head);
   const prog=el("div","gprog");for(let j=0;j<r.qs.length;j++)prog.append(el("i",j<r.res.length?(r.res[j]?"ok":"no"):j===i?"now":null));sheet.append(prog);
   const answered=!!r.feedback;
   if(it.kind==="match"){
-    sheet.append(el("div","qref","Важные стихи · Восстановительный перевод"),el("div","qtext","Соедините ссылки и стихи"),el("p","hint","Соедините карточки линиями."));
+    sheet.classList.add("gem-match-sheet");
+    sheet.append(el("div","qtext","Соедините ссылки и стихи"));
     const vv=it.verses,ids=[0,1,2],ns="http://www.w3.org/2000/svg";
     if(!r.matchDraft||r.matchDraft.id!==it.id){
       r.matchDraft={id:it.id,order:gemShuffle(ids),refOrder:gemShuffle(ids),pairs:{},selected:null};
@@ -1144,19 +1144,15 @@ function drawGemQ(){
     }
     const draft=r.matchDraft,pairs=draft.pairs;
     const persist=()=>{if(!r.review&&g.active===r)save()};
-    const board=el("div"),left=el("div","qopts"),right=el("div","qopts"),overlay=document.createElementNS(ns,"svg");
-    board.style.cssText="position:relative;display:grid;grid-template-columns:minmax(74px, .75fr) minmax(0,2.1fr);column-gap:34px;align-items:stretch";
-    left.style.cssText="display:grid;grid-template-rows:repeat(3,minmax(0,1fr));align-items:center;min-width:0";
-    right.style.cssText="display:grid;grid-template-rows:repeat(3,minmax(0,1fr));min-width:0";
+    const board=el("div","gem-match-board"),left=el("div","gem-match-column"),right=el("div","gem-match-column"),overlay=document.createElementNS(ns,"svg");
     overlay.style.cssText="position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:2";
     overlay.setAttribute("aria-hidden","true");board.append(left,right,overlay);
     const refNodes={},verseNodes={};
-    const status=el("p","hint"),check=gemButton("Проверить",()=>{
+    const check=gemButton("Проверить",()=>{
       if(Object.keys(pairs).length!==3)return;
       const ok=ids.every(j=>pairs[j]===j);
       gemAnswer(it,ok,null);
     },"btn-main");
-    const clear=gemButton("Убрать все линии",()=>{for(const k of Object.keys(pairs))delete pairs[k];draft.selected=null;persist();refresh()},"linkbtn");
     function point(btn,side){
       const b=board.getBoundingClientRect(),q=btn.getBoundingClientRect();
       return {x:(side==="left"?q.right:q.left)-b.left,y:q.top+q.height/2-b.top};
@@ -1183,7 +1179,6 @@ function drawGemQ(){
         verseNodes[j].style.borderColor=used?"#37b6e8":"";
         if(answered){refNodes[j].disabled=true;verseNodes[j].disabled=true;refNodes[j].style.opacity="1";verseNodes[j].style.opacity="1";if(Object.prototype.hasOwnProperty.call(pairs,j))refNodes[j].style.borderColor=pairs[j]===j?"var(--ok)":"#d64545";const from=Object.keys(pairs).find(k=>pairs[k]===j);if(from!==undefined)verseNodes[j].style.borderColor=+from===j?"var(--ok)":"#d64545";}
       }
-      status.textContent="Соединено: "+Object.keys(pairs).length+" из 3";
       check.disabled=Object.keys(pairs).length!==3;
       drawLines();
     }
@@ -1192,12 +1187,12 @@ function drawGemQ(){
       for(const k of Object.keys(pairs))if(pairs[k]===to)delete pairs[k];
       pairs[from]=to;draft.selected=null;persist();refresh();
     }
-    draft.refOrder.forEach(j=>{
+    draft.refOrder.forEach((j,row)=>{
       const b=gemButton(vv[j].book+" "+vv[j].cv,()=>{
         if(skipClick){skipClick=false;return}
         draft.selected=draft.selected===j?null:j;persist();refresh()
       },"qopt");
-      b.style.cssText="position:relative;min-width:0;width:100%;min-height:44px;padding:8px 4px;justify-content:center;text-align:center;font-size:.81rem;line-height:1.3;touch-action:none;user-select:none;-webkit-user-select:none";
+      b.classList.add("gem-match-ref");b.style.gridRow=String(row+1);
       b.addEventListener("pointerdown",e=>{
         if(answered||e.button!==0||drag)return;
         skipClick=false;drag={j,id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,moved:false};
@@ -1225,16 +1220,16 @@ function drawGemQ(){
       b.addEventListener("lostpointercapture",()=>{if(drag&&drag.j===j){drag=null;drawLines()}});
       refNodes[j]=b;left.append(b);
     });
-    draft.order.forEach(j=>{
+    draft.order.forEach((j,row)=>{
       const b=gemButton(vv[j].text,()=>{
         if(draft.selected===null){toast("Сначала выберите ссылку слева");return}
         connect(draft.selected,j)
       },"qopt");
       b.dataset.gemVerse=String(j);
-      b.style.cssText="position:relative;min-width:0;width:100%;min-height:60px;padding:9px;font-size:.84rem;font-weight:500;line-height:1.38;overflow-wrap:anywhere;align-items:center";
+      b.classList.add("gem-match-verse");b.style.gridRow=String(row+1);
       verseNodes[j]=b;right.append(b);
     });
-    sheet.append(board);if(!answered)sheet.append(status,clear,check);refresh();if(!answered)persist();
+    sheet.append(board);if(!answered)sheet.append(check);refresh();if(!answered)persist();
     window.addEventListener("resize",drawLines);
     const observer=typeof ResizeObserver==="function"?new ResizeObserver(drawLines):null;
     if(observer)observer.observe(board);
@@ -1273,15 +1268,15 @@ function finishGem(){
   r.done=true;const sheet=document.querySelector(".gmodal .fsheet");if(!sheet)return;
   if(gemMatchCleanup){gemMatchCleanup();gemMatchCleanup=null;}
   clearTimeout(gemFeedbackTimer);gemFeedbackTimer=null;
-  sheet.textContent="";sheet.className="fsheet gresult";
+  sheet.textContent="";sheet.className="fsheet gresult";sheet.scrollTop=0;
   if(failed){
     sheet.append(el("span","gemicon"),el("h2",null,"Тест завершён"),el("div","gem-failed-score","4 ошибки"),el("div","gain","+0 алмазов"),gemButton("Пройти заново",restartGemTest,"btn-main"));
-    if(gemPending().length)sheet.append(gemButton("Повторить ошибки",startGemReview,"gem-result-secondary"));
+    if(gemPending().length)sheet.append(gemButton("Повторить",startGemReview,"gem-result-secondary"));
     sheet.append(gemButton("Закрыть",closeGem,"linkbtn"));return;
   }
   sheet.append(el("span","gemicon"),el("div","score",right+" из "+r.qs.length),el("div","gain","+"+gain+" "+plural(gain,"алмаз","алмаза","алмазов")));
   const details=el("details","gem-result-details");details.append(el("summary",null,"Подробнее"),el("p","muted",detail));sheet.append(details);
-  if(!r.review&&gemPending().length)sheet.append(gemButton("Повторить ошибки",startGemReview,"gem-result-secondary"));
+  if(!r.review&&gemPending().length)sheet.append(gemButton("Повторить",startGemReview,"gem-result-secondary"));
   sheet.append(gemButton("Готово",closeGem,"btn-main"));
   if(gain){const rc=sheet.getBoundingClientRect();burst(rc.left+rc.width/2,rc.top+80,48);vibrate([60,40,60,40,200])}
 }

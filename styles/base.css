@@ -1403,3 +1403,26 @@ body.globe-open .fmodal .fsheet.lib-compact{
 .gems .gem-actions .gem-small-action{min-height:36px;font-size:.81rem;padding:6px 4px;line-height:1.25}
 .gmodal .gem-result-secondary{width:100%;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-weight:600}
 .gmodal .gem-failed-score{font-size:1.15rem;font-weight:700;color:#d64545}
+
+
+/* Compact matching: natural row heights, no duplicated instructions or reset row. */
+.gems .gem-footer{justify-content:flex-end;row-gap:0}
+.gems .gem-help summary{padding:1px 0}
+.gmodal .gem-match-sheet{gap:9px;padding:12px 12px 16px;border-radius:16px;border-color:#37b6e8}
+.gmodal .gem-match-sheet > *{flex-shrink:0}
+.gmodal .gem-match-sheet .fhead{gap:8px;align-items:center}
+.gmodal .gem-match-sheet .fhead h2{font-size:1.2rem;margin:0;line-height:1.15}
+.gmodal .gem-match-sheet .fclose{width:34px;height:34px;align-self:center}
+.gmodal .gem-match-sheet .gprog i{height:5px}
+.gmodal .gem-match-sheet .qtext{font-size:1rem;line-height:1.2;margin:0}
+.gmodal .gem-match-board{position:relative;display:grid;grid-template-columns:minmax(70px, .72fr) minmax(0,2.35fr);grid-template-rows:repeat(3,auto);column-gap:24px;row-gap:6px;align-items:center;min-width:0}
+.gmodal .gem-match-column{display:contents}
+.gmodal .gem-match-board .qopt{position:relative;min-width:0;width:100%;border-radius:10px;border-width:1.5px;line-height:1.25;margin:0}
+.gmodal .gem-match-board .gem-match-ref{grid-column:1;min-height:44px;padding:5px 3px;justify-content:center;text-align:center;font-size:.78rem;touch-action:none;user-select:none;-webkit-user-select:none;overflow-wrap:anywhere}
+.gmodal .gem-match-board .gem-match-verse{grid-column:2;min-height:44px;padding:7px 8px;align-items:center;font-size:.81rem;font-weight:500;overflow-wrap:anywhere;white-space:normal}
+.gmodal .gem-match-sheet .btn-main{padding:10px;font-size:.95rem;background:#1d8cc4;box-shadow:0 2px 0 #13648c;border-radius:11px}
+.gmodal .gem-match-sheet .gem-answer-status{padding:2px 0}
+@media (max-width:560px){
+  .gmodal .gem-match-sheet{width:calc(100% - 12px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 16px);margin-bottom: max(6px,env(safe-area-inset-bottom,0px))}
+  body.globe-open .gmodal .gem-match-sheet{max-height:calc(100dvh - var(--navh,70px) - env(safe-area-inset-top,0px) - 14px)}
+}
