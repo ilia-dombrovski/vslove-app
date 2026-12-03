@@ -8,7 +8,7 @@ import { createFriendLookup } from "./src/friend-lookup.js?v=refactor10";
 import { shrinkPhoto } from "./src/profile-photo.js?v=refactor9";
 import { fKeys,fLabel,fShort,fDone,fRef,fUrl,fLit,fGlobeReadToday,fProfileReadToday,fScheduleReadToday,fLiveAhead } from "./src/friend-progress.js?v=live-pace-1";
 
-import { markGoogleRedirect, restoreGoogleSession } from "./src/auth-startup.js?v=20261203-pwa-session";
+import { markGoogleRedirect, restoreGoogleSession, googleSignInMode } from "./src/auth-startup.js?v=20261203-single-login";
 
 const SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
 const $ = (id) => document.getElementById(id);
@@ -55,7 +55,11 @@ async function main() {
     import(SDK + "firebase-auth.js")
   ]);
   try { if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}
-  const app = initializeApp(firebaseConfig);
+  // Test Hosting only. Do not change the production Firebase config or web.app login.
+  const effectiveConfig = firebaseConfig.projectId === "vslove-test" &&
+    firebaseConfig.testSameOriginAuth === true && location.hostname === "test.bible-fire.ru"
+    ? { ...firebaseConfig, authDomain: location.hostname } : firebaseConfig;
+  const app = initializeApp(effectiveConfig);
   // Keep the default persistence order so existing sessions still restore.
   // Load the Google iframe only for an actual popup or redirect.
   const auth = A.initializeAuth(app, {
@@ -64,7 +68,9 @@ async function main() {
   auth.languageCode = "ru";
   const resolver = A.browserPopupRedirectResolver;
   const provider = new A.GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: "select_account" });
+  // Let Google reuse its existing session; do not force a second account chooser.
+  const standalone = navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
+  const loginMode = googleSignInMode({ standalone, hostname: location.hostname, authDomain: effectiveConfig.authDomain });
 
   /* ---------- sign in / out ---------- */
   let redirectStorage = null;
@@ -101,16 +107,22 @@ async function main() {
       googleLabel.textContent = "Повторить вход";
       showError("Google долго не отвечает. Завершите вход в открытом окне или нажмите «Повторить вход».");
     }, 20000);
-    try { await A.signInWithPopup(auth, provider, resolver); }
-    catch (e) {
-      if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment"].includes(e.code)) {
-        markGoogleRedirect(redirectStorage, firebaseConfig.apiKey, true);
-        try { await A.signInWithRedirect(auth, provider, resolver); return; }
-        catch (e2) {
-          markGoogleRedirect(redirectStorage, firebaseConfig.apiKey, false);
-          showError(errText(e2));
-        }
-      } else showError(errText(e));
+    const startRedirect = async () => {
+      markGoogleRedirect(redirectStorage, firebaseConfig.apiKey, true);
+      try { await A.signInWithRedirect(auth, provider, resolver); }
+      catch (error) {
+        markGoogleRedirect(redirectStorage, firebaseConfig.apiKey, false);
+        if (!auth.currentUser) showError(errText(error));
+      }
+    };
+    try {
+      if (loginMode === "redirect") await startRedirect();
+      else await A.signInWithPopup(auth, provider, resolver);
+    } catch (e) {
+      // If Firebase already has a user, do not restart OAuth on a late popup error.
+      if (auth.currentUser) return;
+      if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment"].includes(e.code)) await startRedirect();
+      else showError(errText(e));
     } finally {
       clearTimeout(slowTimer);
       signInBusy = signInSlow = false;

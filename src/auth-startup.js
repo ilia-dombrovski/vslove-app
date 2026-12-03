@@ -29,3 +29,10 @@ export async function restoreGoogleSession({ auth, storage, apiKey, getRedirectR
   }
   return auth.currentUser;
 }
+
+// A standalone iPhone app may lose the popup result when iOS opens Safari.
+// Redirect is preferred only when the Firebase handler is first-party.
+// The custom domain must be registered with Google OAuth before enabling it.
+export function googleSignInMode({ standalone, hostname, authDomain }) {
+  return standalone && hostname && hostname === authDomain ? "redirect" : "popup";
+}
