@@ -1506,7 +1506,11 @@ body.globe-open .fmodal .fsheet.lib-compact{
 .gem-match-live-shield{position:absolute;inset:0;display:block;z-index:3;pointer-events:auto;touch-action:pan-y;background:transparent;user-select:none;-webkit-user-select:none}
 
 /* The review gallery deliberately shares the matching board and card width. */
-.gem-bible-gallery-jump{width:100%;min-width:0;padding:7px 8px;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:var(--bg);font:inherit}
+.gem-bible-gallery-controls{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.gem-bible-gallery-controls .hint{font-size:.72rem;min-width:0}
+.gem-bible-gallery-controls .gem-small-action{width:auto;flex-shrink:0;padding:5px 8px;font-size:.73rem}
+.gem-bible-gallery-fix input{accent-color:#c64c4c}
+.gem-bible-gallery-check input{accent-color:#268b56}
 .gmodal .gem-bible-gallery{height:min(92dvh,900px);overflow-anchor:none}
 .gem-bible-gallery-toolbar{position:sticky;top:-12px;z-index:5;display:flex;flex-direction:column;gap:6px;background:var(--surface);padding:4px 0 7px}
 .gem-bible-gallery-toolbar .hint{margin:0}

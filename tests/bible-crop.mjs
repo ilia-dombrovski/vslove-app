@@ -89,3 +89,13 @@ for(const [a,b,x,y] of [[0,5,0,8],[600,606,597,609],[1181,1185,1178,1185]]){
 `,ctx);
 assert(app.includes('vslove-bible-gallery-index-v2')&&app.includes('active.delete(i)'));
 assert(css.includes('gem-bible-gallery-list{display:flex')&&css.includes('gem-bible-gallery-row{grid-template-rows:auto')&&css.includes('gem-bible-gallery-slot'));
+
+const reportStart=app.indexOf("function gemBibleReviewReport("),reportEnd=app.indexOf("function openGemBibleGallery()",reportStart);
+vm.runInContext(app.slice(reportStart,reportEnd),ctx);
+vm.runInContext(`
+const review=gemBibleReviewReport([{book:"Быт.",cv:"1:26",url:BIBLE+"gen/1/26"},{book:"Быт.",cv:"2:2",url:BIBLE+"gen/2/2"},{book:"Быт.",cv:"2:18",url:BIBLE+"gen/2/18"}],new Set(["Быт. 1:26","Быт. 2:2"]),new Set(["Быт. 2:2"]));
+if(review.ok!==1||review.needsFix!==1||review.pending!==1||review.total!==3)throw Error("Review state export failed");
+if(review.verses[1].status!=="needs_fix"||review.verses[2].status!=="pending")throw Error("Review status precedence failed");
+`,ctx);
+assert(app.includes("Сохранить проверку")&&app.includes("bible-review-results.json"));
+assert(!app.includes("gem-bible-gallery-jump")&&app.includes("vslove-bible-gallery-fix-v1"));
