@@ -30,6 +30,18 @@ if(!gemBibleFits({url,text:null},custom))throw Error("Unknown length must remain
 const excluded=gemBibleImportCalibration({version:3,profiles:{},items:{[key]:{lines:15,excluded:true}}},new Set([url]));
 if(!excluded.items[key].excluded||gemBibleFits({url,text:"short"},excluded))throw Error("Measured long verse accepted");
 if(gemBibleFits({url,text:"short"},{items:{[key]:{lines:16}}}))throw Error("Legacy long item accepted");
+if(gemBibleQuizCrop({url,lines:2},custom))throw Error("Unverified crop used in a quiz");
+const valid={items:{[key]:{lines:2,top:85,bottom:138,mask:{x:17,y:93,w:26,h:23,color:"#63583b"},verified:true}}};
+if(gemBibleQuizCrop({url,lines:2},valid)?.url!==url)throw Error("Verified crop rejected");
+valid.items[key].verified=false;
+if(gemBibleQuizCrop({url,lines:2},valid))throw Error("Unverified item accepted");
+if(gemBibleFits({url,lines:15},custom))throw Error("Metadata length limit ignored");
 `,ctx);
 assert(app.includes("const profile=(item||estimated)?"),"Unknown length must not auto-apply a one-line profile");
 console.log("Bible crop geometry tests passed");
+
+const data=vm.createContext({window:{}});
+vm.runInContext(readFileSync(new URL("../src/important-verses.js",import.meta.url),"utf8"),data);
+assert.equal(data.window.OgonekImportantVerses.length,1185);
+assert(data.window.OgonekImportantVerses.every(v=>!("text" in v)));
+assert(!app.includes("gemButton(vv[j].text"));

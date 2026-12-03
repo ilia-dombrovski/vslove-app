@@ -866,12 +866,12 @@ function gemMatchPool(verses,readVerse,used){
   const keyOf=v=>v.book+" "+v.cv;
   const legacyIndex=new Map(GEM_LEGACY_REFS.map((v,i)=>[v,i]));
   const calibration=gemBibleReadCalibration();
-  const eligible=verses.map((v,i)=>({v,i})).filter(x=>typeof x.v.text==="string"&&x.v.text.trim()&&gemBibleFits(x.v,calibration)&&readVerse(x.v));
+  const eligible=verses.map((v,i)=>({v,i})).filter(x=>gemBibleQuizCrop(x.v,calibration)&&readVerse(x.v));
   const out=[],seen=new Set(),n=eligible.length;
   const add=(a,b,c)=>{
     if(a===b||a===c||b===c)return;
     const triple=[eligible[a],eligible[b],eligible[c]].sort((x,y)=>x.i-y.i);
-    if(new Set(triple.map(x=>x.v.text.trim())).size!==3)return;
+    if(new Set(triple.map(x=>x.v.textGroup||("ref:"+keyOf(x.v)))).size!==3)return;
     const key=triple.map(x=>x.i).join("-"),id="match-pdf-v1-"+key;
     if(seen.has(id)||used.has(id))return;seen.add(id);
     const old=triple.map(x=>legacyIndex.get(keyOf(x.v)));
@@ -880,7 +880,7 @@ function gemMatchPool(verses,readVerse,used){
       const legacyId=k==="0-1-2"?"match-v1-0":k==="3-4-5"?"match-v1-1":"match-v2-"+k;
       if(used.has(legacyId))return;
     }
-    out.push({id,b:4,kind:"match",verses:triple.map(({v})=>({book:v.book,cv:v.cv,text:v.text}))});
+    out.push({id,b:4,kind:"match",verses:triple.map(({v})=>({book:v.book,cv:v.cv}))});
   };
   if(n<=16){
     for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)for(let c=b+1;c<n;c++)add(a,b,c);
@@ -1027,7 +1027,18 @@ function gemBibleReadCalibration(){
 function gemBibleFits(v,calibration){
   const key=gemOfficialVerseUrl(v)+"@340x480";
   const item=calibration?.items?.[key];
-  return !item?.excluded&&(item?.lines||gemBibleEstimateLines(v.text))<=GEM_BIBLE_MAX_LINES;
+  return !item?.excluded&&(item?.lines||v.lines||gemBibleEstimateLines(v.text))<=GEM_BIBLE_MAX_LINES;
+}
+// Only confirmed geometry may be used for a scored task.
+function gemBibleQuizCrop(v,calibration){
+  const url=gemOfficialVerseUrl(v);if(!url||!gemBibleFits(v,calibration))return null;
+  const item=calibration?.items?.[url+"@340x480"];
+  if(!item?.verified||!Number.isInteger(item.lines)||item.lines<1||item.lines>GEM_BIBLE_MAX_LINES||
+     !Number.isInteger(item.top)||!Number.isInteger(item.bottom)||item.top<0||item.bottom>GEM_BIBLE_FRAME_H||
+     item.bottom-item.top<32||item.bottom-item.top>=GEM_BIBLE_FRAME_H)return null;
+  const mask=gemBibleMask(item.mask);
+  if(!mask||mask.y<item.top||mask.y+mask.h>item.bottom)return null;
+  return {url,top:item.top,bottom:item.bottom,mask};
 }
  // Measured from the owner's Gen 1:26 iPhone calibration screenshots.
  // Geometry only; actual iframe alignment after reload still requires verification.
@@ -1148,7 +1159,7 @@ function openGemBiblePreview(verse){
   function geometryKey(){return GEM_BIBLE_FRAME_W+"x"+GEM_BIBLE_FRAME_H}
   function itemKey(url){return url+"@"+geometryKey()}
   function profileKey(){return geometryKey()+":"+lines.value}
-  function lineCount(v){const saved=calibration.items[itemKey(gemOfficialVerseUrl(v))];return saved&&saved.lines?saved.lines:gemBibleEstimateLines(v.text)}
+  function lineCount(v){const saved=calibration.items[itemKey(gemOfficialVerseUrl(v))];return saved&&saved.lines?saved.lines:v.lines||gemBibleEstimateLines(v.text)}
   function refreshGroups(){
     const visible=refs.filter(v=>group.value==="all"||(group.value==="unknown"?lineCount(v)===0:lineCount(v)===Number(group.value)));
     groupPick.textContent="";
@@ -1191,7 +1202,7 @@ function openGemBiblePreview(verse){
     if(!loaded||!mask||mask.y<top||mask.y+mask.h>bottom){status.textContent="Дождитесь загрузки и настройте маску внутри границ стиха.";return}
     if(!confirm("Проверили после открытия ссылки: весь стих виден, номер и соседние стихи скрыты, слова не перекрыты?"))return;
     calibration.items[itemKey(current)]={lines:Number(lines.value),top,bottom,mask,verified:true};
-    saveCalibration();
+    saveCalibration();renderGems();
     const idx=refs.findIndex(v=>gemOfficialVerseUrl(v)===current);
     const order=refs.slice(idx+1).concat(refs.slice(0,idx+1));
     const next=order.find(v=>!calibration.items[itemKey(gemOfficialVerseUrl(v))]?.verified&&(group.value==="all"||(group.value==="unknown"?lineCount(v)===0:lineCount(v)===Number(group.value))));
@@ -1269,7 +1280,7 @@ function openGemBiblePreview(verse){
       }
     }catch(e){}
     const item=calibration.items[itemKey(current)];
-    const estimated=gemBibleEstimateLines(v.text);
+    const estimated=v.lines||gemBibleEstimateLines(v.text);
     lines.value=String(item?.lines||estimated||1);
     const profile=(item||estimated)?calibration.profiles[profileKey()]:null;
     if(item){({top,bottom}=gemBibleCropBounds(item.top,item.bottom,height));mask=gemBibleMask(item.mask);mode="edit";}
@@ -1327,7 +1338,7 @@ function renderGems(){
     box.append(el("p","hint","До первого теста: "+ch+"/"+GEM_UNLOCK+" глав"));
     const bar=el("div","gbar"),i=el("i");i.style.width=ch/GEM_UNLOCK*100+"%";bar.append(i);box.append(bar);
   }else if(ready)box.append(gemButton("Начать тест",startGemTest));
-  else box.append(el("p","hint","Прочитайте ещё немного, чтобы открыть новый тест."));
+  else box.append(el("p","hint",groups.match.length<2?"Для теста нужны проверенные стихи из прочитанных глав.":"Прочитайте ещё немного, чтобы открыть новый тест."));
   if(pending.length){
     const actions=el("div","gem-actions");
     if(pending.length){const b=gemButton("Повторить · "+pending.length,startGemReview,"gem-small-action");b.setAttribute("aria-label","Повторить ошибки: "+pending.length);actions.append(b)}
@@ -1384,8 +1395,8 @@ function startGemTest(){
   g.used=[...new Set(g.used.concat(pick.map(x=>x.id)))];g.active={qs:pick,res:[],review:false};save();openGem(g.active);renderGems()
 }
 function startGemReview(){
-  const g=state.gems,qs=gemPending().map(id=>g.review[id]).filter(Boolean);
-  if(!qs.length)return;
+  const g=state.gems,calibration=gemBibleReadCalibration(),qs=gemPending().map(id=>g.review[id]).filter(it=>it&&(it.kind!=="match"||it.verses.every(v=>gemBibleQuizCrop(v,calibration))));
+  if(!qs.length){toast("Стихи для повторения пока не проверены.");return}
   // One pass over all outstanding mistakes; wrong answers stay in the pool for the next pass.
   openGem({qs,res:[],review:true,gain:0});
 }
@@ -1444,6 +1455,16 @@ function drawGemQ(){
     sheet.classList.add("gem-match-sheet");
     sheet.append(el("div","qtext","Соедините ссылки и стихи"));
     const vv=it.verses,ids=[0,1,2],ns="http://www.w3.org/2000/svg";
+    const calibration=gemBibleReadCalibration(),crops=vv.map(v=>gemBibleQuizCrop(v,calibration));
+    if(!answered&&crops.some(x=>!x)){
+      sheet.append(el("p","hint","Подрезка стихов для этого задания ещё не проверена. Текст берётся только с официального сайта. Ответ не засчитывается."));
+      sheet.append(gemButton("Отложить тест",closeGem,"btn-main"));
+      if(!r.review)sheet.append(gemButton("Завершить без оценки",()=>{
+        if(!confirm("Завершить тест без оценки? Полученные ранее алмазы сохранятся."))return;
+        gemDiscardUnanswered();closeGem();renderGems();
+      },"gem-small-action"));
+      return;
+    }
     if(!r.matchDraft||r.matchDraft.id!==it.id){
       r.matchDraft={id:it.id,order:gemShuffle(ids),refOrder:gemShuffle(ids),pairs:{},selected:null};
       // Исключаем совпадение всех трёх по горизонтали.
@@ -1454,9 +1475,9 @@ function drawGemQ(){
     const board=el("div","gem-match-board"),left=el("div","gem-match-column"),right=el("div","gem-match-column"),overlay=document.createElementNS(ns,"svg");
     overlay.style.cssText="position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:2";
     overlay.setAttribute("aria-hidden","true");board.append(left,right,overlay);
-    const refNodes={},verseNodes={};
+    const refNodes={},verseNodes={},frameViews=[],loadedVerses=new Set();
     const check=gemButton("Проверить",()=>{
-      if(Object.keys(pairs).length!==3)return;
+      if(Object.keys(pairs).length!==3||loadedVerses.size!==3)return;
       const ok=ids.every(j=>pairs[j]===j);
       gemAnswer(it,ok,null);
     },"btn-main");
@@ -1486,7 +1507,7 @@ function drawGemQ(){
         verseNodes[j].style.borderColor=used?"#37b6e8":"";
         if(answered){refNodes[j].disabled=true;verseNodes[j].disabled=true;refNodes[j].style.opacity="1";verseNodes[j].style.opacity="1";if(Object.prototype.hasOwnProperty.call(pairs,j))refNodes[j].style.borderColor=pairs[j]===j?"var(--ok)":"#d64545";const from=Object.keys(pairs).find(k=>pairs[k]===j);if(from!==undefined)verseNodes[j].style.borderColor=+from===j?"var(--ok)":"#d64545";}
       }
-      check.disabled=Object.keys(pairs).length!==3;
+      check.disabled=Object.keys(pairs).length!==3||loadedVerses.size!==3;
       drawLines();
     }
     function connect(from,to){
@@ -1528,20 +1549,46 @@ function drawGemQ(){
       refNodes[j]=b;left.append(b);
     });
     draft.order.forEach((j,row)=>{
-      const b=gemButton(vv[j].text,()=>{
+      const b=gemButton("",()=>{
         if(draft.selected===null){toast("Сначала выберите ссылку слева");return}
         connect(draft.selected,j)
       },"qopt");
       b.dataset.gemVerse=String(j);
       b.classList.add("gem-match-verse");b.style.gridRow=String(row+1);
+      b.setAttribute("aria-label","Стих "+(row+1));
+      const crop=crops[j];
+      if(crop){
+        const view=el("span","gem-match-live-view"),stage=el("span","gem-match-live-stage");
+        const iframe=document.createElement("iframe");
+        iframe.title="Стих "+(row+1);iframe.tabIndex=-1;iframe.referrerPolicy="no-referrer";
+        iframe.setAttribute("sandbox","allow-scripts allow-same-origin");
+        const mask=el("span","gem-match-live-mask");mask.setAttribute("aria-hidden","true");
+        Object.assign(mask.style,{left:crop.mask.x+"px",top:crop.mask.y+"px",width:crop.mask.w+"px",height:crop.mask.h+"px",background:crop.mask.color});
+        stage.append(iframe,mask);view.append(stage);b.append(view);
+        frameViews.push({view,stage,crop});
+        iframe.addEventListener("load",()=>{loadedVerses.add(j);refresh()},{once:true});
+        iframe.src=crop.url;
+      }else b.append(el("span","hint","Стих недоступен"));
       verseNodes[j]=b;right.append(b);
     });
-    sheet.append(board);if(!answered)sheet.append(check);refresh();if(!answered)persist();
-    window.addEventListener("resize",drawLines);
-    const observer=typeof ResizeObserver==="function"?new ResizeObserver(drawLines):null;
+    function resizeMatch(){
+      for(const {view,stage,crop} of frameViews){
+        const scale=Math.min(1,(view.clientWidth||GEM_BIBLE_FRAME_W)/GEM_BIBLE_FRAME_W);
+        const h=Math.ceil((crop.bottom-crop.top)*scale)+"px";
+        if(view.style.height!==h)view.style.height=h;
+        stage.style.transform="scale("+scale+") translateY("+(-crop.top)+"px)";
+      }
+      drawLines();
+    }
+    sheet.append(board);if(!answered){
+      sheet.append(check,gemButton("Стих не загрузился · отложить",closeGem,"gem-small-action"));
+    }
+    resizeMatch();refresh();if(!answered)persist();
+    window.addEventListener("resize",resizeMatch);
+    const observer=typeof ResizeObserver==="function"?new ResizeObserver(resizeMatch):null;
     if(observer)observer.observe(board);
-    const frame=requestAnimationFrame(drawLines);
-    gemMatchCleanup=()=>{window.removeEventListener("resize",drawLines);if(observer)observer.disconnect();cancelAnimationFrame(frame)};
+    const frame=requestAnimationFrame(resizeMatch);
+    gemMatchCleanup=()=>{window.removeEventListener("resize",resizeMatch);if(observer)observer.disconnect();cancelAnimationFrame(frame)};
     if(answered)gemFeedback(sheet,r);
     return;
   }
