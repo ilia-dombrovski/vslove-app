@@ -1125,7 +1125,7 @@ function drawGemQ(){
   if(gemFailed(r)&&!r.feedback){finishGem();return}
   const i=r.feedback?r.res.length-1:r.res.length,it=r.qs[i];
   if(!it){finishGem();return}
-  const head=el("div","fhead"),ht=el("div");ht.append(el("h2",null,r.review?"Повторение "+(i+1)+" из "+r.qs.length:"Вопрос "+(i+1)+" из "+GEM_N));
+  const head=el("div","fhead"),ht=el("div"),title=el("h2","gem-question-title",r.review?"Повторение ":"Вопрос ");title.append(el("span","gem-question-current",String(i+1)),document.createTextNode(" из "),el("span","gem-question-total",String(r.review?r.qs.length:GEM_N)));ht.append(title);
   const x=gemButton("×",closeGem,"fclose");x.setAttribute("aria-label","Закрыть и продолжить позже");head.append(ht,x);sheet.append(head);
   if(!r.review||r.qs.length<=20){const prog=el("div","gprog");for(let j=0;j<r.qs.length;j++)prog.append(el("i",j<r.res.length?(r.res[j]?"ok":"no"):j===i?"now":null));sheet.append(prog);}
   const answered=!!r.feedback;

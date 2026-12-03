@@ -1425,3 +1425,9 @@ body.globe-open .fmodal .fsheet.lib-compact{
   .gmodal .gem-match-sheet{width:calc(100% - 12px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 16px);margin-bottom: max(6px,env(safe-area-inset-bottom,0px))}
   body.globe-open .gmodal .gem-match-sheet{max-height:calc(100dvh - var(--navh,70px) - env(safe-area-inset-top,0px) - 14px)}
 }
+
+/* Consistent rounded quiz windows and colored question counters. */
+.gmodal .fsheet{border-radius:20px}
+.gmodal .gem-match-sheet{border-radius:16px}
+.gmodal .gem-question-current{color:var(--ok);font-variant-numeric:tabular-nums}
+.gmodal .gem-question-total{color:#d64545;font-variant-numeric:tabular-nums}
