@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Golos+Text:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="styles/base.css?v=20261203-gems-home">
+<link rel="stylesheet" href="styles/base.css?v=20261203-reading-ahead">
 
 <link rel="stylesheet" href="styles/reading-map.css?v=20261122-ms-page-boxes">
 </head>
@@ -54,10 +54,6 @@
         </summary>
       </details>
       <div class="chips herochips">
-      <button class="chip ice" id="freezeChip" type="button">
-        <svg class="snow" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5v19M8.8 4.6L12 7.2l3.2-2.6M8.8 19.4l3.2-2.6 3.2 2.6"/><g transform="rotate(60 12 12)"><path d="M12 2.5v19M8.8 4.6L12 7.2l3.2-2.6M8.8 19.4l3.2-2.6 3.2 2.6"/></g><g transform="rotate(120 12 12)"><path d="M12 2.5v19M8.8 4.6L12 7.2l3.2-2.6M8.8 19.4l3.2-2.6 3.2 2.6"/></g><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/></g></svg>
-        <span id="freezeText">Заморозки: 0</span>
-      </button>
       <button class="chip gem-home-chip" id="gemChip" type="button" aria-haspopup="dialog">
         <span class="gemicon" aria-hidden="true"></span>
         <span id="gemChipText">Алмазы: 0</span>
@@ -159,7 +155,7 @@
       <div class="legend">
       <span><i style="background:var(--flame)"></i>Оба завета</span>
       <span><i style="background:var(--flame-soft);border:1px solid var(--flame)"></i>Один завет</span>
-      <span><i style="background:var(--ice-soft);border:1px solid var(--ice)"></i>Заморозка</span>
+      <span><i style="background:var(--ice-soft);border:1px solid var(--ice)"></i>Прочитано заранее</span>
     </div>
     </div>
   </details>
@@ -180,14 +176,14 @@
     <summary class="foldhead"><h2>Как это работает</h2><span class="chev" aria-hidden="true"></span></summary>
     <div class="foldbody howto">
       <p>Каждый день — отрывок из Нового и из Ветхого Завета. Прочитали хотя бы один — появляется маленькое пламя, и серия дней растёт. Прочитали оба — пламя разгорается полностью.</p>
-      <p class="howhead">Как получить заморозку</p>
+      <p class="howhead">Как читать заранее</p>
       <ol>
         <li>Прочитайте сегодняшние отрывки.</li>
         <li>Прочитайте заранее и <b>следующий день</b> — в Новом <b>и</b> в Ветхом Завете (кнопка «<span id="howReadLabel">Отметить прочитанным</span>» под «Следующий»).</li>
-        <li>Готово: <b>+1 заморозка</b>. На сколько дней вперёд прочитали — столько и заморозок.</li>
+        <li>Готово: <b>+1 день к графику</b>. Опережение видно отдельно для каждого завета.</li>
       </ol>
-      <p class="hownote">Заморозки бывают, только когда вы <b>впереди графика</b>. Если отстаёте — сначала догоните план, и только после этого чтение заранее даст заморозку.</p>
-      <p>Пропустили день — заморозка сохранит серию.</p>
+      <p class="hownote">Если отстаёте, дополнительные отрывки помогают догнать план. Когда оба завета прочитаны вперёд, следующие дни уже покрыты чтением.</p>
+      <p>Если пропустили день, который уже полностью прочитан заранее, серия сохраняется.</p>
     </div>
   </details>
   </div>
@@ -281,15 +277,15 @@
 <script src="src/progress-visual.js?v=refactor13"></script>
 <script src="src/award-visual.js?v=refactor6"></script>
 <script src="src/bible-verses.js?v=refactor7"></script>
-<script src="src/reading-progress.js?v=20261130-bible-flame"></script>
+<script src="src/reading-progress.js?v=20261203-reading-ahead"></script>
 <script src="src/important-verses.js?v=local-verses-restore"></script>
-<script src="src/app.js?v=20261203-gems-home"></script>
+<script src="src/app.js?v=20261203-reading-ahead"></script>
 <script src="src/reading-groups.js?v=gender-copy-2"></script>
 <script src="globe.js?v=gender-copy-1"></script>
 <script type="module" src="auth.js?v=20261203-local-startup" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261203150200";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261203150300";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 </body>

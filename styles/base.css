@@ -69,7 +69,6 @@ button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid va
 .chip.ice{background:var(--ice-soft);color:var(--ice)}
 .chip.fire{background:var(--flame-soft);color:var(--flame)}
 .chip svg{width:14px;height:14px}
-.chip svg.snow{width:16px;height:16px}
 
 /* reading */
 .reading-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
@@ -446,7 +445,6 @@ textarea{width:100%;min-height:90px;font:inherit;padding:12px;border:1px solid v
 /* компактная главная: оба отрывка помещаются на экран телефона */
 .herort{display:flex;flex-direction:column;align-items:flex-end;gap:8px;min-width:0}
 .herochips{justify-content:flex-end}
-.herochips #freezeChip{font-size:.78rem;padding:4px 9px}
 .thead .tht{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;min-width:0}
 .thead .tht b{display:inline;font-size:.95rem}
 .thead .flame{width:26px;height:32px}
@@ -713,14 +711,8 @@ textarea{width:100%;min-height:90px;font:inherit;padding:12px;border:1px solid v
 .howto .hownote{padding:8px 10px;border-radius:10px;background:var(--ice-soft);color:var(--ink)}
 .howto ol{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:4px}
 #heroSub:empty{display:none}
-.frzfly{position:fixed;z-index:60;width:44px;height:44px;pointer-events:none;color:var(--ice);filter:drop-shadow(0 0 8px color-mix(in srgb,var(--ice) 70%,transparent))}
-.frzfly svg{width:44px;height:44px}
-#freezeChip.frzpop{animation:frzpop .6s ease}
-@keyframes frzpop{0%{transform:scale(1);box-shadow:0 0 0 0 color-mix(in srgb,var(--ice) 60%,transparent)}35%{transform:scale(1.18)}100%{transform:scale(1);box-shadow:0 0 0 12px transparent}}
-@media (prefers-reduced-motion:reduce){#freezeChip.frzpop{animation:none}}
-.frzhint{display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;font-size:.85rem;font-weight:600;color:var(--ice);text-align:center;line-height:1.25}
+.frzhint{display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;font-size:.85rem;font-weight:600;color:var(--ok);text-align:center;line-height:1.25}
 .frzhint svg{width:15px;height:15px;flex:none}
-#freezeChip{border:0;cursor:pointer;font:inherit;font-size:.82rem;font-weight:600}
 #copyInvite{transition:background .2s,border-color .2s,color .2s}
 #copyInvite.copied{background:var(--ok);border-color:var(--ok);color:#fff;animation:savedpop .35s ease}
 @media (max-width:380px){.loginTop{padding:6px 10px}}
@@ -1444,9 +1436,9 @@ body.globe-open .fmodal .fsheet.lib-compact{
 .gmodal .gem-question-current{color:var(--ok);font-variant-numeric:tabular-nums}
 .gmodal .gem-question-total{color:#d64545;font-variant-numeric:tabular-nums}
 
-/* Home diamonds entry: same right-hand column as the freeze counter. */
+/* Home diamonds entry below the reading schedule. */
 .herochips{flex-direction:column;align-items:stretch;gap:6px;max-width:100%}
-.herochips #freezeChip,.herochips #gemChip{justify-content:center;white-space:nowrap;min-width:0}
+.herochips #gemChip{justify-content:center;white-space:nowrap;min-width:0}
 .herochips #gemChip{font-family:inherit;font-size:.78rem;font-weight:700;line-height:1.3;padding:4px 8px;gap:5px;border:1.5px solid var(--ice);background:var(--bg);color:var(--ink);cursor:pointer}
 .gem-home-chip .gemicon{width:16px;height:16px}
 .gem-home-arrow{font-size:1.3em;line-height:.8;color:var(--ice);margin-left:auto}

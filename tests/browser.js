@@ -76,7 +76,9 @@
     const saved=app.fresh();saved.gems.n=18;
     app.setState({...saved,planChosen:true});
     const chip=element("#gemChip");
-    equal(chip.previousElementSibling.id,"freezeChip");
+    equal(chip.closest(".herort").querySelector("#paceCard").compareDocumentPosition(chip)&Node.DOCUMENT_POSITION_FOLLOWING,Node.DOCUMENT_POSITION_FOLLOWING);
+    equal(document.querySelector("#freezeChip"),null);
+    equal(document.querySelector("#freezeText"),null);
     equal(chip.textContent.includes("Алмазы: 18"),true);
     equal(chip.getBoundingClientRect().width>0,true);
     equal(document.querySelector("#gemsCard"),null);
@@ -218,6 +220,13 @@
     equal(app.getState().xp, xp + 5);
     answer("ot-0", questions.ot[1]);
     equal(app.getState().xp, xp + 5);
+  });
+
+  await run("Подсказка следующего отрывка показывает +1 день без отдельной награды", () => {
+    mark(1);
+    equal(element("#testaments .frzhint").textContent,"+1 день");
+    equal(document.querySelector("#freezeChip"),null);
+    equal(/замороз/i.test(element("#howCard").textContent),false);
   });
 
   await run("Прочитанные заранее отрывки сохраняют серию через пропущенный день", () => {
