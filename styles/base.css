@@ -1475,3 +1475,10 @@ body.globe-open .fmodal .fsheet.lib-compact{
 .gem-bible-preview .gem-bible-editor .hint{font-size:.76rem;margin:0}
 .gem-bible-preview .gem-bible-editor label{display:grid;grid-template-columns:108px minmax(0,1fr);align-items:center;gap:5px;font-size:.78rem}
 .gem-bible-preview .gem-bible-editor input[type=range]{width:100%;min-width:0;accent-color:#37b6e8}
+
+.gem-bible-preview .gem-bible-calibration{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+.gem-bible-preview .gem-bible-calibration[open]{display:grid;gap:7px}
+.gem-bible-preview .gem-bible-calibration summary{font-size:.85rem;font-weight:600;cursor:pointer}
+.gem-bible-preview .gem-bible-calibration select{width:100%;min-width:0;padding:7px;border-radius:8px;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.gem-bible-preview .gem-bible-calibration label{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6px;font-size:.8rem}
+.gem-bible-preview .gem-bible-calibration .hint{font-size:.76rem;margin:0}
