@@ -1,6 +1,6 @@
 // Вход через Google (Firebase Authentication), прогресс и друзья (Cloud Firestore).
 import { createSectionCounts, watchPathCard } from "./src/section-counts.js?v=2";
-import { firebaseConfig } from "./firebase-config.js?v=202610031821";
+import { firebaseConfig } from "./firebase-config.js?v=20261203-first-party";
 import { createEncouragementService } from "./src/encouragement-service.js?v=gender-copy-1";
 import { createFriendActions, pendingFriendRequests, createCoalescedUpdate, buildFriendPreviews, friendListPhase, createProfileNavigation } from "./src/friend-actions.js?v=20261127-profile-open";
 import { createEncouragementConfig } from "./src/encouragement-config.js?v=flame-words-1";
