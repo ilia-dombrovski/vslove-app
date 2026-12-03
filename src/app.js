@@ -1022,7 +1022,7 @@ function renderGems(){
   else box.append(el("p","hint","Прочитайте ещё немного, чтобы открыть новый тест."));
   if(pending.length){
     const actions=el("div","gem-actions");
-    if(pending.length){const b=gemButton("Повторить",startGemReview,"gem-small-action");b.setAttribute("aria-label","Повторить ошибки: "+pending.length);actions.append(b)}
+    if(pending.length){const b=gemButton("Повторить · "+pending.length,startGemReview,"gem-small-action");b.setAttribute("aria-label","Повторить ошибки: "+pending.length);actions.append(b)}
     box.append(actions);
   }
   const footer=el("div","gem-footer");
@@ -1089,9 +1089,6 @@ function gemRefs(it){
 }
 function gemFeedback(sheet,r){
   const ok=r.feedback.ok;
-  const status=el("div","gem-answer-status "+(ok?"is-right":"is-wrong"),ok?"Верно":"Неверно");
-  status.setAttribute("role","status");sheet.append(status);
-  sheet.classList.add(ok?"gem-flash-right":"gem-flash-wrong");
   clearTimeout(gemFeedbackTimer);
   gemFeedbackTimer=setTimeout(()=>{
     if(gemRun!==r||!r.feedback)return;
@@ -1232,8 +1229,13 @@ function drawGemQ(){
   const opts=el("div","qopts");
   if(!r.optionDraft||r.optionDraft.id!==it.id)r.optionDraft={id:it.id,order:gemShuffle(it.q.slice(1))};
   r.optionDraft.order.forEach(o=>{
-    const b=gemButton(o,()=>gemAnswer(it,o===it.q[1],null,o),"qopt");
-    if(answered){b.disabled=true;const choice=r.feedback.choice??(r.feedback.ok?it.q[1]:null);if(o===choice){b.classList.add(r.feedback.ok?"right":"wrong");const mark=el("span","qmark");mark.innerHTML=r.feedback.ok?CHECK_SVG:CROSS_SVG;b.append(mark)}}
+    const b=gemButton("",()=>gemAnswer(it,o===it.q[1],null,o),"qopt");
+    const mark=el("span","qmark");mark.setAttribute("aria-hidden","true");b.append(el("span",null,o),mark);
+    if(answered){
+      b.disabled=true;
+      if(o===it.q[1]){b.classList.add("right");mark.innerHTML=CHECK_SVG;}
+      else if(o===r.feedback.choice){b.classList.add("wrong");mark.innerHTML=CROSS_SVG;}
+    }
     opts.append(b);
   });sheet.append(opts);if(answered)gemFeedback(sheet,r)
 }
@@ -1261,12 +1263,12 @@ function finishGem(){
   sheet.textContent="";sheet.className="fsheet gresult";sheet.scrollTop=0;
   if(failed){
     sheet.append(el("span","gemicon"),el("h2",null,"Тест завершён"),el("div","gem-failed-score","4 ошибки"),el("div","gain","+0 алмазов"));
-    if(gemPending().length)sheet.append(gemButton("Повторить",startGemReview,"btn-main"));
+    if(gemPending().length)sheet.append(gemButton("Повторить · "+gemPending().length,startGemReview,"btn-main"));
     sheet.append(gemButton("Закрыть",closeGem,"linkbtn"));return;
   }
   sheet.append(el("span","gemicon"),el("div","score",right+" из "+r.qs.length),el("div","gain","+"+gain+" "+plural(gain,"алмаз","алмаза","алмазов")));
   const details=el("details","gem-result-details");details.append(el("summary",null,"Подробнее"),el("p","muted",detail));sheet.append(details);
-  if(gemPending().length)sheet.append(gemButton("Повторить",startGemReview,"gem-result-secondary"));
+  if(gemPending().length)sheet.append(gemButton("Повторить · "+gemPending().length,startGemReview,"gem-result-secondary"));
   sheet.append(gemButton("Готово",closeGem,"btn-main"));
   if(gain){const rc=sheet.getBoundingClientRect();burst(rc.left+rc.width/2,rc.top+80,48);vibrate([60,40,60,40,200])}
 }

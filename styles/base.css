@@ -1388,7 +1388,6 @@ body.globe-open .fmodal .fsheet.lib-compact{
 .gmodal .gem-answer-status{font-weight:700;text-align:center;padding:8px 0;font-size:.95rem}
 .gmodal .gem-answer-status.is-right{color:var(--ok)}
 .gmodal .gem-answer-status.is-wrong{color:#d64545}
-.gmodal .qopt.wrong{text-decoration:none}
 .gmodal .gem-flash-right{animation:gemRightFlash .85s ease}
 .gmodal .gem-flash-wrong{animation:gemWrongFlash .6s ease}
 @keyframes gemRightFlash{0%,100%{box-shadow:0 0 0 0 transparent}35%{box-shadow:0 0 0 2px var(--ok)}}
