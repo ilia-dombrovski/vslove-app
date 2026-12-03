@@ -1033,12 +1033,20 @@ function gemBibleFits(v,calibration){
 function gemBibleTestHost(host=location.hostname){
   return ["test.bible-fire.ru","vslove-test.web.app","vslove-test.firebaseapp.com","localhost","127.0.0.1"].includes(host);
 }
+// Test-card coordinates inferred from the owner's actual iPhone screenshot.
+// These are separate from the editor's older viewport calibration and are
+// intentionally not marked as verified for scored questions.
+const GEM_BIBLE_DEMO_SCREEN_CROPS={
+  "gen/1/26":{top:125,bottom:366,mask:{x:18,y:133,w:24,h:23,color:"#63583b"}},
+  "gen/2/2":{top:125,bottom:238,mask:{x:18,y:133,w:14,h:23,color:"#63583b"}},
+  "gen/2/18":{top:125,bottom:232,mask:{x:18,y:133,w:24,h:23,color:"#63583b"}}
+};
 function gemBibleDemoCrop(v,calibration){
   const confirmed=gemBibleQuizCrop(v,calibration);if(confirmed)return confirmed;
   const url=gemOfficialVerseUrl(v);if(!url||!gemBibleFits(v,calibration))return null;
   const item=calibration.items[url+"@340x480"];
   const lines=item?.lines||v.lines||gemBibleEstimateLines(v.text);
-  const p=item||calibration.profiles["340x480:"+lines];
+  const p=GEM_BIBLE_DEMO_SCREEN_CROPS[url.slice(BIBLE.length)]||item||calibration.profiles["340x480:"+lines];
   if(!p||!Number.isInteger(lines)||lines<1||lines>GEM_BIBLE_MAX_LINES||
      !Number.isInteger(p.top)||!Number.isInteger(p.bottom)||p.top<0||p.bottom>GEM_BIBLE_FRAME_H||p.bottom-p.top<32)return null;
   const mask=gemBibleMask(p.mask);
@@ -1590,10 +1598,13 @@ function drawGemQ(){
         const view=el("span","gem-match-live-view"),stage=el("span","gem-match-live-stage");
         const iframe=document.createElement("iframe");
         iframe.title="Стих "+(row+1);iframe.tabIndex=-1;iframe.referrerPolicy="no-referrer";
+        iframe.setAttribute("inert","");iframe.setAttribute("scrolling","no");
+        iframe.style.pointerEvents="none";
         iframe.setAttribute("sandbox","allow-scripts allow-same-origin");
         const mask=el("span","gem-match-live-mask");mask.setAttribute("aria-hidden","true");
         Object.assign(mask.style,{left:crop.mask.x+"px",top:crop.mask.y+"px",width:crop.mask.w+"px",height:crop.mask.h+"px",background:crop.mask.color});
-        stage.append(iframe,mask);view.append(stage);b.append(view);
+        const shield=el("span","gem-match-live-shield");shield.setAttribute("aria-hidden","true");
+        stage.append(iframe,mask);view.append(stage,shield);b.append(view);
         frameViews.push({view,stage,crop});
         iframe.addEventListener("load",()=>{loadedVerses.add(j);refresh()},{once:true});
         iframe.src=crop.url;

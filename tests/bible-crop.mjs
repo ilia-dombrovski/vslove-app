@@ -49,6 +49,16 @@ assert(!app.includes("gemButton(vv[j].text"));
 vm.runInContext(`
 if(!gemBibleTestHost("test.bible-fire.ru")||!gemBibleTestHost("vslove-test.web.app")||gemBibleTestHost("bible-fire.ru"))throw Error("Demo host restriction broken");
 const demo=gemBibleDemoCrop({url:BIBLE+"gen/2/2",lines:4},gemBibleSeedCalibration(null));
-if(!demo?.estimated||demo.bottom!==192)throw Error("Demo must use provisional geometry");
+if(!demo?.estimated||demo.top!==125||demo.bottom!==238)throw Error("Demo must use provisional geometry");
 if(gemBibleQuizCrop({url:BIBLE+"gen/2/2",lines:4},gemBibleSeedCalibration(null)))throw Error("Demo crop leaked into scored quiz");
 `,ctx);
+
+vm.runInContext(`
+for(const path of ["gen/1/26","gen/2/2","gen/2/18"]){
+ const crop=gemBibleDemoCrop({url:BIBLE+path,lines:4},gemBibleSeedCalibration(null));
+ if(!crop?.estimated||crop.top!==125||crop.mask.y<crop.top||crop.mask.y+crop.mask.h>crop.bottom)throw Error("Screenshot preset invalid: "+path);
+}
+`,ctx);
+assert(app.includes('iframe.setAttribute("inert","")')&&app.includes('gem-match-live-shield'));
+const css=readFileSync(new URL("../styles/base.css",import.meta.url),"utf8");
+assert(css.includes(".gem-match-live-shield{")&&css.includes("pointer-events:none!important"));
