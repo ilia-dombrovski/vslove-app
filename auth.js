@@ -135,13 +135,18 @@ async function main() {
   $("skipLogin").addEventListener("click", window.ogSkipLogin);
 
   let openAccount = () => O().toast("Данные аккаунта ещё загружаются.");
+  let progressUnavailable = false;
+  const finishWithCachedProgress = () => {
+    finishAuthStartup();
+    if (auth.currentUser) O().toast("Не удалось загрузить прогресс. Проверьте интернет.");
+  };
   top.addEventListener("click", () => {
     if (!sessionResolved) { location.reload(); return; }
     if (auth.currentUser) openAccount();
     else { lsSet(SKIP_KEY, null); $("auth").hidden = false; }
   });
   // Wait for local Firebase state; only actual redirects need Google recovery.
-  // Firestore loads in parallel and can finish after the header is ready.
+  // For a signed-in reader the startup screen also waits for reading progress.
   const sessionReady = redirect.then(() => {
     A.onAuthStateChanged(auth, user => {
       sessionResolved = true;
@@ -161,17 +166,19 @@ async function main() {
         $("auth").hidden = !!lsGet(SKIP_KEY);
       }
       top.hidden = false;
-      finishAuthStartup();
       const owner = lsGet(OWNER_KEY), uid = user?.uid || null;
       lsSet(OWNER_KEY, uid);
       if (owner && owner !== uid) {
         O().setRemote(null);
         O().onSave = null;
         lsSet(progressPendingKey(owner), null);
-        O().setState(O().fresh());
+        if (O().setState(O().fresh()) === false) return;
       }
+      if (progressUnavailable) finishWithCachedProgress();
+      else if (!user) finishAuthStartup();
     });
   });
+  await sessionReady;
   const F = await firestore;
   let db;
   try {
@@ -180,10 +187,11 @@ async function main() {
     console.warn(e);
   }
   if (!db) {
+    progressUnavailable = true;
     openAccount = () => O().toast("Не удалось загрузить данные аккаунта. Проверьте интернет и обновите страницу.");
+    if (sessionResolved) finishWithCachedProgress();
     return;
   }
-  await sessionReady;
   const sectionCounts = createSectionCounts({
     write: (day, section) => F.setDoc(F.doc(db, "section_counts", day), { [section]: F.increment(1) }, { merge: true })
   });
@@ -318,7 +326,7 @@ async function main() {
       lsSet(progressPendingKey(uid), "1");
     } else {
       lsSet(progressPendingKey(uid), null);
-      O().setState(remote);
+      return O().setState(remote);
     }
   }
   // имя, которое видят друзья: своё (если задано) или из Google
@@ -1977,7 +1985,16 @@ async function main() {
     await F.setDoc(F.doc(db, "cards", me.uid), { name: nick, photo: myPhoto() }).catch((e) => console.warn(e));
     try { publishSummary(); } catch (e) {}
   };
-  A.onAuthStateChanged(auth, async (user) => {
+  A.onAuthStateChanged(auth, user => {
+    loadAccount(user).catch(error => {
+      console.warn(error);
+      if (auth.currentUser === user && document.documentElement.classList.contains("auth-starting")) {
+        finishWithCachedProgress();
+      }
+    });
+  });
+
+  async function loadAccount(user) {
     sectionCounts.setSignedIn(!!user, document.body.dataset.page || "home");
     refreshPathCount();
     friendUpdates.clear(); closeAll(); closeProfile(); stopReaders(true); fsReaders = null; fsReadersAt = 0;
@@ -2028,13 +2045,14 @@ async function main() {
       // Publish reading to friends only after checking the server itself.
       const snap = await F.getDocFromServer(ref);
       if (!me || me.uid !== user.uid) return; // an older login cannot replace the next user's progress
-      restoreReadingProgress(snap, user.uid);
+      if (restoreReadingProgress(snap, user.uid) === false) return;
       progressVerified = true;
     } catch (e) { console.warn(e); O().toast("Не удалось загрузить прогресс. Проверьте интернет."); }
     finally { if(me && me.uid===user.uid){progressRecoveryBusy = false; ownProgressSettled = true; friendUpdates.request();} }
     if (!me || me.uid !== user.uid) return;
     if (O().progressLoaded) O().progressLoaded();
     window.ogRefresh();
+    finishAuthStartup();
     try { window.dispatchEvent(new Event("og-auth")); } catch (e) {}
     // One save action must never send /users on a different queue from
     // /profiles and /globe: an older queued write used to restore Genesis 50.
@@ -2091,7 +2109,7 @@ async function main() {
       const add = new URLSearchParams(location.search).get("add");
       if (add) { history.replaceState(null, "", location.pathname); addFriendByCode(add); }
     } catch (e) { console.warn(e); O().toast("Не удалось загрузить друзей. Проверьте настройки Firestore."); }
-  });
+  }
 }
 
 main().catch((e) => {
