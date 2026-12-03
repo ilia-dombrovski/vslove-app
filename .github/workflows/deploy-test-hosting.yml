@@ -24,7 +24,7 @@ jobs:
       - name: Build isolated test site
         id: build
         env:
-          TEST_AUTH_SAME_ORIGIN: ${{ vars.TEST_AUTH_SAME_ORIGIN }}
+          TEST_AUTH_SAME_ORIGIN: ${{ vars.TEST_AUTH_SAME_ORIGIN || 'true' }}
         shell: bash
         run: |
           set -euo pipefail
