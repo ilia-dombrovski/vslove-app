@@ -7,6 +7,7 @@ import io
 import json
 import math
 from pathlib import Path
+from urllib.parse import urlsplit
 import shutil
 import time
 from PIL import Image
@@ -145,6 +146,28 @@ def verified_apply(report,refs,path):
         items[key]=p
     Path(path).write_text("// Generated from successful geometry measurements; no verse text.\nwindow.OgonekBibleMeasuredCrops="+json.dumps(items,ensure_ascii=False,separators=(",",":"))+";\n",encoding="utf-8")
 
+def network_probe(context):
+    # Compare publisher top-level navigation with the embedded version.
+    # Log only resource origin/path and status, never bodies or query strings.
+    page=context.new_page()
+    seen=set()
+    def event(kind,req,status):
+        u=urlsplit(req.url)
+        if u.scheme not in ("http","https"):return
+        key=(kind,u.netloc,u.path,status,req.resource_type)
+        if key in seen:return
+        seen.add(key)
+        if len(seen)<=80:print("NETWORK",*key,flush=True)
+    page.on("requestfailed",lambda req:event("failed",req,req.failure))
+    page.on("response",lambda res:event("response",res.request,res.status) if res.request.resource_type in ("document","xhr","fetch","script") else None)
+    try:
+        try:page.goto(BASE+"gen/1/26",wait_until="domcontentloaded",timeout=12000)
+        except TimeoutError:pass
+        page.wait_for_timeout(5000)
+        print("DIRECT",page.evaluate("""() => ({nodes:document.getElementsByTagName('*').length,scrollY:scrollY,ready:document.readyState})"""),flush=True)
+    except Exception as e:print("DIRECT FAILED",type(e).__name__,flush=True)
+    finally:page.close()
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--limit",type=int,default=0,help="0 = full bank after control checks")
@@ -173,6 +196,7 @@ def main():
                 except Exception as e:
                     report["errors"][path]=str(e).splitlines()[0][:3500]
                     print("CONTROL FAILED",path,report["errors"][path],flush=True)
+                    network_probe(context)
                     return 2
             # Single browser; at most one navigation per second, abort repeated failures.
             failures=0
