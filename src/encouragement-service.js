@@ -46,8 +46,11 @@ export function createEncouragementService({KIND,lsGet,lsSet,O,F,db,fLit,fProfil
           O().toast("Не удалось проверить чтение друга.");
           return false;
         }
-        if (litToday(peer.data())) {
-          O().toast("Друг сегодня уже прочитал — воодушевление не требуется.");
+        const reader = peer.data();
+        const alreadyRead = reader.gender === "f" ? "Подруга сегодня уже прочитала"
+          : reader.gender === "m" ? "Друг сегодня уже прочитал" : "Сегодняшнее чтение уже отмечено";
+        if (litToday(reader)) {
+          O().toast(alreadyRead + " — воодушевление не требуется.");
           return false;
         }
         // A separate globe write can arrive before the profile summary.
@@ -61,8 +64,8 @@ export function createEncouragementService({KIND,lsGet,lsSet,O,F,db,fLit,fProfil
           O().toast("Не удалось проверить чтение друга. Попробуйте позже.");
           return false;
         }
-        if (globe && globe.exists() && fProfileReadToday(peer.data(), day, globe.data())) {
-          O().toast("Друг сегодня уже прочитал — воодушевление не требуется.");
+        if (globe && globe.exists() && fProfileReadToday(reader, day, globe.data())) {
+          O().toast(alreadyRead + " — воодушевление не требуется.");
           return false;
         }
         // The normal reading sync owns the globe and full profile.
