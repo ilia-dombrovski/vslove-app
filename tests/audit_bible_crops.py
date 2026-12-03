@@ -5,6 +5,7 @@ with iPhone geometry before the bank is measured. No screenshots/text saved.
 import argparse
 import io
 import json
+import math
 from pathlib import Path
 import shutil
 import time
@@ -33,11 +34,11 @@ def detect(png):
     px=img.load()
     rows=[]
     for y in range(HEIGHT):
-        count=sum(max(abs(a-b) for a,b in zip(px[x,y],TARGET))<=3 for x in range(15,325))
+        count=sum(max(abs(a-b) for a,b in zip(px[x,y],TARGET))<=5 for x in range(15,325))
         if count>=105:rows.append(y)
     groups=[]
     for y in rows:
-        if not groups or y-groups[-1][-1]>2:groups.append([y])
+        if not groups or y-groups[-1][-1]>3:groups.append([y])
         else:groups[-1].append(y)
     groups=[g for g in groups if g[-1]-g[0]>=25]
     if len(groups)!=1:
@@ -47,37 +48,86 @@ def detect(png):
         raise ValueError("highlight touches viewport edge")
     return top,bottom
 
-def measure(page,path):
-    # A real foreign frame with the same sandbox and fixed layout as the app.
-    frame=page.frames[1]
-    # Do not wait for unrelated scripts/images or tracking requests.
+# Read only numerical geometry in the browser. Do not return or retain verse text.
+# A matching numeric token in the first line of the highlighted area is required.
+NUMBER_RECT = r"""({number,top,bottom}) => {
+  const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  const hits=[];
+  while(walk.nextNode()){
+    const n=walk.currentNode,m=/^\s*(\d{1,3})(?!\d)/.exec(n.data);
+    if(!m||m[1]!==number)continue;
+    const start=m[0].length-m[1].length,r=document.createRange();
+    r.setStart(n,start);r.setEnd(n,start+m[1].length);
+    const b=r.getBoundingClientRect();
+    if(b.width>0&&b.height>0&&b.left>=5&&b.left<=55&&b.top>=top&&b.bottom<=Math.min(bottom,top+42))
+      hits.push({x:b.left,y:b.top,w:b.width,h:b.height});
+  }
+  return hits;
+}"""
+
+def diagnostics(frame):
     try:
-        response=frame.goto(BASE+path,wait_until="domcontentloaded",timeout=12000)
-        if response and response.status>=400:
-            raise ValueError("HTTP "+str(response.status))
-    except TimeoutError:
-        pass
-    if not frame.url.startswith(BASE):
-        raise ValueError("navigation did not reach publisher: "+frame.url[:100])
+        # Never log HTML or verse text.
+        return frame.evaluate("""() => ({ready:document.readyState,body:!!document.body,
+          nodes:document.getElementsByTagName('*').length,
+          width:innerWidth,height:innerHeight,scrollY:scrollY,
+          background:document.body?getComputedStyle(document.body).backgroundColor:null})""")
+    except Exception as e:
+        return {"error":type(e).__name__}
+
+def measure(page,path):
+    frame=page.frames[1]
+    # Load using actual iframe src, as in the app, not frame.goto().
+    page.locator("iframe").evaluate("(e,url)=>e.src=url",BASE+path)
     last=None
-    for _ in range(12):
-        page.wait_for_timeout(400)
-        try:
-            bounds=detect(page.locator("iframe").screenshot(timeout=5000))
-        except ValueError:
+    for _ in range(24):
+        page.wait_for_timeout(500)
+        frame=page.frames[1]
+        if frame.url.rstrip("/")!=(BASE+path).rstrip("/"):
             continue
-        if bounds==last:
-            top,bottom=bounds
-            digits=len(path.rsplit("/",1)[1])
+        try:
+            png=page.locator("iframe").screenshot(timeout=5000,animations="disabled")
+            top,bottom=detect(png)
+            hits=frame.evaluate(NUMBER_RECT,{"number":path.rsplit("/",1)[1],"top":top,"bottom":bottom})
+            if len(hits)!=1:
+                last=None
+                continue
+            b=hits[0]
+            x=max(0,int(b["x"])-2);y=max(top,int(b["y"])-2)
+            w=min(WIDTH-x,math.ceil(b["x"]+b["w"]+2)-x)
+            h=min(bottom-y,math.ceil(b["y"]+b["h"]+2)-y)
+            if w<4 or h<4:continue
             lines=max(1,round((bottom-top-10)/(77/3)))
-            return {"top":top,"bottom":bottom,"lines":lines,"mask":{"x":18,"y":top+8,"w":min(34,14+10*(digits-1)),"h":23,"color":"#63583b"}}
-        last=bounds
-    raise ValueError("highlight did not stabilize")
+            result={"top":top,"bottom":bottom,"lines":lines,"mask":{"x":x,"y":y,"w":w,"h":h,"color":"#63583b"}}
+            if result==last:
+                return result
+            last=result
+        except (ValueError,TimeoutError):
+            last=None
+    raise ValueError("highlight/verse number not verified; "+json.dumps(diagnostics(frame),ensure_ascii=False))
+
+def verified_apply(report,refs,path):
+    # Fail closed: no generated data file is replaced on partial or failed audit.
+    expected={p for _,p in refs}
+    if set(report["items"])!=expected or report["errors"]:
+        raise ValueError("Complete successful audit required before applying")
+    items={}
+    for key,p in report["items"].items():
+        if p["lines"]>=15:
+            items[key]={"lines":p["lines"],"excluded":True}
+            continue
+        m=p["mask"]
+        if not (1<=p["lines"]<=14 and 0<=p["top"]<p["bottom"]<=HEIGHT and p["bottom"]-p["top"]>=32
+                and 0<=m["x"]<m["x"]+m["w"]<=WIDTH and p["top"]<=m["y"]<m["y"]+m["h"]<=p["bottom"]):
+            raise ValueError("Invalid measured geometry: "+key)
+        items[key]=p
+    Path(path).write_text("// Generated from successful geometry measurements; no verse text.\nwindow.OgonekBibleMeasuredCrops="+json.dumps(items,ensure_ascii=False,separators=(",",":"))+";\n",encoding="utf-8")
 
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--limit",type=int,default=0,help="0 = full bank after control checks")
     parser.add_argument("--out",default="bible-crop-audit.json")
+    parser.add_argument("--apply",help="Write measured JS only if every reference passes")
     args=parser.parse_args()
     refs=data()
     report={"version":1,"viewport":[WIDTH,HEIGHT],"total":len(refs),"controls":{},"items":{},"errors":{}}
@@ -85,9 +135,10 @@ def main():
         Path(args.out).write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     with sync_playwright() as p:
         chrome=shutil.which("google-chrome") or shutil.which("chromium")
-        browser=p.chromium.launch(executable_path=chrome,headless=True,args=["--no-sandbox"])
+        browser=p.chromium.launch(channel="chrome" if not chrome else None,executable_path=chrome,headless=True,args=["--no-sandbox"])
         context=browser.new_context(viewport={"width":390,"height":844},device_scale_factor=1,color_scheme="dark",is_mobile=True,has_touch=True)
         page=context.new_page()
+        page.on("requestfailed",lambda req: print("PUBLISHER REQUEST FAILED",req.failure,flush=True) if req.url.startswith(BASE) and req.is_navigation_request() else None)
         page.set_content('<meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0}iframe{display:block;width:340px;height:480px;border:0}</style><iframe sandbox="allow-scripts allow-same-origin"></iframe>')
         try:
             for path,expected in CONTROLS.items():
@@ -119,7 +170,10 @@ def main():
                     break
                 time.sleep(max(0,1.0-(time.monotonic()-started)))
             print("SUMMARY",len(report["items"]),"measured of",len(refs),";",len(report["errors"]),"unresolved",flush=True)
-            return 0 if len(report["items"])==len(refs) else 3
+            if len(report["items"])==len(refs) and not report["errors"]:
+                if args.apply:verified_apply(report,refs,args.apply)
+                return 0
+            return 3
         finally:
             save()
             browser.close()

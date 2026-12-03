@@ -110,3 +110,15 @@ for(const path of ["psa/2/7","psa/2/8","deut/6/5","deut/30/14"]){
  if(crop?.unknownLength||crop.bottom!==212)throw Error("Three-line screenshot correction missing: "+path);
 }
 `,ctx);
+
+vm.runInContext(`
+for(const path of ["psa/119/147","psa/119/148","ss/2/16","ss/4/12","ss/4/13"]){
+ const crop=gemBibleQuizCrop({url:BIBLE+path},allCal);
+ if(crop?.unknownLength||crop.bottom!==212)throw Error("Three-line screenshot correction missing: "+path);
+}
+`,ctx);
+ctx.window={OgonekBibleMeasuredCrops:{"gen/99/1":{lines:4,top:90,bottom:203,mask:{x:18,y:98,w:14,h:23,color:"#63583b"}},"gen/99/2":{lines:15,excluded:true}}};
+vm.runInContext(`
+if(gemBibleQuizCrop({url:BIBLE+"gen/99/1"},allCal)?.top!==90)throw Error("Measured crop not applied");
+if(gemBibleQuizCrop({url:BIBLE+"gen/99/2"},allCal))throw Error("Measured long verse accepted");
+`,ctx);
