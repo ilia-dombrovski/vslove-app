@@ -51,6 +51,9 @@ for (const name of readdirSync(root)) {
   cpSync(resolve(root, name), resolve(out, name), { recursive: true });
 }
 
+// Explicit opt-in only after the Google OAuth callback is registered.
+// The deployed config remains JSON-shaped for the next build to read.
+config.testSameOriginAuth = process.env.TEST_AUTH_SAME_ORIGIN === "true";
 writeFileSync(resolve(out, "firebase-config.js"), `export const firebaseConfig = ${JSON.stringify(config, null, 2)};\n`);
 // Тестовую копию не должны индексировать поисковики.
 writeFileSync(resolve(out, "_headers"), "/*\n  X-Robots-Tag: noindex, nofollow\n");

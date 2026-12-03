@@ -163,4 +163,10 @@ assert.ok(writes.some(([p,d])=>p==="profiles/b"&&JSON.stringify(d.friends)==='["
   assert.deepEqual(errors,[null,failure]);
   assert.equal(hasGoogleRedirect(storage,"test"),false);
 }
+{
+  const {googleSignInMode}=await load("auth-startup");
+  assert.equal(googleSignInMode({standalone:true,hostname:"test.bible-fire.ru",authDomain:"test.bible-fire.ru"}),"redirect");
+  assert.equal(googleSignInMode({standalone:false,hostname:"test.bible-fire.ru",authDomain:"test.bible-fire.ru"}),"popup");
+  assert.equal(googleSignInMode({standalone:true,hostname:"test.bible-fire.ru",authDomain:"vslove-test.firebaseapp.com"}),"popup");
+}
 console.log("PASS social service regression (mock Firebase)");

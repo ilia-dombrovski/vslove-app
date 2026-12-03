@@ -23,6 +23,8 @@ jobs:
         run: npm install --global firebase-tools@15.34.2 --no-audit --no-fund
       - name: Build isolated test site
         id: build
+        env:
+          TEST_AUTH_SAME_ORIGIN: ${{ vars.TEST_AUTH_SAME_ORIGIN }}
         shell: bash
         run: |
           set -euo pipefail
