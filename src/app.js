@@ -1000,8 +1000,14 @@ function gemOfficialVerseUrl(verse){
   const url=chapterUrl({book:verse.book,ref:verse.cv});
   return url.startsWith(BIBLE)?url:null;
 }
+// Manual clipping only: the browser intentionally prevents measuring a foreign iframe.
+function gemBibleCropBounds(top,bottom,height){
+  height=Math.max(48,Math.round(Number(height)||360));
+  top=Math.max(0,Math.min(height-32,Math.round(Number(top)||0)));
+  bottom=Math.max(top+32,Math.min(height,Math.round(Number(bottom)||height)));
+  return {top,bottom};
+}
 function openGemBiblePreview(verse){
-  // The publisher's live chapter is displayed unchanged. No text is extracted or cached here.
   const refs=GEM_MATCH_VERSES.filter(v=>gemOfficialVerseUrl(v));
   if(!refs.length)return;
   const initial=refs.find(v=>verse&&v.book===verse.book&&v.cv===verse.cv)||refs[0];
@@ -1016,16 +1022,71 @@ function openGemBiblePreview(verse){
   const byBook=new Map();
   for(const v of refs){if(!byBook.has(v.book))byBook.set(v.book,[]);byBook.get(v.book).push(v)}
   for(const book of byBook.keys())option(books,book,FULL[book]||book);
+  const viewport=el("div","gem-bible-viewport"),stage=el("div","gem-bible-stage");
   const frame=document.createElement("iframe");
   frame.title="Восстановительный перевод — официальный сайт";
   frame.referrerPolicy="no-referrer";
   frame.setAttribute("sandbox","allow-scripts allow-same-origin");
+  const shadeTop=el("div","gem-bible-shade-top"),shadeBottom=el("div","gem-bible-shade-bottom");
+  shadeTop.setAttribute("aria-hidden","true");shadeBottom.setAttribute("aria-hidden","true");
+  stage.append(frame,shadeTop,shadeBottom);viewport.append(stage);
   const link=el("a","gem-bible-external","Открыть на официальном сайте");
   link.target="_blank";link.rel="noopener noreferrer";
+  const editor=el("div","gem-bible-editor");
+  const note=el("p","hint","Прокрутите страницу до нужного стиха. Совместите верхнюю и нижнюю границы с его первой и последней строками.");
+  const topInput=el("input"),bottomInput=el("input");
+  for(const input of [topInput,bottomInput]){input.type="range";input.min="0";input.step="1"}
+  const topLabel=el("label",null,"Первая строка"),bottomLabel=el("label",null,"Последняя строка");
+  topLabel.append(topInput);bottomLabel.append(bottomInput);
+  const bar=el("div","gem-bible-crop-actions");
+  const apply=gemButton("Только стих",()=>setMode("crop"),"gem-small-action");
+  const reset=gemButton("Вся глава",()=>{top=0;bottom=height;setMode("read")},"gem-small-action");
+  const edit=gemButton("Границы",()=>setMode(mode==="edit"?"read":"edit"),"gem-small-action");
+  bar.append(edit,reset);
+  editor.append(note,topLabel,bottomLabel,apply);
+  let mode="read",top=0,bottom=360,height=360,current=null;
+  function storageKey(){
+    return "vslove-bible-crop-v1:"+current+"@"+Math.round(viewport.clientWidth)+"x"+height;
+  }
+  function dimensions(){
+    // Freeze the iframe height during cropping so the site itself is not reflowed.
+    return Math.max(300,Math.min(520,Math.round(window.innerHeight*.55)));
+  }
+  function paint(){
+    const b=gemBibleCropBounds(top,bottom,height);top=b.top;bottom=b.bottom;
+    topInput.max=String(bottom-32);bottomInput.min=String(top+32);bottomInput.max=String(height);
+    topInput.value=String(top);bottomInput.value=String(bottom);
+    stage.style.height=height+"px";frame.style.height=height+"px";
+    viewport.style.height=(mode==="crop"?bottom-top:height)+"px";
+    stage.style.transform=mode==="crop"?"translateY("+(-top)+"px)":"none";
+    viewport.dataset.mode=mode;editor.hidden=mode!=="edit";
+    shadeTop.style.height=top+"px";shadeBottom.style.height=(height-bottom)+"px";
+    edit.textContent=mode==="crop"?"Изменить границы":mode==="edit"?"Отмена":"Границы";
+    frame.style.pointerEvents=mode==="crop"?"none":"auto";
+    frame.tabIndex=mode==="crop"?-1:0;
+  }
+  function setMode(next){
+    if(next==="crop"){
+      // Store geometry only, never the text or a screenshot of the official site.
+      try{localStorage.setItem(storageKey(),JSON.stringify({top,bottom}))}catch(e){}
+    }
+    mode=next;paint();
+  }
+  topInput.addEventListener("input",()=>{top=Number(topInput.value);paint()});
+  bottomInput.addEventListener("input",()=>{bottom=Number(bottomInput.value);paint()});
   function show(){
     const v=(byBook.get(books.value)||[]).find(x=>x.cv===verses.value);
     const url=gemOfficialVerseUrl(v);if(!url)return;
-    link.href=url;frame.src=url;
+    current=url;height=dimensions();top=0;bottom=height;mode="read";
+    // Saved bounds are offered in edit mode; the external site's scroll offset is unknown.
+    // Always let the reader verify alignment before clipping.
+    try{
+      const saved=JSON.parse(localStorage.getItem(storageKey())||"null");
+      if(saved&&Number.isFinite(saved.top)&&Number.isFinite(saved.bottom)){
+        ({top,bottom}=gemBibleCropBounds(saved.top,saved.bottom,height));mode="edit";
+      }
+    }catch(e){}
+    paint();link.href=url;frame.src=url;
   }
   function populate(cv){
     verses.textContent="";
@@ -1033,15 +1094,24 @@ function openGemBiblePreview(verse){
     if(cv)verses.value=cv;
     show();
   }
-  books.value=initial.book;populate(initial.cv);
+  books.value=initial.book;
   books.addEventListener("change",()=>populate());
   verses.addEventListener("change",show);
   controls.append(books,verses);
-  dialog.append(head,controls,frame,link);
-  dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+  dialog.append(head,controls,viewport,bar,editor,link);
+  let lastWidth=0;
+  function resize(){
+    const width=Math.round(viewport.clientWidth),next=dimensions();
+    if(!width)return;
+    if(lastWidth&&width!==lastWidth||next!==height){height=next;top=0;bottom=height;mode="read";paint()}
+    lastWidth=width;
+  }
+  dialog.addEventListener("close",()=>{window.removeEventListener("resize",resize);dialog.remove()},{once:true});
   document.body.append(dialog);
-  if(typeof dialog.showModal==="function")dialog.showModal();
-  else{dialog.remove();window.open(gemOfficialVerseUrl(initial),"_blank","noopener,noreferrer")}
+  if(typeof dialog.showModal==="function"){
+    dialog.showModal();populate(initial.cv);lastWidth=Math.round(viewport.clientWidth);
+    window.addEventListener("resize",resize);
+  }else{dialog.remove();window.open(gemOfficialVerseUrl(initial),"_blank","noopener,noreferrer")}
 }
 function renderGems(){
   const g=state.gems,box=$("gemsBody");if(!box)return;

@@ -1458,3 +1458,20 @@ body.globe-open .fmodal .fsheet.lib-compact{
 .gem-bible-preview .gem-bible-selectors{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:8px;margin-bottom:8px}
 .gem-bible-preview .gem-bible-selectors select{min-width:0;width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:.88rem}
 .gem-bible-preview iframe{height:min(40dvh,300px)}
+
+
+/* Universal manual verse crop. Preserve the publisher iframe's internal layout. */
+.gem-bible-preview .gem-bible-viewport{position:relative;width:100%;overflow:hidden;border:1px solid var(--line);border-radius:10px;box-sizing:border-box}
+.gem-bible-preview .gem-bible-stage{position:relative;width:100%;transform-origin:top left}
+.gem-bible-preview .gem-bible-stage iframe{display:block;width:100%;min-height:0;max-height:none;border:0;border-radius:0}
+.gem-bible-preview .gem-bible-shade-top,.gem-bible-preview .gem-bible-shade-bottom{position:absolute;left:0;right:0;background:#080b1dcc;pointer-events:none;display:none}
+.gem-bible-preview .gem-bible-shade-top{top:0;border-bottom:2px solid #37b6e8}
+.gem-bible-preview .gem-bible-shade-bottom{bottom:0;border-top:2px solid #37b6e8}
+.gem-bible-preview .gem-bible-viewport[data-mode="edit"] .gem-bible-shade-top,.gem-bible-preview .gem-bible-viewport[data-mode="edit"] .gem-bible-shade-bottom{display:block}
+.gem-bible-preview .gem-bible-crop-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.gem-bible-preview .gem-small-action{padding:9px 5px;width:100%;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font-size:.82rem}
+.gem-bible-preview .gem-bible-editor{margin-top:8px;display:grid;gap:7px}
+.gem-bible-preview .gem-bible-editor[hidden]{display:none}
+.gem-bible-preview .gem-bible-editor .hint{font-size:.76rem;margin:0}
+.gem-bible-preview .gem-bible-editor label{display:grid;grid-template-columns:108px minmax(0,1fr);align-items:center;gap:5px;font-size:.78rem}
+.gem-bible-preview .gem-bible-editor input[type=range]{width:100%;min-width:0;accent-color:#37b6e8}
