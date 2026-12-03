@@ -994,6 +994,28 @@ function gemDiscardUnanswered(){
 }
 function gemPending(){const g=state.gems;return Object.keys(g.review||{}).filter(id=>g.review[id]&&!(g.corrected||{})[id]);}
 function gemButton(label,fn,cls="btn-gem"){const b=el("button",cls,label);b.type="button";b.addEventListener("click",fn);return b}
+// Preview of the publisher's own page: no extraction, local copy or modification of its text.
+function openGemBiblePreview(verse){
+  const url=new URL(chapterUrl({book:verse.book,ref:verse.cv}));
+  if(url.origin!==new URL(BIBLE).origin)return;
+  const previous=document.querySelector(".gem-bible-preview");if(previous)previous.remove();
+  const dialog=el("dialog","gem-bible-preview");
+  const head=el("div","fhead"),title=el("h2",null,"Библия онлайн");
+  const close=gemButton("×",()=>dialog.close(),"fclose");close.setAttribute("aria-label","Закрыть");
+  head.append(title,close);
+  const frame=document.createElement("iframe");
+  frame.title="Восстановительный перевод — официальный сайт";
+  frame.referrerPolicy="no-referrer";
+  frame.setAttribute("sandbox","allow-scripts allow-same-origin");
+  frame.src=url.href;
+  const link=el("a","gem-bible-external","Открыть на официальном сайте");
+  link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";
+  dialog.append(head,frame,link);
+  dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+  document.body.append(dialog);
+  if(typeof dialog.showModal==="function")dialog.showModal();
+  else{dialog.remove();window.open(url.href,"_blank","noopener,noreferrer")}
+}
 function renderGems(){
   const g=state.gems,box=$("gemsBody");if(!box)return;
   const helpOpen=!!box.querySelector(".gem-help[open]");
@@ -1057,6 +1079,10 @@ function renderGems(){
     }
     review.append(reviewBody);body.append(review);
   }
+  // A single missing-text example is used only for checking the official embedded page.
+  // Never score iframe content: cross-origin rendering and hidden references are not guaranteed.
+  const previewVerse=GEM_MATCH_VERSES.find(v=>!v.text&&v.book==="Быт."&&v.cv==="2:7");
+  if(previewVerse)body.append(gemButton("Библия онлайн · проверка",()=>openGemBiblePreview(previewVerse),"gem-small-action"));
   help.append(body);
   // Подробности — только при раскрытии.
   footer.append(help);box.append(footer);
