@@ -65,13 +65,35 @@ NUMBER_RECT = r"""({number,top,bottom}) => {
   return hits;
 }"""
 
-def diagnostics(frame):
+def diagnostics(frame,page,number):
     try:
-        # Never log HTML or verse text.
-        return frame.evaluate("""() => ({ready:document.readyState,body:!!document.body,
-          nodes:document.getElementsByTagName('*').length,
-          width:innerWidth,height:innerHeight,scrollY:scrollY,
-          background:document.body?getComputedStyle(document.body).backgroundColor:null})""")
+        # Only computed geometry, styling, counts and numeric marker positions.
+        info=frame.evaluate(r"""(number) => {
+          const rect=e=>{const b=e.getBoundingClientRect();return [Math.round(b.left),Math.round(b.top),Math.round(b.width),Math.round(b.height)]};
+          const nodes=[...document.querySelectorAll('body *')], highlights=[], scroll=[], nums=[];
+          for(const e of nodes){
+            const s=getComputedStyle(e),b=rect(e),cls=typeof e.className==='string'?e.className.slice(0,100):'';
+            if(s.backgroundColor!=='rgba(0, 0, 0, 0)'&&b[2]>100)
+              highlights.push({tag:e.tagName,cls,b,bg:s.backgroundColor});
+            if(e.scrollHeight>e.clientHeight+30&&e.clientHeight>0)
+              scroll.push({tag:e.tagName,cls,b,scroll:e.scrollTop,height:e.scrollHeight,overflow:s.overflowY});
+          }
+          const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+          while(walk.nextNode()){
+            const n=walk.currentNode,m=/^\s*(\d{1,3})(?!\d)/.exec(n.data);
+            if(!m||m[1]!==number)continue;
+            const r=document.createRange(),start=m[0].length-m[1].length;
+            r.setStart(n,start);r.setEnd(n,start+m[1].length);
+            const b=r.getBoundingClientRect();
+            nums.push({tag:n.parentElement.tagName,cls:String(n.parentElement.className).slice(0,100),b:[b.left,b.top,b.width,b.height]});
+          }
+          return {ready:document.readyState,nodes:nodes.length,width:innerWidth,height:innerHeight,
+             highlights:highlights.slice(0,20),scroll:scroll.slice(0,12),nums:nums.slice(0,12)};
+        }""",number)
+        from collections import Counter
+        img=Image.open(io.BytesIO(page.locator("iframe").screenshot(timeout=5000))).convert("RGB")
+        info["colors"]=Counter(img.getdata()).most_common(10)
+        return info
     except Exception as e:
         return {"error":type(e).__name__}
 
@@ -104,7 +126,7 @@ def measure(page,path):
             last=result
         except (ValueError,TimeoutError):
             last=None
-    raise ValueError("highlight/verse number not verified; "+json.dumps(diagnostics(frame),ensure_ascii=False))
+    raise ValueError("highlight/verse number not verified; "+json.dumps(diagnostics(frame,page,path.rsplit('/',1)[1]),ensure_ascii=False))
 
 def verified_apply(report,refs,path):
     # Fail closed: no generated data file is replaced on partial or failed audit.
@@ -149,7 +171,7 @@ def main():
                     if abs(result["top"]-expected[0])>5 or abs(result["bottom"]-expected[1])>5:
                         raise ValueError("different layout from approved phone")
                 except Exception as e:
-                    report["errors"][path]=str(e).splitlines()[0][:200]
+                    report["errors"][path]=str(e).splitlines()[0][:3500]
                     print("CONTROL FAILED",path,report["errors"][path],flush=True)
                     return 2
             # Single browser; at most one navigation per second, abort repeated failures.
