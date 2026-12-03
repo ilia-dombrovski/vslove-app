@@ -1497,3 +1497,10 @@ body.globe-open .fmodal .fsheet.lib-compact{
 .gem-match-live-stage{position:absolute;display:block;left:0;top:0;width:340px;height:480px;transform-origin:top left;pointer-events:none}
 .gem-match-live-stage iframe{display:block;width:340px;height:480px;min-height:0;max-width:none;max-height:none;border:0;pointer-events:none}
 .gem-match-live-mask{display:block;position:absolute;z-index:1;pointer-events:none}
+
+/* Shield the foreign browsing context from all touch, pointer and wheel input.
+   The shield is part of the verse button; swipes still scroll the outer sheet. */
+.gmodal .gem-match-board .gem-match-verse{touch-action:pan-y}
+.gem-match-live-view{pointer-events:auto;touch-action:pan-y;overflow:hidden}
+.gem-match-live-stage,.gem-match-live-stage iframe{pointer-events:none!important;touch-action:none}
+.gem-match-live-shield{position:absolute;inset:0;display:block;z-index:3;pointer-events:auto;touch-action:pan-y;background:transparent;user-select:none;-webkit-user-select:none}
