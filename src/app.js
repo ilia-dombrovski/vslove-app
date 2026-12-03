@@ -865,7 +865,8 @@ const GEM_LEGACY_REFS=["Мф. 5:3","Мф. 5:8","Мф. 16:18","Ин. 14:6","Ин.
 function gemMatchPool(verses,readVerse,used){
   const keyOf=v=>v.book+" "+v.cv;
   const legacyIndex=new Map(GEM_LEGACY_REFS.map((v,i)=>[v,i]));
-  const eligible=verses.map((v,i)=>({v,i})).filter(x=>typeof x.v.text==="string"&&x.v.text.trim()&&readVerse(x.v));
+  const calibration=gemBibleReadCalibration();
+  const eligible=verses.map((v,i)=>({v,i})).filter(x=>typeof x.v.text==="string"&&x.v.text.trim()&&gemBibleFits(x.v,calibration)&&readVerse(x.v));
   const out=[],seen=new Set(),n=eligible.length;
   const add=(a,b,c)=>{
     if(a===b||a===c||b===c)return;
@@ -1018,7 +1019,16 @@ function gemBibleEstimateLines(text){
   return Math.min(20,lines);
 }
 // Fixed reference layout: scale the outer display, never reflow the foreign page.
-const GEM_BIBLE_FRAME_W=340,GEM_BIBLE_FRAME_H=480;
+const GEM_BIBLE_FRAME_W=340,GEM_BIBLE_FRAME_H=480,GEM_BIBLE_MAX_LINES=14;
+function gemBibleReadCalibration(){
+  try{return gemBibleSeedCalibration(JSON.parse(localStorage.getItem("vslove-bible-calibration-v3")||"null"))}
+  catch(e){return gemBibleSeedCalibration(null)}
+}
+function gemBibleFits(v,calibration){
+  const key=gemOfficialVerseUrl(v)+"@340x480";
+  const item=calibration?.items?.[key];
+  return !item?.excluded&&(item?.lines||gemBibleEstimateLines(v.text))<=GEM_BIBLE_MAX_LINES;
+}
  // Measured from the owner's Gen 1:26 iPhone calibration screenshots.
  // Geometry only; actual iframe alignment after reload still requires verification.
 const GEM_BIBLE_SCREENSHOT_PRESET={top:85,bottom:325,mask:{x:17,y:93,w:26,h:23,color:"#63583b"}};
@@ -1026,7 +1036,7 @@ const GEM_BIBLE_SCREENSHOT_PRESET={top:85,bottom:325,mask:{x:17,y:93,w:26,h:23,c
 // scroll to different offsets; these are editor suggestions, not verified crops.
 function gemBibleSuggestedProfiles(){
   const profiles={},p=GEM_BIBLE_SCREENSHOT_PRESET;
-  for(let n=1;n<=20;n++){
+  for(let n=1;n<=GEM_BIBLE_MAX_LINES;n++){
     const bottom=p.top+Math.max(32,Math.round((p.bottom-p.top)*n/9));
     if(bottom>GEM_BIBLE_FRAME_H)continue;
     profiles["340x480:"+n]={top:p.top,bottom,mask:{...p.mask},estimated:true};
@@ -1056,18 +1066,22 @@ function gemBibleImportCalibration(raw,allowed){
   function valid(p){return p&&Number.isInteger(p.top)&&Number.isInteger(p.bottom)&&p.top>=0&&p.bottom<=GEM_BIBLE_FRAME_H&&p.bottom-p.top>=32&&p.bottom-p.top<GEM_BIBLE_FRAME_H}
   function entry(p){return {top:p.top,bottom:p.bottom,mask:gemBibleMask(p.mask)}}
   for(const [key,p] of Object.entries(raw.profiles)){
-    if(!key.startsWith(geometry+":")||!/^(?:[1-9]|1\d|20)$/.test(key.slice(geometry.length+1))||!valid(p))continue;
+    if(!key.startsWith(geometry+":")||!/^(?:[1-9]|1[0-4])$/.test(key.slice(geometry.length+1))||!valid(p))continue;
     profiles[key]={...entry(p),...(p.estimated===true?{estimated:true}:{})};
   }
   for(const [key,p] of Object.entries(raw.items)){
-    if(!key.endsWith("@"+geometry)||!allowed.has(key.slice(0,-geometry.length-1))||!valid(p)||!Number.isInteger(p.lines)||p.lines<1||p.lines>20)continue;
+    if(!key.endsWith("@"+geometry)||!allowed.has(key.slice(0,-geometry.length-1))||!p||!Number.isInteger(p.lines)||p.lines<1||p.lines>20)continue;
+    if(p.lines>GEM_BIBLE_MAX_LINES){items[key]={lines:p.lines,excluded:true,verified:false};continue}
+    if(!valid(p))continue;
     // Imported coordinates are suggestions until checked on this browser.
     items[key]={...entry(p),lines:p.lines,verified:false};
   }
   return {profiles,items};
 }
 function openGemBiblePreview(verse){
-  const refs=GEM_MATCH_VERSES.filter(v=>gemOfficialVerseUrl(v));
+  const allRefs=GEM_MATCH_VERSES.filter(v=>gemOfficialVerseUrl(v));
+  let calibration=gemBibleReadCalibration();
+  const refs=allRefs.filter(v=>gemBibleFits(v,calibration));
   if(!refs.length)return;
   const initial=refs.find(v=>verse&&v.book===verse.book&&v.cv===verse.cv)||refs[0];
   const previous=document.querySelector(".gem-bible-preview");if(previous)previous.remove();
@@ -1120,13 +1134,13 @@ function openGemBiblePreview(verse){
 
   // Calibration data is geometric metadata only, kept locally, never verse text.
   const calibrationKey="vslove-bible-calibration-v3";
-  let calibration=gemBibleSeedCalibration(null);
-  try{const saved=JSON.parse(localStorage.getItem(calibrationKey)||"null");if(saved&&saved.profiles&&saved.items)calibration=gemBibleSeedCalibration(saved)}catch(e){}
+  
   const panel=el("details","gem-bible-calibration"),panelTitle=el("summary",null,"Настройка шаблонов");
   const progress=el("p","hint"),group=el("select"),lines=el("select");
   group.setAttribute("aria-label","Группа стихов");lines.setAttribute("aria-label","Фактическое число строк");
   option(group,"all","Все стихи");option(group,"unknown","Длина неизвестна");
-  for(let n=1;n<=20;n++){option(group,String(n),n===20?"20+ строк":n+" стр.");option(lines,String(n),n===20?"20+ строк":n+" стр.")}
+  for(let n=1;n<=GEM_BIBLE_MAX_LINES;n++){option(group,String(n),n+" стр.");option(lines,String(n),n+" стр.")}
+  option(lines,"15","15+ строк — исключить");
   const groupPick=el("select");groupPick.setAttribute("aria-label","Стих выбранной группы");
   const status=el("p","hint"),lineLabel=el("label",null,"Число строк на сайте");lineLabel.append(lines);
   const buttons=el("div","gem-bible-crop-actions");
@@ -1148,19 +1162,30 @@ function openGemBiblePreview(verse){
   }
   group.addEventListener("change",refreshGroups);
   groupPick.addEventListener("change",()=>selectRef(refs.find(v=>gemOfficialVerseUrl(v)===groupPick.value)));
-  lines.addEventListener("change",()=>{const p=calibration.profiles[profileKey()];status.textContent=p?"Шаблон есть. Примените и проверьте границы.":"Для этого числа строк шаблон ещё не задан."});
+  lines.addEventListener("change",()=>{const p=calibration.profiles[profileKey()];status.textContent=Number(lines.value)>GEM_BIBLE_MAX_LINES?"Нажмите «Проверено · следующий», чтобы исключить длинный стих.":p?"Шаблон есть. Примените и проверьте границы.":"Для этого числа строк шаблон ещё не задан."});
   buttons.append(
     gemButton("Применить шаблон",()=>{
+      if(Number(lines.value)>GEM_BIBLE_MAX_LINES){status.textContent="Длинные стихи исключаются.";return}
       const p=calibration.profiles[profileKey()];if(!p){status.textContent="Сначала сохраните шаблон для этой группы.";return}
       ({top,bottom}=gemBibleCropBounds(p.top,p.bottom,height));mask=gemBibleMask(p.mask);setMode("edit");status.textContent="Проверьте начало и конец стиха.";
     },"gem-small-action"),
     gemButton("Сохранить шаблон",()=>{
+      if(Number(lines.value)>GEM_BIBLE_MAX_LINES){status.textContent="Длинные стихи исключаются.";return}
       if(mode!=="edit"&&mode!=="crop"){status.textContent="Сначала установите границы.";return}
       if(bottom-top>=height){status.textContent="Сузьте область до одного стиха.";return}
       calibration.profiles[profileKey()]={top,bottom,mask};saveCalibration();status.textContent="Шаблон сохранён для "+lines.value+" стр.";
     },"gem-small-action")
   );
   const approve=gemButton("Проверено · следующий",()=>{
+    if(Number(lines.value)>GEM_BIBLE_MAX_LINES){
+      if(!loaded||!confirm("В стихе 15 строк или больше? Исключить его из подбора заданий?"))return;
+      calibration.items[itemKey(current)]={lines:15,excluded:true,verified:false};
+      saveCalibration();
+      const idx=refs.findIndex(v=>gemOfficialVerseUrl(v)===current);
+      const next=refs.slice(idx+1).concat(refs.slice(0,idx)).find(v=>gemBibleFits(v,calibration));
+      dialog.close();if(next){setTimeout(()=>openGemBiblePreview(next),0)}else{renderGems()}
+      return;
+    }
     if(mode!=="edit"&&mode!=="crop"){status.textContent="Сначала проверьте границы.";return}
     if(bottom-top>=height){status.textContent="Сузьте область до одного стиха.";return}
     if(!loaded||!mask||mask.y<top||mask.y+mask.h>bottom){status.textContent="Дождитесь загрузки и настройте маску внутри границ стиха.";return}
@@ -1181,10 +1206,12 @@ function openGemBiblePreview(verse){
   importInput.addEventListener("change",async()=>{
     try{
       const file=importInput.files?.[0];if(!file)return;if(file.size>2000000)throw Error("Слишком большой файл.");
-      const imported=gemBibleImportCalibration(JSON.parse(await file.text()),new Set(refs.map(gemOfficialVerseUrl)));
+      const imported=gemBibleImportCalibration(JSON.parse(await file.text()),new Set(allRefs.map(gemOfficialVerseUrl)));
       calibration.profiles={...calibration.profiles,...imported.profiles};
-      for(const [key,item] of Object.entries(imported.items))if(!calibration.items[key]?.verified)calibration.items[key]=item;
-      saveCalibration();show();status.textContent="Импортировано: "+Object.keys(imported.items).length+" стихов. Требуется визуальная проверка.";
+      for(const [key,item] of Object.entries(imported.items))if(item.excluded||!calibration.items[key]?.verified)calibration.items[key]=item;
+      saveCalibration();
+      if(Object.values(imported.items).some(item=>item.excluded)){dialog.close();setTimeout(()=>openGemBiblePreview(),0);return}
+      show();status.textContent="Импортировано: "+Object.keys(imported.items).length+" стихов. Требуется визуальная проверка.";
     }catch(e){status.textContent="Ошибка импорта: "+e.message}
     finally{importInput.value=""}
   });
@@ -1221,6 +1248,7 @@ function openGemBiblePreview(verse){
   }
   function setMode(next){
     if(next==="crop"){
+      if(Number(lines.value)>GEM_BIBLE_MAX_LINES){status.textContent="Стихи из 15 и более строк исключаются.";return}
       // Store geometry only, never the text or a screenshot of the official site.
       try{localStorage.setItem(storageKey(),JSON.stringify({top,bottom,mask}))}catch(e){}
     }
@@ -1337,8 +1365,9 @@ function renderGems(){
     }
     review.append(reviewBody);body.append(review);
   }
-  // Official reading for every listed reference, independent of stored verse text.
-  if(GEM_MATCH_VERSES.length)body.append(gemButton("Библия онлайн · "+GEM_MATCH_VERSES.length+" стихов",()=>openGemBiblePreview(),"gem-small-action"));
+  // Unknown lengths remain available for calibration; known long verses are excluded.
+  const onlineCalibration=gemBibleReadCalibration(),onlineCount=GEM_MATCH_VERSES.filter(v=>gemOfficialVerseUrl(v)&&gemBibleFits(v,onlineCalibration)).length;
+  if(onlineCount)body.append(gemButton("Библия онлайн · "+onlineCount+" стихов",()=>openGemBiblePreview(),"gem-small-action"));
   help.append(body);
   // Подробности — только при раскрытии.
   footer.append(help);box.append(footer);

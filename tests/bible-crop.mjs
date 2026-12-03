@@ -6,7 +6,7 @@ const start=app.indexOf("function gemBibleCropBounds(");
 const end=app.indexOf("function openGemBiblePreview(",start);
 assert(start>=0&&end>start);
 const ctx=vm.createContext({});
-vm.runInContext('const BIBLE="https://bible.recoveryversion.ru/";\n'+app.slice(start,end),ctx);
+vm.runInContext('const BIBLE="https://bible.recoveryversion.ru/";function gemOfficialVerseUrl(v){return v.url||null}\n'+app.slice(start,end),ctx);
 vm.runInContext(`
 const p=gemBibleSuggestedProfiles();
 if(Object.keys(p).length!==14)throw Error("Expected 14 fitting groups");
@@ -23,6 +23,13 @@ if(custom.items[BIBLE+"gen/1/26@340x480"].verified!==false)throw Error("Unverifi
 const imported=gemBibleImportCalibration({version:3,profiles:p,items:{}},new Set());
 if(!imported.profiles["340x480:2"].estimated)throw Error("Estimate flag lost");
 if(gemBibleEstimateLines(null)!==0)throw Error("Missing verse text is not a known length");
+const url=BIBLE+"gen/2/2",key=url+"@340x480";
+if(gemBibleFits({url,text:("x".repeat(32)+" ").repeat(15)},custom))throw Error("15 estimated lines accepted");
+if(!gemBibleFits({url,text:("x".repeat(32)+" ").repeat(14)},custom))throw Error("14 estimated lines rejected");
+if(!gemBibleFits({url,text:null},custom))throw Error("Unknown length must remain for calibration");
+const excluded=gemBibleImportCalibration({version:3,profiles:{},items:{[key]:{lines:15,excluded:true}}},new Set([url]));
+if(!excluded.items[key].excluded||gemBibleFits({url,text:"short"},excluded))throw Error("Measured long verse accepted");
+if(gemBibleFits({url,text:"short"},{items:{[key]:{lines:16}}}))throw Error("Legacy long item accepted");
 `,ctx);
 assert(app.includes("const profile=(item||estimated)?"),"Unknown length must not auto-apply a one-line profile");
 console.log("Bible crop geometry tests passed");
