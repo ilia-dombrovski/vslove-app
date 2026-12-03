@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="styles/reading-map.css?v=20261122-ms-page-boxes">
 </head>
 <body>
-<div class="auth-loading" role="status" aria-label="Проверяем вход"></div>
+<div class="auth-loading" role="status" aria-label="Проверяем вход и загружаем прогресс"></div>
 <link rel="stylesheet" href="styles/conference.css?v=refactor1">
 
 <link rel="stylesheet" href="styles/flame-animation.css?v=refactor2">
@@ -279,13 +279,13 @@
 <script src="src/bible-verses.js?v=refactor7"></script>
 <script src="src/reading-progress.js?v=20261203-reading-ahead"></script>
 <script src="src/important-verses.js?v=local-verses-restore"></script>
-<script src="src/app.js?v=20261203-reading-ahead"></script>
+<script src="src/app.js?v=20261203-wait-progress"></script>
 <script src="src/reading-groups.js?v=gender-copy-2"></script>
 <script src="globe.js?v=gender-copy-1"></script>
-<script type="module" src="auth.js?v=20261203-first-party" onerror="document.documentElement.classList.remove('auth-starting')"></script>
+<script type="module" src="auth.js?v=20261203-wait-progress" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261203150303";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261203171500";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 </body>

@@ -2706,7 +2706,7 @@ function applyPtr(){
 // окно выбора показываем само один раз — когда прогресс уже загружен и других окон нет
 (function welcomeAuto(){const t0=Date.now();let done=false;
   setInterval(()=>{try{applyPtr()}catch(e){}
-    if(done)return;
+    if(done||document.documentElement.classList.contains("auth-starting"))return;
     let seen=false,owner=null;try{seen=!!localStorage.getItem("ogonek-welcome");owner=localStorage.getItem("ogonek-owner")}catch(e){}
     if(seen){done=true;return}
     if(document.body.classList.contains("onbon"))return; // идёт «первый вход по шагам»
@@ -2839,7 +2839,7 @@ function onbCoach(){const card=$("testaments");if(!card)return;const box=card.cl
   if(!pend&&!fresh)return;
   document.body.classList.add("onbon"); // пока решаем — экран входа не мигает
   const t0=Date.now();let done=false;
-  const iv=setInterval(()=>{if(done)return;
+  const iv=setInterval(()=>{if(done||document.documentElement.classList.contains("auth-starting"))return;
     const user=isLogged(),owner=onbLS.get("ogonek-owner"),wait=Date.now()-t0;
     if((user||owner)&&!window.__ogLoaded&&wait<8000)return; // ждём прогресс из аккаунта
     if(!user&&wait<2200)return;                               // вход Google мог ещё не восстановиться
@@ -2855,7 +2855,6 @@ initSeen();
 const used=applyFreezes();
 render();
 localReadingReady=true;
-if(!noPlan()&&!onbLS.get("ogonek-onb-step"))document.documentElement.classList.remove("auth-starting");
 if(used)toast("Серия сохранена благодаря чтению заранее ("+used+" "+daysWord(used)+")");
 try{if(sessionStorage.getItem("ogonek-made")){sessionStorage.removeItem("ogonek-made");setTimeout(()=>toast("Расписание создано! Изменить его можно в «Мои расписания» — в профиле"),1200)}}catch(e){}
 // re-render when the day changes while the page stays open
@@ -4324,7 +4323,7 @@ window.Ogonek={
   fresh, score,
   getState:()=>JSON.parse(JSON.stringify(state)),
   setState(s){state=migrate(s);initSeen();try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
-    if(((state.schedDef&&state.schedDef.id)||"spb")!==SCHED.id){let n=0;try{n=+sessionStorage.getItem("ogonek-sched-reload")||0;sessionStorage.setItem("ogonek-sched-reload",String(n+1))}catch(e){}if(n<2){location.reload();return}}
+    if(((state.schedDef&&state.schedDef.id)||"spb")!==SCHED.id){let n=0;try{n=+sessionStorage.getItem("ogonek-sched-reload")||0;sessionStorage.setItem("ogonek-sched-reload",String(n+1))}catch(e){}if(n<2){location.reload();return false}}
     const u=applyFreezes();render();if(u)toast("Серия сохранена благодаря чтению заранее");},
   setRemote(fn){remoteSave=fn},
   progressLoaded(){window.__ogLoaded=true;try{applyNoPlan()}catch(e){}setTimeout(()=>{try{churchRepair()}catch(e){}},60)},

@@ -41,18 +41,42 @@
     button.click();
   }
 
-  await run("Сохранённое чтение доступно до инициализации входа", () => {
-    equal(document.documentElement.classList.contains("auth-starting"), false);
-    equal(getComputedStyle(element("#app")).visibility, "visible");
+  await run("Сохранённое чтение скрыто до проверки входа", () => {
+    equal(document.documentElement.classList.contains("auth-starting"), true);
+    equal(getComputedStyle(element("#app")).visibility, "hidden");
     equal(element("#loginTop").hidden, true);
-    const pending = "ogonek-reading-pending-reader";
-    localStorage.setItem("ogonek-owner", "reader");
+  });
+
+  await run("Заставка ждёт облачный прогресс после подтверждения входа", async () => {
+    const frame = document.createElement("iframe");
+    frame.hidden = true;
+    frame.src = "/?startup=1";
+    const loaded = new Promise(resolve => frame.addEventListener("load", resolve, { once: true }));
+    document.body.append(frame);
+    const waitFor = async condition => {
+      for (let i = 0; i < 100; i++) {
+        if (condition()) return;
+        await new Promise(resolve => setTimeout(resolve, 20));
+      }
+      throw new Error("Ожидаемый этап загрузки не наступил");
+    };
     try {
-      mark(1);
-      equal(JSON.parse(localStorage.getItem("ogonek-rv-year1")).nt.read, [0]);
-      equal(localStorage.getItem(pending), "1");
+      await loaded;
+      const child = frame.contentWindow;
+      const loading = () => child.document.documentElement.classList.contains("auth-starting");
+      await waitFor(() => child.startupFirebase);
+      equal(loading(), true);
+      child.startupFirebase.finishAuth();
+      await waitFor(() => child.startupFirebase.progressRequested);
+      equal(loading(), true);
+      equal(child.Ogonek.getState().nt.read, []);
+      child.startupFirebase.finishProgress({
+        ...child.Ogonek.fresh(), planChosen: true, nt: { read: [0], log: [{ d: "2026-09-28", p: 0 }] }
+      });
+      await waitFor(() => !loading());
+      equal(child.Ogonek.getState().nt.read, [0]);
     } finally {
-      localStorage.removeItem(pending);
+      frame.remove();
       localStorage.removeItem("ogonek-owner");
     }
   });

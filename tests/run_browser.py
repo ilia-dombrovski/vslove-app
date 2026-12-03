@@ -1,5 +1,6 @@
 """Run the local app in a clean headless Chrome profile."""
 import functools
+import json
 from html.parser import HTMLParser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
@@ -15,11 +16,19 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class AppHandler(SimpleHTTPRequestHandler):
     def do_GET(self):
-        if self.path not in {"/", "/?restore=1"}:
+        if self.path not in {"/", "/?restore=1", "/?startup=1"}:
             return super().do_GET()
 
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         html = html.replace("</head>", '<script src="/tests/setup.js"></script></head>', 1)
+        if self.path == "/?startup=1":
+            sdk = "https://www.gstatic.com/firebasejs/10.12.2/"
+            imports = {
+                sdk + "firebase-" + name + ".js": "/tests/startup-firebase.mjs"
+                for name in ("app", "auth", "firestore")
+            }
+            import_map = json.dumps({"imports": imports})
+            html = html.replace("</head>", f'<script type="importmap">{import_map}</script></head>', 1)
         if self.path == "/":
             html = html.replace("</body>", '<script src="/tests/browser.js"></script></body>', 1)
         body = html.encode("utf-8")
