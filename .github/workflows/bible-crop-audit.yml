@@ -11,7 +11,7 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -19,8 +19,21 @@ jobs:
           python-version: '3.12'
       - name: Install browser audit dependencies
         run: pip install pillow playwright
+      - name: Restore audit checkpoint
+        uses: actions/cache/restore@v4
+        with:
+          path: bible-crop-audit.json
+          key: bible-crop-v2-${{ hashFiles('src/important-verses.js', 'src/bible-schedule.js', 'tests/audit_bible_crops.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            bible-crop-v2-${{ hashFiles('src/important-verses.js', 'src/bible-schedule.js', 'tests/audit_bible_crops.py') }}-
       - name: Measure live official verse highlight geometry
-        run: python tests/audit_bible_crops.py --apply src/bible-crop-measured.js
+        run: python tests/audit_bible_crops.py --passes 5 --retries 2 --max-minutes 105 --probe 1kings/7/7 --apply src/bible-crop-measured.js
+      - name: Persist audit checkpoint
+        if: always() && hashFiles('bible-crop-audit.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: bible-crop-audit.json
+          key: bible-crop-v2-${{ hashFiles('src/important-verses.js', 'src/bible-schedule.js', 'tests/audit_bible_crops.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Save geometry-only report
         if: always()
         uses: actions/upload-artifact@v4
