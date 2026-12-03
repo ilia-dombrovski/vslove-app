@@ -122,3 +122,11 @@ vm.runInContext(`
 if(gemBibleQuizCrop({url:BIBLE+"gen/99/1"},allCal)?.top!==90)throw Error("Measured crop not applied");
 if(gemBibleQuizCrop({url:BIBLE+"gen/99/2"},allCal))throw Error("Measured long verse accepted");
 `,ctx);
+
+ctx.window={OgonekBibleMeasuredCrops:{}};
+vm.runInContext(`
+for(const [path,lines,top,bottom] of [["ss/8/14",4,143,256],["psa/23/1",2,69,130]]){
+ const crop=gemBibleQuizCrop({url:BIBLE+path,lines},allCal);
+ if(!crop?.estimated||crop.top!==top||crop.bottom!==bottom||crop.mask.y!==top+8)throw Error("Estimated shifted crop missing: "+path);
+}
+`,ctx);

@@ -1042,18 +1042,21 @@ const GEM_BIBLE_MATCH_SCREEN_CROPS={
 // The correction changes height only; clipped/shifted examples need measurement.
 const GEM_BIBLE_SCREENSHOT_LINES={
   "psa/119/147":3,"psa/119/148":3,"ss/2/16":3,"ss/4/12":3,"ss/4/13":3,
-  "ss/8/13":4,"psa/133/2":4,
+  "ss/8/13":4,"ss/8/14":4,"psa/133/2":4,
   "num/6/24":2,"num/6/25":2,"num/6/26":2,"job/42/6":2,
   "psa/2/7":3,"psa/2/8":3,"deut/6/5":3,"deut/30/14":3
 };
 // Fit the 3-, 4- and 9-line examples shown in the owner's successful
 // matching-screen screenshot. Other lengths remain unverified estimates.
+// Estimated offsets derived from visible highlighted edges in the owner's screenshots.
+// They are not measured: the complete highlight still needs a live audit.
+const GEM_BIBLE_SCREENSHOT_SHIFTS={"ss/8/14":18,"psa/23/1":-56};
 function gemBibleMatchProfile(lines,url){
   if(!Number.isInteger(lines)||lines<1||lines>GEM_BIBLE_MAX_LINES)return null;
-  const top=125,bottom=top+Math.round(10+77*lines/3);
+  const top=125+(GEM_BIBLE_SCREENSHOT_SHIFTS[url.slice(BIBLE.length)]||0),bottom=top+Math.round(10+77*lines/3);
   if(bottom>GEM_BIBLE_FRAME_H)return null;
   const digits=String(url).split("/").pop().length;
-  return {top,bottom,mask:{x:18,y:133,w:Math.min(34,14+10*Math.max(0,digits-1)),h:23,color:"#63583b"}};
+  return {top,bottom,mask:{x:18,y:top+8,w:Math.min(34,14+10*Math.max(0,digits-1)),h:23,color:"#63583b"}};
 }
 function gemBibleMeasuredItem(url){
   return typeof window!=="undefined"&&window.OgonekBibleMeasuredCrops?.[url.slice(BIBLE.length)]||null;
