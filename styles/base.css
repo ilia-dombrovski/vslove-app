@@ -1440,3 +1440,16 @@ body.globe-open .fmodal .fsheet.lib-compact{
 .gem-bible-preview .fhead h2{margin:0;font-size:1.15rem}
 .gem-bible-preview iframe{display:block;width:100%;height:min(46dvh,360px);min-height:120px;border:1px solid var(--line);border-radius:10px;background:var(--bg);box-sizing:border-box}
 .gem-bible-preview .gem-bible-external{display:block;text-align:center;margin-top:8px;padding:8px;color:var(--ink);font-size:.82rem;text-decoration:underline}
+
+
+/* Visual-only crop of the publisher-hosted Gen 2:7 preview.
+   Coordinates match the 340 x 360 CSS-pixel iframe in the supplied iPhone screenshot. */
+.gem-bible-preview.gem-bible-compact{width:min(366px,calc(100% - 24px))}
+.gem-bible-crop{width:100%;margin-inline:auto}
+.gem-bible-crop-inner{position:relative}
+.gem-bible-number-mask{display:none}
+.gem-bible-compact .gem-bible-crop{width:min(309px,100%);aspect-ratio:309/111;overflow:hidden;border-radius:10px}
+.gem-bible-compact .gem-bible-crop-inner{width:309px;height:111px;transform-origin:top left;overflow:hidden;background:#63583b}
+.gem-bible-compact .gem-bible-crop-inner iframe{position:absolute;left:-15px;top:-126px;width:340px;height:360px;min-height:0;max-width:none;max-height:none;pointer-events:none;border-radius:0}
+.gem-bible-compact .gem-bible-number-mask{display:block;position:absolute;left:4px;top:7px;width:16px;height:24px;background:#63583b;pointer-events:none;z-index:1}
+.gem-bible-preview .gem-bible-toggle{display:block;width:100%;padding:7px;margin-top:8px;background:transparent;border:1px solid var(--line);border-radius:8px;color:var(--ink);font-size:.82rem}

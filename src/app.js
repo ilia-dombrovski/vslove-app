@@ -998,7 +998,7 @@ function gemButton(label,fn,cls="btn-gem"){const b=el("button",cls,label);b.type
 function openGemBiblePreview(verse){
   const url=new URL(chapterUrl({book:verse.book,ref:verse.cv}));
   if(url.origin!==new URL(BIBLE).origin)return;
-  const previous=document.querySelector(".gem-bible-preview");if(previous)previous.remove();
+  const previous=document.querySelector(".gem-bible-preview");if(previous)previous.close();
   const dialog=el("dialog","gem-bible-preview");
   const head=el("div","fhead"),title=el("h2",null,"Библия онлайн");
   const close=gemButton("×",()=>dialog.close(),"fclose");close.setAttribute("aria-label","Закрыть");
@@ -1010,11 +1010,36 @@ function openGemBiblePreview(verse){
   frame.src=url.href;
   const link=el("a","gem-bible-external","Открыть на официальном сайте");
   link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";
-  dialog.append(head,frame,link);
-  dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+  // Experimental, calibrated to the supplied iPhone screenshot of Gen 2:7.
+  // An external iframe cannot be inspected or restyled. Keep the original chapter accessible.
+  const canCrop=verse.book==="Быт."&&verse.cv==="2:7";
+  let observer=null;
+  if(canCrop){
+    dialog.classList.add("gem-bible-compact");
+    const viewport=el("div","gem-bible-crop"),inner=el("div","gem-bible-crop-inner");
+    const mask=el("span","gem-bible-number-mask");mask.setAttribute("aria-hidden","true");
+    inner.append(frame,mask);viewport.append(inner);
+    const toggle=gemButton("Вся глава",()=>{
+      const compact=dialog.classList.toggle("gem-bible-compact");
+      toggle.textContent=compact?"Вся глава":"Только стих";
+      toggle.setAttribute("aria-expanded",String(!compact));
+      // Reload the anchor after a size change, rather than keep a user-scrolled position.
+      frame.src=url.href;fit();
+    },"gem-small-action gem-bible-toggle");
+    toggle.setAttribute("aria-expanded","false");
+    function fit(){
+      if(!dialog.classList.contains("gem-bible-compact"))return;
+      const scale=Math.min(1,viewport.clientWidth/309);
+      if(scale>0)inner.style.transform="scale("+scale+")";
+    }
+    dialog.append(head,viewport,toggle,link);
+    if(typeof ResizeObserver==="function"){observer=new ResizeObserver(fit);observer.observe(viewport)}
+    frame.addEventListener("load",fit);
+  }else dialog.append(head,frame,link);
+  dialog.addEventListener("close",()=>{if(observer)observer.disconnect();dialog.remove()},{once:true});
   document.body.append(dialog);
   if(typeof dialog.showModal==="function")dialog.showModal();
-  else{dialog.remove();window.open(url.href,"_blank","noopener,noreferrer")}
+  else{if(observer)observer.disconnect();dialog.remove();window.open(url.href,"_blank","noopener,noreferrer")}
 }
 function renderGems(){
   const g=state.gems,box=$("gemsBody");if(!box)return;
