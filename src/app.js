@@ -62,8 +62,16 @@ function nextP(k){const r=readSet(k);let p=0;while(p<DAYS&&r.has(p))p++;return p
 let state=fresh();
 try{state=migrate(JSON.parse(localStorage.getItem(KEY)||"null"))}catch(e){}
 let remoteSave=null;
+let localReadingReady=false;
 function save(){
-  try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
+  try{
+    localStorage.setItem(KEY,JSON.stringify(state));
+    // A returning reader can save before the cloud save handler is installed.
+    if(localReadingReady&&!remoteSave){
+      const owner=localStorage.getItem("ogonek-owner");
+      if(owner)localStorage.setItem("ogonek-reading-pending-"+owner,"1");
+    }
+  }catch(e){}
   const p=remoteSave?remoteSave(JSON.parse(JSON.stringify(state))):null;
   if(window.Ogonek&&window.Ogonek.onSave)try{window.Ogonek.onSave()}catch(e){}
   if(window.ogGroupRender)try{window.ogGroupRender()}catch(e){}
@@ -2858,6 +2866,8 @@ function initSeen(){if(!Array.isArray(state.seenAwards))state.seenAwards=AWARDS.
 initSeen();
 const used=applyFreezes();
 render();
+localReadingReady=true;
+if(!noPlan()&&!onbLS.get("ogonek-onb-step"))document.documentElement.classList.remove("auth-starting");
 if(used)toast("Заморозка сохранила вашу серию ("+used+" "+daysWord(used)+")");
 try{if(sessionStorage.getItem("ogonek-made")){sessionStorage.removeItem("ogonek-made");setTimeout(()=>toast("Расписание создано! Изменить его можно в «Мои расписания» — в профиле"),1200)}}catch(e){}
 // re-render when the day changes while the page stays open
