@@ -99,3 +99,14 @@ if(review.verses[1].status!=="needs_fix"||review.verses[2].status!=="pending")th
 `,ctx);
 assert(app.includes("Сохранить проверку")&&app.includes("bible-review-results.json"));
 assert(!app.includes("gem-bible-gallery-jump")&&app.includes("vslove-bible-gallery-fix-v1"));
+
+vm.runInContext(`
+for(const path of ["num/6/24","num/6/25","num/6/26","job/42/6"]){
+ const crop=gemBibleQuizCrop({url:BIBLE+path},allCal);
+ if(crop?.unknownLength||crop.bottom!==186)throw Error("Two-line screenshot correction missing: "+path);
+}
+for(const path of ["psa/2/7","psa/2/8","deut/6/5","deut/30/14"]){
+ const crop=gemBibleQuizCrop({url:BIBLE+path},allCal);
+ if(crop?.unknownLength||crop.bottom!==212)throw Error("Three-line screenshot correction missing: "+path);
+}
+`,ctx);

@@ -1,0 +1,29 @@
+name: Live Bible crop audit
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - 'tests/audit_bible_crops.py'
+      - '.github/workflows/bible-crop-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser audit dependencies
+        run: pip install pillow playwright
+      - name: Measure live official verse highlight geometry
+        run: python tests/audit_bible_crops.py
+      - name: Save geometry-only report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bible-crop-audit
+          path: bible-crop-audit.json
