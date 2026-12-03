@@ -11,7 +11,10 @@ let fail=false,day="2026-11-20",cloudProfileReady=true;
 const friendPreviews = { friend: { n: "Друг", p: "" } };
 const build=new Function("writes","cards","timers","notices","isFail","getReady","friendCardIndex",`
   let pubTimer=null,presenceSequence=0,presencePending=false,globeHide=false;
+  let presenceRevision=0,localProgress=null;
   let progressVerified=true,profileReady=true,lastFof="";
+  const storage=new Map(), progressPendingKey=uid=>"ogonek-reading-pending-"+uid;
+  const lsGet=key=>storage.get(key), lsSet=(key,value)=>value===null?storage.delete(key):storage.set(key,value);
   const me={uid:"reader",photoURL:""},myRef="profiles/reader",myCode="ABC123",db={};
   const F={
     serverTimestamp:()=>({server:true}),
@@ -28,6 +31,7 @@ const build=new Function("writes","cards","timers","notices","isFail","getReady"
     }
   };
   const O=()=>({
+    getState:()=>localProgress,
     today:()=>"2026-11-20",
     toast:m=>notices.push(m),
     summary:()=>({
@@ -47,7 +51,8 @@ const build=new Function("writes","cards","timers","notices","isFail","getReady"
   const clearTimeout=()=>{};
   `+source.slice(start,end)+`
   return {publishSummary,hidden:v=>{globeHide=v},pending:()=>presencePending,
-     ready:v=>{profileReady=v}};
+     ready:v=>{profileReady=v},localSave:s=>{localProgress=s;lsSet(progressPendingKey(me.uid),"1")},
+     localPending:()=>lsGet(progressPendingKey(me.uid))};
 `);
 const pub=build(writes,cards,timers,notices,()=>fail,()=>cloudProfileReady,()=>friendPreviews);
 const privateProgress={v:3,schedDef:{id:"spb"},nt:{read:[0],log:[]},ot:{read:[0,1],log:[]}};
@@ -99,6 +104,15 @@ assert.equal(await pub.publishSummary(true,privateProgress),true);
 assert.equal(writes.length,prior+1);
 assert.equal(pub.pending(),false);
 
+pub.localSave(privateProgress);
+pub.ready(false);
+assert.equal(await pub.publishSummary(true),false);
+assert.equal(pub.localPending(),"1","Keep changes saved before the cloud profile is loaded");
+pub.ready(true);
+assert.equal(await pub.publishSummary(true),true);
+checkRefs(writes.at(-1));
+assert.equal(pub.localPending(),undefined,"Clear the local marker only after the batch succeeds");
+
 assert.match(source,/O\(\)\.setRemote\(\(progressSnapshot\)\s*=>\s*\{/,
   "Private reading save must use atomic publisher");
 assert.doesNotMatch(source,/chain\.then\(\(\)\s*=>\s*F\.setDoc\(ref,\s*s\)\)/,
@@ -112,6 +126,7 @@ assert.ok(helperStart>=0&&helperEnd>helperStart);
 const storage=new Map(),get=k=>storage.get(k)||null;
 const choose=new Function("lsGet","day",`
   const O=()=>({today:()=>day});
+  const progressPendingKey=uid=>"ogonek-reading-pending-"+uid;
   `+source.slice(helperStart,helperEnd)+`
   return preferLocalProgress;
 `)(get,"2026-11-20");

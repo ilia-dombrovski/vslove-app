@@ -25,6 +25,18 @@ html,body{background:var(--bg);color:var(--ink)}
 html{touch-action:manipulation}
 button,a,summary,input,select,textarea,[role=button]{touch-action:manipulation}
 body{font-family:var(--body);font-size:16px;line-height:1.5;padding-inline:16px;padding-block:16px 48px}
+.auth-loading{display:none}
+html.auth-starting,html.auth-starting body{overflow:hidden}
+.auth-starting body > :not(.auth-loading){visibility:hidden}
+.auth-starting .auth-loading{
+  position:fixed;inset:0;display:grid;place-items:center;background:var(--bg)
+}
+.auth-loading::before{
+  content:"";width:40px;height:40px;border:3px solid var(--line);
+  border-top-color:var(--flame);border-radius:50%;animation:auth-spin .85s linear infinite
+}
+@keyframes auth-spin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.auth-loading::before{animation:none}}
 .app{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
 h1,h2{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
 h2{font-size:1.35rem}

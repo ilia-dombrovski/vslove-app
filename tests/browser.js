@@ -41,6 +41,22 @@
     button.click();
   }
 
+  await run("Сохранённое чтение доступно до инициализации входа", () => {
+    equal(document.documentElement.classList.contains("auth-starting"), false);
+    equal(getComputedStyle(element("#app")).visibility, "visible");
+    equal(element("#loginTop").hidden, true);
+    const pending = "ogonek-reading-pending-reader";
+    localStorage.setItem("ogonek-owner", "reader");
+    try {
+      mark(1);
+      equal(JSON.parse(localStorage.getItem("ogonek-rv-year1")).nt.read, [0]);
+      equal(localStorage.getItem(pending), "1");
+    } finally {
+      localStorage.removeItem(pending);
+      localStorage.removeItem("ogonek-owner");
+    }
+  });
+
   await run("Модули новой архитектуры загружены", () => {
     for (const name of ["OgonekBibleSchedule","OgonekIcons","OgonekDates","OgonekStateSchema","OgonekSounds","OgonekProgressVisual","OgonekAwardVisual","OgonekBibleVerses","OgonekReadingProgress"]) {
       equal(typeof window[name], "object");

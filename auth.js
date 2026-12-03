@@ -11,6 +11,7 @@ import { fKeys,fLabel,fShort,fDone,fRef,fUrl,fLit,fGlobeReadToday,fProfileReadTo
 const SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
 const $ = (id) => document.getElementById(id);
 const OWNER_KEY = "ogonek-owner";
+const progressPendingKey = uid => "ogonek-reading-pending-" + uid;
 const SKIP_KEY = "ogonek-skip-login";
 const CODE_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -29,30 +30,103 @@ const ERRORS = {
   "auth/operation-not-allowed": "Вход через Google не включён в Firebase (Authentication → Sign-in method → Google)."
 };
 const errText = (e) => ERRORS[e && e.code] || ("Не получилось войти: " + ((e && (e.code || e.message)) || "неизвестная ошибка"));
+const finishAuthStartup = () => document.documentElement.classList.remove("auth-starting");
 
 async function main() {
-  if (!O()) return;
-  const top = $("loginTop"); top.hidden = false;
+  if (!O()) { finishAuthStartup(); return; }
+  const top = $("loginTop");
   if (!configured) {
     const msg = "Вход не настроен: в файле firebase-config.js на GitHub ещё стоят заглушки «ВСТАВЬТЕ_API_KEY». Вставьте туда настройки из Firebase (Project settings → Your apps).";
     const note = el("div", "demo-note", "Демо-режим. " + msg);
     document.querySelector(".app").prepend(note);
+    top.hidden = false;
     top.addEventListener("click", () => { O().toast(msg); note.scrollIntoView({ behavior: "smooth" }); });
+    finishAuthStartup();
     return;
   }
-  let topAction = () => { $("auth").hidden = false; };
-  top.addEventListener("click", () => topAction());
-
-  const [{ initializeApp }, A, F] = await Promise.all([
+  const firestore = import(SDK + "firebase-firestore.js").catch(e => {
+    console.warn(e);
+    return null;
+  });
+  const [{ initializeApp }, A] = await Promise.all([
     import(SDK + "firebase-app.js"),
-    import(SDK + "firebase-auth.js"),
-    import(SDK + "firebase-firestore.js")
+    import(SDK + "firebase-auth.js")
   ]);
   try { if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}
   const app = initializeApp(firebaseConfig);
-  const auth = A.getAuth(app);
+  // Keep the default persistence order so existing sessions still restore.
+  // Load the Google iframe only for an actual popup or redirect.
+  const auth = A.initializeAuth(app, {
+    persistence: [A.indexedDBLocalPersistence, A.browserLocalPersistence, A.browserSessionPersistence]
+  });
   auth.languageCode = "ru";
-  const db = F.getFirestore(app);
+  const resolver = A.browserPopupRedirectResolver;
+  const provider = new A.GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+
+  /* ---------- sign in / out ---------- */
+  const redirect = A.getRedirectResult(auth, resolver).catch(e => showError(errText(e)));
+
+  $("googleBtn").addEventListener("click", async () => {
+    showError(""); const b = $("googleBtn"); b.disabled = true;
+    try { await A.signInWithPopup(auth, provider, resolver); }
+    catch (e) {
+      // in some phone browsers popups are blocked: fall back to a full-page redirect
+      if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment"].includes(e.code)) {
+        try { await A.signInWithRedirect(auth, provider, resolver); return; } catch (e2) { showError(errText(e2)); }
+      } else showError(errText(e));
+    } finally { b.disabled = false; }
+  });
+  window.ogSignIn = () => { if (!top.hidden) $("googleBtn").click(); };
+  window.ogSkipLogin = () => { lsSet(SKIP_KEY, "1"); $("auth").hidden = true; $("account").hidden = true; };
+  $("skipLogin").addEventListener("click", window.ogSkipLogin);
+
+  let openAccount = () => O().toast("Данные аккаунта ещё загружаются.");
+  top.addEventListener("click", () => {
+    if (auth.currentUser) openAccount();
+    else { lsSet(SKIP_KEY, null); $("auth").hidden = false; }
+  });
+  // Resolve a real Google redirect before presenting the initial session.
+  // Firestore loads in parallel and can finish after the header is ready.
+  const sessionReady = redirect.then(() => {
+    A.onAuthStateChanged(auth, user => {
+      $("account").hidden = true;
+      if (user) {
+        lsSet(SKIP_KEY, null);
+        top.textContent = (user.displayName || user.email || "Аккаунт").split(" ")[0];
+        top.title = "Вы вошли как " + (user.displayName || user.email || "");
+        top.classList.add("user");
+        $("auth").hidden = true;
+      } else {
+        top.textContent = "Войти";
+        top.title = "";
+        top.classList.remove("user");
+        $("auth").hidden = !!lsGet(SKIP_KEY);
+      }
+      top.hidden = false;
+      finishAuthStartup();
+      const owner = lsGet(OWNER_KEY), uid = user?.uid || null;
+      lsSet(OWNER_KEY, uid);
+      if (owner && owner !== uid) {
+        O().setRemote(null);
+        O().onSave = null;
+        lsSet(progressPendingKey(owner), null);
+        O().setState(O().fresh());
+      }
+    });
+  });
+  const F = await firestore;
+  let db;
+  try {
+    if (F) db = F.getFirestore(app);
+  } catch (e) {
+    console.warn(e);
+  }
+  if (!db) {
+    openAccount = () => O().toast("Не удалось загрузить данные аккаунта. Проверьте интернет и обновите страницу.");
+    return;
+  }
+  await sessionReady;
   const sectionCounts = createSectionCounts({
     write: (day, section) => F.setDoc(F.doc(db, "section_counts", day), { [section]: F.increment(1) }, { merge: true })
   });
@@ -65,25 +139,6 @@ async function main() {
     sectionCounts.page(e.detail);
     refreshPathCount();
   });
-  const provider = new A.GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: "select_account" });
-
-  /* ---------- sign in / out ---------- */
-  try { await A.getRedirectResult(auth); } catch (e) { showError(errText(e)); }
-
-  $("googleBtn").addEventListener("click", async () => {
-    showError(""); const b = $("googleBtn"); b.disabled = true;
-    try { await A.signInWithPopup(auth, provider); }
-    catch (e) {
-      // in some phone browsers popups are blocked: fall back to a full-page redirect
-      if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment"].includes(e.code)) {
-        try { await A.signInWithRedirect(auth, provider); return; } catch (e2) { showError(errText(e2)); }
-      } else showError(errText(e));
-    } finally { b.disabled = false; }
-  });
-  $("skipLogin").addEventListener("click", () => { lsSet(SKIP_KEY, "1"); $("auth").hidden = true; showLoginLink(); });
-  // вход и выход — только кнопкой вверху (внизу страницы ничего не показываем)
-  function showLoginLink() { $("account").hidden = true; }
 
   /* ---------- friends ---------- */
   let me = null, myRef = null, myCode = "", myNick = "", myNameSet = false, friendUnsubs = {}, friendData = {}, myUnsub = null, myFriends = [], myFollowing = [], myFollowers = [], myDeclined = [], globeHide = false, activeProfileId = null;
@@ -187,7 +242,6 @@ async function main() {
   // A locally completed Exodus passage may still be newer than an older
   // /users cloud snapshot after interrupted sync. Do not erase that reading
   // on next login, especially when an iPhone went to the background.
-  const progressPendingKey = uid => "ogonek-reading-pending-" + uid;
   function preferLocalProgress(local, remote, uid) {
     if (!local || !remote) return false;
     const plan = x => String((x.schedDef && x.schedDef.id) || x.sched || "spb");
@@ -200,6 +254,15 @@ async function main() {
     const recent = keys.some(k => ((local[k] && local[k].log) || [])
       .some(l => l && l.d === O().today() && !set(remote,k).has(l.p)));
     return ahead && recent;
+  }
+  function restoreReadingProgress(snap, uid) {
+    const remote = snap.exists() ? snap.data() : null;
+    if (!remote || preferLocalProgress(O().getState(), remote, uid)) {
+      lsSet(progressPendingKey(uid), "1");
+    } else {
+      lsSet(progressPendingKey(uid), null);
+      O().setState(remote);
+    }
   }
   // имя, которое видят друзья: своё (если задано) или из Google
   const myName = () => (myNick || (me && me.displayName) || "Читатель").slice(0, 40);
@@ -280,6 +343,9 @@ async function main() {
         return Promise.resolve(false);
       }
       const publisherUid = me.uid;
+      const revision = presenceRevision;
+      const pendingKey = progressPendingKey(publisherUid);
+      const snapshot = progressState || (lsGet(pendingKey) === "1" ? O().getState() : null);
       const s = O().summary();
       // имена и фото моих друзей — чтобы мои друзья видели, кто у меня в друзьях
       const fof = friendCardIndex();
@@ -288,11 +354,12 @@ async function main() {
       if (myCode) profileUpdate.code = myCode; // never erase codes when initialization fails
       // A single atomic batch prevents today's globe flame from getting ahead
       // of yesterday's reading chapters in the friend-facing profile.
-      const commitPending = commitReadingPresence(s, profileUpdate, progressState);
+      const commitPending = commitReadingPresence(s, profileUpdate, snapshot);
       F.setDoc(F.doc(db, "cards", publisherUid), { name: myName(), photo: myPhoto() }).catch((e) => console.warn(e));
       return commitPending.then((ok) => {
         if (me && me.uid === publisherUid && sequence === presenceSequence) {
           presencePending = !ok;
+          if (ok && snapshot && revision === presenceRevision) lsSet(pendingKey, null);
         }
         return ok;
       });
@@ -1282,7 +1349,7 @@ async function main() {
       const startedAt = presenceRevision, ref = F.doc(db, "users", uid);
       F.getDocFromServer(ref).then((snap) => {
         if (!me || me.uid !== uid) return;
-        if (startedAt === presenceRevision && snap.exists()) O().setState(snap.data());
+        if (startedAt === presenceRevision) restoreReadingProgress(snap, uid);
         progressVerified = true;
         publishSummary(true);
       }).catch((e) => console.warn("Reading progress recovery failed", e))
@@ -1843,9 +1910,6 @@ async function main() {
   }
 
   /* ---------- session ---------- */
-  // для «первого входа по шагам» (index.html openOnb)
-  window.ogSignIn = () => $("googleBtn").click();
-  window.ogSkipLogin = () => { lsSet(SKIP_KEY, "1"); $("auth").hidden = true; showLoginLink(); };
   window.ogAuthInfo = () => ({ logged: !!me, name: me ? myName() : "", nameSet: myNameSet });
   window.ogEnableReminder = () => enableReminder();
   window.ogSaveNick = async (nick) => {
@@ -1871,7 +1935,7 @@ async function main() {
     if (teamInvUnsub) { teamInvUnsub(); teamInvUnsub = null; } if (window.confNet) window.confNet(null);
     if (groupsUnsub) { groupsUnsub(); groupsUnsub = null; } if (groupInvUnsub) { groupInvUnsub(); groupInvUnsub = null; } if (window.ogGroupsNet) window.ogGroupsNet(null);
     if (!user) {
-      closeUserMenu(); closeAll(); top.removeAttribute("aria-haspopup"); top.removeAttribute("aria-expanded"); top.title = "";
+      closeUserMenu(); closeAll(); top.removeAttribute("aria-haspopup"); top.removeAttribute("aria-expanded");
       if (window.OgonekGlobe) window.OgonekGlobe.close();
       clearTimeout(pubTimer); presenceSequence++; presencePending = false;
       progressVerified = false; profileReady = false;
@@ -1879,29 +1943,17 @@ async function main() {
       me = null; O().setRemote(null); O().onSave = null; O().onPersonClick = null; O().setPathPeople([]); closeProfile();
       $("friendsCard").hidden = true; $("inviteCard").hidden = true;
       { const fe = $("friendsEmpty"); if (fe) fe.hidden = false; }
-      if (lsGet(OWNER_KEY)) { lsSet(OWNER_KEY, null); O().setState(O().fresh()); }
-      top.textContent = "Войти"; top.classList.remove("user"); topAction = () => { lsSet(SKIP_KEY, null); $("auth").hidden = false; };
-      if (lsGet(SKIP_KEY)) { $("auth").hidden = true; showLoginLink(); }
-      else { $("account").hidden = true; $("auth").hidden = false; }
       window.ogRefresh();
       return;
     }
     clearTimeout(pubTimer); presenceSequence++; presencePending = false;
-    progressVerified = false; profileReady = false; presenceRevision = 0;
+    progressVerified = false; profileReady = false;
     progressRecoveryBusy = false; profileRecoveryBusy = false;
-    me = user; lsSet(SKIP_KEY, null); O().setMyPhoto(user.photoURL);
-    top.textContent = (myNick || user.displayName || user.email || "Аккаунт").split(" ")[0]; top.classList.add("user");
-    top.title = "Вы вошли как " + (user.displayName || user.email || "");
+    me = user; O().setMyPhoto(user.photoURL);
     top.setAttribute("aria-haspopup", "menu"); top.setAttribute("aria-expanded", "false");
-    topAction = () => toggleUserMenu();
-    $("auth").hidden = true; $("account").hidden = true;
+    openAccount = toggleUserMenu;
     $("storage").textContent = "Прогресс сохраняется в вашем аккаунте";
     autoReminder();
-
-    // progress left on this device by another account is not mixed in
-    const owner = lsGet(OWNER_KEY);
-    if (owner && owner !== user.uid) O().setState(O().fresh());
-    lsSet(OWNER_KEY, user.uid);
 
     const ref = F.doc(db, "users", user.uid);
     myRef = F.doc(db, "profiles", user.uid);
@@ -1919,17 +1971,7 @@ async function main() {
       // Publish reading to friends only after checking the server itself.
       const snap = await F.getDocFromServer(ref);
       if (!me || me.uid !== user.uid) return; // an older login cannot replace the next user's progress
-      const local = O().getState(), remote = snap.exists() ? snap.data() : null;
-      if (remote) {
-        if (preferLocalProgress(local, remote, user.uid)) {
-          // Publish the locally completed reading to all three documents
-          // once the profile's visibility and invitation fields are loaded.
-          console.info("Recovering locally completed reading absent from the cloud");
-          presencePending = true;
-        } else O().setState(remote);
-      } else {
-        presencePending = true;
-      }
+      restoreReadingProgress(snap, user.uid);
       progressVerified = true;
     } catch (e) { console.warn(e); O().toast("Не удалось загрузить прогресс. Проверьте интернет."); }
     finally { if(me && me.uid===user.uid){progressRecoveryBusy = false; ownProgressSettled = true; friendUpdates.request();} }
@@ -1940,14 +1982,10 @@ async function main() {
     // One save action must never send /users on a different queue from
     // /profiles and /globe: an older queued write used to restore Genesis 50.
     O().setRemote((progressSnapshot) => {
-      const uid = me && me.uid, revision = ++presenceRevision;
+      const uid = me && me.uid;
+      presenceRevision++;
       if (uid) lsSet(progressPendingKey(uid), "1");
-      const pending = publishSummary(true, progressSnapshot);
-      return (pending || Promise.resolve(false)).then(ok => {
-        if (ok && uid && me && me.uid === uid && revision === presenceRevision)
-          lsSet(progressPendingKey(uid), null);
-        return ok;
-      });
+      return publishSummary(true, progressSnapshot);
     });
     O().onSave = () => { renderFriends(); if (globeList) refreshGlobeList(); };
     publishSummary();
@@ -1966,11 +2004,7 @@ async function main() {
       { const fe = $("friendsEmpty"); if (fe) fe.hidden = true; } // подсказка «Войдите через Google» не нужна
       renderFriends();
       // Reconcile previously mismatched private reading and public presence.
-      const uid = me.uid, revision = presenceRevision;
-      publishSummary(true, O().getState()).then(ok => {
-        if (ok && me && me.uid === uid && revision === presenceRevision)
-          lsSet(progressPendingKey(uid), null);
-      });
+      publishSummary(true, O().getState());
       window.ogSetGender = (g) => { if (g !== "m" && g !== "f") return; if (myProfile.gender === g) return; myProfile = Object.assign({}, myProfile, { gender: g }); F.setDoc(myRef, { gender: g }, { merge: true }).catch((e) => console.warn(e)); renderFriends(); };
       let genderAsked = false;
       myUnsub = F.onSnapshot(myRef, (snap) => {
@@ -2005,6 +2039,7 @@ async function main() {
 
 main().catch((e) => {
   console.error(e);
-  const top = $("loginTop"); if (top) { top.hidden = false; top.textContent = "Войти"; top.onclick = () => O() && O().toast("Не удалось загрузить вход Google. Проверьте интернет и обновите страницу."); }
+  const top = $("loginTop"); if (top) { top.hidden = false; top.textContent = "Вход недоступен"; top.onclick = () => O() && O().toast("Не удалось загрузить вход Google. Проверьте интернет и обновите страницу."); }
+  finishAuthStartup();
   if (O()) O().toast("Не удалось загрузить вход Google. Проверьте интернет и обновите страницу.");
 });
