@@ -124,4 +124,43 @@ assert.equal(await f.addFriendUid("b"),true);
 await f.acceptRequest("b");
 await f.removeFriend("b");
 assert.ok(writes.some(([p,d])=>p==="profiles/b"&&JSON.stringify(d.friends)==='["remove","a"]'));
+// PWA startup must not invoke Google for normal launches.
+{
+  const {markGoogleRedirect, hasGoogleRedirect, restoreGoogleSession} = await load("auth-startup");
+  const values = new Map(), storage = {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key)
+  };
+  const user = {uid:"existing"};
+  const auth = {currentUser:user, authStateReady:async()=>{}};
+  let calls=0, errors=[];
+  const opts={auth,storage,apiKey:"test",getRedirectResult:async()=>{calls++;return {user};},reportError:e=>errors.push(e)};
+  assert.equal(await restoreGoogleSession(opts),user);
+  assert.equal(calls,0);
+  auth.currentUser=null;
+  assert.equal(await restoreGoogleSession(opts),null);
+  assert.equal(calls,0);
+  markGoogleRedirect(storage,"test",true);
+  assert.equal(hasGoogleRedirect(storage,"test"),true);
+  opts.getRedirectResult=async()=>{calls++;auth.currentUser=user;return {user};};
+  assert.equal(await restoreGoogleSession(opts),user);
+  assert.equal(calls,1);
+  assert.equal(hasGoogleRedirect(storage,"test"),false);
+  auth.currentUser=null;
+  markGoogleRedirect(storage,"test",true);
+  opts.getRedirectResult=async()=>null;
+  assert.equal(await restoreGoogleSession(opts),null);
+  assert.deepEqual(errors,[null]);
+  assert.equal(hasGoogleRedirect(storage,"test"),false);
+  values.set("firebase:pendingRedirect:test:[DEFAULT]","true");
+  assert.equal(hasGoogleRedirect(storage,"test"),true);
+  values.clear();
+  markGoogleRedirect(storage,"test",true);
+  const failure=new Error("OAuth failed");
+  opts.getRedirectResult=async()=>{throw failure;};
+  await restoreGoogleSession(opts);
+  assert.deepEqual(errors,[null,failure]);
+  assert.equal(hasGoogleRedirect(storage,"test"),false);
+}
 console.log("PASS social service regression (mock Firebase)");
