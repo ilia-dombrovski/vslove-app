@@ -1351,3 +1351,27 @@ body.globe-open .fmodal .fsheet.lib-compact{
 
 /* Preserve the reader directory behind an opened profile without a second backdrop. */
 .fall.directory-covered{visibility:hidden!important;pointer-events:none!important}
+
+
+/* Compact diamonds card: actions first, details on demand. */
+.gems{border-width:1px}
+.gems .foldbody{margin-top:9px}
+.gems .gemsbody{gap:9px}
+.gems .btn-gem{padding:10px 12px;font-size:.95rem;box-shadow:0 2px 0 #13648c;border-radius:12px}
+.gems .btn-gem:active{transform:translateY(1px);box-shadow:0 1px 0 #13648c}
+.gems .gem-small-action{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font-size:.85rem;font-weight:600}
+.gems .gem-footer{display:flex;flex-wrap:wrap;align-items:flex-start;column-gap:8px;row-gap:5px;font-size:.75rem;line-height:1.4;color:var(--muted)}
+.gems .gem-brief{flex:1 1 auto;padding:4px 0}
+.gems .gem-help{margin-left:auto;max-width:100%}
+.gems .gem-help[open]{flex:1 0 100%;width:100%;margin-left:0}
+.gems .gem-help summary{display:flex;align-items:center;justify-content:flex-end;gap:5px;list-style:none;padding:4px 0;cursor:pointer;font-size:.77rem;font-weight:600;color:var(--muted)}
+.gems .gem-help summary::-webkit-details-marker{display:none}
+.gems .gem-help-arrow{display:inline-block;font-size:1.1em;line-height:1;transition:transform .15s}
+.gems .gem-help[open] .gem-help-arrow{transform:rotate(180deg)}
+.gems .gem-help-body{margin-top:7px;padding-top:9px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:9px}
+.gems .gem-reward-table{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;padding:4px 10px}
+.gems .gem-reward-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0;font-size:.8rem;color:var(--ink)}
+.gems .gem-reward-row:first-child{color:var(--muted);font-size:.73rem}
+.gems .gem-reward-row+.gem-reward-row{border-top:1px solid var(--line)}
+.gems .gem-reward-row b{display:flex;align-items:center;gap:4px}
+.gems .gem-reward-row .gemicon{width:13px;height:13px}
