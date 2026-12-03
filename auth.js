@@ -1,7 +1,7 @@
 // Вход через Google (Firebase Authentication), прогресс и друзья (Cloud Firestore).
 import { createSectionCounts, watchPathCard } from "./src/section-counts.js?v=2";
 import { firebaseConfig } from "./firebase-config.js?v=202610031821";
-import { createEncouragementService } from "./src/encouragement-service.js?v=flame-words-1";
+import { createEncouragementService } from "./src/encouragement-service.js?v=gender-copy-1";
 import { createFriendActions, pendingFriendRequests, createCoalescedUpdate, buildFriendPreviews, friendListPhase, createProfileNavigation } from "./src/friend-actions.js?v=20261127-profile-open";
 import { createEncouragementConfig } from "./src/encouragement-config.js?v=flame-words-1";
 import { createFriendLookup } from "./src/friend-lookup.js?v=refactor10";
@@ -533,7 +533,7 @@ async function main() {
       const line = el("div", "fline");
       const readToday = d[k + "Last"] === t;
       line.append(el("span", null, fShort(d, k) + ": " + (fDone(d, k) ? "пройден" : fRef(d, k))));
-      const st = el("span", readToday ? "ok" : null, readToday ? "✓" : "—"); st.title = readToday ? "Прочитано сегодня" : "Сегодня ещё не читал(а)"; line.append(st);
+      const st = el("span", readToday ? "ok" : null, readToday ? "✓" : "—"); st.title = readToday ? "Прочитано сегодня" : O().genderText(isMe ? myG() : d.gender, "Сегодня ещё не читал", "Сегодня ещё не читала", "Сегодня ещё не прочитано"); line.append(st);
       mid.append(line);
     });
     const right = el("div", "fstreak");
@@ -818,7 +818,7 @@ async function main() {
     } else if (isMe) {
       aboutBox.append(el("p", "fabout" + (d.about ? "" : " empty"), d.about || "Вы пока ничего не написали."));
       aboutBox.append(el("small", "hint", "Изменить можно вверху: нажмите на своё имя → «О себе»."));
-    } else aboutBox.append(el("p", "fabout" + (d.about ? "" : " empty"), d.about || "Пока ничего не написал(а)."));
+    } else aboutBox.append(el("p", "fabout" + (d.about ? "" : " empty"), d.about || O().genderText(d.gender, "Пока ничего не написал.", "Пока ничего не написала.", "Пока здесь пусто.")));
 
     const badges = el("div", "freading"); badges.append(el("span", "label", "Награды: " + ((d.awards || []).length)));
     const bw = el("div", "fbadges");
@@ -1201,6 +1201,7 @@ async function main() {
     });
     const list = [mine, ...byId.values()];
     list.forEach((p) => {
+      p.gender = p.rel === "me" ? myG() : friendData[p.id]?.gender;
       if (!p.note || (p.rel !== "me" && p.rel !== "friend")) return;
       const d = p.rel === "me" ? O().summary() : friendData[p.id];
       const n = (d && Array.isArray(d.notes) ? d.notes : []).find((z) => z && z.v === p.note);
@@ -1222,7 +1223,7 @@ async function main() {
   function openGlobe() {
     const G = window.OgonekGlobe; if (!G || !me) return;
     stopGlobeLive();
-    const mine = Object.assign(globeDoc(O().summary()), { id: me.uid, rel: "me" });
+    const mine = Object.assign(globeDoc(O().summary()), { id: me.uid, rel: "me", gender: myG() });
     globeList = [mine];
     G.open({
       people: [mine], visible: !globeHide, loading: true, onClose: stopGlobeLive,
@@ -1458,7 +1459,7 @@ async function main() {
       } else drawAll();
     }
     // на пути — только друзья
-    const pathPeople = myFriends.filter((u) => friendData[u]).map((u) => ({ id: u, name: friendData[u].name, photo: friendData[u].photo, nt: friendData[u].ntNext || 0, ot: friendData[u].otNext || 0, conf: friendData[u].conf || null, notes: Array.isArray(friendData[u].notes) ? friendData[u].notes.slice(0, 10) : [], plan: friendData[u].plan || "spb", keys: friendData[u].keys, refs: (Array.isArray(friendData[u].keys) && friendData[u].keys.length ? friendData[u].keys : ["nt", "ot"]).map((k) => friendData[u][k + "Ref"] || null) }));
+    const pathPeople = myFriends.filter((u) => friendData[u]).map((u) => ({ id: u, name: friendData[u].name, photo: friendData[u].photo, gender: friendData[u].gender, nt: friendData[u].ntNext || 0, ot: friendData[u].otNext || 0, conf: friendData[u].conf || null, notes: Array.isArray(friendData[u].notes) ? friendData[u].notes.slice(0, 10) : [], plan: friendData[u].plan || "spb", keys: friendData[u].keys, refs: (Array.isArray(friendData[u].keys) && friendData[u].keys.length ? friendData[u].keys : ["nt", "ot"]).map((k) => friendData[u][k + "Ref"] || null) }));
     const pathSignature = JSON.stringify(pathPeople);
     if (pathSignature !== lastPathPeople) { lastPathPeople = pathSignature; O().setPathPeople(pathPeople); }
   }
@@ -1777,6 +1778,7 @@ async function main() {
     const net = {
       uid: me.uid, name: nm, photo: ph(),
       del: () => F.deleteField(),
+      genderOf: (uid) => friendData[uid]?.gender,
       // друзья из «В Слове» — чтобы позвать их в группу
       friends: () => myFriends.filter((u) => sameSex(friendData[u])).map((u) => ({ uid: u, name: (friendData[u] && friendData[u].name) || "Друг", photo: (friendData[u] && friendData[u].photo) || "", g: (friendData[u] && friendData[u].gender) || "" })),
       invite(uid, code, gname) {
@@ -1881,6 +1883,7 @@ async function main() {
       top.textContent = "Войти"; top.classList.remove("user"); topAction = () => { lsSet(SKIP_KEY, null); $("auth").hidden = false; };
       if (lsGet(SKIP_KEY)) { $("auth").hidden = true; showLoginLink(); }
       else { $("account").hidden = true; $("auth").hidden = false; }
+      window.ogRefresh();
       return;
     }
     clearTimeout(pubTimer); presenceSequence++; presencePending = false;
@@ -1932,6 +1935,7 @@ async function main() {
     finally { if(me && me.uid===user.uid){progressRecoveryBusy = false; ownProgressSettled = true; friendUpdates.request();} }
     if (!me || me.uid !== user.uid) return;
     if (O().progressLoaded) O().progressLoaded();
+    window.ogRefresh();
     try { window.dispatchEvent(new Event("og-auth")); } catch (e) {}
     // One save action must never send /users on a different queue from
     // /profiles and /globe: an older queued write used to restore Genesis 50.
@@ -1989,7 +1993,7 @@ async function main() {
         globeRelSync();
       });
       O().onPersonClick = (id) => openProfile(id);
-      window.addEventListener("og-gender", () => { try { renderFriends(); } catch (e) {} });
+      window.addEventListener("og-gender", () => { try { renderFriends(); globeRelSync(); } catch (e) {} });
       listenCheers();
       try { setupTeams(); } catch (e) { console.warn(e); }
       try { setupGroups(); } catch (e) { console.warn(e); }

@@ -37,7 +37,7 @@ const FRIENDS=[
   {id:"mark",name:"Марк",c:"#7a5cc4",g:"m"}
 ];
 const DEMO_READ={tolya:"07:12",lada:"08:40",lusya:"09:05",ruslan:null};
-const PHR=["Ждём тебя 🙂 Сегодня совсем короткий отрывок","Без тебя группа не в сборе 🔥","Помолился(лась) за тебя. Почитаем вместе?"];
+
 /* ---------- книги служения (из MSB основного скрипта) ---------- */
 const MSURL="https://ministrybooks.online/?mb=";
 function bookInfo(id){try{return msBook(id)}catch(e){return null}}
@@ -107,7 +107,7 @@ function load(){
 }
 function store(){if(!DEMO)return;try{localStorage.setItem(GK,JSON.stringify(FIRES))}catch(e){}}
 function pick(code){const f=FIRES.find(x=>x.code===code);if(f)G=f;return f}
-function who(id){if(id==="me")return {id:"me",name:"Вы",c:"var(--flame)",photo:DEMO?"":(PHOTOS[MYUID]||"")};const f=DEMO&&FRIENDS.find(f=>f.id===id);if(f)return f;return {id,name:String(NAMES[id]||"Друг").split(" ")[0],c:colorOf(id),photo:PHOTOS[id]||""}}
+function who(id){if(id==="me")return {id:"me",name:"Вы",g:O().profileGender(),c:"var(--flame)",photo:DEMO?"":(PHOTOS[MYUID]||"")};const f=DEMO&&FRIENDS.find(f=>f.id===id);if(f)return f;return {id,name:String(NAMES[id]||"Друг").split(" ")[0],c:colorOf(id),photo:PHOTOS[id]||"",g:NET?.genderOf?.(id)}}
 const joined=()=>G.members.filter(m=>m.st==="in"), invited=()=>G.members.filter(m=>m.st==="inv");
 function myRead(){let s={};try{s=O().summary()}catch(e){}const t=today();return (s.ntLast===t||s.otLast===t)}
 function myNote(){try{const n=(O().getState().notes||[]).filter(x=>x.d===today()&&!x.m);return n[0]||null}catch(e){return null}}
@@ -154,7 +154,7 @@ function callSheet(){
   const F=G,L=callLive(),rest=(L.in||[]).filter(x=>x!=="me"),url=esc(roomUrl()||"#");
   sheet("Звонок",`<p class="rghint">Вы в звонке группы «${esc(F.name)}»${rest.length?" · ещё "+rest.map(id=>esc(who(id).name)).join(", "):""}.</p>
     <a class="rgbtn" href="${url}" target="_blank" rel="noopener" data-back>📞 Вернуться в звонок</a>
-    <button class="rgbtn sec" type="button" data-end>${rest.length?"Я вышел из звонка":"Звонок закончился"}</button>`,(el,close)=>{
+    <button class="rgbtn sec" type="button" data-end>${rest.length?O().myText("Я вышел из звонка","Я вышла из звонка","Подтвердить выход из звонка"):"Звонок закончился"}</button>`,(el,close)=>{
     el.querySelector("[data-back]").onclick=()=>{callAway={code:F.code};close()};
     el.querySelector("[data-end]").onclick=()=>{close();leaveCall(F);try{O().toast(rest.length?"Вы вышли из звонка":"Звонок завершён")}catch(_){}}});
 }
@@ -212,7 +212,7 @@ function incoming(F,by){
 function startCall(){
   callAway={code:G.code};
   if(!DEMO){
-    if(!G.link){O().toast(G.owner==="me"?"Добавьте ссылку на звонок: «Расписания» → ваша группа → «Настроить группу»":"Создатель группы ещё не добавил ссылку на звонок");return}
+    if(!G.link){O().toast(G.owner==="me"?"Добавьте ссылку на звонок: «Расписания» → ваша группа → «Настроить группу»":"В группе пока нет ссылки на звонок");return}
     const L=callLive();
     if(L){if(!L.in.includes("me"))put({"live.in":(L.in.concat("me")).map(uidOf)})}
     else{put({live:{by:MYUID,t:Date.now(),in:[MYUID]}});try{O().toast("Друзья в группе увидят «📞 Войти» у себя в приложении «В Слове»")}catch(e){}}
@@ -256,10 +256,10 @@ function planBook(P){
 function planRow(){
   const T=planToday();
   const links=T.refs.length?T.refs.map((r,i)=>`<a class="rglink2" href="${esc((T.urls||[])[i]||"#")}" target="_blank" rel="noopener">${esc(r)}</a>`).join(""):`<span class="rgnone">${T.rest?"сегодня отдых":"прочитано всё 🎉"}</span>`;
-  const btn=!T.refs.length?"":T.any?`<span class="rgdone">✓ Прочитано<button class="rgundo" type="button" data-go="undo">Отмена</button></span>`:`<button class="rgmark" type="button" data-go="mark">Прочитал(а)</button>`;
+  const btn=!T.refs.length?"":T.any?`<span class="rgdone">✓ Прочитано<button class="rgundo" type="button" data-go="undo">Отмена</button></span>`:`<button class="rgmark" type="button" data-go="mark">${O().readLabel()}</button>`;
   let nx="";
   if(T.any&&G.plan&&G.plan.kind!=="church"&&window.ogPlanNext){const N=window.ogPlanNext(planId());
-    if(N)nx=`<div class="rgnext"><span class="rglbl2">Дальше</span><div class="rglinks">${N.refs.map((r,i)=>`<a class="rglink2" href="${esc(N.urls[i]||"#")}" target="_blank" rel="noopener">${esc(r)}</a>`).join("")}</div><button class="rgmark2" type="button" data-go="next">Прочитал(а)</button></div>`}
+    if(N)nx=`<div class="rgnext"><span class="rglbl2">Дальше</span><div class="rglinks">${N.refs.map((r,i)=>`<a class="rglink2" href="${esc(N.urls[i]||"#")}" target="_blank" rel="noopener">${esc(r)}</a>`).join("")}</div><button class="rgmark2" type="button" data-go="next">${O().readLabel()}</button></div>`}
   return `<div class="rgtoday2 ${T.any?"done":""}"><span class="rglbl2">Сегодня</span><div class="rglinks">${links}</div>${btn}</div>${nx}`;
 }
 function markNext(){try{window.ogPlanMarkNext(planId())}catch(e){}store();renderAll()}
@@ -343,19 +343,21 @@ function sheet(title,body,onMount){
 }
 function cheer(id){
   const w=who(id);let pick=0;
+  const phrases=["Ждём тебя 🙂 Сегодня совсем короткий отрывок","Без тебя группа не в сборе 🔥",
+    O().myText("Помолился за тебя. Почитаем вместе?","Помолилась за тебя. Почитаем вместе?","Молюсь за тебя. Почитаем вместе?")];
   sheet(`Подбодрить: ${esc(w.name)}`,`
     <div style="display:flex;gap:10px;align-items:center">${av(id,"off")}<span style="color:var(--muted);font-size:.92rem">${esc(w.name)} получит уведомление на телефон. Подбодрить можно раз в день.</span></div>
-    <div class="rgphr">${PHR.map((p,i)=>`<button type="button" data-i="${i}" class="${i?"":"on"}">${esc(p)}</button>`).join("")}</div>
+    <div class="rgphr">${phrases.map((p,i)=>`<button type="button" data-i="${i}" class="${i?"":"on"}">${esc(p)}</button>`).join("")}</div>
     <input class="rginput" id="rgCheerTxt" maxlength="120" placeholder="или напишите своё…">
     <button class="rgbtn" type="button" data-send>Отправить</button>`,(el,close)=>{
     const inp=el.querySelector(".rginput");
     el.querySelectorAll(".rgphr button").forEach(b=>b.onclick=()=>{pick=+b.dataset.i;inp.value="";el.querySelectorAll(".rgphr button").forEach(x=>x.classList.toggle("on",x===b))});
     inp.oninput=()=>el.querySelectorAll(".rgphr button").forEach(x=>x.classList.toggle("on",!inp.value&&+x.dataset.i===pick));
     el.querySelector("[data-send]").onclick=()=>{
-      const F=G,txt=(inp.value.trim()||PHR[pick]).slice(0,120);G.cheered[id]=true;store();close();render();
+      const F=G,txt=(inp.value.trim()||phrases[pick]).slice(0,120);G.cheered[id]=true;store();close();render();
       if(!DEMO){const d=F._doc,fresh=d&&d.day===today();put(fresh?{["cheers."+uidOf(id)]:{from:MYUID,txt}}:{day:today(),reads:{},verses:{},cheers:{[uidOf(id)]:{from:MYUID,txt}}});try{O().toast(`${w.name} увидит у себя: «${txt}»`)}catch(e){}return}
       try{O().toast(`${w.name} получит: «${txt}»`)}catch(e){}
-      setTimeout(()=>{const m=F.members.find(x=>x.id===id);if(m&&m.st==="in"&&!m.read){m.read=hm();store();render();try{O().toast(`🔥 ${w.name} ${/а$|я$/.test(w.name)?"прочитала":"прочитал"} — спасибо, что подбодрили!`)}catch(e){}}},5000);
+      setTimeout(()=>{const m=F.members.find(x=>x.id===id);if(m&&m.st==="in"&&!m.read){m.read=hm();store();render();try{O().toast(`🔥 ${w.name} ${O().genderText(w.g,"прочитал","прочитала","уже с отметкой о чтении")} — спасибо, что подбодрили!`)}catch(e){}}},5000);
     };
   });
 }
@@ -365,9 +367,9 @@ function invLoad(){try{return JSON.parse(localStorage.getItem(IK)||"{}")}catch(e
 function invSave(o){try{localStorage.setItem(IK,JSON.stringify(o))}catch(e){}}
 function ogFriends(){
   const mg=(window.ogGender&&window.ogGender())||"",same=f=>!mg||!f.g||f.g===mg; // только свой пол — остальных в списке просто нет
-  if(DEMO)return FRIENDS.filter(same).map(f=>({id:f.id,name:f.name}));
+  if(DEMO)return FRIENDS.filter(same).map(f=>({id:f.id,name:f.name,g:f.g}));
   let l=[];try{l=NET&&NET.friends?NET.friends():[]}catch(e){}
-  return l.filter(same).map(f=>{NAMES[f.uid]=NAMES[f.uid]||f.name;if(f.photo&&!PHOTOS[f.uid])PHOTOS[f.uid]=f.photo;return {id:idOf(f.uid),name:f.name}});
+  return l.filter(same).map(f=>{NAMES[f.uid]=NAMES[f.uid]||f.name;if(f.photo&&!PHOTOS[f.uid])PHOTOS[f.uid]=f.photo;return {id:idOf(f.uid),name:f.name,g:f.g}});
 }
 function invite(){
   const F=G,sent=invLoad();
@@ -391,7 +393,7 @@ function invite(){
       const fr=ogFriends(),L=el.querySelector("[data-list]");
       if(!fr.length){L.innerHTML=`<p class="rghint">Пока нет друзей в приложении «В Слове». Добавьте их во вкладке «Друзья» — и они появятся здесь.</p>`;return}
       L.innerHTML=fr.map(f=>{const m=F.members.find(x=>x.id===f.id&&x.st==="in"),was=P.includes(f.id);
-        const b=m?`<span class="rgok">в группе</span>`:was?`<span class="rgwait">приглашён</span><button class="rgre" type="button" data-un="${esc(f.id)}">Отозвать</button>`:(fr_>0?`<button class="rgre" type="button" data-inv="${esc(f.id)}">Пригласить</button>`:`<span class="rgok" style="color:var(--muted)">нет мест</span>`);
+        const b=m?`<span class="rgok">в группе</span>`:was?`<span class="rgwait">${O().genderText(f.g,"приглашён","приглашена","приглашение отправлено")}</span><button class="rgre" type="button" data-un="${esc(f.id)}">Отозвать</button>`:(fr_>0?`<button class="rgre" type="button" data-inv="${esc(f.id)}">Пригласить</button>`:`<span class="rgok" style="color:var(--muted)">нет мест</span>`);
         return `<div class="rgli2">${av(f.id)}<span>${esc(who(f.id).name)}</span>${b}</div>`}).join("");
     };
     draw();
@@ -520,10 +522,15 @@ function menu(){
   const own=G.owner==="me";
   sheet(esc(G.name),`
     <p class="rghint">Читаем: ${esc(planDesc(G.plan))}</p>
-    <div class="rglist">${G.members.map(m=>`<div class="rgli">${av(m.id,m.st==="inv"?"off":"")}<span><b>${esc(who(m.id).name)}</b>${m.id===G.owner?' <small style="color:var(--muted);font-weight:500">· создал(а) группу</small>':""}</span><small>${m.st==="inv"?"приглашён":readOf(m)?"сегодня ✓":"сегодня ещё нет"}</small></div>`).join("")}</div>
+    <div class="rglist">${G.members.map(m=>{
+      const person=who(m.id);
+      const owner=m.id===G.owner?` <small style="color:var(--muted);font-weight:500">· ${O().genderText(person.g,"создал группу","создала группу","ведёт группу")}</small>`:"";
+      const status=m.st==="inv"?O().genderText(person.g,"приглашён","приглашена","приглашение отправлено"):readOf(m)?"сегодня ✓":"сегодня ещё нет";
+      return `<div class="rgli">${av(m.id,m.st==="inv"?"off":"")}<span><b>${esc(person.name)}</b>${owner}</span><small>${status}</small></div>`
+    }).join("")}</div>
     ${own?`<button class="rgbtn" type="button" data-set>Настроить группу</button>`:""}
     ${own&&G.members.length<MAX()?`<button class="rgbtn sec" type="button" data-inv>Отправить ссылку друзьям</button>`:""}
-    ${own?"":`<p class="rghint">Менять группу может только ${esc(who(G.owner).name)} — тот, кто её создал.</p>`}
+    ${own?"":`<p class="rghint">Настройки группы доступны только пользователю ${esc(who(G.owner).name)}.</p>`}
     <button class="rgbtn sec" type="button" data-leave style="color:#c0392b">Выйти из группы</button>
     ${own?`<button class="rgbtn sec" type="button" data-del style="color:#c0392b">Удалить группу</button>`:""}`,(el,close)=>{
     const del=el.querySelector("[data-del]");if(del)del.onclick=()=>{
@@ -618,7 +625,8 @@ $c.addEventListener("click",e=>{
   const pp=e.target.closest("[data-p]");if(pp){const id=pp.dataset.p,m=G.members.find(x=>x.id===id);
     if(id==="me"){if(!readOf(m))goRead();else if(!myNote()&&G.plan.kind!=="ms")try{window.ogAskVerse()}catch(_){};return}
     if(!readOf(m)){if(G.cheered[id])return O().toast("Вы уже подбодрили сегодня");return cheer(id)}
-    return O().toast(`${who(id).name} ${/а$|я$/.test(who(id).name)?"прочитала":"прочитал"} сегодня в ${readOf(m)}`)}
+    const person=who(id),time=readOf(m);
+    return O().toast(`${person.name} ${O().genderText(person.g,`прочитал сегодня в ${time}`,`прочитала сегодня в ${time}`,`· чтение отмечено сегодня в ${time}`)}`)}
   const b=e.target.closest("[data-cheer],[data-go],[data-re]");if(!b)return;
   if(b.dataset.cheer)return cheer(b.dataset.cheer);
   if(b.dataset.re){const id=b.dataset.id,k=b.dataset.re;G.myReact[id]=G.myReact[id]||{};G.myReact[id][k]=!G.myReact[id][k];store();render();return}

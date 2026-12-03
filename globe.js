@@ -452,7 +452,10 @@
       let vbox = null;
       if (hasVerse(p)) { const vb = el("div", "gverse"), top = el("div", "gvtop"); top.append(el("span", "gvq", "❞"), el("b", null, p.note), el("small", null, "затронул сегодня")); vb.append(top); if (p.w) vb.append(el("div", "gvw", "«" + p.w + "»")); vbox = vb; }
       const fl = el("div", "gfl" + (p.fire ? " on" : "")); fl.append(stkEl(p.fire ? "flame" : "flameOff", 26), el("div", null, String(p.streak || 0)));
-      fl.title = p.fire ? "Сегодня уже прочитал(а)" : "Сегодня ещё не читал(а)";
+      const gender = p.gender;
+      fl.title = p.fire
+        ? window.Ogonek.genderText(gender, "Сегодня уже прочитал", "Сегодня уже прочитала", "Прочитано сегодня")
+        : window.Ogonek.genderText(gender, "Сегодня ещё не читал", "Сегодня ещё не читала", "Сегодня ещё не прочитано");
       row.append(avatar(p), mid, fl); cd.append(row); if (vbox) cd.append(vbox);
       const acts = el("div", "gacts");
       if (p.rel === "") { const a = btn("Добавить в друзья", "main"); a.addEventListener("click", () => addFriend(p, a)); acts.append(a); }

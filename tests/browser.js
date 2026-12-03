@@ -56,6 +56,52 @@
     equal(element("#testaments .tlink").href, "https://bible.recoveryversion.ru/matt/1/1");
   });
 
+  await run("Гость видит нейтральные подписи даже с сохранённым полом", () => {
+    app.setState({ ...app.getState(), gender: "f" });
+    equal(element("#testaments .tbtn").textContent, "Отметить прочитанным");
+    equal(element("#howReadLabel").textContent, "Отметить прочитанным");
+    mark(1);
+    equal(element("#testaments .nextmark").textContent, "Отметить прочитанным");
+  });
+
+  await run("Вход, пол в профиле и выход сразу обновляют подписи", () => {
+    let logged = false;
+    window.ogAuthInfo = () => ({ logged });
+    app.setState({ ...app.getState(), gender: "f" });
+    logged = true;
+    window.ogRefresh();
+    equal(element("#testaments .tbtn").textContent, "Прочитала");
+    window.ogGroupsNet({
+      uid: "reader",
+      name: () => "Читатель",
+      watchMine: callback => callback([{
+        code: "TEST01", owner: "reader", members: ["reader"], day: app.today(),
+      }]),
+      update: async () => {},
+    });
+    try {
+      const labels = ["#testaments .tbtn", "#groupCard .rgmark", "#howReadLabel"];
+      for (const [gender, label] of [["f", "Прочитала"], ["m", "Прочитал"]]) {
+        window.ogGenderLocal(gender);
+        for (const selector of labels) equal(element(selector).textContent, label);
+      }
+      mark(1);
+      equal(element("#testaments .nextmark").textContent, "Прочитал");
+      window.ogGenderLocal("f");
+      equal(element("#testaments .nextmark").textContent, "Прочитала");
+      logged = false;
+      window.ogRefresh();
+      equal(element("#testaments .nextmark").textContent, "Отметить прочитанным");
+      equal(element("#howReadLabel").textContent, "Отметить прочитанным");
+      logged = true;
+      window.__ogResetGender();
+      equal(element("#testaments .nextmark").textContent, "Отметить прочитанным");
+    } finally {
+      window.ogGroupsNet(null);
+      delete window.ogAuthInfo;
+    }
+  });
+
   await run("Чтение двух заветов зажигает пламя без модального окна, XP можно отменить", () => {
     const button = element("#testaments .tcard .tbtn");
     button.click();
@@ -210,15 +256,19 @@
     const now = new Date(), past = new Date(now); past.setDate(past.getDate() - 1);
     const iso = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
     const today = iso(now), yesterday = iso(past), book = globe.bookIndex("4 Цар.");
-    const user = {id:"regression",name:"Sergei",b:book,plan:"Моё расписание",refs:["4 Цар. 25"],streak:1,
+    const user = {id:"regression",name:"Анна",gender:"f",rel:"me",b:book,plan:"Моё расписание",refs:["4 Цар. 25"],streak:1,
       lit:yesterday,seen:yesterday,spots:[{b:book,l:true}]};
     globe.open({people:[user]});
     try {
+      [...document.querySelectorAll(".gchips .gchip")].find(b => b.textContent.trim() === "Я").click();
       equal(element(".gstat").textContent.includes("пламенеют: 0"),true);
+      equal(element(".gcard .gfl").title, "Сегодня ещё не читала");
       globe.setPeople([{...user,lit:today,seen:today}]);
       equal(element(".gstat").textContent.includes("пламенеют: 1"),true);
-      globe.setPeople([{...user,lit:"",seen:yesterday}]);
+      equal(element(".gcard .gfl").title, "Сегодня уже прочитала");
+      globe.setPeople([{...user,gender:undefined,lit:"",seen:yesterday}]);
       equal(element(".gstat").textContent.includes("пламенеют: 0"),true);
+      equal(element(".gcard .gfl").title, "Сегодня ещё не прочитано");
     } finally {globe.close();}
   });
 
