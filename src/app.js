@@ -1013,7 +1013,9 @@ function gemDiscardUnanswered(){
 function gemPending(){const g=state.gems;return Object.keys(g.review||{}).filter(id=>gemLocalMatch(g.review[id])&&!(g.corrected||{})[id]);}
 function gemButton(label,fn,cls="btn-gem"){const b=el("button",cls,label);b.type="button";b.addEventListener("click",fn);return b}
 function renderGems(){
-  const g=state.gems,box=$("gemsBody");if(!box)return;
+  const g=state.gems,chip=$("gemChipText"),box=$("gemsBody");
+  if(chip)chip.textContent="Алмазы: "+g.n;
+  if(!box)return;
   const helpOpen=!!box.querySelector(".gem-help[open]");
   box.textContent="";box.className="gemsbody";
   $("gemCount").textContent=g.n;
@@ -1079,9 +1081,25 @@ function renderGems(){
   // Подробности — только при раскрытии.
   footer.append(help);box.append(footer);
 }
+function openGemMenu(){
+  closeGem();
+  const modal=el("div","fmodal gmodal gem-menu-modal"),sheet=el("div","fsheet gems gem-menu-sheet");
+  sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");sheet.setAttribute("aria-labelledby","gemMenuTitle");
+  const head=el("div","fhead gem-menu-head"),title=el("h2",null,"Алмазы");
+  title.id="gemMenuTitle";title.prepend(el("span","gemicon big"));
+  title.firstChild.setAttribute("aria-hidden","true");
+  const sum=el("span","gemsum"),count=el("span","gemcount"),box=el("div","gemsbody");
+  sum.id="gemSum";count.id="gemCount";box.id="gemsBody";
+  const close=gemButton("×",()=>{closeGem();$("gemChip")?.focus()},"fclose");
+  close.setAttribute("aria-label","Закрыть");
+  head.append(title,sum,count,close);sheet.append(head,box);modal.append(sheet);
+  modal.addEventListener("click",e=>{if(e.target===modal){closeGem();$("gemChip")?.focus()}});
+  document.body.append(modal);document.addEventListener("keydown",gemEsc);
+  renderGems();close.focus();
+}
 let gemRun=null,gemMatchCleanup=null,gemFeedbackTimer=null;
 function closeGem(){clearTimeout(gemFeedbackTimer);gemFeedbackTimer=null;if(gemMatchCleanup){gemMatchCleanup();gemMatchCleanup=null;}const m=document.querySelector(".gmodal");if(m)m.remove();document.removeEventListener("keydown",gemEsc);gemRun=null}
-function gemEsc(e){if(e.key==="Escape")closeGem()}
+function gemEsc(e){if(e.key==="Escape"){const menu=document.querySelector(".gem-menu-modal");closeGem();if(menu)$("gemChip")?.focus()}}
 function openGem(run){closeGem();gemRun=run;const modal=el("div","fmodal gmodal"),sheet=el("div","fsheet gtest");sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");modal.append(sheet);document.body.append(modal);document.addEventListener("keydown",gemEsc);drawGemQ()}
 function startGemTest(){
   const g=state.gems;if(g.active){
@@ -1330,6 +1348,7 @@ if(state.gems.open&&!state.gems.active){delete state.gems.open}
   },{passive:false});
   box.addEventListener("dblclick",e=>e.preventDefault());
 })();
+$("gemChip").addEventListener("click",openGemMenu);
 $("freezeChip").addEventListener("click",()=>toast("Заморозка — это день, прочитанный заранее, впереди графика. Прочитайте следующий день в обоих заветах — получите заморозку. Если отстаёте от плана, сначала догоните его. Пропустите день — заморозка сохранит серию."));
 /* ---------- установка на экран телефона ---------- */
 (function(){
@@ -3813,10 +3832,10 @@ function pagesSetup(){
   const tag=(node,p)=>{if(node)node.dataset.page=p};
   tag($("heroFlame")&&$("heroFlame").closest(".card"),"home");tag($("testaments")&&$("testaments").closest(".card"),"home");tag($("appTabs"),"home");
   [$("heroFlame")&&$("heroFlame").closest(".card"),$("testaments")&&$("testaments").closest(".card"),$("quizCard")].forEach(n=>{if(n)n.dataset.ch="1"});
-  [$("heroFlame")&&$("heroFlame").closest(".card"),$("testaments")&&$("testaments").closest(".card"),$("quizCard"),$("calendarCard"),$("progCard"),$("gemsCard"),$("awardsCard"),$("guideOpen")].forEach(n=>{if(n)n.dataset.spb="1"});
+  [$("heroFlame")&&$("heroFlame").closest(".card"),$("testaments")&&$("testaments").closest(".card"),$("quizCard"),$("calendarCard"),$("progCard"),$("awardsCard"),$("guideOpen")].forEach(n=>{if(n)n.dataset.spb="1"});
   ["quizCard","pathCard","confCard","installCard"].forEach(id=>tag($(id),"home"));
   ["friendsCard","inviteCard"].forEach(id=>tag($(id),"friends"));
-  ["gemsCard","libraryInline"].forEach(id=>tag($(id),"awards"));
+  tag($("libraryInline"),"awards");
   ["libCard","awardsCard"].forEach(id=>tag($(id),"profile"));
   ["schedule","calendarCard"].forEach(id=>tag($(id),"plan"));
   // «Прогресс плана» — в «План», «Как это работает» — в «Ещё»

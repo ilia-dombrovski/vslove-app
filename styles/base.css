@@ -1443,3 +1443,20 @@ body.globe-open .fmodal .fsheet.lib-compact{
 .gmodal .gem-match-sheet{border-radius:16px}
 .gmodal .gem-question-current{color:var(--ok);font-variant-numeric:tabular-nums}
 .gmodal .gem-question-total{color:#d64545;font-variant-numeric:tabular-nums}
+
+/* Home diamonds entry: same right-hand column as the freeze counter. */
+.herochips{flex-direction:column;align-items:stretch;gap:6px;max-width:100%}
+.herochips #freezeChip,.herochips #gemChip{justify-content:center;white-space:nowrap;min-width:0}
+.herochips #gemChip{font-family:inherit;font-size:.78rem;font-weight:700;line-height:1.3;padding:4px 8px;gap:5px;border:1.5px solid var(--ice);background:var(--bg);color:var(--ink);cursor:pointer}
+.gem-home-chip .gemicon{width:16px;height:16px}
+.gem-home-arrow{font-size:1.3em;line-height:.8;color:var(--ice);margin-left:auto}
+.gem-home-chip:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+.gem-menu-modal{place-items:center;padding:12px}
+.gem-menu-modal .gem-menu-sheet{width:100%;max-height:min(86vh,86dvh);border:1px solid #37b6e8;border-radius:20px;padding:14px;gap:12px}
+.gem-menu-head{gap:8px;align-items:center;flex-wrap:wrap}
+.gem-menu-head h2{display:flex;align-items:center;font-size:1.35rem;margin:0;white-space:nowrap}
+.gem-menu-head .gemsum{flex:1;min-width:0;white-space:normal;font-size:.75rem}
+.gem-menu-head .gemcount{flex:none}
+.gem-menu-head .fclose{margin-left:0;align-self:center;width:34px;height:34px}
+.gem-menu-sheet .gemsbody{min-width:0}
+@media(max-width:350px){.herochips #gemChip{font-size:.72rem;padding:4px 6px;gap:3px}.gem-menu-head{gap:5px}.gem-menu-head h2{font-size:1.2rem}}
