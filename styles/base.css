@@ -1504,3 +1504,12 @@ body.globe-open .fmodal .fsheet.lib-compact{
 .gem-match-live-view{pointer-events:auto;touch-action:pan-y;overflow:hidden}
 .gem-match-live-stage,.gem-match-live-stage iframe{pointer-events:none!important;touch-action:none}
 .gem-match-live-shield{position:absolute;inset:0;display:block;z-index:3;pointer-events:auto;touch-action:pan-y;background:transparent;user-select:none;-webkit-user-select:none}
+
+/* The review gallery deliberately shares the matching board and card width. */
+.gem-bible-gallery-jump{width:100%;min-width:0;padding:7px 8px;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:var(--bg);font:inherit}
+.gem-bible-gallery-nav{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.gem-bible-gallery-nav button{flex:1}
+.gmodal .gem-match-board .gem-bible-gallery-ref{display:flex;flex-direction:column;gap:4px;touch-action:pan-y}
+.gem-bible-gallery-check{display:flex;align-items:center;justify-content:center;gap:3px;font-size:.62rem;font-weight:400;line-height:1.15;cursor:pointer}
+.gem-bible-gallery-check input{width:13px;height:13px;flex-shrink:0;margin:0}
+.gem-bible-gallery-ref small{font-size:.62rem;color:var(--muted);font-weight:400}

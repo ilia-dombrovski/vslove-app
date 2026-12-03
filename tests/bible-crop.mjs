@@ -57,7 +57,8 @@ for(const [n,bottom] of [[3,212],[4,238],[9,366]]){
  if(gemBibleMatchProfile(n,BIBLE+"gen/99/18").bottom!==bottom)throw Error("Fit differs from successful screenshot");
 }
 if(gemBibleQuizCrop({url:BIBLE+"gen/99/18",lines:15},allCal))throw Error("Long verse accepted");
-if(gemBibleQuizCrop({url:BIBLE+"gen/99/18"},allCal))throw Error("Unknown length accepted");
+const unknown=gemBibleQuizCrop({url:BIBLE+"gen/99/18"},allCal);
+if(!unknown?.unknownLength||unknown.bottom!==238)throw Error("Unknown length must use provisional four-line crop");
 `,ctx);
 assert(app.includes('iframe.setAttribute("inert","")')&&app.includes('gem-match-live-shield'));
 const css=readFileSync(new URL("../styles/base.css",import.meta.url),"utf8");
@@ -66,9 +67,13 @@ assert(!app.includes("Пробный тест · стихи с сайта")&&!ap
 ctx.fullBank=data.window.OgonekImportantVerses.map((v,i)=>({...v,url:"https://bible.recoveryversion.ru/gen/99/"+(i+1)}));
 vm.runInContext(`
 const available=fullBank.filter(v=>gemBibleQuizCrop(v,allCal));
-if(available.length!==563)throw Error("Bank coverage changed: "+available.length);
-if(available.some(v=>!v.lines))throw Error("Unknown length silently cropped");
+if(available.length!==1185)throw Error("Bank coverage changed: "+available.length);
+if(available.filter(v=>gemBibleQuizCrop(v,allCal).unknownLength).length!==622)throw Error("Unknown lengths not marked");
+if(gemBibleQuizCrop({url:BIBLE+"gen/2/2",lines:15},allCal))throw Error("Known long verse not excluded");
 GEM_MATCH_BY_REF.set("Быт. 5:24",{lines:2});
 if(!gemBibleQuizCrop({book:"Быт.",cv:"5:24",url:BIBLE+"gen/5/24"},allCal))throw Error("Saved reference cannot resolve metadata");
 `,ctx);
-assert(app.includes("function gemReplaceMatch(")&&app.includes("g.active!==r||r.feedback"));
+assert(!app.includes("gemReplaceMatch(")&&!app.includes("заменить вопрос"));
+assert(app.includes('function openGemBibleGallery()')&&app.includes('pageSize=3'));
+assert(app.includes('gemBibleLiveFrame(crop,key)')&&app.includes('gemBibleLiveFrame(crop,"Стих "+(row+1)'));
+assert(app.includes('gemBibleResizeLiveFrame(live)')&&app.includes('vslove-bible-gallery-reviewed-v1'));
