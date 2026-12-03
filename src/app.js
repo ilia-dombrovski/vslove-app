@@ -1379,38 +1379,71 @@ function gemBibleGalleryLowerBound(count,predicate){
 function gemBibleGalleryWindow(count,first,end){
   return [Math.max(0,first-3),Math.min(count,Math.max(first,end)+3)];
 }
+// Only review metadata (never verse text or user profile data) is exported.
+function gemBibleReviewReport(refs,checked,needsFix){
+  const verses=refs.map(v=>{
+    const ref=v.book+" "+v.cv;
+    return {ref,url:gemOfficialVerseUrl(v),status:needsFix.has(ref)?"needs_fix":checked.has(ref)?"ok":"pending"};
+  });
+  return {version:1,total:verses.length,ok:verses.filter(v=>v.status==="ok").length,needsFix:verses.filter(v=>v.status==="needs_fix").length,pending:verses.filter(v=>v.status==="pending").length,verses};
+}
 function openGemBibleGallery(){
   closeGem();
   const refs=GEM_MATCH_VERSES,calibration=gemBibleReadCalibration();
   if(!refs.length)return;
-  const positionKey="vslove-bible-gallery-index-v2",checkedKey="vslove-bible-gallery-reviewed-v1";
-  let initial=0,checked=new Set();
+  const positionKey="vslove-bible-gallery-index-v2",checkedKey="vslove-bible-gallery-reviewed-v1",fixKey="vslove-bible-gallery-fix-v1";
+  let initial=0,checked=new Set(),needsFix=new Set();
   try{
     const savedIndex=localStorage.getItem(positionKey);
     initial=Math.max(0,Math.min(refs.length-1,Math.floor(Number(savedIndex??(Number(localStorage.getItem("vslove-bible-gallery-page-v1"))*3))||0)));
     const saved=JSON.parse(localStorage.getItem(checkedKey)||"[]");
     if(Array.isArray(saved))checked=new Set(saved.filter(x=>typeof x==="string"));
+    const fixes=JSON.parse(localStorage.getItem(fixKey)||"[]");
+    if(Array.isArray(fixes))needsFix=new Set(fixes.filter(x=>typeof x==="string"));
+    for(const ref of needsFix)checked.delete(ref);
   }catch(e){}
   const modal=el("div","fmodal gmodal"),sheet=el("div","fsheet gtest gem-match-sheet gem-bible-gallery");
   sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");sheet.setAttribute("aria-label","Все стихи");
   const toolbar=el("div","gem-bible-gallery-toolbar");
   const head=el("div","fhead"),title=el("h2",null,"Все стихи"),close=gemButton("×",closeGem,"fclose");
   close.setAttribute("aria-label","Закрыть");head.append(title,close);
-  const summary=el("p","hint"),jump=el("select","gem-bible-gallery-jump");
-  jump.setAttribute("aria-label","Перейти к стиху");
-  refs.forEach((v,i)=>{const o=el("option",null,(i+1)+". "+v.book+" "+v.cv);o.value=String(i);jump.append(o)});
-  toolbar.append(head,summary,jump);
+  const summary=el("p","hint"),saveReview=gemButton("Сохранить проверку",exportReview,"gem-small-action");
+  const controls=el("div","gem-bible-gallery-controls");controls.append(summary,saveReview);
+  toolbar.append(head,controls);
+  function persistReview(){
+    try{localStorage.setItem(checkedKey,JSON.stringify([...checked]));localStorage.setItem(fixKey,JSON.stringify([...needsFix]))}catch(e){}
+  }
+  async function exportReview(){
+    persistReview();
+    const report=gemBibleReviewReport(refs,checked,needsFix);
+    const blob=new Blob([JSON.stringify(report,null,2)],{type:"application/json"});
+    const name="bible-review-results.json";
+    try{
+      if(typeof File==="function"&&navigator.share&&navigator.canShare){
+        const file=new File([blob],name,{type:"application/json"});
+        if(navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}
+      }
+    }catch(e){if(e?.name==="AbortError")return}
+    const url=URL.createObjectURL(blob),a=el("a");a.href=url;a.download=name;
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
   const board=el("div","gem-match-board gem-bible-gallery-list"),rows=[],active=new Map();
   let lastIndex=initial,frame=0,lastWidth=0,observer=null,disposed=false;
-  function progress(){summary.textContent="Проверено: "+refs.filter(v=>checked.has(v.book+" "+v.cv)).length+" из "+refs.length}
+  function progress(){
+    const report=gemBibleReviewReport(refs,checked,needsFix);
+    summary.textContent="Готово: "+(report.ok+report.needsFix)+"/"+report.total+" · Брак: "+report.needsFix;
+  }
   refs.forEach((v,i)=>{
     const key=v.book+" "+v.cv,crop=gemBibleQuizCrop(v,calibration);
     const rowGrid=el("div","gem-match-board gem-bible-gallery-row");
     const ref=el("div","qopt gem-match-ref gem-bible-gallery-ref");ref.style.gridRow="1";
     const checkLabel=el("label","gem-bible-gallery-check"),check=el("input");check.type="checkbox";check.checked=checked.has(key);
-    check.addEventListener("change",()=>{if(check.checked)checked.add(key);else checked.delete(key);try{localStorage.setItem(checkedKey,JSON.stringify([...checked]))}catch(e){}progress()});
-    checkLabel.append(check,document.createTextNode("Проверено"));
-    ref.append(el("span",null,key),checkLabel);
+    const fixLabel=el("label","gem-bible-gallery-check gem-bible-gallery-fix"),fix=el("input");fix.type="checkbox";fix.checked=needsFix.has(key);
+    check.setAttribute("aria-label",key+": подрезка правильная");fix.setAttribute("aria-label",key+": требуется исправление");
+    check.addEventListener("change",()=>{if(check.checked){checked.add(key);needsFix.delete(key);fix.checked=false}else checked.delete(key);persistReview();progress()});
+    fix.addEventListener("change",()=>{if(fix.checked){needsFix.add(key);checked.delete(key);check.checked=false}else needsFix.delete(key);persistReview();progress()});
+    checkLabel.append(check,document.createTextNode("Верно"));fixLabel.append(fix,document.createTextNode("Брак"));
+    ref.append(el("span",null,key),checkLabel,fixLabel);
     if(crop?.unknownLength)ref.append(el("small",null,"Длина неизвестна"));
     else if(crop?.estimated)ref.append(el("small",null,"Расчёт"));
     const card=el("div","qopt gem-match-verse");card.style.gridRow="1";
@@ -1445,7 +1478,7 @@ function openGemBibleGallery(){
       const {crop,key}=row,live=gemBibleLiveFrame(crop,key);
       row.slot.append(live.view);gemBibleResizeLiveFrame(live);active.set(i,live);
     }
-    if(first!==lastIndex){lastIndex=first;jump.value=String(first);savePosition()}
+    if(first!==lastIndex){lastIndex=first;savePosition()}
   }
   function schedule(){if(!frame&&!disposed)frame=requestAnimationFrame(updateWindow)}
   function layout(){
@@ -1459,10 +1492,9 @@ function openGemBibleGallery(){
     i=Math.max(0,Math.min(rows.length-1,i));
     const rect=sheet.getBoundingClientRect();
     sheet.scrollTop+=bounds(i).top-rect.top-toolbar.offsetHeight-12;
-    lastIndex=i;jump.value=String(i);savePosition();schedule();
+    lastIndex=i;savePosition();schedule();
   }
   function resize(){const i=lastIndex;layout();scrollToIndex(i)}
-  jump.addEventListener("change",()=>scrollToIndex(Number(jump.value)||0));
   sheet.addEventListener("scroll",schedule,{passive:true});
   window.addEventListener("resize",resize);
   progress();layout();scrollToIndex(initial);
