@@ -17,6 +17,8 @@ jobs:
           for f in src/*.js auth.js globe.js; do
             node --input-type=module --check < "$f" || exit 1
           done
+      - name: Bible crop geometry regression
+        run: node tests/bible-crop.mjs
       - name: Browser regression
         run: python3 tests/run_browser.py
       - name: Reminder regression
