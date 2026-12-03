@@ -1019,6 +1019,17 @@ function gemBibleEstimateLines(text){
 }
 // Fixed reference layout: scale the outer display, never reflow the foreign page.
 const GEM_BIBLE_FRAME_W=340,GEM_BIBLE_FRAME_H=480;
+ // Measured from the owner's Gen 1:26 iPhone calibration screenshots.
+ // Geometry only; actual iframe alignment after reload still requires verification.
+const GEM_BIBLE_SCREENSHOT_PRESET={top:85,bottom:325,mask:{x:17,y:93,w:26,h:23,color:"#63583b"}};
+function gemBibleSeedCalibration(saved){
+  const key=BIBLE+"gen/1/26@340x480";
+  return {
+    profiles:{"340x480:9":{...GEM_BIBLE_SCREENSHOT_PRESET},...(saved?.profiles||{})},
+    items:{[key]:{...GEM_BIBLE_SCREENSHOT_PRESET,lines:9,verified:false},...(saved?.items||{})}
+  };
+}
+
 function gemBibleMask(raw){
   if(!raw||typeof raw!=="object")return null;
   const nums=[raw.x,raw.y,raw.w,raw.h];
@@ -1097,8 +1108,8 @@ function openGemBiblePreview(verse){
 
   // Calibration data is geometric metadata only, kept locally, never verse text.
   const calibrationKey="vslove-bible-calibration-v3";
-  let calibration={profiles:{},items:{}};
-  try{const saved=JSON.parse(localStorage.getItem(calibrationKey)||"null");if(saved&&saved.profiles&&saved.items)calibration=saved}catch(e){}
+  let calibration=gemBibleSeedCalibration(null);
+  try{const saved=JSON.parse(localStorage.getItem(calibrationKey)||"null");if(saved&&saved.profiles&&saved.items)calibration=gemBibleSeedCalibration(saved)}catch(e){}
   const panel=el("details","gem-bible-calibration"),panelTitle=el("summary",null,"Настройка шаблонов");
   const progress=el("p","hint"),group=el("select"),lines=el("select");
   group.setAttribute("aria-label","Группа стихов");lines.setAttribute("aria-label","Фактическое число строк");
@@ -1223,7 +1234,7 @@ function openGemBiblePreview(verse){
     const profile=calibration.profiles[profileKey()];
     if(item){({top,bottom}=gemBibleCropBounds(item.top,item.bottom,height));mask=gemBibleMask(item.mask);mode="edit";}
     else if(profile&&mode==="read"){({top,bottom}=gemBibleCropBounds(profile.top,profile.bottom,height));mask=gemBibleMask(profile.mask);mode="edit";}
-    status.textContent=item?.verified?"Границы ранее проверены; проверьте позицию после загрузки.":estimated?"Длина предварительная: уточните число строк на сайте.":"Укажите число строк по выделенному стиху.";
+    status.textContent=item?.verified?"Границы ранее проверены; проверьте позицию после загрузки.":item?"Готовые границы и число строк загружены. Проверьте положение после загрузки сайта.":profile?"Шаблон применён. Проверьте положение стиха.":estimated?"Длина предварительная: уточните число строк на сайте.":"Укажите число строк по выделенному стиху.";
     paint();link.href=url;frame.src=url;refreshGroups();
   }
   function populate(cv){
