@@ -6,9 +6,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ff7a1a">
 <meta name="description" content="В Слове — вся Библия за 2 года, 10 минут в день вместе с друзьями.">
-<link rel="manifest" href="manifest.webmanifest?v=20261203131501">
+<link rel="manifest" href="manifest.webmanifest?v=20261203131502">
 <link rel="icon" href="favicon.svg?v=20261203130001" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png?v=20261203131501">
+<link rel="apple-touch-icon" href="icon-192.png?v=20261203131502">
 <title>В Слове — вся Библия за 2 года</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Golos+Text:wght@400;500;600;700&display=swap">
@@ -31,7 +31,7 @@
   <nav class="apptabs" id="appTabs" role="tablist" aria-label="Что показывать" hidden></nav>
 
   <section class="installcard" id="installCard" hidden>
-    <img class="instico" src="icon-192.png?v=20261203131501" alt="" width="52" height="52">
+    <img class="instico" src="icon-192.png?v=20261203131502" alt="" width="52" height="52">
     <div class="insttext"><b>Добавьте «В Слове» на экран телефона</b><span>Будет открываться одним касанием, как приложение</span></div>
     <button class="instgo" id="installGo" type="button">Установить</button>
     <button class="instx" id="installHide" type="button" aria-label="Скрыть">×</button>
@@ -286,7 +286,7 @@
 <script type="module" src="auth.js?v=20261127-directory-return"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261203131501";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261203131502";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 </body>
