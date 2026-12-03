@@ -62,3 +62,8 @@ for(const path of ["gen/1/26","gen/2/2","gen/2/18"]){
 assert(app.includes('iframe.setAttribute("inert","")')&&app.includes('gem-match-live-shield'));
 const css=readFileSync(new URL("../styles/base.css",import.meta.url),"utf8");
 assert(css.includes(".gem-match-live-shield{")&&css.includes("pointer-events:none!important"));
+
+vm.runInContext(`
+const finalShort=gemBibleDemoCrop({url:BIBLE+"gen/2/18",lines:3},gemBibleSeedCalibration(null));
+if(finalShort.top!==125||finalShort.bottom!==212)throw Error("Gen 2:18 bottom must exclude next verse");
+`,ctx);

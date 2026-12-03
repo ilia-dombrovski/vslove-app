@@ -1039,7 +1039,7 @@ function gemBibleTestHost(host=location.hostname){
 const GEM_BIBLE_DEMO_SCREEN_CROPS={
   "gen/1/26":{top:125,bottom:366,mask:{x:18,y:133,w:24,h:23,color:"#63583b"}},
   "gen/2/2":{top:125,bottom:238,mask:{x:18,y:133,w:14,h:23,color:"#63583b"}},
-  "gen/2/18":{top:125,bottom:232,mask:{x:18,y:133,w:24,h:23,color:"#63583b"}}
+  "gen/2/18":{top:125,bottom:212,mask:{x:18,y:133,w:24,h:23,color:"#63583b"}}
 };
 function gemBibleDemoCrop(v,calibration){
   const confirmed=gemBibleQuizCrop(v,calibration);if(confirmed)return confirmed;
