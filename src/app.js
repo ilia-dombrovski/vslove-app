@@ -861,6 +861,7 @@ function gemReward(right,last,streak){
 // существующих вопросов требуют отдельной редакторской сверки.
 // Источник: предоставленный владельцем PDF «В Слове. Важные стихи. Ветхий и Новый Завет».
 const GEM_MATCH_VERSES=window.OgonekImportantVerses||[];
+const GEM_MATCH_BY_REF=new Map(GEM_MATCH_VERSES.map(v=>[v.book+" "+v.cv,v]));
 const GEM_LEGACY_REFS=["Мф. 5:3","Мф. 5:8","Мф. 16:18","Ин. 14:6","Ин. 15:5","Ин. 1:14","Мф. 1:21","Мф. 2:15","Мф. 3:17","Мф. 4:4","Быт. 1:26","Быт. 2:7","Быт. 3:15"];
 function gemMatchPool(verses,readVerse,used){
   const keyOf=v=>v.book+" "+v.cv;
@@ -975,7 +976,7 @@ function gemIsCurrentTest(run){
   return !!(run&&Array.isArray(run.qs)&&run.qs.map(x=>x.kind==="match"?"M":x.b===3?"C":"T").join("")==="TTTMMTTTCT");
 }
 function gemWrongCount(run){return run.res.filter(x=>x===false).length}
-function gemFailed(run){return !!(run&&!run.demo&&!run.review&&gemWrongCount(run)>=4)}
+function gemFailed(run){return !!(run&&!run.review&&gemWrongCount(run)>=4)}
 function gemReleaseUnanswered(g,run){
   const unused=new Set(run.qs.slice(run.res.length).map(x=>x.id));
   g.used=g.used.filter(id=>!unused.has(id));
@@ -1027,16 +1028,11 @@ function gemBibleReadCalibration(){
 function gemBibleFits(v,calibration){
   const key=gemOfficialVerseUrl(v)+"@340x480";
   const item=calibration?.items?.[key];
-  return !item?.excluded&&(item?.lines||v.lines||gemBibleEstimateLines(v.text))<=GEM_BIBLE_MAX_LINES;
+  const meta=GEM_MATCH_BY_REF.get(v.book+" "+v.cv);
+  return !item?.excluded&&(item?.lines||meta?.lines||v.lines||gemBibleEstimateLines(v.text))<=GEM_BIBLE_MAX_LINES;
 }
-// Only confirmed geometry may be used for a scored task.
-function gemBibleTestHost(host=location.hostname){
-  return ["test.bible-fire.ru","vslove-test.web.app","vslove-test.firebaseapp.com","localhost","127.0.0.1"].includes(host);
-}
-// Test-card coordinates inferred from the owner's actual iPhone screenshot.
-// These are separate from the editor's older viewport calibration and are
-// intentionally not marked as verified for scored questions.
-const GEM_BIBLE_DEMO_SCREEN_CROPS={
+// Three matching-card geometries checked on the owner's phone.
+const GEM_BIBLE_MATCH_SCREEN_CROPS={
   "gen/1/26":{top:125,bottom:366,mask:{x:18,y:133,w:24,h:23,color:"#63583b"}},
   "gen/2/2":{top:125,bottom:238,mask:{x:18,y:133,w:14,h:23,color:"#63583b"}},
   "gen/2/18":{top:125,bottom:212,mask:{x:18,y:133,w:24,h:23,color:"#63583b"}}
@@ -1050,50 +1046,22 @@ function gemBibleMatchProfile(lines,url){
   const digits=String(url).split("/").pop().length;
   return {top,bottom,mask:{x:18,y:133,w:Math.min(34,14+10*Math.max(0,digits-1)),h:23,color:"#63583b"}};
 }
-function gemBibleDemoCrop(v,calibration){
-  const confirmed=gemBibleQuizCrop(v,calibration);if(confirmed)return confirmed;
+function gemBibleQuizCrop(v,calibration){
+  const confirmed=gemBibleVerifiedCrop(v,calibration);if(confirmed)return confirmed;
   const url=gemOfficialVerseUrl(v);if(!url||!gemBibleFits(v,calibration))return null;
   const item=calibration.items[url+"@340x480"];
-  const lines=item?.lines||v.lines||gemBibleEstimateLines(v.text);
-  const p=GEM_BIBLE_DEMO_SCREEN_CROPS[url.slice(BIBLE.length)]||gemBibleMatchProfile(lines,url)||item;
+  const meta=GEM_MATCH_BY_REF.get(v.book+" "+v.cv);
+  const lines=item?.lines||meta?.lines||v.lines;
+  if(item?.verified)return null;
+  const preset=GEM_BIBLE_MATCH_SCREEN_CROPS[url.slice(BIBLE.length)];
+  const p=preset||gemBibleMatchProfile(lines,url);
   if(!p||!Number.isInteger(lines)||lines<1||lines>GEM_BIBLE_MAX_LINES||
      !Number.isInteger(p.top)||!Number.isInteger(p.bottom)||p.top<0||p.bottom>GEM_BIBLE_FRAME_H||p.bottom-p.top<32)return null;
   const mask=gemBibleMask(p.mask);
   if(!mask||mask.y<p.top||mask.y+mask.h>p.bottom)return null;
-  return {url,top:p.top,bottom:p.bottom,mask,estimated:true};
+  return {url,top:p.top,bottom:p.bottom,mask,estimated:!preset};
 }
-// Include every eligible reference, preserving source order after the three
-// reference examples. Never put identical known texts or refs in one question.
-function gemBibleDemoQuestions(verses,calibration){
-  const pool=[],seen=new Set();
-  for(const v of verses){
-    const crop=gemBibleDemoCrop(v,calibration);
-    if(!crop||seen.has(crop.url))continue;
-    seen.add(crop.url);pool.push(v);
-  }
-  const key=v=>v.textGroup?"text:"+v.textGroup:"ref:"+gemOfficialVerseUrl(v);
-  if(new Set(pool.map(key)).size<3)return [];
-  const first=["1:26","2:2","2:18"].map(cv=>pool.find(v=>v.book==="Быт."&&v.cv===cv)).filter(Boolean);
-  const preferred=first.length===3&&new Set(first.map(key)).size===3?first:[];
-  const pending=pool.filter(v=>!preferred.includes(v)),qs=[];
-  function append(triple){qs.push({id:"live-bible-demo-"+(qs.length+1),kind:"match",verses:triple})}
-  if(preferred.length)append(preferred);
-  while(pending.length){
-    const triple=[];
-    for(const source of [pending,pool]){
-      for(let i=0;i<source.length&&triple.length<3;){
-        const v=source[i];
-        if(triple.some(x=>key(x)===key(v))){i++;continue}
-        triple.push(v);
-        if(source===pending)source.splice(i,1);else i++;
-      }
-    }
-    if(triple.length!==3)break;
-    append(triple);
-  }
-  return qs;
-}
-function gemBibleQuizCrop(v,calibration){
+function gemBibleVerifiedCrop(v,calibration){
   const url=gemOfficialVerseUrl(v);if(!url||!gemBibleFits(v,calibration))return null;
   const item=calibration?.items?.[url+"@340x480"];
   if(!item?.verified||!Number.isInteger(item.lines)||item.lines<1||item.lines>GEM_BIBLE_MAX_LINES||
@@ -1376,25 +1344,6 @@ function openGemBiblePreview(verse){
     window.addEventListener("resize",resize);
   }else{dialog.remove();window.open(gemOfficialVerseUrl(initial),"_blank","noopener,noreferrer")}
 }
-let gemBibleDemoSession=null;
-function startGemBibleDemo(restart=false){
-  if(!gemBibleTestHost())return;
-  if(restart||!gemBibleDemoSession||(gemBibleDemoSession.res.length>=gemBibleDemoSession.qs.length&&!gemBibleDemoSession.feedback)){
-    const qs=gemBibleDemoQuestions(GEM_MATCH_VERSES,gemBibleReadCalibration());
-    if(!qs.length){toast("Недостаточно шаблонов для демонстрации");return}
-    gemBibleDemoSession={demo:true,review:false,qs,res:[]};
-  }
-  openGem(gemBibleDemoSession);
-}
-function nextGemBibleDemo(){
-  const r=gemRun;if(!r?.demo)return;
-  if(!r.feedback)r.res.push(null);
-  delete r.feedback;delete r.matchDraft;delete r.optionDraft;
-  if(r.res.length>=r.qs.length){
-    gemBibleDemoSession=null;closeGem();toast("Все пробные вопросы просмотрены.");return;
-  }
-  drawGemQ();
-}
 function renderGems(){
   const g=state.gems,box=$("gemsBody");if(!box)return;
   const helpOpen=!!box.querySelector(".gem-help[open]");
@@ -1420,8 +1369,7 @@ function renderGems(){
     box.append(el("p","hint","До первого теста: "+ch+"/"+GEM_UNLOCK+" глав"));
     const bar=el("div","gbar"),i=el("i");i.style.width=ch/GEM_UNLOCK*100+"%";bar.append(i);box.append(bar);
   }else if(ready)box.append(gemButton("Начать тест",startGemTest));
-  else box.append(el("p","hint",groups.match.length<2?"Для теста нужны проверенные стихи из прочитанных глав.":"Прочитайте ещё немного, чтобы открыть новый тест."));
-  if(gemBibleTestHost())box.append(gemButton("Пробный тест · стихи с сайта",()=>startGemBibleDemo(),"gem-small-action"));
+  else box.append(el("p","hint",groups.match.length<2?"Для теста нужны стихи из прочитанных глав.":"Прочитайте ещё немного, чтобы открыть новый тест."));
   if(pending.length){
     const actions=el("div","gem-actions");
     if(pending.length){const b=gemButton("Повторить · "+pending.length,startGemReview,"gem-small-action");b.setAttribute("aria-label","Повторить ошибки: "+pending.length);actions.append(b)}
@@ -1477,9 +1425,24 @@ function startGemTest(){
   delete g.retry;
   g.used=[...new Set(g.used.concat(pick.map(x=>x.id)))];g.active={qs:pick,res:[],review:false};save();openGem(g.active);renderGems()
 }
+// A rendering problem is not an incorrect answer. Keep the ten-question
+// structure, prior answers and rewards; only replace the unanswered match.
+function gemReplaceMatch(it){
+  const r=gemRun,g=state.gems;
+  if(!r||r.review||g.active!==r||r.feedback||r.qs[r.res.length]?.id!==it.id)return;
+  const current=new Set(r.qs.map(q=>q.id)),badRefs=new Set(it.verses.map(v=>v.book+" "+v.cv));
+  const read=gemReadCoverage(),pool=gemMatchPool(GEM_MATCH_VERSES,v=>read(v.book,v.cv),new Set(g.used));
+  const candidates=pool.filter(q=>!current.has(q.id)&&q.verses.every(v=>!badRefs.has(v.book+" "+v.cv)));
+  const next=gemShuffle(candidates)[0];
+  if(!next){toast("Другого задания пока нет. Продолжите тест позже.");closeGem();return}
+  // Keep the original in used so a problematic question is not immediately
+  // selected again. All existing answered question IDs stay intact.
+  g.used=[...new Set(g.used.concat(next.id))];r.qs[r.res.length]=next;
+  delete r.matchDraft;delete r.optionDraft;save();drawGemQ();
+}
 function startGemReview(){
   const g=state.gems,calibration=gemBibleReadCalibration(),qs=gemPending().map(id=>g.review[id]).filter(it=>it&&(it.kind!=="match"||it.verses.every(v=>gemBibleQuizCrop(v,calibration))));
-  if(!qs.length){toast("Стихи для повторения пока не проверены.");return}
+  if(!qs.length){toast("Стихи для повторения пока недоступны.");return}
   // One pass over all outstanding mistakes; wrong answers stay in the pool for the next pass.
   openGem({qs,res:[],review:true,gain:0});
 }
@@ -1512,7 +1475,6 @@ function gemFeedback(sheet,r){
 }
 function gemAnswer(it,ok,answer,choice){
   const r=gemRun,g=state.gems;if(!r||r.done||r.feedback||r.res.length>=r.qs.length||r.qs[r.res.length].id!==it.id)return;
-  if(r.demo){r.res.push(ok);r.feedback={ok,answer,choice:choice??null};drawGemQ();return}
   if(!r.review&&g.active!==r){closeGem();return}
   r.res.push(ok);r.feedback={ok,answer,choice:choice??null};
   if(r.review){
@@ -1531,23 +1493,19 @@ function drawGemQ(){
   if(gemFailed(r)&&!r.feedback){finishGem();return}
   const i=r.feedback?r.res.length-1:r.res.length,it=r.qs[i];
   if(!it){finishGem();return}
-  const head=el("div","fhead"),ht=el("div"),title=el("h2","gem-question-title",r.demo?"Пробный вопрос ":r.review?"Повторение ":"Вопрос ");title.append(el("span","gem-question-current",String(i+1)),document.createTextNode(" из "),el("span","gem-question-total",String(r.demo||r.review?r.qs.length:GEM_N)));ht.append(title);
+  const head=el("div","fhead"),ht=el("div"),title=el("h2","gem-question-title",r.review?"Повторение ":"Вопрос ");title.append(el("span","gem-question-current",String(i+1)),document.createTextNode(" из "),el("span","gem-question-total",String(r.review?r.qs.length:GEM_N)));ht.append(title);
   const x=gemButton("×",closeGem,"fclose");x.setAttribute("aria-label","Закрыть и продолжить позже");head.append(ht,x);sheet.append(head);
-  if(!r.demo&&(!r.review||r.qs.length<=20)){const prog=el("div","gprog");for(let j=0;j<r.qs.length;j++)prog.append(el("i",j<r.res.length?(r.res[j]?"ok":"no"):j===i?"now":null));sheet.append(prog);}
+  if(!r.review||r.qs.length<=20){const prog=el("div","gprog");for(let j=0;j<r.qs.length;j++)prog.append(el("i",j<r.res.length?(r.res[j]?"ok":"no"):j===i?"now":null));sheet.append(prog);}
   const answered=!!r.feedback;
   if(it.kind==="match"){
     sheet.classList.add("gem-match-sheet");
     sheet.append(el("div","qtext","Соедините ссылки и стихи"));
-    if(r.demo)sheet.append(el("p","hint","Пробный банк · без начисления алмазов. Границы остальных стихов расчётные."));
     const vv=it.verses,ids=[0,1,2],ns="http://www.w3.org/2000/svg";
-    const calibration=gemBibleReadCalibration(),crops=vv.map(v=>r.demo?gemBibleDemoCrop(v,calibration):gemBibleQuizCrop(v,calibration));
+    const calibration=gemBibleReadCalibration(),crops=vv.map(v=>gemBibleQuizCrop(v,calibration));
     if(!answered&&crops.some(x=>!x)){
-      sheet.append(el("p","hint","Подрезка стихов для этого задания ещё не проверена. Текст берётся только с официального сайта. Ответ не засчитывается."));
-      sheet.append(gemButton(r.demo?"Следующий вопрос":"Отложить тест",r.demo?nextGemBibleDemo:closeGem,"btn-main"));
-      if(!r.demo&&!r.review)sheet.append(gemButton("Завершить без оценки",()=>{
-        if(!confirm("Завершить тест без оценки? Полученные ранее алмазы сохранятся."))return;
-        gemDiscardUnanswered();closeGem();renderGems();
-      },"gem-small-action"));
+      sheet.append(el("p","hint","Стих недоступен. Ошибка не засчитывается."));
+      sheet.append(gemButton(r.review?"Отложить повторение":"Заменить вопрос",r.review?closeGem:()=>gemReplaceMatch(it),"btn-main"));
+      sheet.append(gemButton("Закрыть",closeGem,"gem-small-action"));
       return;
     }
     if(!r.matchDraft||r.matchDraft.id!==it.id){
@@ -1556,7 +1514,7 @@ function drawGemQ(){
       if(r.matchDraft.order.every((j,n)=>j===r.matchDraft.refOrder[n]))r.matchDraft.order.push(r.matchDraft.order.shift());
     }
     const draft=r.matchDraft,pairs=draft.pairs;
-    const persist=()=>{if(!r.demo&&!r.review&&g.active===r)save()};
+    const persist=()=>{if(!r.review&&g.active===r)save()};
     const board=el("div","gem-match-board"),left=el("div","gem-match-column"),right=el("div","gem-match-column"),overlay=document.createElementNS(ns,"svg");
     overlay.style.cssText="position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:2";
     overlay.setAttribute("aria-hidden","true");board.append(left,right,overlay);
@@ -1669,7 +1627,7 @@ function drawGemQ(){
       drawLines();
     }
     sheet.append(board);if(!answered){
-      sheet.append(check,gemButton(r.demo?"Пропустить · следующий вопрос":"Стих не загрузился · отложить",r.demo?nextGemBibleDemo:closeGem,"gem-small-action"));
+      sheet.append(check,gemButton(r.review?"Проблема со стихом · отложить":"Проблема со стихом · заменить вопрос",r.review?closeGem:()=>gemReplaceMatch(it),"gem-small-action"));
     }
     resizeMatch();refresh();if(!answered)persist();
     window.addEventListener("resize",resizeMatch);
@@ -1677,10 +1635,7 @@ function drawGemQ(){
     if(observer)observer.observe(board);
     const frame=requestAnimationFrame(resizeMatch);
     gemMatchCleanup=()=>{window.removeEventListener("resize",resizeMatch);if(observer)observer.disconnect();cancelAnimationFrame(frame)};
-    if(answered&&r.demo){
-      sheet.append(el("p","hint",r.feedback.ok?"Все пары совпали.":"Есть несовпадения. Это только демонстрация."));
-      sheet.append(gemButton(r.res.length<r.qs.length?"Следующий вопрос":"Начать заново",r.res.length<r.qs.length?nextGemBibleDemo:()=>startGemBibleDemo(true),"btn-main"));
-    }else if(answered)gemFeedback(sheet,r);
+    if(answered)gemFeedback(sheet,r);
     return;
   }
   sheet.append(el("div","qref",it.chap?"Номер главы":"Знание текста · Восстановительный перевод"),el("div","qtext",it.q[0]));
