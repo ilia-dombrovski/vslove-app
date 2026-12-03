@@ -1388,10 +1388,10 @@ body.globe-open .fmodal .fsheet.lib-compact{
 .gmodal .gem-answer-status{font-weight:700;text-align:center;padding:8px 0;font-size:.95rem}
 .gmodal .gem-answer-status.is-right{color:var(--ok)}
 .gmodal .gem-answer-status.is-wrong{color:#d64545}
-.gmodal .gem-flash-right{animation:gemRightFlash .85s ease}
-.gmodal .gem-flash-wrong{animation:gemWrongFlash .6s ease}
-@keyframes gemRightFlash{0%,100%{box-shadow:0 0 0 0 transparent}35%{box-shadow:0 0 0 2px var(--ok)}}
-@keyframes gemWrongFlash{0%,100%{box-shadow:0 0 0 0 transparent}35%{box-shadow:0 0 0 2px #d64545}}
+.gmodal .fsheet.gem-flash-right{animation:flashok .9s ease}
+.gmodal .fsheet.gem-flash-wrong{animation:gemWrongShake .45s ease,gemWrongFlash .8s ease}
+@keyframes gemWrongShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
+@keyframes gemWrongFlash{0%,100%{box-shadow:0 0 0 0 transparent}20%,55%{box-shadow:inset 0 0 0 2px #d64545,0 0 12px #d6454566;border-color:#d64545}}
 .gmodal .gem-result-details{font-size:.8rem;color:var(--muted);text-align:center}
 .gmodal .gem-result-details summary{cursor:pointer}
 @media (prefers-reduced-motion:reduce){.gmodal .gem-flash-right,.gmodal .gem-flash-wrong{animation:none}}

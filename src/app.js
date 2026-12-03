@@ -1089,6 +1089,15 @@ function gemRefs(it){
 }
 function gemFeedback(sheet,r){
   const ok=r.feedback.ok;
+  // Same particle effect and shake as quizReaction in the regular reading quiz.
+  sheet.classList.remove("gem-flash-right","gem-flash-wrong");
+  void sheet.offsetWidth;
+  sheet.classList.add(ok?"gem-flash-right":"gem-flash-wrong");
+  if(ok){
+    const target=sheet.querySelector(".qopt.right")||sheet.querySelector(".gem-match-board")||sheet;
+    const rect=target.getBoundingClientRect();
+    try{burst(rect.left+rect.width/2,rect.top+Math.min(40,rect.height/2),36)}catch(e){}
+  }
   clearTimeout(gemFeedbackTimer);
   gemFeedbackTimer=setTimeout(()=>{
     if(gemRun!==r||!r.feedback)return;
