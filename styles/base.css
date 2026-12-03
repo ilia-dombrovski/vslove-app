@@ -1375,3 +1375,24 @@ body.globe-open .fmodal .fsheet.lib-compact{
 .gems .gem-reward-row+.gem-reward-row{border-top:1px solid var(--line)}
 .gems .gem-reward-row b{display:flex;align-items:center;gap:4px}
 .gems .gem-reward-row .gemicon{width:13px;height:13px}
+
+
+/* Four compact reward cells; complete rules and correction practice are expandable. */
+.gems .gem-four{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.gems .gem-four .lstep{min-width:0;padding:6px 2px;gap:2px;font-size:.73rem;line-height:1.2}
+.gems .gem-four .lstep b{font-size:1.05rem}
+.gems .gem-four .gemicon{width:15px;height:15px}
+.gems .gem-review-help{border-top:1px solid var(--line);padding-top:6px}
+.gems .gem-review-help summary{justify-content:flex-start}
+.gems .gem-review-links{display:flex;flex-wrap:wrap;gap:4px}
+.gmodal .gem-answer-status{font-weight:700;text-align:center;padding:8px 0;font-size:.95rem}
+.gmodal .gem-answer-status.is-right{color:var(--ok)}
+.gmodal .gem-answer-status.is-wrong{color:#d64545}
+.gmodal .qopt.wrong{text-decoration:none}
+.gmodal .gem-flash-right{animation:gemRightFlash .85s ease}
+.gmodal .gem-flash-wrong{animation:gemWrongFlash .6s ease}
+@keyframes gemRightFlash{0%,100%{box-shadow:0 0 0 0 transparent}35%{box-shadow:0 0 0 2px var(--ok)}}
+@keyframes gemWrongFlash{0%,100%{box-shadow:0 0 0 0 transparent}35%{box-shadow:0 0 0 2px #d64545}}
+.gmodal .gem-result-details{font-size:.8rem;color:var(--muted);text-align:center}
+.gmodal .gem-result-details summary{cursor:pointer}
+@media (prefers-reduced-motion:reduce){.gmodal .gem-flash-right,.gmodal .gem-flash-wrong{animation:none}}
