@@ -995,51 +995,53 @@ function gemDiscardUnanswered(){
 function gemPending(){const g=state.gems;return Object.keys(g.review||{}).filter(id=>g.review[id]&&!(g.corrected||{})[id]);}
 function gemButton(label,fn,cls="btn-gem"){const b=el("button",cls,label);b.type="button";b.addEventListener("click",fn);return b}
 // Preview of the publisher's own page: no extraction, local copy or modification of its text.
+function gemOfficialVerseUrl(verse){
+  if(!verse||!SLUG[verse.book]||!/^\d+:\d+$/.test(verse.cv))return null;
+  const url=chapterUrl({book:verse.book,ref:verse.cv});
+  return url.startsWith(BIBLE)?url:null;
+}
 function openGemBiblePreview(verse){
-  const url=new URL(chapterUrl({book:verse.book,ref:verse.cv}));
-  if(url.origin!==new URL(BIBLE).origin)return;
-  const previous=document.querySelector(".gem-bible-preview");if(previous)previous.close();
+  // The publisher's live chapter is displayed unchanged. No text is extracted or cached here.
+  const refs=GEM_MATCH_VERSES.filter(v=>gemOfficialVerseUrl(v));
+  if(!refs.length)return;
+  const initial=refs.find(v=>verse&&v.book===verse.book&&v.cv===verse.cv)||refs[0];
+  const previous=document.querySelector(".gem-bible-preview");if(previous)previous.remove();
   const dialog=el("dialog","gem-bible-preview");
   const head=el("div","fhead"),title=el("h2",null,"Библия онлайн");
   const close=gemButton("×",()=>dialog.close(),"fclose");close.setAttribute("aria-label","Закрыть");
   head.append(title,close);
+  const controls=el("div","gem-bible-selectors"),books=el("select"),verses=el("select");
+  books.setAttribute("aria-label","Книга Библии");verses.setAttribute("aria-label","Глава и стих");
+  function option(select,value,label){const o=el("option",null,label);o.value=value;select.append(o)}
+  const byBook=new Map();
+  for(const v of refs){if(!byBook.has(v.book))byBook.set(v.book,[]);byBook.get(v.book).push(v)}
+  for(const book of byBook.keys())option(books,book,FULL[book]||book);
   const frame=document.createElement("iframe");
   frame.title="Восстановительный перевод — официальный сайт";
   frame.referrerPolicy="no-referrer";
   frame.setAttribute("sandbox","allow-scripts allow-same-origin");
-  frame.src=url.href;
   const link=el("a","gem-bible-external","Открыть на официальном сайте");
-  link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";
-  // Experimental, calibrated to the supplied iPhone screenshot of Gen 2:7.
-  // An external iframe cannot be inspected or restyled. Keep the original chapter accessible.
-  const canCrop=verse.book==="Быт."&&verse.cv==="2:7";
-  let observer=null;
-  if(canCrop){
-    dialog.classList.add("gem-bible-compact");
-    const viewport=el("div","gem-bible-crop"),inner=el("div","gem-bible-crop-inner");
-    const mask=el("span","gem-bible-number-mask");mask.setAttribute("aria-hidden","true");
-    inner.append(frame,mask);viewport.append(inner);
-    const toggle=gemButton("Вся глава",()=>{
-      const compact=dialog.classList.toggle("gem-bible-compact");
-      toggle.textContent=compact?"Вся глава":"Только стих";
-      toggle.setAttribute("aria-expanded",String(!compact));
-      // Reload the anchor after a size change, rather than keep a user-scrolled position.
-      frame.src=url.href;fit();
-    },"gem-small-action gem-bible-toggle");
-    toggle.setAttribute("aria-expanded","false");
-    function fit(){
-      if(!dialog.classList.contains("gem-bible-compact"))return;
-      const scale=Math.min(1,viewport.clientWidth/309);
-      if(scale>0)inner.style.transform="scale("+scale+")";
-    }
-    dialog.append(head,viewport,toggle,link);
-    if(typeof ResizeObserver==="function"){observer=new ResizeObserver(fit);observer.observe(viewport)}
-    frame.addEventListener("load",fit);
-  }else dialog.append(head,frame,link);
-  dialog.addEventListener("close",()=>{if(observer)observer.disconnect();dialog.remove()},{once:true});
+  link.target="_blank";link.rel="noopener noreferrer";
+  function show(){
+    const v=(byBook.get(books.value)||[]).find(x=>x.cv===verses.value);
+    const url=gemOfficialVerseUrl(v);if(!url)return;
+    link.href=url;frame.src=url;
+  }
+  function populate(cv){
+    verses.textContent="";
+    for(const v of byBook.get(books.value)||[])option(verses,v.cv,v.cv);
+    if(cv)verses.value=cv;
+    show();
+  }
+  books.value=initial.book;populate(initial.cv);
+  books.addEventListener("change",()=>populate());
+  verses.addEventListener("change",show);
+  controls.append(books,verses);
+  dialog.append(head,controls,frame,link);
+  dialog.addEventListener("close",()=>dialog.remove(),{once:true});
   document.body.append(dialog);
   if(typeof dialog.showModal==="function")dialog.showModal();
-  else{if(observer)observer.disconnect();dialog.remove();window.open(url.href,"_blank","noopener,noreferrer")}
+  else{dialog.remove();window.open(gemOfficialVerseUrl(initial),"_blank","noopener,noreferrer")}
 }
 function renderGems(){
   const g=state.gems,box=$("gemsBody");if(!box)return;
@@ -1104,10 +1106,8 @@ function renderGems(){
     }
     review.append(reviewBody);body.append(review);
   }
-  // A single missing-text example is used only for checking the official embedded page.
-  // Never score iframe content: cross-origin rendering and hidden references are not guaranteed.
-  const previewVerse=GEM_MATCH_VERSES.find(v=>!v.text&&v.book==="Быт."&&v.cv==="2:7");
-  if(previewVerse)body.append(gemButton("Библия онлайн · проверка",()=>openGemBiblePreview(previewVerse),"gem-small-action"));
+  // Official reading for every listed reference, independent of stored verse text.
+  if(GEM_MATCH_VERSES.length)body.append(gemButton("Библия онлайн · "+GEM_MATCH_VERSES.length+" стихов",()=>openGemBiblePreview(),"gem-small-action"));
   help.append(body);
   // Подробности — только при раскрытии.
   footer.append(help);box.append(footer);

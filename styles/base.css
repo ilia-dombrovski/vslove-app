@@ -1453,3 +1453,8 @@ body.globe-open .fmodal .fsheet.lib-compact{
 .gem-bible-compact .gem-bible-crop-inner iframe{position:absolute;left:-15px;top:-126px;width:340px;height:360px;min-height:0;max-width:none;max-height:none;pointer-events:none;border-radius:0}
 .gem-bible-compact .gem-bible-number-mask{display:block;position:absolute;left:4px;top:7px;width:16px;height:24px;background:#63583b;pointer-events:none;z-index:1}
 .gem-bible-preview .gem-bible-toggle{display:block;width:100%;padding:7px;margin-top:8px;background:transparent;border:1px solid var(--line);border-radius:8px;color:var(--ink);font-size:.82rem}
+
+/* Select any reference from the important-verses list, with one live publisher frame. */
+.gem-bible-preview .gem-bible-selectors{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:8px;margin-bottom:8px}
+.gem-bible-preview .gem-bible-selectors select{min-width:0;width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:.88rem}
+.gem-bible-preview iframe{height:min(40dvh,300px)}
