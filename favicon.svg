@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">В Слове</title>
+  <rect width="256" height="256" rx="44" fill="#10183c"/>
+  <g fill="#ffe5af">
+    <path d="M30 63Q30 51 42 54C72 61 100 65 116 89V200C95 179 66 177 42 174Q30 173 30 161Z"/>
+    <path d="M226 63Q226 51 214 54C184 61 156 65 140 89V200C161 179 190 177 214 174Q226 173 226 161Z"/>
+  </g>
+</svg>
