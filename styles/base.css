@@ -1507,8 +1507,13 @@ body.globe-open .fmodal .fsheet.lib-compact{
 
 /* The review gallery deliberately shares the matching board and card width. */
 .gem-bible-gallery-jump{width:100%;min-width:0;padding:7px 8px;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:var(--bg);font:inherit}
-.gem-bible-gallery-nav{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.gem-bible-gallery-nav button{flex:1}
+.gmodal .gem-bible-gallery{height:min(92dvh,900px);overflow-anchor:none}
+.gem-bible-gallery-toolbar{position:sticky;top:-12px;z-index:5;display:flex;flex-direction:column;gap:6px;background:var(--surface);padding:4px 0 7px}
+.gem-bible-gallery-toolbar .hint{margin:0}
+.gmodal .gem-match-board.gem-bible-gallery-list{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+.gmodal .gem-match-board.gem-bible-gallery-row{grid-template-rows:auto;flex:none}
+.gem-bible-gallery-slot{display:block;position:relative;width:100%;min-width:0;flex:0 0 auto;overflow:hidden;background:var(--bg)}
+.gem-bible-gallery-slot .gem-match-live-view{position:absolute;inset:0}
 .gmodal .gem-match-board .gem-bible-gallery-ref{display:flex;flex-direction:column;gap:4px;touch-action:pan-y}
 .gem-bible-gallery-check{display:flex;align-items:center;justify-content:center;gap:3px;font-size:.62rem;font-weight:400;line-height:1.15;cursor:pointer}
 .gem-bible-gallery-check input{width:13px;height:13px;flex-shrink:0;margin:0}

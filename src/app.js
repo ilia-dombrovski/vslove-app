@@ -1369,64 +1369,112 @@ function gemBibleResizeLiveFrame({view,stage,crop}){
   stage.style.transform="scale("+scale+") translateY("+(-crop.top)+"px)";
 }
 
-// A review-only gallery; it uses the exact same card layout and crop as a
-// scored matching question. Only three foreign pages are loaded at a time.
+// The continuous review list keeps every row in the layout, but creates
+// foreign iframes only near the visible window. Stable placeholders prevent jumps.
+function gemBibleGalleryLowerBound(count,predicate){
+  let lo=0,hi=count;
+  while(lo<hi){const mid=(lo+hi)>>1;if(predicate(mid))hi=mid;else lo=mid+1}
+  return lo;
+}
+function gemBibleGalleryWindow(count,first,end){
+  return [Math.max(0,first-3),Math.min(count,Math.max(first,end)+3)];
+}
 function openGemBibleGallery(){
   closeGem();
-  const refs=GEM_MATCH_VERSES,calibration=gemBibleReadCalibration(),pageSize=3;
-  const pages=Math.ceil(refs.length/pageSize);if(!pages)return;
-  const pageKey="vslove-bible-gallery-page-v1",checkedKey="vslove-bible-gallery-reviewed-v1";
-  let page=0,checked=new Set();
+  const refs=GEM_MATCH_VERSES,calibration=gemBibleReadCalibration();
+  if(!refs.length)return;
+  const positionKey="vslove-bible-gallery-index-v2",checkedKey="vslove-bible-gallery-reviewed-v1";
+  let initial=0,checked=new Set();
   try{
-    page=Math.max(0,Math.min(pages-1,Number(localStorage.getItem(pageKey))||0))|0;
+    const savedIndex=localStorage.getItem(positionKey);
+    initial=Math.max(0,Math.min(refs.length-1,Math.floor(Number(savedIndex??(Number(localStorage.getItem("vslove-bible-gallery-page-v1"))*3))||0)));
     const saved=JSON.parse(localStorage.getItem(checkedKey)||"[]");
     if(Array.isArray(saved))checked=new Set(saved.filter(x=>typeof x==="string"));
   }catch(e){}
   const modal=el("div","fmodal gmodal"),sheet=el("div","fsheet gtest gem-match-sheet gem-bible-gallery");
   sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");sheet.setAttribute("aria-label","Все стихи");
-  modal.append(sheet);document.body.append(modal);document.addEventListener("keydown",gemEsc);
+  const toolbar=el("div","gem-bible-gallery-toolbar");
   const head=el("div","fhead"),title=el("h2",null,"Все стихи"),close=gemButton("×",closeGem,"fclose");
   close.setAttribute("aria-label","Закрыть");head.append(title,close);
   const summary=el("p","hint"),jump=el("select","gem-bible-gallery-jump");
   jump.setAttribute("aria-label","Перейти к стиху");
   refs.forEach((v,i)=>{const o=el("option",null,(i+1)+". "+v.book+" "+v.cv);o.value=String(i);jump.append(o)});
-  const board=el("div","gem-match-board");
-  const nav=el("div","gem-bible-gallery-nav"),prev=gemButton("← Назад",()=>show(page-1),"gem-small-action"),next=gemButton("Далее →",()=>show(page+1),"gem-small-action");
-  const counter=el("span","hint");nav.append(prev,counter,next);
-  const bottom=el("div","gem-bible-gallery-nav"),back=gemButton("← Назад",()=>show(page-1),"gem-small-action"),forward=gemButton("Далее →",()=>show(page+1),"gem-small-action");bottom.append(back,forward);
-  sheet.append(head,summary,jump,nav,board,bottom);
-  function progress(){summary.textContent="Просмотрено: "+refs.filter(v=>checked.has(v.book+" "+v.cv)).length+" из "+refs.length+". Отметки сохраняются только на этом устройстве."}
-  function show(n){
-    if(n<0||n>=pages)return;
-    if(gemMatchCleanup){gemMatchCleanup();gemMatchCleanup=null}
-    page=n;board.textContent="";const frames=[];
-    const first=page*pageSize,last=Math.min(refs.length,first+pageSize);
-    jump.value=String(first);counter.textContent=(first+1)+"–"+last+" / "+refs.length;
-    prev.disabled=back.disabled=page===0;next.disabled=forward.disabled=page===pages-1;
-    try{localStorage.setItem(pageKey,String(page))}catch(e){}
-    refs.slice(first,last).forEach((v,row)=>{
-      const key=v.book+" "+v.cv,crop=gemBibleQuizCrop(v,calibration);
-      const ref=el("div","qopt gem-match-ref gem-bible-gallery-ref");ref.style.gridRow=String(row+1);
-      const checkLabel=el("label","gem-bible-gallery-check"),check=el("input");check.type="checkbox";check.checked=checked.has(key);
-      check.addEventListener("change",()=>{if(check.checked)checked.add(key);else checked.delete(key);try{localStorage.setItem(checkedKey,JSON.stringify([...checked]))}catch(e){}progress()});
-      checkLabel.append(check,document.createTextNode("Проверено"));
-      ref.append(el("span",null,key),checkLabel);
-      if(crop?.unknownLength)ref.append(el("small",null,"Длина неизвестна"));
-      else if(crop?.estimated)ref.append(el("small",null,"Расчёт"));
-      const card=el("div","qopt gem-match-verse");card.style.gridRow=String(row+1);
-      if(crop){const live=gemBibleLiveFrame(crop,key);card.append(live.view);frames.push(live)}
-      else card.append(el("span","hint","Исключён или не помещается"));
-      board.append(ref,card);
-    });
-    function resize(){for(const live of frames)gemBibleResizeLiveFrame(live)}
-    resize();progress();sheet.scrollTop=0;
-    window.addEventListener("resize",resize);
-    const observer=typeof ResizeObserver==="function"?new ResizeObserver(resize):null;if(observer)observer.observe(board);
-    const frame=requestAnimationFrame(resize);
-    gemMatchCleanup=()=>{window.removeEventListener("resize",resize);if(observer)observer.disconnect();cancelAnimationFrame(frame)};
+  toolbar.append(head,summary,jump);
+  const board=el("div","gem-match-board gem-bible-gallery-list"),rows=[],active=new Map();
+  let lastIndex=initial,frame=0,lastWidth=0,observer=null,disposed=false;
+  function progress(){summary.textContent="Проверено: "+refs.filter(v=>checked.has(v.book+" "+v.cv)).length+" из "+refs.length}
+  refs.forEach((v,i)=>{
+    const key=v.book+" "+v.cv,crop=gemBibleQuizCrop(v,calibration);
+    const rowGrid=el("div","gem-match-board gem-bible-gallery-row");
+    const ref=el("div","qopt gem-match-ref gem-bible-gallery-ref");ref.style.gridRow="1";
+    const checkLabel=el("label","gem-bible-gallery-check"),check=el("input");check.type="checkbox";check.checked=checked.has(key);
+    check.addEventListener("change",()=>{if(check.checked)checked.add(key);else checked.delete(key);try{localStorage.setItem(checkedKey,JSON.stringify([...checked]))}catch(e){}progress()});
+    checkLabel.append(check,document.createTextNode("Проверено"));
+    ref.append(el("span",null,key),checkLabel);
+    if(crop?.unknownLength)ref.append(el("small",null,"Длина неизвестна"));
+    else if(crop?.estimated)ref.append(el("small",null,"Расчёт"));
+    const card=el("div","qopt gem-match-verse");card.style.gridRow="1";
+    let slot=null;
+    if(crop){
+      slot=el("span","gem-bible-gallery-slot");
+      slot.style.aspectRatio=GEM_BIBLE_FRAME_W+" / "+(crop.bottom-crop.top);
+      slot.style.maxHeight=(crop.bottom-crop.top)+"px";card.append(slot);
+    }else card.append(el("span","hint","Исключён или не помещается"));
+    rows.push({ref,card,slot,crop,key});rowGrid.append(ref,card);board.append(rowGrid);
+  });
+  sheet.append(toolbar,board);modal.append(sheet);document.body.append(modal);
+  document.addEventListener("keydown",gemEsc);
+  function bounds(i){
+    const row=rows[i],a=row.ref.getBoundingClientRect(),b=row.card.getBoundingClientRect();
+    return {top:Math.min(a.top,b.top),bottom:Math.max(a.bottom,b.bottom)};
   }
-  jump.addEventListener("change",()=>{const i=Number(jump.value);show(Math.floor(i/pageSize));jump.value=String(i)});
-  show(page);
+  function viewport(){
+    const rect=sheet.getBoundingClientRect();
+    return {top:Math.max(rect.top,toolbar.getBoundingClientRect().bottom),bottom:rect.bottom};
+  }
+  function savePosition(){try{localStorage.setItem(positionKey,String(lastIndex))}catch(e){}}
+  function updateWindow(){
+    frame=0;if(disposed||!sheet.isConnected)return;
+    const rect=viewport();
+    const first=Math.min(rows.length-1,gemBibleGalleryLowerBound(rows.length,i=>bounds(i).bottom>rect.top));
+    const end=gemBibleGalleryLowerBound(rows.length,i=>bounds(i).top>=rect.bottom);
+    const [from,to]=gemBibleGalleryWindow(rows.length,first,end);
+    for(const [i,live] of active){if(i<from||i>=to){live.view.remove();active.delete(i)}}
+    for(let i=from;i<to;i++){
+      const row=rows[i];if(!row.crop||active.has(i))continue;
+      const {crop,key}=row,live=gemBibleLiveFrame(crop,key);
+      row.slot.append(live.view);gemBibleResizeLiveFrame(live);active.set(i,live);
+    }
+    if(first!==lastIndex){lastIndex=first;jump.value=String(first);savePosition()}
+  }
+  function schedule(){if(!frame&&!disposed)frame=requestAnimationFrame(updateWindow)}
+  function layout(){
+    const sample=rows.find(row=>row.slot)?.slot;if(!sample)return;
+    const width=sample.clientWidth;if(!width||width===lastWidth)return;
+    lastWidth=width;const scale=Math.min(1,width/GEM_BIBLE_FRAME_W);
+    for(const row of rows)if(row.slot)row.slot.style.height=Math.ceil((row.crop.bottom-row.crop.top)*scale)+"px";
+    for(const live of active.values())gemBibleResizeLiveFrame(live);
+  }
+  function scrollToIndex(i){
+    i=Math.max(0,Math.min(rows.length-1,i));
+    const rect=sheet.getBoundingClientRect();
+    sheet.scrollTop+=bounds(i).top-rect.top-toolbar.offsetHeight-12;
+    lastIndex=i;jump.value=String(i);savePosition();schedule();
+  }
+  function resize(){const i=lastIndex;layout();scrollToIndex(i)}
+  jump.addEventListener("change",()=>scrollToIndex(Number(jump.value)||0));
+  sheet.addEventListener("scroll",schedule,{passive:true});
+  window.addEventListener("resize",resize);
+  progress();layout();scrollToIndex(initial);
+  if(typeof ResizeObserver==="function"){
+    observer=new ResizeObserver(()=>{const width=rows.find(row=>row.slot)?.slot.clientWidth;if(width&&width!==lastWidth)resize()});
+    observer.observe(board);
+  }
+  gemMatchCleanup=()=>{
+    disposed=true;savePosition();sheet.removeEventListener("scroll",schedule);window.removeEventListener("resize",resize);
+    if(observer)observer.disconnect();if(frame)cancelAnimationFrame(frame);
+    for(const live of active.values())live.view.remove();active.clear();
+  };
 }
 function renderGems(){
   const g=state.gems,box=$("gemsBody");if(!box)return;
