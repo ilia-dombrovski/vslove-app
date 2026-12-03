@@ -1029,7 +1029,8 @@ function gemBibleFits(v,calibration){
   const key=gemOfficialVerseUrl(v)+"@340x480";
   const item=calibration?.items?.[key];
   const meta=GEM_MATCH_BY_REF.get(v.book+" "+v.cv);
-  return !item?.excluded&&(item?.lines||meta?.lines||v.lines||gemBibleEstimateLines(v.text))<=GEM_BIBLE_MAX_LINES;
+  const measured=gemBibleMeasuredItem(gemOfficialVerseUrl(v)||"");
+  return !item?.excluded&&!measured?.excluded&&(item?.lines||measured?.lines||meta?.lines||v.lines||gemBibleEstimateLines(v.text))<=GEM_BIBLE_MAX_LINES;
 }
 // Three matching-card geometries checked on the owner's phone.
 const GEM_BIBLE_MATCH_SCREEN_CROPS={
@@ -1040,6 +1041,8 @@ const GEM_BIBLE_MATCH_SCREEN_CROPS={
 // Complete highlighted regions visible on the owner's four gallery screenshots.
 // The correction changes height only; clipped/shifted examples need measurement.
 const GEM_BIBLE_SCREENSHOT_LINES={
+  "psa/119/147":3,"psa/119/148":3,"ss/2/16":3,"ss/4/12":3,"ss/4/13":3,
+  "ss/8/13":4,"psa/133/2":4,
   "num/6/24":2,"num/6/25":2,"num/6/26":2,"job/42/6":2,
   "psa/2/7":3,"psa/2/8":3,"deut/6/5":3,"deut/30/14":3
 };
@@ -1052,9 +1055,20 @@ function gemBibleMatchProfile(lines,url){
   const digits=String(url).split("/").pop().length;
   return {top,bottom,mask:{x:18,y:133,w:Math.min(34,14+10*Math.max(0,digits-1)),h:23,color:"#63583b"}};
 }
+function gemBibleMeasuredItem(url){
+  return typeof window!=="undefined"&&window.OgonekBibleMeasuredCrops?.[url.slice(BIBLE.length)]||null;
+}
 function gemBibleQuizCrop(v,calibration){
+  const url=gemOfficialVerseUrl(v);if(!url)return null;
+  const measured=gemBibleMeasuredItem(url);
+  if(measured?.excluded||measured?.lines>GEM_BIBLE_MAX_LINES)return null;
   const confirmed=gemBibleVerifiedCrop(v,calibration);if(confirmed)return confirmed;
-  const url=gemOfficialVerseUrl(v);if(!url||!gemBibleFits(v,calibration))return null;
+  if(!gemBibleFits(v,calibration))return null;
+  if(measured){
+    const mask=gemBibleMask(measured.mask);
+    if(Number.isInteger(measured.lines)&&measured.lines>=1&&Number.isInteger(measured.top)&&Number.isInteger(measured.bottom)&&measured.top>=0&&measured.bottom<=GEM_BIBLE_FRAME_H&&measured.bottom-measured.top>=32&&mask&&mask.y>=measured.top&&mask.y+mask.h<=measured.bottom)
+      return {url,top:measured.top,bottom:measured.bottom,mask,measured:true};
+  }
   const item=calibration.items[url+"@340x480"];
   const meta=GEM_MATCH_BY_REF.get(v.book+" "+v.cv);
   const knownLines=item?.lines||GEM_BIBLE_SCREENSHOT_LINES[url.slice(BIBLE.length)]||meta?.lines||v.lines;
