@@ -1022,10 +1022,22 @@ const GEM_BIBLE_FRAME_W=340,GEM_BIBLE_FRAME_H=480;
  // Measured from the owner's Gen 1:26 iPhone calibration screenshots.
  // Geometry only; actual iframe alignment after reload still requires verification.
 const GEM_BIBLE_SCREENSHOT_PRESET={top:85,bottom:325,mask:{x:17,y:93,w:26,h:23,color:"#63583b"}};
+// Approximate heights from the owner's one 9-line measurement. The page may
+// scroll to different offsets; these are editor suggestions, not verified crops.
+function gemBibleSuggestedProfiles(){
+  const profiles={},p=GEM_BIBLE_SCREENSHOT_PRESET;
+  for(let n=1;n<=20;n++){
+    const bottom=p.top+Math.max(32,Math.round((p.bottom-p.top)*n/9));
+    if(bottom>GEM_BIBLE_FRAME_H)continue;
+    profiles["340x480:"+n]={top:p.top,bottom,mask:{...p.mask},estimated:true};
+  }
+  profiles["340x480:9"]={...p,mask:{...p.mask}};
+  return profiles;
+}
 function gemBibleSeedCalibration(saved){
   const key=BIBLE+"gen/1/26@340x480";
   return {
-    profiles:{"340x480:9":{...GEM_BIBLE_SCREENSHOT_PRESET},...(saved?.profiles||{})},
+    profiles:{...gemBibleSuggestedProfiles(),...(saved?.profiles||{})},
     items:{[key]:{...GEM_BIBLE_SCREENSHOT_PRESET,lines:9,verified:false},...(saved?.items||{})}
   };
 }
@@ -1045,7 +1057,7 @@ function gemBibleImportCalibration(raw,allowed){
   function entry(p){return {top:p.top,bottom:p.bottom,mask:gemBibleMask(p.mask)}}
   for(const [key,p] of Object.entries(raw.profiles)){
     if(!key.startsWith(geometry+":")||!/^(?:[1-9]|1\d|20)$/.test(key.slice(geometry.length+1))||!valid(p))continue;
-    profiles[key]=entry(p);
+    profiles[key]={...entry(p),...(p.estimated===true?{estimated:true}:{})};
   }
   for(const [key,p] of Object.entries(raw.items)){
     if(!key.endsWith("@"+geometry)||!allowed.has(key.slice(0,-geometry.length-1))||!valid(p)||!Number.isInteger(p.lines)||p.lines<1||p.lines>20)continue;
@@ -1231,10 +1243,10 @@ function openGemBiblePreview(verse){
     const item=calibration.items[itemKey(current)];
     const estimated=gemBibleEstimateLines(v.text);
     lines.value=String(item?.lines||estimated||1);
-    const profile=calibration.profiles[profileKey()];
+    const profile=(item||estimated)?calibration.profiles[profileKey()]:null;
     if(item){({top,bottom}=gemBibleCropBounds(item.top,item.bottom,height));mask=gemBibleMask(item.mask);mode="edit";}
     else if(profile&&mode==="read"){({top,bottom}=gemBibleCropBounds(profile.top,profile.bottom,height));mask=gemBibleMask(profile.mask);mode="edit";}
-    status.textContent=item?.verified?"Границы ранее проверены; проверьте позицию после загрузки.":item?"Готовые границы и число строк загружены. Проверьте положение после загрузки сайта.":profile?"Шаблон применён. Проверьте положение стиха.":estimated?"Длина предварительная: уточните число строк на сайте.":"Укажите число строк по выделенному стиху.";
+    status.textContent=item?.verified?"Границы ранее проверены; проверьте позицию после загрузки.":item?"Готовые границы и число строк загружены. Проверьте положение после загрузки сайта.":profile?(profile.estimated?"Расчётный шаблон. Проверьте обе границы и маску.":"Шаблон применён. Проверьте положение стиха."):estimated?"Длина предварительная: уточните число строк на сайте.":"Укажите число строк по выделенному стиху.";
     paint();link.href=url;frame.src=url;refreshGroups();
   }
   function populate(cv){
