@@ -8,6 +8,8 @@ import { createFriendLookup } from "./src/friend-lookup.js?v=refactor10";
 import { shrinkPhoto } from "./src/profile-photo.js?v=refactor9";
 import { fKeys,fLabel,fShort,fDone,fRef,fUrl,fLit,fGlobeReadToday,fProfileReadToday,fScheduleReadToday,fLiveAhead } from "./src/friend-progress.js?v=live-pace-1";
 
+import { markGoogleRedirect, restoreGoogleSession } from "./src/auth-startup.js?v=20261203-pwa-session";
+
 const SDK = "https://www.gstatic.com/firebasejs/10.12.2/";
 const $ = (id) => document.getElementById(id);
 const OWNER_KEY = "ogonek-owner";
@@ -65,17 +67,56 @@ async function main() {
   provider.setCustomParameters({ prompt: "select_account" });
 
   /* ---------- sign in / out ---------- */
-  const redirect = A.getRedirectResult(auth, resolver).catch(e => showError(errText(e)));
+  let redirectStorage = null;
+  try { redirectStorage = window.sessionStorage; } catch (_) {}
+  const googleBtn = $("googleBtn"), googleLabel = $("googleBtnLabel");
+  let sessionResolved = false, signInBusy = false, signInSlow = false;
+  const startupTimer = setTimeout(() => {
+    // Keep the reading UI accessible without declaring the user signed out.
+    if (!sessionResolved) {
+      top.hidden = false;
+      top.textContent = "Повторить проверку входа";
+      top.title = "Проверка входа затянулась. Нажмите, чтобы повторить.";
+      finishAuthStartup();
+    }
+  }, 12000);
+  const redirect = restoreGoogleSession({
+    auth, storage: redirectStorage, apiKey: firebaseConfig.apiKey,
+    getRedirectResult: () => A.getRedirectResult(auth, resolver),
+    reportError: e => showError(e ? errText(e) : "Google не вернул результат входа. Попробуйте ещё раз.")
+  });
 
-  $("googleBtn").addEventListener("click", async () => {
-    showError(""); const b = $("googleBtn"); b.disabled = true;
+  googleBtn.addEventListener("click", async () => {
+    if (!sessionResolved || auth.currentUser) return;
+    if (signInBusy) {
+      // Reload cancels a stuck attempt; never run two OAuth requests at once.
+      if (signInSlow) location.reload();
+      return;
+    }
+    showError(""); signInBusy = true; googleBtn.disabled = true;
+    const slowTimer = setTimeout(() => {
+      if (!signInBusy || auth.currentUser) return;
+      signInSlow = true;
+      googleBtn.disabled = false;
+      googleLabel.textContent = "Повторить вход";
+      showError("Google долго не отвечает. Завершите вход в открытом окне или нажмите «Повторить вход».");
+    }, 20000);
     try { await A.signInWithPopup(auth, provider, resolver); }
     catch (e) {
-      // in some phone browsers popups are blocked: fall back to a full-page redirect
       if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment"].includes(e.code)) {
-        try { await A.signInWithRedirect(auth, provider, resolver); return; } catch (e2) { showError(errText(e2)); }
+        markGoogleRedirect(redirectStorage, firebaseConfig.apiKey, true);
+        try { await A.signInWithRedirect(auth, provider, resolver); return; }
+        catch (e2) {
+          markGoogleRedirect(redirectStorage, firebaseConfig.apiKey, false);
+          showError(errText(e2));
+        }
       } else showError(errText(e));
-    } finally { b.disabled = false; }
+    } finally {
+      clearTimeout(slowTimer);
+      signInBusy = signInSlow = false;
+      googleBtn.disabled = false;
+      googleLabel.textContent = "Войти через Google";
+    }
   });
   window.ogSignIn = () => { if (!top.hidden) $("googleBtn").click(); };
   window.ogSkipLogin = () => { lsSet(SKIP_KEY, "1"); $("auth").hidden = true; $("account").hidden = true; };
@@ -83,16 +124,20 @@ async function main() {
 
   let openAccount = () => O().toast("Данные аккаунта ещё загружаются.");
   top.addEventListener("click", () => {
+    if (!sessionResolved) { location.reload(); return; }
     if (auth.currentUser) openAccount();
     else { lsSet(SKIP_KEY, null); $("auth").hidden = false; }
   });
-  // Resolve a real Google redirect before presenting the initial session.
+  // Wait for local Firebase state; only actual redirects need Google recovery.
   // Firestore loads in parallel and can finish after the header is ready.
   const sessionReady = redirect.then(() => {
     A.onAuthStateChanged(auth, user => {
+      sessionResolved = true;
+      clearTimeout(startupTimer);
       $("account").hidden = true;
       if (user) {
         lsSet(SKIP_KEY, null);
+        showError("");
         top.textContent = (user.displayName || user.email || "Аккаунт").split(" ")[0];
         top.title = "Вы вошли как " + (user.displayName || user.email || "");
         top.classList.add("user");
