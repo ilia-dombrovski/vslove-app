@@ -1853,7 +1853,7 @@ function openBooks(list,who,ministryBooks,embedded=false){
   }
   // шкаф: сверху Библия, ниже Жизнеизучение, ниже остальные книги служения
   const cab=el("div","bcase"),info=el("div","shelfinfo libinfo",mine?"Нажмите на корешок — покажу, что прочитано.":"Нажмите на корешок, чтобы узнать дату.");
-  const pick=(sp,html)=>{cab.querySelectorAll(".spine.on").forEach(q=>q.classList.remove("on"));sp.classList.add("on");info.innerHTML=html};
+  const pick=(sp,html)=>{cab.querySelectorAll(".spine.on").forEach(q=>q.classList.remove("on"));sp.classList.add("on");info.innerHTML=html;if(embedded&&!info.isConnected)cab.after(info)};
   const board=(plate,sub,row,cls)=>{const w=el("div","bboard"+(cls?" "+cls:""));const pl=el("div","bplank");pl.append(el("b",null,plate));if(sub)pl.append(el("span",null,sub));w.append(row,pl);cab.append(w)};
   [["ot","Ветхий Завет"],["nt","Новый Завет"]].forEach(([t,title])=>{
     const L=BOOKS.filter(b=>b.t===t),row=el("div","shelfrow bible-shelfrow");
@@ -1878,10 +1878,10 @@ function openBooks(list,who,ministryBooks,embedded=false){
       board("Жизнеизучение · "+t,done+" из "+part.length,row,"lsboard")});
     const row=el("div","shelfrow lsrow orow");const pal=["#7a5cc4","#2f8f6b","#a8443f","#3b6fb0","#b07a2c","#5a6b8c"];
     oth.forEach((o,i)=>row.append(spineMs(o,o.B,o.B.t.length>16?o.B.t.slice(0,15)+"…":o.B.t,pal[i%pal.length],o.B.t+" · "+o.B.a)));
-    row.append(el("span","bslot","Здесь встанут книги, которые вы читаете"));
+    if(!embedded)row.append(el("span","bslot","Здесь встанут книги, которые вы читаете"));
     board("Книги служения",oth.filter(o=>o.full).length+" прочитано",row,"lsboard")}
-  sheet.append(cab,info);
-  if(sum.childElementCount)sheet.append(sum);
+  sheet.append(cab);
+  if(!embedded){sheet.append(info);if(sum.childElementCount)sheet.append(sum)}
   // Мой путь: та же география книг, что на глобусе читателей.
   // Тропинки строятся по отметкам чтения, а точки показывают завершённые книги.
   const validDate=d=>typeof d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=today();
@@ -1906,7 +1906,8 @@ function openBooks(list,who,ministryBooks,embedded=false){
     mine?"Перемещайте карту. Нажмите на отметку или участок прочитанной книги, чтобы увидеть дату.":"Нажмите на книгу или отметку, чтобы увидеть дату.");
   const globePanel=el("div","reading-globe-panel");
   globePanel.append(globeHost,bookDetail);
-  sheet.append(heading,globePanel,explain);
+  if(embedded){globePanel.setAttribute("role","region");globePanel.setAttribute("aria-label","Карта чтения");sheet.append(globePanel)}
+  else sheet.append(heading,globePanel,explain);
   let globeCleanup=null;
   const mount=()=>{
     if(!globeHost.isConnected||globeCleanup)return;
