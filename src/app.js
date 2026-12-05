@@ -1515,12 +1515,16 @@ function openPlans(start,E){
   function list(){
     sheet.textContent="";sheet.classList.remove("msform");sheet.append(head("Добавить расписание"));sheet.scrollTop=0;
     const opt=(ic,title,sub,cls,fn)=>{const b=el("button","wopt "+cls);b.type="button";b.append(icoEl(ic));const t=el("span","ptxt");t.append(el("b",null,title),el("span",null,sub));b.append(t);b.addEventListener("click",fn);return b};
-    // три пути: Библия · книги служения · челлендж
+    // Библия, книги служения и готовое расписание церкви — равноправные карточки.
     sheet.append(opt("book","Библия",window.VSloveReaderMode?.isClassic()?"Выберите книги и темп чтения":"Своё расписание: какие книги, темп и дата начала","bib",()=>custom()));
-    if(!churchOn()){const ch=el("button","linkbtn pchurch","или расписание церкви в Санкт-Петербурге — вся Библия за 2 года");ch.type="button";ch.addEventListener("click",()=>{close();enableChurch()});sheet.append(ch)}
-    // церковь и челлендж — только если их ещё нет в «Моих расписаниях»
     {const mo=opt("scroll","Жизнеизучение и книги служения","Уитнесс Ли и Вочман Ни · в неделю, страниц в день или к дате","msb"+(msNew()?" newglow":""),()=>ms());
       if(msNew())mo.querySelector(".ptxt b").after(el("span","newbadge","Новое"));sheet.append(mo)}
+    {
+      const active=churchOn();
+      const ch=opt("flame","Расписание церкви","Санкт-Петербург · вся Библия за 2 года","spb church-option"+(active?" church-active":""),()=>{if(churchOn())return;close();enableChurch()});
+      if(active){ch.disabled=true;ch.querySelector(".ptxt").append(el("span","church-status","✓ Уже читаю"));}
+      sheet.append(ch);
+    }
     if(!confClosed()&&!(tracks().conf&&confSt().joined))sheet.append(opt("peak","Челлендж «Божья гора»","Исход 19–20 и Псалом 119 · до 28 октября · с друзьями","ch",()=>{close();state.planChosen=true;confJoin();render();toast("Вы в челлендже! Он на главной")}));
     // прежние свои расписания, которые сейчас не в списке
     const ex=state.extra||{},fin=new Set((state.finished||[]).map(f=>f.id)),old=myPlanList().filter(d=>!fin.has(d.id)&&!ex[d.id]&&!(d.id===SCHED.id&&tracks().spb&&!noPlan()));

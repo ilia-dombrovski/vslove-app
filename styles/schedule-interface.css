@@ -241,3 +241,8 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 @keyframes ptrring{0%{opacity:.9;transform:scale(.9)}100%{opacity:0;transform:scale(1.25)}}
 @keyframes ptrglow{0%,100%{box-shadow:0 0 0 0 rgba(255,122,26,0)}50%{box-shadow:0 0 0 6px rgba(255,122,26,.25)}}
 @media (prefers-reduced-motion:reduce){.ptrdot,.ptrtip,.bntip,.bn.need::before,.pact.ptr,.bsbtn.ptr,.umitem.ptr::after,.bsbtn.ptr::after{animation:none!important}}
+
+/* Ready-made church plan is always visible, including when already enabled. */
+.wopt.church-option{border-color:color-mix(in srgb,var(--ok) 55%,var(--line));align-items:center}
+.wopt.church-option.church-active{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 7%,var(--surface));opacity:1;cursor:default;box-shadow:none}
+.wopt.church-option .ptxt>.church-status{color:var(--ok);font-weight:700;font-size:.84rem;margin-top:3px}
