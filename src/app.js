@@ -801,7 +801,7 @@ function complete(k,pp){
   }else if(bothNow){
     ignite($("heroFlame"),2);
     // Без полноэкранного поздравления: пламя разгорается, остаётся возможность отменить отметку.
-    const msg="Оба отрывка прочитаны ✓"+aheadNote+(newAw>0&&!window.VSloveReaderMode?.isClassic()?" · Новая награда!":"");
+    const msg=(KEYS.length===1?"Отрывок прочитан ✓":"Оба отрывка прочитаны ✓")+aheadNote+(newAw>0&&!window.VSloveReaderMode?.isClassic()?" · Новая награда!":"");
     toast(msg,{label:"Отменить",fn:undoLast});
   }else if(firstK){
     const s=streak(k);

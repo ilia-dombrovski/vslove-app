@@ -322,8 +322,10 @@ async function main() {
     }
   }
   function applyProfileMode(data,uid){
+    const wasKnown=readerModeKnown;
     readerModeKnown=true;
     if(!modeSaving)setReaderMode(data?.readerMode,uid);
+    if(!wasKnown&&me?.uid===uid)refreshPush(false);
   }
   function closeReaderMode(){document.querySelector(".reader-mode-modal")?.remove();modeChoiceUid="";}
   function openReaderMode(first){
@@ -1824,16 +1826,31 @@ async function main() {
     try { await savePush(null, false); } catch (e) { console.warn(e); }
     O().toast("Напоминание выключено");
   }
-  async function refreshPush() { // токен иногда меняется — обновляем его и часовой пояс при каждом входе
-    if (!pushCapable() || Notification.permission !== "granted") return;
+  let pushRefreshBusy=false,pushRefreshAgain=false,pushRefreshedUid="",pushRefreshedAt=0;
+  async function refreshPush(force=true) {
+    if (!me || !readerModeKnown || !pushCapable() || Notification.permission !== "granted") return;
+    const uid=me.uid;
+    if(pushRefreshBusy){if(force)pushRefreshAgain=true;return}
+    if(!force&&pushRefreshedUid===uid&&Date.now()-pushRefreshedAt<60000)return;
+    pushRefreshBusy=true;
     try {
       const reminders = remindOn();
       const friends = !window.VSloveReaderMode?.isClassic() && O().ntLoad().friends !== false;
-      await savePush(reminders || friends ? await pushToken() : null, reminders);
-    } catch (e) { console.warn(e); }
+      const token=reminders||friends?await pushToken():null;
+      if(me?.uid!==uid)return;
+      if((reminders||friends)&&!token)throw new Error("Missing push token");
+      await savePush(token,reminders);
+      pushRefreshedUid=uid;pushRefreshedAt=Date.now();
+    } catch (e) { console.warn("Push registration failed",e); }
+    finally{
+      pushRefreshBusy=false;
+      if(pushRefreshAgain){pushRefreshAgain=false;refreshPush()}
+    }
   }
-  // кто уже разрешил уведомления — напоминание подключается само при входе
+  // Recover registration after a failed startup or reconnection without asking for permission again.
   function autoReminder() { if (me) refreshPush(); }
+  window.addEventListener("online",()=>refreshPush());
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshPush(false)});
 
   /* ---------- меню пользователя в шапке: «О себе» и «Выйти» ---------- */
   function closeUserMenu() { const m = document.querySelector(".usermenu"); if (m) m.remove(); top.setAttribute("aria-expanded", "false"); document.removeEventListener("click", outsideMenu, true); document.removeEventListener("keydown", escMenu); }
