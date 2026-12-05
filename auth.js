@@ -1516,10 +1516,13 @@ async function main() {
     if ($("fsearch")) return;
     const wrap = el("div", "fsearch"); wrap.id = "fsearch";
     const inp = document.createElement("input"); inp.type = "search"; inp.id = "fsInput"; inp.className = "fsinput";
-    inp.placeholder = "🔍 Имя, код или почта"; inp.autocomplete = "off"; inp.setAttribute("enterkeyhint", "search");
+    inp.placeholder = "Имя, код или почта"; inp.autocomplete = "off"; inp.setAttribute("enterkeyhint", "search");
+    inp.setAttribute("aria-label", "Поиск по имени, коду или почте");
+    const icon = el("span", "fsicon"); icon.setAttribute("aria-hidden", "true");
+    icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="10.5" cy="10.5" r="6.25" stroke="currentColor" stroke-width="1.9"/><path d="m15 15 5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
     const clr = el("button", "fsclear", "×"); clr.type = "button"; clr.hidden = true; clr.setAttribute("aria-label", "Очистить");
     const res = el("div", "fsres"); res.id = "fsRes"; res.hidden = true;
-    const row = el("div", "fsbar"); row.append(inp, clr); wrap.append(row, res);
+    const row = el("div", "fsbar"); row.append(icon, inp, clr); wrap.append(row, res);
     $("friendsList").before(wrap);
     const run = () => { clr.hidden = !inp.value; clearTimeout(fsTimer); fsTimer = setTimeout(() => fsSearch(inp.value), 250); };
     inp.addEventListener("input", run);
