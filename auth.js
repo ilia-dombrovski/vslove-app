@@ -298,7 +298,26 @@ async function main() {
   let lastFof = "";
   let presenceRevision = 0, presenceSequence = 0, presencePending = false;
   let lastReadingSyncError = "", lastReadingSyncAt = "";
-  let progressVerified = false, profileReady = false;
+  let progressVerified = false, profileReady = false, cloudHasPlan = false;
+  // Only confirmed cloud data may decide whether onboarding is needed.
+  function onboardingStatus() {
+    if (!me) return "signed-out";
+    if (!progressVerified || !profileReady) return "pending";
+    if (myNameSet) return "returning";
+    return cloudHasPlan ? "needs-name" : "new";
+  }
+  function notifyOnboarding() {
+    window.dispatchEvent(new Event("og-auth"));
+  }
+  function hasSavedPlan(s) {
+    if (!s) return false;
+    const hasReads = p => !!(p && ((p.nt && (p.nt.read?.length || p.nt.log?.length)) ||
+      (p.ot && (p.ot.read?.length || p.ot.log?.length))));
+    return !!(s.planChosen || (s.schedDef?.id && s.schedDef.id !== "spb") ||
+      Object.keys(s.myScheds || {}).length || hasReads(s) ||
+      Object.values(s.plans || {}).some(hasReads) || s.conf?.log?.length ||
+      s.hist?.length || s.finished?.length || s.frzDays?.length || s.comp?.length);
+  }
   let progressRecoveryBusy = false, profileRecoveryBusy = false;
   function fofChanged() {
     const fof = friendCardIndex();
@@ -322,6 +341,7 @@ async function main() {
   }
   function restoreReadingProgress(snap, uid) {
     const remote = snap.exists() ? snap.data() : null;
+    cloudHasPlan = hasSavedPlan(remote);
     if (!remote || preferLocalProgress(O().getState(), remote, uid)) {
       lsSet(progressPendingKey(uid), "1");
     } else {
@@ -1414,8 +1434,10 @@ async function main() {
       const startedAt = presenceRevision, ref = F.doc(db, "users", uid);
       F.getDocFromServer(ref).then((snap) => {
         if (!me || me.uid !== uid) return;
-        if (startedAt === presenceRevision) restoreReadingProgress(snap, uid);
+        cloudHasPlan = hasSavedPlan(snap.exists() ? snap.data() : null);
+        if (startedAt === presenceRevision && restoreReadingProgress(snap, uid) === false) return;
         progressVerified = true;
+        notifyOnboarding();
         publishSummary(true);
       }).catch((e) => console.warn("Reading progress recovery failed", e))
         .finally(() => { progressRecoveryBusy = false; });
@@ -1426,6 +1448,7 @@ async function main() {
       ensureProfile(me).then(() => {
         if (!me || me.uid !== uid) return;
         profileReady = true;
+        notifyOnboarding();
         publishSummary(true);
       }).catch((e) => console.warn("Profile recovery failed", e))
         .finally(() => { profileRecoveryBusy = false; });
@@ -1646,7 +1669,12 @@ async function main() {
         try {
           await F.setDoc(myRef, { nick, name: nick, nameSet: true }, { merge: true });
           await F.setDoc(F.doc(db, "cards", user.uid), { name: nick, photo: user.photoURL || "" }).catch(() => {});
-        } catch (e) { console.warn(e); }
+        } catch (e) {
+          console.warn(e); myNameSet = false;
+          go.disabled = false; go.textContent = "Повторить";
+          O().toast("Не удалось сохранить имя. Проверьте интернет.");
+          return;
+        }
         setTopName(); modal.remove(); resolve();
       };
       go.addEventListener("click", save);
@@ -1975,14 +2003,17 @@ async function main() {
   }
 
   /* ---------- session ---------- */
-  window.ogAuthInfo = () => ({ logged: !!me, name: me ? myName() : "", nameSet: myNameSet });
+  window.ogAuthInfo = () => ({ logged: !!me, name: me ? myName() : "", nameSet: myNameSet, onboardingStatus: onboardingStatus() });
   window.ogEnableReminder = () => enableReminder();
   window.ogSaveNick = async (nick) => {
-    if (!me) return; nick = String(nick || "").replace(/\s+/g, " ").trim().slice(0, 40); if (nick.length < 2) return;
+    if (!me) throw new Error("Not signed in");
+    nick = String(nick || "").replace(/\s+/g, " ").trim().slice(0, 40);
+    if (nick.length < 2) throw new Error("Invalid name");
+    const uid = me.uid;
+    await F.setDoc(F.doc(db, "profiles", uid), { nick, name: nick, nameSet: true }, { merge: true });
+    if (!me || me.uid !== uid) throw new Error("Account changed");
     myNick = nick; myNameSet = true; setTopName();
-    if (!myRef) myRef = F.doc(db, "profiles", me.uid);
-    await F.setDoc(myRef, { nick, name: nick, nameSet: true }, { merge: true }).catch((e) => console.warn(e));
-    await F.setDoc(F.doc(db, "cards", me.uid), { name: nick, photo: myPhoto() }).catch((e) => console.warn(e));
+    F.setDoc(F.doc(db, "cards", uid), { name: nick, photo: myPhoto() }).catch((e) => console.warn(e));
     try { publishSummary(); } catch (e) {}
   };
   A.onAuthStateChanged(auth, user => {
@@ -2002,7 +2033,8 @@ async function main() {
     clearTimeout(friendLoadTimer); friendLoadExpired = false; friendOrder = []; ownProgressSettled = false;
     requestCardsReady.clear(); requestCardsWaiting.clear();
     const friendHost = $("friendsList"); friendHost.replaceChildren(); delete friendHost.dataset.friendReady;
-    myProfile = {}; myCode = ""; myNick = ""; myNameSet = false;
+    myProfile = {}; myCode = ""; myNick = ""; myNameSet = false; cloudHasPlan = false;
+    window.__ogLoaded = false;
     Object.values(friendUnsubs).forEach((u) => u()); friendUnsubs = {}; friendData = {}; serverVerifiedFriends.clear(); globeReadCache = Object.create(null); myFriends = []; myFollowing = []; myFollowers = []; myDeclined = [];
     if (myUnsub) { myUnsub(); myUnsub = null; }
     if (inboxUnsub) { inboxUnsub(); inboxUnsub = null; } cheerQueue = []; seenCheers.clear();
@@ -2070,7 +2102,8 @@ async function main() {
       catch (e) { console.warn("Profile initialization failed; keep reading sync active", e); O().toast("Не удалось полностью загрузить профиль. Синхронизация продолжится при подключении."); }
       finally { profileRecoveryBusy = false; }
       if (!me || me.uid !== user.uid) return;
-      if (!myNameSet && !window.__onbActive && !document.body.classList.contains("onbon")) await askName(user); // в «первом входе» имя спрашивается на своём шаге
+      notifyOnboarding();
+      if (profileReady && progressVerified && !myNameSet && !window.__onbActive && !document.body.classList.contains("onbon")) await askName(user); // в «первом входе» имя спрашивается на своём шаге
       if (!me || me.uid !== user.uid) return;
       if (user.email) F.setDoc(F.doc(db, "emails", user.email.toLowerCase()), { uid: user.uid }).catch((e) => console.warn(e));
       $("myEmail").textContent = user.email || "";
@@ -2094,7 +2127,10 @@ async function main() {
         const hideChanged = !!myProfile.globeHide !== globeHide;
         if (hideChanged) { globeHide = !!myProfile.globeHide; if (window.OgonekGlobe) window.OgonekGlobe.setVisible(!globeHide); }
         // A server-confirmed profile snapshot also recovers the privacy choice.
-        if (!profileReady && snap.exists() && !snap.metadata.fromCache) { profileReady = true; publishSummary(true); }
+        if (!profileReady && snap.exists() && !snap.metadata.fromCache) {
+          myNameSet = !!(myProfile.nameSet || myProfile.nick);
+          profileReady = true; notifyOnboarding(); publishSummary(true);
+        }
         else if (hideChanged && profileReady && progressVerified) publishSummary();
         // Заявки показываем только в разделе друзей, без всплывающих уведомлений.
         friendPreviews = buildFriendPreviews(myProfile.friends || [], friendData, myProfile.fof || friendPreviews);
