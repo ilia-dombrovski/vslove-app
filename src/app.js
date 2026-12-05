@@ -1823,7 +1823,7 @@ function openBooks(list,who,ministryBooks,embedded=false){
     .filter(x=>typeof x[0]==="string"&&x[0]);
   const read=new Map(list.map(x=>[x[0],x]));
   const modal=embedded?null:el("div","fmodal"),sheet=el("section","fsheet bshelf lib"+(embedded?" lib-embedded":"")+(!mine&&!embedded?" lib-compact":""));if(!embedded){sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true")}sheet.setAttribute("aria-label",mine?"Моя библиотека":"Библиотека");
-  const close=()=>{if(!modal)return;if(typeof globeCleanup==="function")globeCleanup();modal.remove();document.removeEventListener("keydown",esc)};const esc=e=>{if(e.key==="Escape")close()};
+  const close=()=>{if(!modal)return;modal.remove();document.removeEventListener("keydown",esc)};const esc=e=>{if(e.key==="Escape")close()};
   if(modal){modal.addEventListener("click",e=>{if(e.target===modal)close()});document.addEventListener("keydown",esc)}
   const head=el("div","fhead"),h=el("h2",null,mine?"Моя библиотека":"Библиотека · "+(who||"друг"));const x=el("button","fclose","×");x.type="button";x.setAttribute("aria-label","Закрыть");x.addEventListener("click",close);head.append(h);if(!embedded)head.append(x);
   if(!embedded)sheet.append(head);
@@ -1836,24 +1836,9 @@ function openBooks(list,who,ministryBooks,embedded=false){
     return {id:x.id,B,total,n,last:typeof x.last==="string"?x.last:"",full:n===total,pct:total?Math.round(n/total*100):0};
   }).filter(Boolean).sort((a,b)=>a.last<b.last?1:a.last>b.last?-1:0);
   const byId=new Map(ms.map(o=>[o.id,o])),lsAll=ms.filter(o=>o.B.k==="ls"),oth=ms.filter(o=>o.B.k!=="ls");
-  const nLs=lsAll.filter(o=>o.full).length;
-  // итоги: по одной плитке на каждую часть шкафа
-  const sum=el("div","libsum");
-  const tile=(num,of,label,status="")=>{
-    const t=el("div","libtile"),b=el("b",null,String(num));
-    if(of)b.append(el("small",null,"/"+of));
-    t.append(b,el("span",null,label));
-    if(status)t.append(el("small","libtile-status",status));
-    return t;
-  };
-  if(mine){
-    const starting=lsAll.length-nLs,nO=oth.filter(o=>o.full).length,reading=oth.length-nO;
-    sum.append(tile(nLs,MSB.ls.length,"Жизнеизучение",starting?"Начато "+starting:""),
-      tile(nO,0,"Служение",reading?"Читаю "+reading:""));
-  }
   // шкаф: сверху Библия, ниже Жизнеизучение, ниже остальные книги служения
   const cab=el("div","bcase"),info=el("div","shelfinfo libinfo",mine?"Нажмите на корешок — покажу, что прочитано.":"Нажмите на корешок, чтобы узнать дату.");
-  const pick=(sp,html)=>{cab.querySelectorAll(".spine.on").forEach(q=>q.classList.remove("on"));sp.classList.add("on");info.innerHTML=html;if(embedded&&!info.isConnected)cab.after(info)};
+  const pick=(sp,html)=>{cab.querySelectorAll(".spine.on").forEach(q=>q.classList.remove("on"));sp.classList.add("on");info.innerHTML=html;if(!info.isConnected)cab.after(info)};
   const board=(plate,sub,row,cls)=>{const w=el("div","bboard"+(cls?" "+cls:""));const pl=el("div","bplank");pl.append(el("b",null,plate));if(sub)pl.append(el("span",null,sub));w.append(row,pl);cab.append(w)};
   [["ot","Ветхий Завет"],["nt","Новый Завет"]].forEach(([t,title])=>{
     const L=BOOKS.filter(b=>b.t===t),row=el("div","shelfrow bible-shelfrow");
@@ -1881,54 +1866,11 @@ function openBooks(list,who,ministryBooks,embedded=false){
     if(!embedded)row.append(el("span","bslot","Здесь встанут книги, которые вы читаете"));
     board("Книги служения",oth.filter(o=>o.full).length+" прочитано",row,"lsboard")}
   sheet.append(cab);
-  if(!embedded){sheet.append(info);if(sum.childElementCount)sheet.append(sum)}
-  // Мой путь: та же география книг, что на глобусе читателей.
-  // Тропинки строятся по отметкам чтения, а точки показывают завершённые книги.
-  const validDate=d=>typeof d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=today();
-  const bible=list.filter(([id,d])=>BOOK[id]&&validDate(d))
-    .map(([id,date])=>({id,date,name:BOOK[id].n,
-      label:BOOK[id].a||id,kind:"bible"}));
-  const ministry=ms.filter(o=>o.full).map(o=>{
-    const date=mine?[...o.finishedDates.values()].sort().at(-1):o.last;
-    return {id:"ms:"+o.id,date:validDate(date)?date:"",
-      name:o.B.t,label:o.B.t,kind:o.B.k==="ls"?"ls":"ministry"};
-  });
-  const route=mine?bibleReadingHistory(validDate):bible;
-  const history=bible.concat(ministry).sort((a,b)=>
-    a.date<b.date?-1:a.date>b.date?1:a.name.localeCompare(b.name,"ru"));
-  const heading=el("div","reading-globe-heading");
-  heading.append(el("h3",null,"Мой путь чтения"),
-    el("span",null,"Прочитано: "+history.length+" "+plural(history.length,"книга","книги","книг")));
-  const globeHost=el("div","reading-globe-host","Загружаю карту книг…");
-  const bookDetail=el("div","reading-book-detail");
-  bookDetail.hidden=true;bookDetail.setAttribute("aria-live","polite");
-  const explain=el("p","reading-globe-hint",
-    mine?"Перемещайте карту. Нажмите на отметку или участок прочитанной книги, чтобы увидеть дату.":"Нажмите на книгу или отметку, чтобы увидеть дату.");
-  const globePanel=el("div","reading-globe-panel");
-  globePanel.append(globeHost,bookDetail);
-  if(embedded){globePanel.setAttribute("role","region");globePanel.setAttribute("aria-label","Карта чтения");sheet.append(globePanel)}
-  else sheet.append(heading,globePanel,explain);
-  let globeCleanup=null;
-  const mount=()=>{
-    if(!globeHost.isConnected||globeCleanup)return;
-    const G=window.OgonekGlobe;
-    if(!G||typeof G.mountReading!=="function"){setTimeout(mount,180);return}
-    globeHost.textContent="";
-    globeCleanup=G.mountReading(globeHost,history,route,items=>{
-      bookDetail.hidden=false;
-      bookDetail.replaceChildren(...items.flatMap(item=>[
-        el("b",null,item.name),el("span",null,"Прочитана "+fmtLong(item.date))
-      ]));
-      bookDetail.scrollIntoView({block:"nearest"});
-    });
-    if(embedded)window.__readingGlobeDestroy=globeCleanup;
-  };
   if(embedded){
     if(typeof window.__readingGlobeDestroy==="function")window.__readingGlobeDestroy();
     window.__readingGlobeDestroy=null;
     const holder=$("libraryInline");if(holder)holder.replaceChildren(sheet);
   }else{modal.append(sheet);document.body.append(modal)}
-  mount();
 }
 /* ---------- пройденные расписания и управление своими расписаниями ---------- */
 // расписание пройдено, когда прочитаны все его дни; запоминаем это навсегда (даже если расписание потом удалить)
