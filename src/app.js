@@ -1639,7 +1639,6 @@ function openPlans(start,E){
     const f={ms:E?E.ms:160,from:E&&E.from||1,pw:E&&E.pw||2,rev:E?!!E.rev:true,start:E&&E.start||today(),emb:E&&E.emb||"scroll",name:E?E.name||"":"",tab:"ls",named:!!E,wd:E&&Array.isArray(E.wd)?E.wd.map(Boolean):[true,true,true,true,true,true,true],paper:E?!!E.paper:true,by:E&&E.by||"week",ppd:E&&E.ppd||5,end:E&&E.end||""};
     if(msBook(f.ms)&&msBook(f.ms).k!=="ls")f.tab="other";
     f.name=msBook(f.ms).t; // название и значок назначаются автоматически
-    sheet.append(el("p","hint mstop","Книги с сайта ministrybooks.online. В карточке на главной — ссылка прямо на нужную страницу."));
     // The title comes from the selected book; assign a free emblem without user input.
     const msAutoPlans=[...myPlanList0(),...(state.finished||[]).map(x=>({id:x.id,emb:x.emb||x.e||x.def?.emb}))];
     function updateMsIdentity(){
