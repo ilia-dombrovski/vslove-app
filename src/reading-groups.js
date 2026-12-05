@@ -384,8 +384,6 @@ function invite(){if(window.VSloveReaderMode?.isClassic())return;
     <div class="rgpick" data-list></div>
     <div class="rglbl">Или отправьте ссылку</div>
     <button class="rgbtn sec" type="button" data-copy>🔗 Скопировать ссылку на группу</button>
-    ${!DEMO&&navigator.share?`<button class="rgbtn sec" type="button" data-share>📤 Отправить через…</button>`:""}
-    <p class="rghint">Друг откроет ссылку, нажмёт «Присоединиться» — и чтение группы появится у него в приложении «В Слове».</p>
     <button class="rgbtn" type="button" data-done>Готово</button>`,(el,close)=>{
     const draw=()=>{G=F;const fr_=free(),P=pending();
       el.querySelector("[data-free]").textContent=(fr_>0?`Свободно ${fr_} ${pl(fr_,"место","места","мест")} из ${MAX()-1}.`:fr_<0?`Приглашений больше, чем мест — отзовите лишние.`:P.length?`Все места разобраны приглашениями. Отзовите приглашение, чтобы позвать другого.`:`Все места заняты — в группе ${MAX()} ${pl(MAX(),"человек","человека","человек")}.`)
@@ -414,9 +412,8 @@ function invite(){if(window.VSloveReaderMode?.isClassic())return;
         NET.revoke(uidOf(id),F.code).then(()=>{pend=pend.filter(x=>x!==id);saveSent();draw();try{O().toast(`Приглашение ${who(id).name} отозвано`)}catch(_){}})
           .catch(err=>{console.warn(err);u.disabled=false;u.textContent="Отозвать";O().toast("Не удалось отозвать. Проверьте интернет.")})}
     });
-    const url=location.origin+location.pathname+"?group="+F.code, gname=F.name;
+    const url=location.origin+location.pathname+"?group="+F.code;
     el.querySelector("[data-copy]").onclick=e=>{try{navigator.clipboard.writeText(url).catch(()=>{})}catch(_){}e.target.textContent="✓ Ссылка скопирована"};
-    const sh=el.querySelector("[data-share]");if(sh)sh.onclick=()=>{try{navigator.share({title:"В Слове · "+gname,text:"Читаем Библию вместе в группе «"+gname+"». Присоединяйся:",url}).catch(()=>{})}catch(_){}};
     el.querySelector("[data-done]").onclick=close;
   });
 }
@@ -448,7 +445,7 @@ function setup(edit){if(window.VSloveReaderMode?.isClassic())return;
     <div class="rglbl">Общение <span style="font-weight:500;color:var(--muted)">— по желанию</span></div>
     <div data-meet></div>
     <button class="rgbtn" type="button" data-make>${edit?"Сохранить":"Создать группу"}</button>
-    ${edit?"":`<p class="rghint" style="text-align:center">Потом вы отправите друзьям ссылку — они просто присоединятся.</p>`}`,(el,close)=>{
+    `,(el,close)=>{
     const modal=el.closest(".rgmodal"), W=el.querySelector("[data-what]"), mk=el.querySelector("[data-make]");
     el.querySelectorAll("[data-sz]").forEach(b=>b.onclick=()=>{size=+b.dataset.sz;el.querySelectorAll("[data-sz]").forEach(x=>x.classList.toggle("on",x===b))});
     const MX=el.querySelector("[data-meet]");
