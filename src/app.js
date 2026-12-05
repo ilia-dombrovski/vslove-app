@@ -1672,7 +1672,6 @@ function openPlans(start,E){
         if(!L.length)grid.append(el("p","hint","Ничего не нашлось. Попробуйте другое слово."));
         else if(L.length>lim){const more=el("button","linkbtn msmore","Показать все — "+L.length);more.type="button";more.addEventListener("click",()=>{f.oall=true;drawBooks()});grid.append(more)}}
       const listOpen=f.tab!=="other"||f.oopen;oCtl.hidden=f.tab!=="other"||!f.oopen;grid.hidden=!listOpen;grid.classList.toggle("msolist",f.tab==="other");
-      oHint.hidden=f.tab!=="other"||!f.oopen;
       // пока книга не выбрана, остальные шаги не показываем
       if(typeof stF!=="undefined"){const hr=f.tab==="other"&&f.oopen;[paceBox,stF,prev,go].forEach(x=>x.hidden=hr);if(hr){fromF.hidden=true;papL.hidden=true}}oFoot.hidden=f.tab!=="other"||!f.oopen;
       if(!oFoot.hidden){const tot=grid.querySelectorAll(".msrowb").length;oFoot.textContent=tot>4?"↓ Листайте список · показано "+tot+(f.oN>tot?" из "+f.oN:""):"";oFoot.hidden=tot<=4}
@@ -1689,8 +1688,8 @@ function openPlans(start,E){
     const oC=el("select","msfrom");oC.setAttribute("aria-label","Раздел");const o0=el("option",null,"Все разделы");o0.value="";oC.append(o0);MSB.cats.forEach((c,i)=>{const o=el("option",null,c+" ("+MSB.other.filter(r=>r[3]===i).length+")");o.value=i;oC.append(o)});
     oC.addEventListener("change",()=>{f.oc=oC.value===""?null:+oC.value;f.oall=false;drawBooks()});
     oCtl.append(oS,oA,oC);oCtl.hidden=true;
-    const oHint=el("p","mshint","Нажмите на книгу, чтобы выбрать её. Дальше — настройки чтения."),oFoot=el("div","msfoot");oHint.hidden=oFoot.hidden=true;
-    bookBox.append(tabs,oCtl,oHint,grid,oFoot,info);
+    const oFoot=el("div","msfoot");oFoot.hidden=true;
+    bookBox.append(tabs,oCtl,grid,oFoot,info);
     // с какого сообщения
     const fromSel=el("select","msfrom");fromSel.setAttribute("aria-label","С какого сообщения начать");
     fromSel.addEventListener("change",()=>{f.from=+fromSel.value||1;upd()});
