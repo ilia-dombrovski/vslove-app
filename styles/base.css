@@ -1462,7 +1462,9 @@ body.globe-open .fmodal .fsheet.lib-compact{
 #friendsCard #friendsAll{margin:0;color:var(--muted)}
 #friendsCard #friendsAll[aria-pressed="true"]{color:var(--link)}
 #friendsCard .fsearch{margin:0;gap:0}
-#friendsCard .fsinput{border:0;border-radius:10px;padding:10px 38px 10px 12px;background:var(--surface)}
+#friendsCard .fsinput{border:0;border-radius:10px;padding:10px 38px 10px 40px;background:var(--surface)}
+#friendsCard .fsicon{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--link);display:grid;place-items:center;pointer-events:none;z-index:1}
+#friendsCard .fsicon svg{width:20px;height:20px;display:block}
 #friendsCard .fsres{padding:4px 0;border:0;border-radius:0;gap:0}
 #friendsCard:has(#fsRes:not([hidden])) #friendsList,#friendsCard:has(#fsRes:not([hidden])) #friendsDirectory{display:none!important}
 #friendsCard .friends,#friendsCard .reader-directory,#friendsCard .reader-list{gap:0}
