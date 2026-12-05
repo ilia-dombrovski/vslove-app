@@ -1,0 +1,14 @@
+/* Classic keeps the existing colours, reading marks and static flame. */
+body[data-reader-mode="classic"] :is(#gemChip,#pathCard,#quizCard,#groupCard,#confCard,#appTabs,#friendsCard,#friendsEmpty,#inviteCard,.bnglobe,.rgmodal,.nt-social,.olater,.sparks,.coachtip){display:none!important}
+body[data-reader-mode="classic"] *,body[data-reader-mode="classic"] *::before,body[data-reader-mode="classic"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+body[data-reader-mode="classic"] .tcard .tbtn{min-height:44px}
+body[data-reader-mode="classic"] .tcard .name{font-size:clamp(17px,4.6vw,22px)}
+.reader-mode-sheet{max-width:440px}
+.reader-mode-modal{z-index:100000!important}
+.reader-mode-choice{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;padding:14px;margin:6px 0;border:1px solid var(--line,#ddd);border-radius:14px;background:var(--surface,#fff);color:var(--text,inherit);cursor:pointer}
+.reader-mode-choice[aria-pressed="true"]{border:2px solid #ff7a1a}
+.reader-mode-choice strong,.reader-mode-choice small{display:block}
+.reader-mode-choice small{margin-top:5px;line-height:1.4}
+.reader-mode-choice .ico{flex:none;color:#ff7a1a}
+.reader-mode-note{margin-top:10px}
+.reader-mode-menu-sub{font-size:11px;opacity:.7;display:block}

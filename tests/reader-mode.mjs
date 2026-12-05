@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+const body={dataset:{}},events=[];
+const win={dispatchEvent:e=>events.push(e.detail)};
+const ctx={window:win,document:{body,querySelectorAll:()=>[]},CustomEvent:class{constructor(type,opts){this.type=type;this.detail=opts.detail;}}};
+vm.runInNewContext(fs.readFileSync(new URL("../src/reader-mode.js",import.meta.url),"utf8"),ctx);
+const m=win.VSloveReaderMode;
+assert.equal(m.get(),"advanced");assert.equal(body.dataset.readerMode,"advanced");
+m.apply("classic");assert.equal(m.isClassic(),true);assert.equal(body.dataset.readerMode,"classic");assert.deepEqual(events,["classic"]);
+m.apply("classic");assert.equal(events.length,1);
+m.apply("advanced");assert.equal(m.isClassic(),false);assert.equal(events.length,2);
+m.apply("bogus");assert.equal(m.get(),"advanced");assert.equal(m.valid("conf"),false);
+console.log("reader-mode: OK");

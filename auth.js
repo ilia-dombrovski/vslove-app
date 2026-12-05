@@ -267,6 +267,7 @@ async function main() {
     const snap = await F.getDocFromServer(profileRef);
     if (!me || me.uid !== user.uid) return;
     const data = snap.exists() ? snap.data() : null;
+    myProfile=Object.assign({},data||{});applyProfileMode(data,user.uid);
     globeHide = !!(data && data.globeHide);
     myNick = (data && data.nick) || ""; myNameSet = !!(data && (data.nameSet || data.nick));
     if (data && data.code) myCode = data.code;
@@ -306,7 +307,61 @@ async function main() {
     if (myNameSet) return "returning";
     return cloudHasPlan ? "needs-name" : "new";
   }
+  /* Reader mode is independent of schedules and of the existing conference mode. */
+  let modeSaving=false, modeChoiceUid="", readerModeKnown=false;
+  const readerMode=()=>window.VSloveReaderMode;
+  function setReaderMode(value, uid){
+    const R=readerMode();if(!R)return;
+    const v=R.valid(value)?value:"advanced";
+    if(uid)lsSet("vslove-reader-mode-"+uid,v);
+    const changed=R.get()!==v;R.apply(v);
+    if(changed&&me){
+      if(R.isClassic()){closeAll();closeProfile();if(cheerShown){document.querySelectorAll(".cheerin").forEach(s=>s.closest(".fmodal")?.remove());cheerQueue.unshift(cheerShown);cheerShown=null;}}
+      else {showNextCheer();if(profileReady)try{setupGroups()}catch(e){console.warn(e)}}
+      if(readerModeKnown)refreshPush();
+    }
+  }
+  function applyProfileMode(data,uid){
+    readerModeKnown=true;
+    if(!modeSaving)setReaderMode(data?.readerMode,uid);
+  }
+  function closeReaderMode(){document.querySelector(".reader-mode-modal")?.remove();modeChoiceUid="";}
+  function openReaderMode(first){
+    if(!me||document.querySelector(".reader-mode-modal")||!readerMode())return;
+    const uid=me.uid;modeChoiceUid=uid;
+    const modal=el("div","fmodal reader-mode-modal"),sheet=el("div","fsheet reader-mode-sheet");
+    sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");sheet.setAttribute("aria-label","Режим приложения");
+    let selected=first?"":readerMode().get();
+    const hd=el("div","fhead");hd.append(el("h2",null,"Режим приложения"));
+    if(!first){const x=el("button","fclose","×");x.type="button";x.setAttribute("aria-label","Закрыть");x.onclick=()=>{if(!modeSaving)closeReaderMode()};hd.append(x)}
+    sheet.append(hd,el("p","hint","Выберите удобный для вас режим."));
+    const choices=[];
+    const go=el("button","btn-main","Продолжить");go.type="button";go.disabled=!selected;
+    for(const [id,icon,title,desc] of [["classic","book","Классический","Спокойный интерфейс: чтение, пламя без анимации, библиотека и график."],["advanced","flame","Продвинутый","Все возможности: друзья, Глобус, Путь, группы и Алмазы."]]){
+      const b=el("button","reader-mode-choice");b.type="button";b.append(O().ico(icon));const tx=el("span");tx.append(el("strong",null,title),el("small",null,desc));b.append(tx);
+      b.setAttribute("aria-pressed",String(selected===id));choices.push([id,b]);
+      b.onclick=()=>{if(modeSaving)return;selected=id;choices.forEach(([v,c])=>c.setAttribute("aria-pressed",String(v===id)));go.disabled=false};sheet.append(b);
+    }
+    const note=el("p","hint reader-mode-note","Режим можно изменить в меню профиля. Прогресс чтения сохраняется.");
+    go.onclick=async()=>{
+      if(!selected||modeSaving||me?.uid!==uid)return;
+      modeSaving=true;go.disabled=true;choices.forEach(([,b])=>b.disabled=true);go.textContent="Сохраняю…";
+      try{
+        await F.setDoc(F.doc(db,"profiles",uid),{readerMode:selected},{merge:true});
+        if(me?.uid!==uid)return;
+        myProfile=Object.assign({},myProfile,{readerMode:selected});
+        setReaderMode(selected,uid);closeReaderMode();O().toast(selected==="classic"?"Классический режим":"Продвинутый режим");
+      }catch(e){console.warn(e);if(me?.uid===uid){go.textContent="Повторить";O().toast("Не удалось сохранить режим. Проверьте интернет.")}}
+      finally{modeSaving=false;go.disabled=false;choices.forEach(([,b])=>b.disabled=false)}
+    };
+    sheet.append(go,note);modal.append(sheet);document.body.append(modal);choices[0][1].focus();
+  }
+  function maybeChooseReaderMode(){
+    if(!me||!profileReady||!progressVerified||modeSaving||modeChoiceUid===me.uid)return;
+    if(onboardingStatus()==="new"&&!readerMode()?.valid(myProfile.readerMode))openReaderMode(true);
+  }
   function notifyOnboarding() {
+    maybeChooseReaderMode();
     window.dispatchEvent(new Event("og-auth"));
   }
   function hasSavedPlan(s) {
@@ -457,7 +512,7 @@ async function main() {
   // друг ищется по коду (6 знаков), по почте Google или по ID
   const findFriendUid=createFriendLookup(F,db);
 
-  async function addFriendByCode(input) {
+  async function addFriendByCode(input) {if(window.VSloveReaderMode?.isClassic())return;
     const raw = (input || "").trim();
     if (!raw) { O().toast("Введите код, почту или ID друга"); return; }
     try {
@@ -595,7 +650,7 @@ async function main() {
   }
   const msgText = (c) => { const L = KIND[kindOf(c)].list; return L[c.msg] || L[0]; };
 
-  function systemNotify(c) {
+  function systemNotify(c) {if(window.VSloveReaderMode?.isClassic())return;
     if (!("Notification" in window) || Notification.permission !== "granted" || !document.hidden) return;
     try { if (O().ntLoad && !O().ntLoad().friends) return; } catch (e) {} // «От друзей» выключено в настройках уведомлений
     const title = (c.name || "Друг") + " " + KIND[kindOf(c)].verb;
@@ -605,7 +660,7 @@ async function main() {
     } else { try { new Notification(title, opts); } catch (e) {} }
   }
 
-  function showNextCheer() {
+  function showNextCheer() {if(window.VSloveReaderMode?.isClassic())return;
     if (cheerShown || !cheerQueue.length) return;
     if (document.querySelector(".fmodal")) { setTimeout(showNextCheer, 1500); return; }
     const c = cheerQueue.shift(); cheerShown = c;
@@ -1249,7 +1304,7 @@ async function main() {
     return row;
   }
   // отдельный экран: все друзья, подписчики и подписки (удобно, когда друзей много)
-  function openAll(tab) {
+  function openAll(tab) {if(window.VSloveReaderMode?.isClassic())return;
     closeAll(); closeProfile(); allTab = tab === "friends" ? "friends" : "readers"; allOpen = true;
     readerSearch = "";
     const modal = el("div", "fmodal fall"), sheet = el("div", "fsheet");
@@ -1408,7 +1463,7 @@ async function main() {
     }
   }
   function globeRelSync() { refreshGlobeList(); }
-  function openGlobe() {
+  function openGlobe() {if(window.VSloveReaderMode?.isClassic())return;
     const G = window.OgonekGlobe; if (!G || !me) return;
     stopGlobeLive();
     const mine = Object.assign(globeDoc(O().summary()), { id: me.uid, rel: "me", gender: myG() });
@@ -1724,7 +1779,7 @@ async function main() {
     if (token) base.tokens = F.arrayUnion(token);
     const ref = F.doc(db, "push", me.uid);
     // новые поля: hours (все часы напоминаний) и friends; если правила Firestore их ещё не знают — сохраняем как раньше
-    try { await F.setDoc(ref, Object.assign({}, base, { hours, friends: cfg ? !!cfg.friends : true }), { merge: true }); }
+    try { await F.setDoc(ref, Object.assign({}, base, { hours, friends: !window.VSloveReaderMode?.isClassic() && (cfg ? !!cfg.friends : true) }), { merge: true }); }
     catch (e) { console.warn(e); await F.setDoc(ref, base, { merge: true }); }
   }
   // окно «Уведомления» (из меню имени и из подсказки «Новое»)
@@ -1772,7 +1827,7 @@ async function main() {
     if (!pushCapable() || Notification.permission !== "granted") return;
     try {
       const reminders = remindOn();
-      const friends = O().ntLoad().friends !== false;
+      const friends = !window.VSloveReaderMode?.isClassic() && O().ntLoad().friends !== false;
       await savePush(reminders || friends ? await pushToken() : null, reminders);
     } catch (e) { console.warn(e); }
   }
@@ -1892,7 +1947,10 @@ async function main() {
       out.dataset.armed = "1"; outT.textContent = "Нажмите ещё раз, чтобы выйти";
       setTimeout(() => { delete out.dataset.armed; outT.textContent = "Выйти"; }, 3000);
     });
-    m.append(who, about, bell, archive, awards, out);
+    const mode=item("","book","Режим приложения");
+    mode.querySelector(".umt").append(el("small","reader-mode-menu-sub",window.VSloveReaderMode?.isClassic()?"Классический":"Продвинутый"));
+    mode.onclick=()=>{closeUserMenu();openReaderMode(false)};
+    m.append(who,about,mode,bell,archive);if(!window.VSloveReaderMode?.isClassic())m.append(awards);m.append(out);
     const r = top.getBoundingClientRect();
     m.style.top = (r.bottom + window.scrollY + 6) + "px";
     m.style.right = Math.max(8, document.documentElement.clientWidth - r.right) + "px";
@@ -1912,6 +1970,7 @@ async function main() {
       cheerSent: (uid, join) => sentToday(uid, join ? "confjoin" : "conf"),
       friends: () => myFriends.filter((u) => sameSex(friendData[u])).map((u) => ({ uid: u, name: (friendData[u] && friendData[u].name) || "Друг", photo: (friendData[u] && friendData[u].photo) || "", g: (friendData[u] && friendData[u].gender) || "" })),
       async create(data) {
+        if(window.VSloveReaderMode?.isClassic())throw new Error("Группы доступны в продвинутом режиме");
         for (let i = 0; i < 6; i++) {
           const code = randomCode();
           const ok = await F.runTransaction(db, async (tx) => {
@@ -1965,6 +2024,7 @@ async function main() {
       // друзья из «В Слове» — чтобы позвать их в группу
       friends: () => myFriends.filter((u) => sameSex(friendData[u])).map((u) => ({ uid: u, name: (friendData[u] && friendData[u].name) || "Друг", photo: (friendData[u] && friendData[u].photo) || "", g: (friendData[u] && friendData[u].gender) || "" })),
       invite(uid, code, gname) {
+        if(window.VSloveReaderMode?.isClassic())return Promise.reject(new Error("Группы доступны в продвинутом режиме"));
         return F.setDoc(F.doc(db, "groupinv", uid, "inbox", code), { from: me.uid, name: nm(), photo: ph(), group: code, gname: String(gname || "").slice(0, 60), at: Date.now() });
       },
       dropInvite(code) { return F.deleteDoc(F.doc(db, "groupinv", me.uid, "inbox", code)).catch(() => {}); },
@@ -2000,6 +2060,7 @@ async function main() {
       update(code, patch) { return F.updateDoc(gref(code), patch); },
       remove(code) { return F.deleteDoc(gref(code)); }, // удалить группу — только создатель
       join(code) {
+        if(window.VSloveReaderMode?.isClassic())return Promise.resolve(false);
         return F.runTransaction(db, async (tx) => {
           const s = await tx.get(gref(code)); if (!s.exists()) return false;
           const d = s.data(), m = d.members || [];
@@ -2063,6 +2124,7 @@ async function main() {
     if ($("fsInput")) $("fsInput").value = "";
     if ($("fsRes")) { $("fsRes").hidden = true; $("fsRes").replaceChildren(); }
     if ($("fsearch")) { const clear = $("fsearch").querySelector(".fsclear"); if(clear) clear.hidden=true; }
+    closeReaderMode();readerModeKnown=false;
     myProfile = {}; myCode = ""; myNick = ""; myNameSet = false; cloudHasPlan = false;
     window.__ogLoaded = false;
     Object.values(friendUnsubs).forEach((u) => u()); friendUnsubs = {}; friendData = {}; serverVerifiedFriends.clear(); globeReadCache = Object.create(null); myFriends = []; myFollowing = []; myFollowers = []; myDeclined = [];
@@ -2076,7 +2138,7 @@ async function main() {
       clearTimeout(pubTimer); presenceSequence++; presencePending = false;
       progressVerified = false; profileReady = false;
       progressRecoveryBusy = false; profileRecoveryBusy = false;
-      me = null; O().setRemote(null); O().onSave = null; O().onPersonClick = null; O().setPathPeople([]); closeProfile();
+      me = null; readerMode()?.apply("advanced"); O().setRemote(null); O().onSave = null; O().onPersonClick = null; O().setPathPeople([]); closeProfile();
       $("friendsCard").hidden = true; $("inviteCard").hidden = true;
       { const fe = $("friendsEmpty"); if (fe) fe.hidden = false; }
       window.ogRefresh();
@@ -2085,12 +2147,10 @@ async function main() {
     clearTimeout(pubTimer); presenceSequence++; presencePending = false;
     progressVerified = false; profileReady = false;
     progressRecoveryBusy = false; profileRecoveryBusy = false;
-    me = user; O().setMyPhoto(user.photoURL);
+    me = user; readerMode()?.apply(lsGet("vslove-reader-mode-"+user.uid)); O().setMyPhoto(user.photoURL);
     top.setAttribute("aria-haspopup", "menu"); top.setAttribute("aria-expanded", "false");
     openAccount = toggleUserMenu;
     $("storage").textContent = "Прогресс сохраняется в вашем аккаунте";
-    autoReminder();
-
     const ref = F.doc(db, "users", user.uid);
     myRef = F.doc(db, "profiles", user.uid);
     // Make the friends interface available before any network reads finish.
@@ -2133,6 +2193,7 @@ async function main() {
       finally { profileRecoveryBusy = false; }
       if (!me || me.uid !== user.uid) return;
       notifyOnboarding();
+      if(readerModeKnown)autoReminder();
       if (profileReady && progressVerified && !myNameSet && !window.__onbActive && !document.body.classList.contains("onbon")) await askName(user); // в «первом входе» имя спрашивается на своём шаге
       if (!me || me.uid !== user.uid) return;
       if (user.email) F.setDoc(F.doc(db, "emails", user.email.toLowerCase()), { uid: user.uid }).catch((e) => console.warn(e));
@@ -2146,7 +2207,7 @@ async function main() {
       window.ogSetGender = (g) => { if (g !== "m" && g !== "f") return; if (myProfile.gender === g) return; myProfile = Object.assign({}, myProfile, { gender: g }); F.setDoc(myRef, { gender: g }, { merge: true }).catch((e) => console.warn(e)); renderFriends(); };
       let genderAsked = false;
       myUnsub = F.onSnapshot(myRef, (snap) => {
-        const oldPh = myPhoto(); myProfile = snap.exists() ? snap.data() : {}; if (myPhoto() !== oldPh) O().setMyPhoto(myPhoto());
+        const oldPh = myPhoto(); myProfile = snap.exists() ? snap.data() : {}; if(!snap.metadata.fromCache)applyProfileMode(myProfile,user.uid); if (myPhoto() !== oldPh) O().setMyPhoto(myPhoto());
         // пол: из профиля → на телефон; выбран на телефоне, а в профиле нет → в профиль; нигде нет → одно окно «Ваш пол»
         { const pg = myProfile.gender, lg = myG();
           if (pg === "m" || pg === "f") { if (pg !== lg && window.ogGenderLocal) window.ogGenderLocal(pg); }

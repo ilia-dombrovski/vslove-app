@@ -42,14 +42,14 @@ function makeIceWav(){
   for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,pcm[i]*gain))*32767,true);
   return URL.createObjectURL(new Blob([buf],{type:"audio/wav"}));
 }
-function iceSound(){
+function iceSound(){if(window.VSloveReaderMode?.isClassic())return;
   try{
     try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
     if(!fireWav.ice)fireWav.ice=makeIceWav();
     const a=new Audio(fireWav.ice); const pr=a.play(); if(pr&&pr.catch)pr.catch(()=>{});
   }catch(e){}
 }
-function fireSound(level){
+function fireSound(level){if(window.VSloveReaderMode?.isClassic())return;
   try{
     try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
     if(!fireWav[level])fireWav[level]=makeFireWav(level);

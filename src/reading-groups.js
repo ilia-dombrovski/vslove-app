@@ -195,7 +195,7 @@ function callNote(){
   const S=meetState();return S&&!L?`<div class="rgmeetline">🗓 ${esc(S.txt)} · ${esc(meetDays(G.meet))}</div>`:"";
 }
 /* что видит друг, когда ему звонят: уведомление на телефоне + окно в приложении «В Слове» */
-function incoming(F,by){
+function incoming(F,by){if(window.VSloveReaderMode?.isClassic())return;
   const k=G;G=F;const T=planToday(),url=roomUrl();G=k;
   const n=document.createElement("div");n.className="rgpush";
   n.innerHTML=`<span class="rgpico">${miniFlame(true)}</span><div><b>В Слове · ${esc(F.name)}</b><span>📞 ${esc(who(by).name)} зовёт читать вместе — присоединяйтесь</span></div><small>сейчас</small>`;
@@ -371,7 +371,7 @@ function ogFriends(){
   let l=[];try{l=NET&&NET.friends?NET.friends():[]}catch(e){}
   return l.filter(same).map(f=>{NAMES[f.uid]=NAMES[f.uid]||f.name;if(f.photo&&!PHOTOS[f.uid])PHOTOS[f.uid]=f.photo;return {id:idOf(f.uid),name:f.name,g:f.g}});
 }
-function invite(){
+function invite(){if(window.VSloveReaderMode?.isClassic())return;
   const F=G,sent=invLoad();
   /* мои ещё не принятые приглашения: не в группе и письмо у друга ещё лежит */
   let pend=DEMO?null:((sent[F.code]||[]).filter(id=>!F.members.some(m=>m.id===id)));
@@ -421,7 +421,7 @@ function invite(){
   });
 }
 /* --- создать / настроить костёр (один экран, шаги) --- */
-function setup(edit){
+function setup(edit){if(window.VSloveReaderMode?.isClassic())return;
   if(edit&&G&&G.owner!=="me")return O().toast("Менять группу может только тот, кто её создал");
   const E=edit?G:null;
   let size=E?E.size||4:4, kind=E&&E.plan&&E.plan.kind!=="church"?E.plan.kind:"", defs={bible:null,ms:null};
@@ -550,7 +550,7 @@ function menu(){
 }
 function how(){}
 /* --- присоединиться по ссылке: друг видит приглашение и одну кнопку --- */
-function joinReal(code,inv){
+function joinReal(code,inv){if(window.VSloveReaderMode?.isClassic())return;
   if(!NET)return;
   const drop=()=>{if(inv&&NET&&NET.dropInvite)NET.dropInvite(code)};
   NET.get(code).then(d=>{
@@ -579,7 +579,7 @@ function joinReal(code,inv){
         }).catch(e=>{console.warn(e);b.disabled=false;b.textContent="Присоединиться";O().toast("Не получилось присоединиться. Проверьте интернет.")})}});
   }).catch(e=>{console.warn(e);O().toast("Не получилось открыть приглашение. Проверьте интернет.")});
 }
-function join(){
+function join(){if(window.VSloveReaderMode?.isClassic())return;
   const BB=window.ogBooks?window.ogBooks():{books:[]};
   const code="J7PX2A", def={id:"fire-"+code,custom:true,name:"Вечерний огонь",emb:"flame",start:today(),books:["Ин."],mode:"seq",by:"chapters",amount:1};
   const inv={name:"Вечерний огонь",owner:"tolya",plan:{kind:"bible",def},size:4,code,created:today(),streak:0,made:true,
@@ -645,8 +645,8 @@ $c.addEventListener("click",e=>{
 });
 /* вход из вкладки «Расписания» */
 window.ogFireList=()=>FIRES.map(f=>{G=f;return {code:f.code,name:f.name,n:joined().length,inv:invited().length,size:MAX(),own:f.owner==="me",what:planDesc(f.plan)}});
-window.ogFireMenu=code=>{if(pick(code))menu()};
-window.ogFireNew=()=>{if(!DEMO&&!NET){O().toast("Войдите через Google (кнопка вверху), чтобы создать группу");const b=document.getElementById("loginTop");if(b&&!b.hidden)b.click();return}setup(false)};
+window.ogFireMenu=code=>{if(!window.VSloveReaderMode?.isClassic()&&pick(code))menu()};
+window.ogFireNew=()=>{if(window.VSloveReaderMode?.isClassic())return;if(!DEMO&&!NET){O().toast("Войдите через Google (кнопка вверху), чтобы создать группу");const b=document.getElementById("loginTop");if(b&&!b.hidden)b.click();return}setup(false)};
 window.ogFireInfo=()=>FIRES.length?{n:FIRES.length}:null;
 window.ogFireSettings=()=>setup(false);
 window.ogFireOpen=()=>setup(false);
@@ -678,7 +678,7 @@ window.ogGroupsNet=function(net,joinCode){
     /* приглашение отозвали — закрыть его окно, если открыто */
     const have=new Set(list.map(i=>i&&i.group));Object.keys(shown).forEach(c=>{if(!have.has(c)){delete shown[c];document.querySelectorAll(`.rgmodal[data-inv="${c}"]`).forEach(m=>m.remove())}});
     list.forEach(i=>{if(!i||!i.group||shown[i.group])return;shown[i.group]=1;
-    const go=n=>{if(document.querySelector(".rgmodal,.fmodal")&&n<40)return setTimeout(()=>go(n+1),1500);joinReal(i.group,i)};setTimeout(()=>go(0),900)})})}
+    const go=n=>{if(window.VSloveReaderMode?.isClassic()||NET!==net)return;if(document.querySelector(".rgmodal,.fmodal")&&n<40)return setTimeout(()=>go(n+1),1500);joinReal(i.group,i)};setTimeout(()=>go(0),900)})})}
 };
 window.ogGroupRender=function(){
   /* время своей отметки — для каждого костра своё */

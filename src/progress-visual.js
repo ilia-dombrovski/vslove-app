@@ -2,8 +2,8 @@ window.OgonekProgressVisual=(function(){
 const {fireSound}=window.OgonekSounds;
 const FLAME='<path class="f1" d="M33 2c3 15 19 24 19 46a20 20 0 0 1-40 0c0-11 6-17 10-21 0 8 4 13 9 13-3-13-1-26 2-38z"/><path class="f2" d="M32 40c4 8 10 11 10 21a10 10 0 0 1-20 0c0-6 3-9 6-12 0 4 2 7 5 7-2-5-2-11-1-16z"/>';
 /* ---------- reaction: vibration + flame ignition + sparks ---------- */
-const reduceMotion=()=>window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-function vibrate(pattern){try{if(navigator.vibrate)navigator.vibrate(pattern)}catch(e){}}
+const reduceMotion=()=>window.VSloveReaderMode?.isClassic()||window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function vibrate(pattern){if(window.VSloveReaderMode?.isClassic())return;try{if(navigator.vibrate)navigator.vibrate(pattern)}catch(e){}}
 function burst(x,y,n,cols0,soft){
   if(reduceMotion())return;
   const c=document.createElement("canvas"),dpr=window.devicePixelRatio||1;
@@ -19,6 +19,7 @@ function burst(x,y,n,cols0,soft){
   })(last);
 }
 function ignite(svgEl,level){
+  if(window.VSloveReaderMode?.isClassic())return;
   if(level)vibrate(level===2?[90,60,90,60,220]:[60,40,60]);
   if(level)fireSound(level);
   if(!svgEl)return;
