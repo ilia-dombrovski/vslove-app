@@ -1570,7 +1570,7 @@ function openPlans(start,E){
     const presets=[[qAll,BOOKS],[qOt,BOOKS.filter(b=>b.t==="ot")],[qNt,BOOKS.filter(b=>b.t==="nt")]];
     const selectedExactly=list=>f.books.size===list.length&&list.every(b=>f.books.has(b.a));
     presets.forEach(([b,list])=>{b.type="button";quick.append(b);b.addEventListener("click",()=>{
-      f.books=new Set(list.map(book=>book.a));f.tOn={ot:true,nt:true};drawSecs();upd();
+      f.books=selectedExactly(list)?new Set():new Set(list.map(book=>book.a));f.tOn={ot:true,nt:true};drawSecs();upd();
     })});
     const secs=el("div","pbooks");
     function drawSecs(){secs.textContent="";
