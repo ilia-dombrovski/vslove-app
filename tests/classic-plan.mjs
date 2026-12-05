@@ -17,3 +17,9 @@ for(let i=0;i<80;i++){const id="plan"+i,emb=emblem(BOOKS,[BOOKS[i%BOOKS.length].
 assert.equal(emblem(BOOKS,[BOOKS[0].a],plans,plans[0].id,plans[0].emb,EMBLEMS),plans[0].emb);
 assert.notEqual(emblem(BOOKS,[BOOKS[0].a],plans,"new",plans[0].emb,EMBLEMS),plans[0].emb);
 console.log("classic-plan: OK");
+
+const ministry=window.VSloveClassicPlan.ministryEmblem;
+const usedPlans=[{id:"bible",emb:"tree"},{id:"other",emb:"scroll"}];
+for(let i=0;i<60;i++){const id="ms-"+i,emb=ministry({k:i%2?"ls":"other"},usedPlans,id,null,[...EMBLEMS,"readerClassic"]);assert.ok(!usedPlans.some(p=>p.emb===emb));assert.ok(iconSvg(emb).includes("<svg"));usedPlans.push({id,emb});}
+assert.equal(ministry({k:"ls"},usedPlans,usedPlans[2].id,usedPlans[2].emb,[...EMBLEMS,"readerClassic"]),usedPlans[2].emb);
+console.log("ministry emblems: OK");

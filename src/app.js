@@ -1639,20 +1639,22 @@ function openPlans(start,E){
     sheet.textContent="";sheet.classList.add("msform");sheet.classList.toggle("pickmode",!!window.__planPick);sheet.append(head(E?"Изменить расписание":"Книга служения",window.__planPick?()=>{close()}:E?()=>{close();openPlanEditor()}:list));sheet.scrollTop=0;
     const f={ms:E?E.ms:160,from:E&&E.from||1,pw:E&&E.pw||2,rev:E?!!E.rev:true,start:E&&E.start||today(),emb:E&&E.emb||"scroll",name:E?E.name||"":"",tab:"ls",named:!!E,wd:E&&Array.isArray(E.wd)?E.wd.map(Boolean):[true,true,true,true,true,true,true],paper:E?!!E.paper:true,by:E&&E.by||"week",ppd:E&&E.ppd||5,end:E&&E.end||""};
     if(msBook(f.ms)&&msBook(f.ms).k!=="ls")f.tab="other";
-    f.name=msBook(f.ms).t; // название — всегда название книги, выбирается только эмблема
+    f.name=msBook(f.ms).t; // название и значок назначаются автоматически
     sheet.append(el("p","hint mstop","Книги с сайта ministrybooks.online. В карточке на главной — ссылка прямо на нужную страницу."));
-    // эмблема; название расписания — название книги
-    const nmf=el("div","pname msemb"+(E?"":" pick")),nm=el("b","msname",f.name);
-    const nmh=el("span","msh","Выберите значок расписания");if(window.__planPick)nmh.style.display="none";
-    const nmp=el("span","msptr",E?"Её видите вы и друзья":"👇 Нажмите на картинку — она будет рядом с расписанием у вас и у друзей");
-    const nmRow=el("div","pnrow"),embNow=el("span","embnow");const drawNow=()=>{embNow.textContent="";embNow.append(icoEl(f.emb))};drawNow();
-    nmRow.append(embNow,nm);nmf.append(nmRow,nmp,embPicker(()=>f.emb,v=>{f.emb=v;drawNow();nmf.classList.remove("pick");nmp.textContent="✓ Значок выбран — его видите вы и друзья"}));
+    // The title comes from the selected book; assign a free emblem without user input.
+    const msAutoPlans=[...myPlanList0(),...(state.finished||[]).map(x=>({id:x.id,emb:x.emb||x.e||x.def?.emb}))];
+    function updateMsIdentity(){
+      const B=msBook(f.ms);if(!B)return;
+      f.name=B.t;
+      f.emb=window.VSloveClassicPlan.ministryEmblem(B,msAutoPlans,E?.id,E&&String(E.ms)===String(f.ms)?E.emb:null,[...EMBLEMS,"readerClassic","compass","more","lib"]);
+    }
+    updateMsIdentity();
     // выбор книги
     const bookBox=el("div","psecs");bookBox.append(el("span","plab msh","Что читать"));
     const tabs=el("div","pradios mstabs");const tabBtn=(v,t)=>{const b=el("button","pbook-c mstab",t);b.type="button";b.style.setProperty("--c","var(--link)");b.addEventListener("click",()=>{f.tab=v;if(v==="other")f.oopen=true;drawBooks()});tabs.append(b);return b};
     const tLs=tabBtn("ls","Жизнеизучение Библии"),tOt=tabBtn("other","Другие книги");
     const grid=el("div","pbchips msgrid"),info=el("div","msinfo");
-    function pickBook(id){const fromList=f.tab==="other"&&f.oopen;f.ms=id;f.from=1;f.name=msBook(id).t;nm.textContent=f.name;f.oopen=false;drawBooks();drawFrom();upd();
+    function pickBook(id){const fromList=f.tab==="other"&&f.oopen;f.ms=id;f.from=1;updateMsIdentity();f.oopen=false;drawBooks();drawFrom();upd();
       // книга выбрана — показываем следующий шаг
       if(fromList)setTimeout(()=>{info.scrollIntoView({behavior:"smooth",block:"start"})},60)}
     function drawBooks(){grid.textContent="";tLs.classList.toggle("on",f.tab==="ls");tOt.classList.toggle("on",f.tab==="other");
@@ -1675,7 +1677,7 @@ function openPlans(start,E){
       const B=msBook(f.ms);info.textContent="";info.classList.toggle("pick",f.tab==="other"&&!f.oopen);
       info.hidden=f.tab==="other"&&f.oopen&&B&&B.k==="ls";
       if(B){const U=msUnits(B),P=U.reduce((x,u)=>x+u.pages,0);if(f.tab==="other"&&!f.oopen)info.append(el("span","msok","✓ Выбрано"));
-        info.append(el("b",null,B.t),el("span",null,(B.a||"автор не указан")+" · "+(U.length>1?U.length+" "+(B.k==="ls"?plural(U.length,"сообщение","сообщения","сообщений"):plural(U.length,"глава","главы","глав"))+" · ":"")+P+" стр. (~"+MS_MIN+" мин каждая)"));
+        const bookTitle=el("div","classic-plan-preview");bookTitle.append(icoEl(f.emb),el("b",null,B.t));info.append(bookTitle,el("span",null,(B.a||"автор не указан")+" · "+(U.length>1?U.length+" "+(B.k==="ls"?plural(U.length,"сообщение","сообщения","сообщений"):plural(U.length,"глава","главы","глав"))+" · ":"")+P+" стр. (~"+MS_MIN+" мин каждая)"));
         if(f.tab==="other"&&!f.oopen){const ch=el("button","btn mschange","Сменить книгу");ch.type="button";ch.addEventListener("click",()=>{f.oopen=true;drawBooks();oCtl.scrollIntoView({behavior:"smooth",block:"start"})});info.append(ch,el("span","msnext","↓ Дальше — с чего начать, дни и темп"))}}}
     // поиск и фильтры для «Других книг» — создаются один раз, чтобы не терять фокус
     const oCtl=el("div","msoctl"),oS=el("input","nsearch msq");oS.type="search";oS.placeholder="Поиск: название или автор";oS.setAttribute("aria-label","Поиск книги");
@@ -1709,7 +1711,7 @@ function openPlans(start,E){
     const msDates=el("div","prow msdates");paceBox.append(wdL,wdRow,wdHint,byL,byRow,paceL,pw,ppdL,ppdRow,msDates);
     const pwBtns=[1,2,3,4,5,6,7].map(n=>{const b=el("button","pbook-c",String(n));b.type="button";b.style.setProperty("--c","var(--flame)");b.addEventListener("click",()=>{f.pw=n;upd()});pw.append(b);return b});
     const st=el("input");st.type="date";st.value=f.start;st.addEventListener("change",()=>{f.start=st.value||today();upd()});
-    const stF=field("Дата начала",st);stF.firstChild.className="msh";msDates.append(stF,endF);sheet.append(nmh,nmf,bookBox,fromF,papL,paceBox);
+    const stF=field("Дата начала",st);stF.firstChild.className="msh";msDates.append(stF,endF);sheet.append(bookBox,fromF,papL,paceBox);
     const prev=el("div","pprev msprev");sheet.append(prev);
     const go=el("button","btn-main",E?"Сохранить изменения":"Создать и начать читать");go.type="button";if(window.__planPick)go.textContent="Готово — читаем это в группе";sheet.append(go);
     sheet.append(el("p","hint","Неделя — с понедельника по воскресенье. Дни чтения делятся между сообщениями по числу страниц; один день не захватывает два сообщения. В дни без чтения расписание отдыхает — серия от этого не прерывается, если в этот день читаете Библию."));

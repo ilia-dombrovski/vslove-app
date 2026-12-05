@@ -24,16 +24,23 @@ window.VSloveClassicPlan=(function(){
     const suffix=" +"+(picked.length-1);
     return first.slice(0,40-suffix.length)+suffix;
   }
-  function emblem(books,ids,plans,currentId,currentEmblem,palette){
+  function allocateEmblem(preferred,plans,currentId,currentEmblem,palette){
     const used=new Set(["flame"]); // reserved for the church schedule
     for(const p of plans||[])if(p&&p.id!==currentId)used.add(p.emb||"book");
     if(currentEmblem&&!used.has(currentEmblem)&&(palette.includes(currentEmblem)||/^autoBible[1-9][0-9]{0,8}$/.test(currentEmblem)))return currentEmblem;
-    const picked=selectedBooks(books,ids);
-    const bySection={law:"tree",hist:"mount",poet:"lamp",proph:"scroll",gosp:"heart",ep:"wheat",rev:"star"};
-    const preferred=picked.length===books.length?"book":picked.length&&picked.every(b=>b.s===picked[0].s)?bySection[picked[0].s]:"book";
     const choices=[preferred,...palette].filter(Boolean);
     const free=choices.find(x=>!used.has(x));if(free)return free;
     let n=1;while(used.has("autoBible"+n))n++;return "autoBible"+n;
   }
-  return {title,emblem,selectedBooks};
+  function emblem(books,ids,plans,currentId,currentEmblem,palette){
+    const picked=selectedBooks(books,ids);
+    const bySection={law:"tree",hist:"mount",poet:"lamp",proph:"scroll",gosp:"heart",ep:"wheat",rev:"star"};
+    const preferred=picked.length===books.length?"book":picked.length&&picked.every(b=>b.s===picked[0].s)?bySection[picked[0].s]:"book";
+    return allocateEmblem(preferred,plans,currentId,currentEmblem,palette);
+  }
+  function ministryEmblem(book,plans,currentId,currentEmblem,palette){
+    const preferred=book?.k==="ls"?"scroll":"readerClassic";
+    return allocateEmblem(preferred,plans,currentId,currentEmblem,palette);
+  }
+  return {title,emblem,ministryEmblem,selectedBooks};
 })();
