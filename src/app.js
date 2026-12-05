@@ -1516,7 +1516,7 @@ function openPlans(start,E){
     sheet.textContent="";sheet.classList.remove("msform");sheet.append(head("Добавить расписание"));sheet.scrollTop=0;
     const opt=(ic,title,sub,cls,fn)=>{const b=el("button","wopt "+cls);b.type="button";b.append(icoEl(ic));const t=el("span","ptxt");t.append(el("b",null,title),el("span",null,sub));b.append(t);b.addEventListener("click",fn);return b};
     // Библия, книги служения и готовое расписание церкви — равноправные карточки.
-    sheet.append(opt("book","Библия",window.VSloveReaderMode?.isClassic()?"Выберите книги и темп чтения":"Своё расписание: какие книги, темп и дата начала","bib",()=>custom()));
+    sheet.append(opt("book","Библия","Выберите книги и темп чтения","bib",()=>custom()));
     {const mo=opt("scroll","Жизнеизучение и книги служения","Уитнесс Ли и Вочман Ни · в неделю, страниц в день или к дате","msb"+(msNew()?" newglow":""),()=>ms());
       if(msNew())mo.querySelector(".ptxt b").after(el("span","newbadge","Новое"));sheet.append(mo)}
     {
@@ -1542,7 +1542,8 @@ function openPlans(start,E){
   }
   function custom(E){
     if(E&&E.ms)return ms(E);
-    const simple=!!(window.VSloveReaderMode?.isClassic()&&window.VSloveClassicPlan&&!window.__planPick);
+    // Personal Bible schedules use the same simple editor in both reader modes.
+    const simple=!!(window.VSloveClassicPlan&&!window.__planPick);
     const auto=window.VSloveClassicPlan;
     sheet.classList.remove("msform");sheet.classList.toggle("pickmode",!!window.__planPick);
     sheet.textContent="";sheet.append(head(E?"Изменить расписание":"Своё расписание",window.__planPick?()=>{close()}:E?()=>{close();openPlanEditor()}:noPlan()?()=>{close();openWelcome()}:list));sheet.scrollTop=0;
@@ -2024,7 +2025,7 @@ function openPlanEditor(){
     if(!rows&&!noPlan())sheet.append(el("p","hint","У вас пока нет своих расписаний."));
     if(hl&&rows)sheet.append(el("p","hint ptrhint","Нажмите «Изменить», чтобы поменять расписание, — и подсказка исчезнет."));
     if(hl&&!rows){state.ptrEdit="done";save();try{applyPtr()}catch(e){}}
-    const add=el("button","pnew pbig");add.type="button";add.append(el("b",null,"＋ Создать своё расписание"),el("span",null,window.VSloveReaderMode?.isClassic()?"Выберите книги и темп":"Выберите книги, темп и дату начала"));add.addEventListener("click",()=>{close();openPlans("custom")});sheet.append(add);
+    const add=el("button","pnew pbig");add.type="button";add.append(el("b",null,"＋ Создать своё расписание"),el("span",null,"Выберите книги и темп"));add.addEventListener("click",()=>{close();openPlans("custom")});sheet.append(add);
     sheet.append(el("p","hint","Удалённое расписание пропадёт вместе с прогрессом по нему. Дни, когда вы читали, останутся в серии, а дочитанные — в «Прочитанных расписаниях» в профиле. Расписание церкви удалить нельзя — можно перейти на другое."));
   }
   draw();modal.append(sheet);document.body.append(modal);
@@ -2528,7 +2529,7 @@ function renderSchedList(){
     const S=x.primary?SCHED:(()=>{try{return buildSched(x.def)}catch(e){return null}})();const nm=x.kind==="spb"?"Церковь":(x.primary?SCHED.name:(x.def.name||"Моё расписание"));T.textContent=nm;
     head.append(el("b",null,x.kind==="spb"?"Санкт-Петербург · вся Библия за 2 года":x.kind==="group"?"Расписание группы":x.def&&x.def.ms&&msBook(x.def.ms)?msBook(x.def.ms).t+" · "+x.def.pw+" в неделю":"Своё расписание"),el("span",null,(S?schedSummary(S):"")+" · прочитано отрывков: "+planProgress(x.id)+" · "+(x.on?"читаете":"на паузе")));
     if(x.kind==="my"){const cur=x.primary?SCHED.name:(x.def.name||"Моё расписание"),dd=x.primary?SCHED.def:x.def;
-      if(cur==="Моё расписание"&&(!window.VSloveReaderMode?.isClassic()||dd?.ms)){const rb=el("div","rnbox");rb.append(el("b",null,"✎ Дайте расписанию название"),el("span",null,"Так его проще узнать — и вам, и друзьям"));
+      if(cur==="Моё расписание"&&(!window.VSloveClassicPlan||dd?.ms)){const rb=el("div","rnbox");rb.append(el("b",null,"✎ Дайте расписанию название"),el("span",null,"Так его проще узнать — и вам, и друзьям"));
         const ri=el("input");ri.maxLength=40;ri.placeholder="Например: Евангелия";let em=myEmb(dd);ri.addEventListener("input",()=>{if(ri.value.trim())rb.classList.remove("need")});
         const rs=btn("btn-main","Сохранить",()=>{const v=ri.value.trim();if(!v){rb.classList.remove("need");void rb.offsetWidth;rb.classList.add("need");ri.focus();vibrate(20);return}renamePlan(x.id,v,em)});
         const rr=el("div","rnrow");rr.append(ri,rs);rb.append(rr,embPicker(()=>em,v=>{em=v}),el("span","pnmsg","👆 Сначала напишите название"));H.append(rb)}}
