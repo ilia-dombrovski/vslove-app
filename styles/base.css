@@ -1452,3 +1452,37 @@ body.globe-open .fmodal .fsheet.lib-compact{
 .gem-menu-head .fclose{margin-left:0;align-self:center;width:34px;height:34px}
 .gem-menu-sheet .gemsbody{min-width:0}
 @media(max-width:350px){.herochips #gemChip{font-size:.72rem;padding:4px 6px;gap:3px}.gem-menu-head{gap:5px}.gem-menu-head h2{font-size:1.2rem}}
+
+/* Friends: direct tabs and flat contact rows. Keep profile dialogs unchanged. */
+#friendsCard.friends-page{display:flex;flex-direction:column;gap:12px;min-width:0}
+#friendsCard[hidden],#friendsCard.pg-off,#friendsCard [hidden]{display:none!important}
+#friendsCard .friends-tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);gap:0}
+#friendsCard .friends-tabs button{font:inherit;font-weight:600;color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:9px 2px 11px;cursor:pointer;min-width:0}
+#friendsCard .friends-tabs button[aria-pressed="true"]{color:var(--link);border-bottom-color:var(--link)}
+#friendsCard #friendsAll{margin:0;color:var(--muted)}
+#friendsCard #friendsAll[aria-pressed="true"]{color:var(--link)}
+#friendsCard .fsearch{margin:0;gap:0}
+#friendsCard .fsinput{border:0;border-radius:10px;padding:10px 38px 10px 12px;background:var(--surface)}
+#friendsCard .fsres{padding:4px 0;border:0;border-radius:0;gap:0}
+#friendsCard:has(#fsRes:not([hidden])) #friendsList,#friendsCard:has(#fsRes:not([hidden])) #friendsDirectory{display:none!important}
+#friendsCard .friends,#friendsCard .reader-directory,#friendsCard .reader-list{gap:0}
+#friendsCard .reader-metrics{display:none}
+#friendsCard .friend,#friendsCard .reader-row,#friendsCard .fsrow,#friendsCard .freq{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:11px 1px;box-shadow:none;gap:10px;min-height:54px}
+#friendsCard .friend:last-child,#friendsCard .reader-row:last-child{border-bottom:0}
+#friendsCard .friend{grid-template-columns:40px minmax(0,1fr) auto}
+#friendsCard .friend .favatar,#friendsCard .reader-profile .favatar{width:40px;height:40px}
+#friendsCard .fname,#friendsCard .reader-name{font-size:.98rem;font-weight:650;line-height:1.3}
+#friendsCard .fline{font-size:.77rem;line-height:1.35;gap:4px}
+#friendsCard .fline>span:first-child{overflow:hidden;text-overflow:ellipsis;min-width:0}
+#friendsCard .fstreak{flex-direction:row;gap:4px;min-width:0;font-size:.9rem}
+#friendsCard .fstreak svg{width:18px;height:23px}
+#friendsCard .reader-person-text{display:flex;flex-direction:column;min-width:0;gap:2px}
+#friendsCard .reader-plan{font-size:.75rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#friendsCard .reader-add{background:none;box-shadow:none;border:0;color:var(--link);font-size:.78rem;padding:6px;min-height:36px}
+#friendsCard .reader-add-icon{font-size:1.45rem;font-weight:500;min-width:40px}
+#friendsCard .freqs{background:none;border:0;padding:0;box-shadow:none;margin:0 0 8px}
+#friendsCard .freqs .label{margin-top:5px}
+#inviteCard.invite{border:0;border-radius:0;background:none;box-shadow:none;padding:0;margin:0}
+#inviteCard .friend-invite-summary{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--link);font:inherit;font-size:.87rem;font-weight:600;cursor:pointer;list-style:none;padding:8px}
+#inviteCard .friend-invite-summary::-webkit-details-marker{display:none}
+#inviteCard[open] .friend-invite-summary span{transform:rotate(90deg)}
