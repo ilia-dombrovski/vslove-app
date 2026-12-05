@@ -305,3 +305,6 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 #scheduleDraftCard .foldhead h2{min-width:0;overflow-wrap:normal}
 #scheduleDraftBody{gap:8px}
 #scheduleDraftBody .sldraft-row{background:var(--bg)}
+
+/* Initial choice must not recommend any schedule by its border or background. */
+.welcome .wsheet .wopt{border-color:var(--line);background:var(--surface)}

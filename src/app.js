@@ -2752,7 +2752,8 @@ function onbRememberReturning(){
 function openOnb(startStep){
   if(document.querySelector(".onb"))return;
   window.__onbActive=true;document.body.classList.add("onbon");onbLS.set("ogonek-welcome","1");
-  const S={step:0,plan:onbLS.get("ogonek-onb-plan")||"spb",time:+(onbLS.get("ogonek-onb-time")||22),name:""};
+  const savedPlan=onbLS.get("ogonek-onb-plan");
+  const S={step:0,plan:["spb","nt","own"].includes(savedPlan)?savedPlan:"",time:+(onbLS.get("ogonek-onb-time")||22),name:""};
   const root=el("div","onb");root.setAttribute("role","dialog");root.setAttribute("aria-modal","true");root.setAttribute("aria-label","Первый вход в «В Слове»");
   const bar=el("div","obar"),back=el("button","oback","‹"),dots=el("div","odots");back.type="button";back.setAttribute("aria-label","Назад");
   bar.append(back,dots,el("span","oskip"));const stage=el("div","ostage");root.append(bar,stage);
@@ -2766,14 +2767,16 @@ function openOnb(startStep){
     foot(btn("ogo","Начать",()=>to(1)),btn("olink","Я уже читаю в приложении «В Слове» — войти",()=>{onbLS.set("ogonek-onb-step","login");signIn()})))}
   // 1 — что читать
   function d1(s){s.append(el("h2",null,"Что будем читать?"),el("p",null,"Выберите одно — потом можно добавить ещё или поменять."));
-    const cs=el("div","ocards");
-    [["spb","flame","Вместе с церковью в Санкт-Петербурге","Вся Библия за 2 года · Новый и Ветхий Завет каждый день · ~15 минут","Все читают одно и то же"],
+    const cs=el("div","ocards"),next=btn("ogo","Дальше",applyPlan);
+    next.disabled=!S.plan;
+    [["spb","flame","Вместе с церковью в Санкт-Петербурге","Вся Библия за 2 года · Новый и Ветхий Завет каждый день · ~15 минут",""],
      ["nt","book","Новый Завет — по главе в день","~5 минут в день · хорошо для начала",""],
      ["own","scroll","Своё расписание","Любые книги и свой темп — Жизнеизучение, книги служения",""]].forEach(([id,ic,t,d,tag])=>{
-      const b=el("button","ocard"+(S.plan===id?" on":""));b.type="button";const tx=el("span");if(tag)tx.append(el("span","otag",tag));tx.append(el("b",null,t),el("small",null,d));b.append(icoEl(ic),tx);
-      b.addEventListener("click",()=>{S.plan=id;onbLS.set("ogonek-onb-plan",id);cs.querySelectorAll(".ocard").forEach(c=>c.classList.toggle("on",c===b))});cs.append(b)});
-    s.append(cs,foot(btn("ogo","Дальше",applyPlan)))}
+      const b=el("button","ocard"+(S.plan===id?" on":""));b.type="button";b.setAttribute("aria-pressed",String(S.plan===id));const tx=el("span");if(tag)tx.append(el("span","otag",tag));tx.append(el("b",null,t),el("small",null,d));b.append(icoEl(ic),tx);
+      b.addEventListener("click",()=>{S.plan=id;onbLS.set("ogonek-onb-plan",id);next.disabled=false;cs.querySelectorAll(".ocard").forEach(c=>{c.classList.toggle("on",c===b);c.setAttribute("aria-pressed",String(c===b))})});cs.append(b)});
+    s.append(cs,foot(next))}
   function applyPlan(){
+    if(!["spb","nt","own"].includes(S.plan))return;
     onbLS.set("ogonek-onb-step",2);
     if(S.plan==="spb"){
       if(!SCHED.spb){switchPlan({id:"spb"});return} // перезагрузка → шаг 2
