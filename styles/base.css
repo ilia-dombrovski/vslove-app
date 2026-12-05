@@ -1488,3 +1488,8 @@ body.globe-open .fmodal .fsheet.lib-compact{
 #inviteCard .friend-invite-summary{display:flex;align-items:center;justify-content:center;gap:8px;color:var(--link);font:inherit;font-size:.87rem;font-weight:600;cursor:pointer;list-style:none;padding:8px}
 #inviteCard .friend-invite-summary::-webkit-details-marker{display:none}
 #inviteCard[open] .friend-invite-summary span{transform:rotate(90deg)}
+
+/* Whole-Bible selection is a genuine button, not an overlay on two tabs. */
+.ptest.ptest-select{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.ptest-select .pt-full{grid-column:1/-1}
+.ptest-select .pchip{min-width:0;margin:0;padding:9px 5px}

@@ -1565,19 +1565,16 @@ function openPlans(start,E){
     const originalBooks=E&&(Array.isArray(E.books)&&E.books.length?E.books:BOOKS.filter(b=>(E.sec&&E.sec.length?E.sec:(TEMPLATES.find(t=>t.id===E.id)?.sec||ALLSEC)).includes(b.s)).map(b=>b.a));
     f.books=new Set(simple?(originalBooks||[]):(E&&E.books||[])); f.tOn={ot:true,nt:true}; // видны все книги Библии, ни одна не выбрана
     const secBox=el("div","psecs");const cnt=el("span","pcnt");const lab=el("span","plab","Что читать ");lab.append(cnt);secBox.append(lab);
-    // два завета; включены оба — кнопки сливаются в одну «Вся Библия» (половинки по-прежнему выключают свой завет)
-    const quick=el("div","ptest"), qOt=el("button","pchip pt-ot"), qNt=el("button","pchip pt-nt");
-    qOt.append(el("span",null,"Ветхий Завет"));qNt.append(el("span",null,"Новый Завет"));
-    [qOt,qNt].forEach(b=>{b.type="button";quick.append(b)});quick.append(el("span","ptall","Вся Библия"));
-    // завет включён — видны его книги (выбираете сами); выключен — книги скрыты и сняты
-    const setT=(t,on)=>{f.tOn[t]=on;if(!on)BOOKS.filter(b=>b.t===t).forEach(b=>f.books.delete(b.a))};
-    // «Вся Библия»: нажатие на половину оставляет только этот завет (другой сворачивается); нажатие на выключенный — снова вся Библия
-    [[qOt,"ot","nt"],[qNt,"nt","ot"]].forEach(([b,t,o])=>b.addEventListener("click",()=>{if(f.tOn[t]&&f.tOn[o])setT(o,false);else if(!f.tOn[t])setT(t,true);else return;drawSecs();upd()}));
+    // Быстрый выбор книг: все 66 или целиком один Завет.
+    const quick=el("div","ptest ptest-select"),qAll=el("button","pchip pt-full","Вся Библия"),qOt=el("button","pchip pt-ot","Ветхий Завет"),qNt=el("button","pchip pt-nt","Новый Завет");
+    const presets=[[qAll,BOOKS],[qOt,BOOKS.filter(b=>b.t==="ot")],[qNt,BOOKS.filter(b=>b.t==="nt")]];
+    const selectedExactly=list=>f.books.size===list.length&&list.every(b=>f.books.has(b.a));
+    presets.forEach(([b,list])=>{b.type="button";quick.append(b);b.addEventListener("click",()=>{
+      f.books=new Set(list.map(book=>book.a));f.tOn={ot:true,nt:true};drawSecs();upd();
+    })});
     const secs=el("div","pbooks");
     function drawSecs(){secs.textContent="";
-      qOt.classList.toggle("on",f.tOn.ot);qNt.classList.toggle("on",f.tOn.nt);quick.classList.toggle("both",f.tOn.ot&&f.tOn.nt);
-      [qOt,qNt].forEach(b=>b.setAttribute("aria-pressed",b.classList.contains("on")?"true":"false"));
-      qOt.title=f.tOn.ot&&f.tOn.nt?"Нажмите слева — только Ветхий Завет":f.tOn.ot?"":"Показать всю Библию";qNt.title=f.tOn.ot&&f.tOn.nt?"Нажмите справа — только Новый Завет":f.tOn.nt?"":"Показать всю Библию";
+      presets.forEach(([b,list])=>{const on=selectedExactly(list);b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on))});
       SECTIONS.forEach(([id,name,t])=>{if(!f.tOn[t])return;
         const list=BOOKS.filter(b=>b.s===id), all=list.every(b=>f.books.has(b.a)), some=list.some(b=>f.books.has(b.a));
         const grp=el("div","pbgrp "+t);grp.style.setProperty("--c",SECCOL[id]);
