@@ -12,3 +12,6 @@ body[data-reader-mode="classic"] .tcard .name{font-size:clamp(17px,4.6vw,22px)}
 .reader-mode-choice .ico{flex:none;color:#ff7a1a}
 .reader-mode-note{margin-top:10px}
 .reader-mode-menu-sub{font-size:11px;opacity:.7;display:block}
+
+body[data-reader-mode="classic"] :is(.rgfirenew2,.rgfirebtn,.rgtog,.vbtn){display:none!important}
+body[data-reader-mode="classic"] #heroFlame{filter:none}

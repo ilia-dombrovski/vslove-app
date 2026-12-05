@@ -803,6 +803,7 @@ async function main() {
   function escClose(e) { if (e.key === "Escape") closeProfile(); }
 
   async function openProfile(id, edit, skipRefresh, preview) {
+    if(window.VSloveReaderMode?.isClassic()&&id!=="me"&&id!==me?.uid)return;
     if (!me) return;
     const viewerUid = me.uid;
     const isMe = id === "me" || id === viewerUid;
@@ -1062,7 +1063,7 @@ async function main() {
     // стихи, которые затронули (из сводки профиля)
     try { const nb = O().notesEl && O().notesEl(d.notes, isMe); if (nb) sheet.append(nb); } catch (e) { console.warn(e); }
     if ((isMe && edit) || String(d.about || "").trim()) sheet.append(aboutBox);
-    sheet.append(badges);
+    if(!window.VSloveReaderMode?.isClassic())sheet.append(badges);
 
     if (!isMe) {
       // друзья друга: можно сразу добавить к себе
@@ -2044,6 +2045,7 @@ async function main() {
         return () => { if (groupsUnsub) { groupsUnsub(); groupsUnsub = null; } };
       },
       async create(data) {
+        if(window.VSloveReaderMode?.isClassic())throw new Error("Группы доступны в продвинутом режиме");
         for (let i = 0; i < 6; i++) {
           const code = randomCode();
           const ok = await F.runTransaction(db, async (tx) => {

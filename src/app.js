@@ -743,7 +743,7 @@ function checkAwards(){
   if(!state.seenAwards)state.seenAwards=[];
   const fresh=AWARDS.filter(a=>a.ok()&&!state.seenAwards.includes(a.id));
   if(!fresh.length)return;
-  fresh.forEach(a=>{state.seenAwards.push(a.id);chestQueue.push(a)});
+  fresh.forEach(a=>{state.seenAwards.push(a.id);if(!window.VSloveReaderMode?.isClassic())chestQueue.push(a)});
   save();
   showChest();
 }
@@ -800,13 +800,13 @@ function complete(k,pp){
   }else if(bothNow){
     ignite($("heroFlame"),2);
     // Без полноэкранного поздравления: пламя разгорается, остаётся возможность отменить отметку.
-    const msg="Оба отрывка прочитаны ✓"+aheadNote+(newAw>0?" · Новая награда!":"");
+    const msg="Оба отрывка прочитаны ✓"+aheadNote+(newAw>0&&!window.VSloveReaderMode?.isClassic()?" · Новая награда!":"");
     toast(msg,{label:"Отменить",fn:undoLast});
   }else if(firstK){
     const s=streak(k);
-    toast(T[k].label+": "+s+" "+plural(s,"день подряд","дня подряд","дней подряд")+aheadNote+(newAw>0?" · Новая награда!":""),{label:"Отменить",fn:undoLast});
+    toast(T[k].label+": "+s+" "+plural(s,"день подряд","дня подряд","дней подряд")+aheadNote+(newAw>0&&!window.VSloveReaderMode?.isClassic()?" · Новая награда!":""),{label:"Отменить",fn:undoLast});
   }else{
-    toast( "Пламя зажглось: "+refStr(part(k,p))+aheadNote+(newAw>0?" · Новая награда!":""),{label:"Отменить",fn:undoLast});
+    toast( "Пламя зажглось: "+refStr(part(k,p))+aheadNote+(newAw>0&&!window.VSloveReaderMode?.isClassic()?" · Новая награда!":""),{label:"Отменить",fn:undoLast});
   }
   checkAwards();
   try{bkCheck(bkB)}catch(e){console.warn(e)}
@@ -2495,7 +2495,7 @@ function holdSwitch(sw,lab,card,on,fn){
 function renderSchedList(){
   const L=$("schedList"),D=$("schedDet"),T=$("schedTitle");if(!L||!D)return;
   if(D.parentNode!==L.parentNode)L.after(D); // детали раскрываются прямо в карточке (аккордеон)
-  const rows=schedRows(),x=schedView&&rows.find(r=>r.id===schedView);
+  const rows=schedRows().filter(r=>!window.VSloveReaderMode?.isClassic()||r.primary||(r.kind!=="group"&&r.kind!=="conf")),x=schedView&&rows.find(r=>r.id===schedView);
   if(schedView&&!x)schedView="";
   let openWrap=null;
   L.hidden=false;D.hidden=!x;L.textContent="";T.textContent="Мои расписания";
@@ -2549,7 +2549,7 @@ function renderSchedList(){
       });
     }
     else L.append(el("p","sempty","Сейчас вы ничего не читаете. Добавьте расписание — своё, церкви или челлендж."));
-    const ad=el("button","pnew pbig"+(msNew()?" newglow":""));ad.type="button";ad.append(el("b",null,"＋ Добавить расписание"),el("span",null,msNew()?"Новое: Жизнеизучение и книги служения":(confClosed()?"Библия или книги служения":"Библия, книги служения или челлендж")));if(msNew())ad.append(el("span","newbadge","Новое"));ad.addEventListener("click",()=>openPlans());L.append(ad);{const FL=window.ogFireList?window.ogFireList():[];const nb=el("button","pnew pbig rgfirenew2");nb.type="button";nb.append(el("b",null,"＋ Создать группу"),el("span",null,"Читать вместе с друзьями"));nb.addEventListener("click",()=>{try{window.ogFireNew()}catch(e){}});const row=el("div","rgaddrow");L.append(row);row.append(ad,nb);if(FL.length)L.append(el("div","slgrp rgtog","Мои группы · "+FL.length));FL.forEach(f=>{const fb=el("button","rgfirebtn");fb.type="button";fb.innerHTML='<svg class="rgfi" viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(22 0) scale(.88)"><path d="M33 2c3 15 19 24 19 46a20 20 0 0 1-40 0c0-11 6-17 10-21 0 8 4 13 9 13-3-13-1-26 2-38z" fill="#ff7a1a"/><path d="M32 40c4 8 10 11 10 21a10 10 0 0 1-20 0c0-6 3-9 6-12 0 4 2 7 5 7-2-5-2-11-1-16z" fill="#ffc94a"/></g><g stroke-linecap="round"><path d="M14 90 L86 74" stroke="#8a5a32" stroke-width="10"/><path d="M14 74 L86 90" stroke="#6e4426" stroke-width="10"/></g></svg><span><b>'+f.name.replace(/[<>&]/g,"")+'</b><small>'+f.n+" из "+f.size+" · "+f.what.replace(/[<>&]/g,"")+'</small></span><em>'+(f.own?"Настроить":"Открыть")+'</em>';fb.addEventListener("click",()=>{try{window.ogFireMenu(f.code)}catch(e){}});L.append(fb)})}
+    const ad=el("button","pnew pbig"+(msNew()?" newglow":""));ad.type="button";ad.append(el("b",null,"＋ Добавить расписание"),el("span",null,msNew()?"Новое: Жизнеизучение и книги служения":(confClosed()?"Библия или книги служения":"Библия, книги служения или челлендж")));if(msNew())ad.append(el("span","newbadge","Новое"));ad.addEventListener("click",()=>openPlans());L.append(ad);if(!window.VSloveReaderMode?.isClassic()){const FL=window.ogFireList?window.ogFireList():[];const nb=el("button","pnew pbig rgfirenew2");nb.type="button";nb.append(el("b",null,"＋ Создать группу"),el("span",null,"Читать вместе с друзьями"));nb.addEventListener("click",()=>{try{window.ogFireNew()}catch(e){}});const row=el("div","rgaddrow");L.append(row);row.append(ad,nb);if(FL.length)L.append(el("div","slgrp rgtog","Мои группы · "+FL.length));FL.forEach(f=>{const fb=el("button","rgfirebtn");fb.type="button";fb.innerHTML='<svg class="rgfi" viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(22 0) scale(.88)"><path d="M33 2c3 15 19 24 19 46a20 20 0 0 1-40 0c0-11 6-17 10-21 0 8 4 13 9 13-3-13-1-26 2-38z" fill="#ff7a1a"/><path d="M32 40c4 8 10 11 10 21a10 10 0 0 1-20 0c0-6 3-9 6-12 0 4 2 7 5 7-2-5-2-11-1-16z" fill="#ffc94a"/></g><g stroke-linecap="round"><path d="M14 90 L86 74" stroke="#8a5a32" stroke-width="10"/><path d="M14 74 L86 90" stroke="#6e4426" stroke-width="10"/></g></svg><span><b>'+f.name.replace(/[<>&]/g,"")+'</b><small>'+f.n+" из "+f.size+" · "+f.what.replace(/[<>&]/g,"")+'</small></span><em>'+(f.own?"Настроить":"Открыть")+'</em>';fb.addEventListener("click",()=>{try{window.ogFireMenu(f.code)}catch(e){}});L.append(fb)})}
     L.append(el("p","hint","Чтобы убрать расписание, подержите его тумблер секунду — прочитанное сохранится. Все расписания из списка — на главной, у каждого своя кнопка «"+readLabel()+"»."));
     if(!x)return}
   // детали

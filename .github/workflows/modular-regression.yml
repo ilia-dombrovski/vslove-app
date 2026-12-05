@@ -17,6 +17,8 @@ jobs:
           for f in src/*.js auth.js globe.js; do
             node --input-type=module --check < "$f" || exit 1
           done
+      - name: Reader mode regression
+        run: node tests/reader-mode.mjs
       - name: Local Bible verse regression
         run: node tests/local-verses.mjs
       - name: Browser regression

@@ -10,6 +10,7 @@
       if(v==="classic"){
         window.OgonekGlobe?.close();
         document.querySelectorAll(".sparks").forEach(n=>n.remove());
+        const chest=document.getElementById?.("chest");if(chest)chest.hidden=true;
       }
       window.dispatchEvent(new CustomEvent("vslove:reader-mode",{detail:v}));
     }
