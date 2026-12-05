@@ -2299,7 +2299,7 @@ function renderExtras(){
     if(!(id!=="spb"&&S.ms&&xmapOpen.has(id)))card.append(tg);box.append(card)});
 }
 /* ---------- «Расписания»: список с переключателями, нажали — детали ---------- */
-var schedView=""; // при каждом открытии вкладки — сначала список
+var schedView="",schedGroupView=""; // при каждом открытии вкладки — сначала список
 function setSchedView(v){schedView=v||"";renderSchedList();const s=$("schedule");if(s)s.open=true;
   // раскрытая карточка — на экране (стрелка остаётся на месте, закрыть можно тем же пальцем)
   const w=document.querySelector(".slwrap.open");if(w){const b=w.getBoundingClientRect();if(b.top<70||b.top>innerHeight-160)window.scrollTo({top:b.top+window.scrollY-80,behavior:"smooth"})}}
@@ -2455,6 +2455,7 @@ function renderSchedList(){
   const rows=schedRows().filter(r=>!window.VSloveReaderMode?.isClassic()||r.primary||(r.kind!=="group"&&r.kind!=="conf")),x=schedView&&rows.find(r=>r.id===schedView);
   if(schedView&&!x)schedView="";
   let openWrap=null;
+  const main=mainSchedule(rows),classic=!!window.VSloveReaderMode?.isClassic();
   L.hidden=false;D.hidden=!x;L.textContent="";T.textContent="Мои расписания";
   {
     const NS="http://www.w3.org/2000/svg",ring=(pct,col,ic)=>{const w=el("span","sring"),sv=document.createElementNS(NS,"svg");sv.setAttribute("viewBox","0 0 48 48");
@@ -2462,8 +2463,8 @@ function renderSchedList(){
       const L2=2*Math.PI*21;sv.append(c(21,"var(--ringbg)"),c(21,col,{"stroke-linecap":"round","stroke-dasharray":(L2*Math.max(pct?.03:0,pct/100)).toFixed(1)+" "+L2.toFixed(1),transform:"rotate(-90 24 24)"}));w.append(sv,ic);return w};
     const card=r=>{
       const kind=r.kind==="conf"?"k-conf":r.kind==="spb"?"k-spb":"k-my";
-      const wrap=el("div","slwrap "+kind+(r.on?" on":"")),b=el("div","slrow");b.setAttribute("role","button");b.tabIndex=0;
-      const t=el("span","stx"),ln=el("span","stl");let name="",sub="",pct=0,col="var(--flame)",chip=null;
+      const wrap=el("div","slwrap slcompact "+kind+(r.on?" on":"")+(r===main?" slmain":"")),b=el("button","slrow");b.type="button";
+      const t=el("div","slcompact-detail"),ln=el("div","stl");let name="",sub="",pct=0,col="var(--flame)",chip=null;
       if(r.kind==="conf"){let n=Math.max(1,dayNo("2026-10-28")-dayNo(today())+1);try{pct=r.on?myPct():0;n=confDaysLeft()}catch(e){}
         name="«Божья гора»";sub="Исход 19–20 и Псалом 119";col="#2f9e6b";chip=el("span","schip ch","ещё "+n+" "+plural(n,"день","дня","дней"))}
       else{const n=planProgress(r.id),tot=schedTotal(r);pct=tot?Math.min(100,Math.round(n/tot*100)):0;
@@ -2471,7 +2472,7 @@ function renderSchedList(){
         else{let S=null;try{S=r.primary?SCHED:buildSched(r.def)}catch(e){}name=r.primary?SCHED.name:(r.def.name||"Моё расписание");col="var(--link)";chip=el("span","schip my"+(name==="Моё расписание"?" nm":""),r.kind==="group"?"группа":name==="Моё расписание"?"✎ назвать":r.def&&r.def.ms?"служение":"своё");
           if(S){const di=Math.max(1,Math.min(S.plan.length,dayNo(today())-dayNo(S.start)+1));sub=r.on?"День "+di+" из "+S.plan.length:S.plan.length+" "+plural(S.plan.length,"день","дня","дней")}}
         if(!r.on&&n)sub+=" · прочитано "+n;else if(r.on)sub+=" · "+pct+"%"}
-      ln.append(el("b",null,name));if(chip)ln.append(chip);t.append(ln,el("span","ssub",sub));
+      if(chip)ln.append(chip);if(r===main)ln.append(el("span","slmain-label","Главное расписание"));if(ln.childNodes.length)t.append(ln);t.append(el("span","ssub",sub));
       // сегодняшние отрывки — компактными «чипами»
       if(r.on&&r.kind!=="conf"){const td=el("span","stoday");
         if(r.primary){const tp=Math.max(0,Math.min(todayP(),DAYS-1));KEYS.forEach(k=>{const pp=part(k,tp);if(!pp||!pp.book)return;const ok=readSet(k).has(tp);td.append(el("span","tchip"+(ok?" ok":""),refStr(pp)+(ok?" ✓":"")))})}
@@ -2488,25 +2489,40 @@ function renderSchedList(){
       const isOpen=!!x&&x.id===r.id;if(isOpen){wrap.classList.add("open");openWrap=wrap}
       b.setAttribute("aria-expanded",String(isOpen));
       const go=el("span","sgo");go.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-      b.append(ring(pct,col,icn),t,go);
-      const open=()=>setSchedView(schedView===r.id?"":r.id);b.addEventListener("click",open);b.addEventListener("keydown",e=>{if(e.key==="Enter")open()});wrap.append(b);if(ft.hasChildNodes())wrap.append(ft);return wrap};
-    // группы: что читаю (на главной) и что на паузе
+      const title=el("span","slcompact-title",name);
+      b.append(icn,title);if(r===main){const mark=el("span","slcompact-mainmark","★");mark.title="Главное расписание";mark.setAttribute("aria-label","Главное расписание");b.append(mark)}else b.append(el("span","slcompact-mainmark empty"));
+      b.append(go);
+      b.addEventListener("click",()=>setSchedView(schedView===r.id?"":r.id));wrap.append(b);
+      if(isOpen){
+        const overview=el("div","slcompact-overview");overview.append(ring(pct,col,icoEl(r.kind==="spb"?"flame":r.kind==="conf"?"peak":myEmb(r.primary?SCHED.def:r.def))),t);
+        wrap.append(overview);
+        if(r!==main){const mb=el("button","slmkmain slcompact-setmain","Сделать главным");mb.type="button";mb.setAttribute("aria-label","Сделать главным: "+name);mb.addEventListener("click",()=>chooseMainSchedule(r.id));wrap.append(mb)}
+        if(ft.hasChildNodes())wrap.append(ft);
+      }
+      return wrap};
+    // Quick actions stay above every personal schedule and group.
+    const addRow=el("div","slcompact-add");
+    const addAction=(label,fn)=>{const b=el("button","sladd-action");b.type="button";b.append(el("span","sladd-plus","+"),el("span",null,label));b.addEventListener("click",fn);return b};
+    addRow.append(addAction("Добавить расписание",()=>openPlans()));
+    if(!classic){const nb=addAction("Добавить группу",()=>{try{window.ogFireNew()}catch(e){}});nb.classList.add("rgfirenew2");addRow.append(nb)}
+    L.append(addRow);
     if(rows.length){
-      const main=mainSchedule(rows), ordered=[main,...rows.filter(r=>r!==main)];
       L.append(el("div","slgrp","Читаю · "+rows.length));
-      ordered.forEach((r,i)=>{
-        const entry=card(r);
-        const lb=el("div","schedno sllab"+(i===0?" main":""),i===0?"✓ Главное расписание":"Расписание "+(i+1));
-        if(i>0){
-          const mb=el("button","slmkmain","Сделать главным");mb.type="button";
-          mb.setAttribute("aria-label","Сделать главным: "+entry.querySelector(".stl b").textContent);
-          mb.addEventListener("click",()=>chooseMainSchedule(r.id));lb.append(mb);
-        }
-        L.append(lb,entry);
+      [main,...rows.filter(r=>r!==main)].forEach(r=>L.append(card(r)));
+    }else L.append(el("p","sempty","У вас пока нет расписаний."));
+    if(!classic){
+      const FL=window.ogFireList?window.ogFireList():[];
+      if(FL.length)L.append(el("div","slgrp rgtog","Мои группы · "+FL.length));
+      FL.forEach(f=>{
+        const item=el("details","slgroup-compact"),header=el("summary","slgroup-summary"),ic=el("span","ico");ic.innerHTML='<svg class="rgfi" viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(22 0) scale(.88)"><path d="M33 2c3 15 19 24 19 46a20 20 0 0 1-40 0c0-11 6-17 10-21 0 8 4 13 9 13-3-13-1-26 2-38z" fill="#ff7a1a"/><path d="M32 40c4 8 10 11 10 21a10 10 0 0 1-20 0c0-6 3-9 6-12 0 4 2 7 5 7-2-5-2-11-1-16z" fill="#ffc94a"/></g><g stroke-linecap="round"><path d="M14 90 L86 74" stroke="#8a5a32" stroke-width="10"/><path d="M14 74 L86 90" stroke="#6e4426" stroke-width="10"/></g></svg>';
+        const title=el("span","slcompact-title",f.name),arrow=el("span","sgo");arrow.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        header.append(ic,title,arrow);
+        const info=el("div","slgroup-detail");info.append(el("span",null,f.n+" из "+f.size+" · "+f.what));
+        const go=el("button","btn",f.own?"Настроить":"Открыть");go.type="button";go.addEventListener("click",()=>{try{window.ogFireMenu(f.code)}catch(e){}});info.append(go);item.append(header,info);
+        item.open=schedGroupView===f.code;header.addEventListener("click",()=>{schedGroupView=item.open?"":f.code});
+        L.append(item);
       });
     }
-    else L.append(el("p","sempty","Сейчас вы ничего не читаете. Добавьте расписание — своё, церкви или челлендж."));
-    const ad=el("button","pnew pbig"+(msNew()?" newglow":""));ad.type="button";ad.append(el("b",null,"＋ Добавить расписание"),el("span",null,msNew()?"Новое: Жизнеизучение и книги служения":(confClosed()?"Библия или книги служения":"Библия, книги служения или челлендж")));if(msNew())ad.append(el("span","newbadge","Новое"));ad.addEventListener("click",()=>openPlans());L.append(ad);if(!window.VSloveReaderMode?.isClassic()){const FL=window.ogFireList?window.ogFireList():[];const nb=el("button","pnew pbig rgfirenew2");nb.type="button";nb.append(el("b",null,"＋ Создать группу"),el("span",null,"Читать вместе с друзьями"));nb.addEventListener("click",()=>{try{window.ogFireNew()}catch(e){}});const row=el("div","rgaddrow");L.append(row);row.append(ad,nb);if(FL.length)L.append(el("div","slgrp rgtog","Мои группы · "+FL.length));FL.forEach(f=>{const fb=el("button","rgfirebtn");fb.type="button";fb.innerHTML='<svg class="rgfi" viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(22 0) scale(.88)"><path d="M33 2c3 15 19 24 19 46a20 20 0 0 1-40 0c0-11 6-17 10-21 0 8 4 13 9 13-3-13-1-26 2-38z" fill="#ff7a1a"/><path d="M32 40c4 8 10 11 10 21a10 10 0 0 1-20 0c0-6 3-9 6-12 0 4 2 7 5 7-2-5-2-11-1-16z" fill="#ffc94a"/></g><g stroke-linecap="round"><path d="M14 90 L86 74" stroke="#8a5a32" stroke-width="10"/><path d="M14 74 L86 90" stroke="#6e4426" stroke-width="10"/></g></svg><span><b>'+f.name.replace(/[<>&]/g,"")+'</b><small>'+f.n+" из "+f.size+" · "+f.what.replace(/[<>&]/g,"")+'</small></span><em>'+(f.own?"Настроить":"Открыть")+'</em>';fb.addEventListener("click",()=>{try{window.ogFireMenu(f.code)}catch(e){}});L.append(fb)})}
     if(!x)return}
   // детали
   const H=$("schedDetHead"),W=$("schedWeek");H.textContent="";

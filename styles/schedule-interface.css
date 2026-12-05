@@ -246,3 +246,32 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 .wopt.church-option{border-color:color-mix(in srgb,var(--ok) 55%,var(--line));align-items:center}
 .wopt.church-option.church-active{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 7%,var(--surface));opacity:1;cursor:default;box-shadow:none}
 .wopt.church-option .ptxt>.church-status{color:var(--ok);font-weight:700;font-size:.84rem;margin-top:3px}
+
+/* Compact schedule list: actions first, details only on demand. */
+#schedList .slcompact-add{display:grid;gap:6px;margin:0 0 14px}
+#schedList .sladd-action{display:flex;align-items:center;gap:9px;min-height:44px;width:100%;margin:0;padding:8px 11px;border:1px dashed color-mix(in srgb,var(--flame) 65%,var(--line));border-radius:11px;background:transparent;color:var(--flame);font:inherit;font-weight:700;font-size:.88rem;text-align:left;cursor:pointer}
+#schedList .sladd-plus{font-size:1.35rem;line-height:1;width:22px;text-align:center;flex:none}
+#schedList .slcompact{border-radius:12px;margin:0 0 6px;border-color:var(--line);background:var(--bg)}
+#schedList .slcompact.slmain{border-color:color-mix(in srgb,var(--flame) 55%,var(--line))}
+#schedList .slcompact .slrow{display:grid;grid-template-columns:30px minmax(0,1fr) 15px 20px;align-items:center;gap:9px;min-height:49px;padding:8px 10px;border:0;border-radius:12px;background:transparent;color:var(--ink);font:inherit;position:static;box-shadow:none;width:100%}
+#schedList .slcompact .slrow>.ico,#schedList .slgroup-summary>.ico{display:grid;place-items:center;width:29px;height:29px;min-width:0;flex:none}
+#schedList .slcompact .slrow>.ico svg,#schedList .slgroup-summary>.ico svg{display:block;width:100%;height:100%}
+#schedList .slcompact-title{display:block;font-weight:700;font-size:.94rem;line-height:1.35;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+#schedList .slcompact-mainmark{color:var(--flame);font-size:.83rem;line-height:1}
+#schedList .slcompact-mainmark.empty{visibility:hidden}
+#schedList .slcompact .slrow .sgo,#schedList .slgroup-summary .sgo{display:grid;place-items:center;width:20px;height:24px;border-radius:0;background:transparent;box-shadow:none;color:var(--muted)}
+#schedList .slcompact .slrow .sgo svg,#schedList .slgroup-summary .sgo svg{width:15px;height:15px}
+#schedList .slcompact.open .slrow .sgo,#schedList .slgroup-compact[open] .sgo{transform:rotate(90deg)}
+#schedList .slcompact-overview{display:flex;align-items:center;gap:9px;padding:8px 12px;border-top:1px solid var(--line)}
+#schedList .slcompact-detail{flex:1;min-width:0;display:grid;gap:4px}
+#schedList .slcompact-detail .stl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#schedList .slcompact-detail .ssub{font-size:.82rem;color:var(--muted)}
+#schedList .slcompact-detail .stoday{display:flex;flex-wrap:wrap;gap:4px;margin:0}
+#schedList .slmain-label{font-size:.72rem;color:var(--flame);font-weight:700}
+#schedList .slcompact-setmain{display:block;margin:4px 12px 8px auto;padding:7px 12px}
+#schedList .slcompact .slft{padding:9px 12px}
+#schedList .slcompact #schedDet{border-radius:0 0 12px 12px}
+#schedList .slgroup-compact{border:1px solid var(--line);border-radius:12px;background:var(--bg);margin-bottom:6px;overflow:hidden}
+#schedList .slgroup-summary{display:grid;grid-template-columns:30px minmax(0,1fr) 20px;align-items:center;gap:9px;padding:8px 10px;min-height:49px;cursor:pointer;list-style:none}
+#schedList .slgroup-summary::-webkit-details-marker{display:none}
+#schedList .slgroup-detail{padding:10px 12px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:.84rem;color:var(--muted)}
