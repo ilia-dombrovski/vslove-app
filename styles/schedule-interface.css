@@ -300,3 +300,8 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 .sldraft-controls{display:flex;flex-wrap:wrap;gap:6px}
 .sldraft-controls .btn{flex:1 1 110px;min-height:44px;font-size:.85rem}
 .sldraft-controls .sldraft-delete{color:#e5484d}
+
+/* Match the standalone Calendar accordion, with draft contents inside. */
+#scheduleDraftCard .foldhead h2{min-width:0;overflow-wrap:normal}
+#scheduleDraftBody{gap:8px}
+#scheduleDraftBody .sldraft-row{background:var(--bg)}
