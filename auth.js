@@ -337,7 +337,7 @@ async function main() {
     sheet.append(hd,el("p","hint","Выберите удобный для вас режим."));
     const choices=[];
     const go=el("button","btn-main","Продолжить");go.type="button";go.disabled=!selected;
-    for(const [id,icon,title,desc] of [["classic","book","Классический","Чтение без лишних эффектов."],["advanced","flame","Продвинутый","Друзья, Глобус, Путь, группы и Алмазы."]]){
+    for(const [id,icon,title,desc] of [["classic","readerClassic","Классический","Чтение без лишних эффектов."],["advanced","flame","Продвинутый","Друзья, Глобус, Путь, группы и Алмазы."]]){
       const b=el("button","reader-mode-choice");b.type="button";b.append(O().ico(icon));const tx=el("span","reader-mode-copy");tx.append(el("strong",null,title),el("small",null,desc));const check=el("span","reader-mode-check","✓");check.setAttribute("aria-hidden","true");b.append(tx,check);
       b.setAttribute("aria-pressed",String(selected===id));choices.push([id,b]);
       b.onclick=()=>{if(modeSaving)return;selected=id;choices.forEach(([v,c])=>c.setAttribute("aria-pressed",String(v===id)));go.disabled=false};sheet.append(b);
@@ -1948,7 +1948,7 @@ async function main() {
       out.dataset.armed = "1"; outT.textContent = "Нажмите ещё раз, чтобы выйти";
       setTimeout(() => { delete out.dataset.armed; outT.textContent = "Выйти"; }, 3000);
     });
-    const mode=item("","book","Режим приложения");
+    const mode=item(" reader-mode-menu",window.VSloveReaderMode?.isClassic()?"readerClassic":"flame","Режим приложения");
     mode.querySelector(".umt").append(el("small","reader-mode-menu-sub",window.VSloveReaderMode?.isClassic()?"Классический":"Продвинутый"));
     mode.onclick=()=>{closeUserMenu();openReaderMode(false)};
     m.append(who,about,mode,bell,archive);if(!window.VSloveReaderMode?.isClassic())m.append(awards);m.append(out);

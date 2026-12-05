@@ -9,7 +9,8 @@ body[data-reader-mode="classic"] .tcard .name{font-size:clamp(17px,4.6vw,22px)}
 .reader-mode-sheet .fhead h2{min-width:0;font-size:clamp(20px,5.6vw,25px);margin:0}
 .reader-mode-sheet > .hint{margin:0;line-height:1.4;font-size:13px}
 .reader-mode-choice{box-sizing:border-box;display:grid;grid-template-columns:30px minmax(0,1fr) 20px;align-items:center;gap:10px;width:100%;min-width:0;text-align:left;padding:12px;margin:0;border:2px solid var(--line,#ddd);border-radius:14px;background:var(--surface,#fff);color:var(--ink,inherit);cursor:pointer}
-.reader-mode-choice[aria-pressed="true"]{border-color:#ff7a1a}
+.reader-mode-choice[aria-pressed="true"]{border-color:var(--ok,#1f9d63);background:color-mix(in srgb,var(--ok,#1f9d63) 7%,var(--surface))}
+.reader-mode-choice[aria-pressed="true"] strong{color:var(--ok,#1f9d63)}
 .reader-mode-choice .ico{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:30px!important;height:30px!important;min-width:0!important;max-width:30px!important;flex:none;color:#ff7a1a;overflow:hidden}
 .reader-mode-choice .ico svg{display:block;width:100%!important;height:100%!important;max-width:30px!important;max-height:30px!important}
 .reader-mode-choice .reader-mode-copy{min-width:0;white-space:normal;overflow-wrap:anywhere}
@@ -17,10 +18,11 @@ body[data-reader-mode="classic"] .tcard .name{font-size:clamp(17px,4.6vw,22px)}
 .reader-mode-choice strong{font-size:16px;line-height:1.25}
 .reader-mode-choice small{margin-top:4px;font-size:13px;line-height:1.35;color:var(--muted,inherit)}
 .reader-mode-choice .reader-mode-check{width:20px;height:20px;border:1.5px solid var(--muted,#999);border-radius:50%;display:grid;place-items:center;box-sizing:border-box;color:transparent;font-size:13px;line-height:1}
-.reader-mode-choice[aria-pressed="true"] .reader-mode-check{background:#ff7a1a;border-color:#ff7a1a;color:white}
+.reader-mode-choice[aria-pressed="true"] .reader-mode-check{background:var(--ok,#1f9d63);border-color:var(--ok,#1f9d63);color:white}
 .reader-mode-sheet > .btn-main{box-sizing:border-box;min-height:44px;width:100%;margin:0}
 .reader-mode-note{margin-top:0}
-.reader-mode-menu-sub{font-size:11px;opacity:.7;display:block}
+.usermenu .reader-mode-menu-sub{font-size:13px;font-weight:700;color:var(--ok,#1f9d63)!important;opacity:1;display:block;margin-top:2px}
+.usermenu .reader-mode-menu .umi .ico svg{display:block;width:100%;height:100%}
 
 body[data-reader-mode="classic"] :is(.rgfirenew2,.rgfirebtn,.rgtog,.vbtn){display:none!important}
 body[data-reader-mode="classic"] #heroFlame{filter:none}
