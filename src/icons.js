@@ -34,5 +34,14 @@ Object.assign(ICO,{
  compass:'<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="#2a3a66"/><circle cx="32" cy="32" r="22" fill="#e8eef6"/><path fill="#ff5b3b" d="M32 12l7 20H25z"/><path fill="#6b7a90" d="M32 52l-7-20h14z"/><circle cx="32" cy="32" r="4" fill="#2a3a66"/></svg>'
 });
 const EMBLEMS=["book","flame","sun","mount","tree","sprout","wheat","star","lamp","drop","heart","scroll"];
-return {ICO,EMBLEMS};
+// Overflow emblems stay stable across devices even after the standard palette is exhausted.
+function iconSvg(key){
+  if(typeof key!=="string")return "";
+  if(Object.prototype.hasOwnProperty.call(ICO,key))return ICO[key];
+  const m=/^autoBible([1-9][0-9]{0,8})$/.exec(key);if(!m)return "";
+  const n=Number(m[1]),h=Math.round(n*137.508)%360;
+  const text=String(n),size=text.length>3?12:text.length>2?15:21;
+  return '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="7" y="6" width="50" height="52" rx="12" fill="hsl('+h+' 48% 39%)"/><path d="M32 17c-7-5-14-5-20-2v21c7-3 13-2 20 2 7-4 13-5 20-2V15c-6-3-13-3-20 2z" fill="#fff3d9"/><path d="M32 17v21" stroke="#ad9374" stroke-width="2"/><text x="32" y="52" text-anchor="middle" fill="#fff" font-size="'+size+'" font-family="system-ui,sans-serif" font-weight="700">'+text+'</text></svg>';
+}
+return {ICO,EMBLEMS,iconSvg};
 })();
