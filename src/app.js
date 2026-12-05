@@ -2503,7 +2503,7 @@ function renderSchedList(){
     // Quick actions stay above every personal schedule and group.
     const addRow=el("div","slcompact-add");
     const addAction=(label,fn)=>{const b=el("button","sladd-action");b.type="button";b.append(el("span","sladd-plus","+"),el("span",null,label));b.addEventListener("click",fn);return b};
-    addRow.append(addAction("Добавить расписание",()=>openPlans()));
+    addRow.append(addAction("Добавить новое расписание",()=>openPlans()));
     if(!classic){const nb=addAction("Добавить группу",()=>{try{window.ogFireNew()}catch(e){}});nb.classList.add("rgfirenew2");addRow.append(nb)}
     L.append(addRow);
     if(rows.length){
