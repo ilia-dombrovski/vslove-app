@@ -2723,6 +2723,11 @@ function applyPtr(){
 const ONB_FL='<svg viewBox="0 0 64 80"><defs><linearGradient id="onbg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5a00"/><stop offset=".6" stop-color="#ff9a1f"/><stop offset="1" stop-color="#ffd25a"/></linearGradient></defs><path d="M32 4c4 14 22 22 22 44a22 22 0 0 1-44 0c0-10 5-17 10-22 0 8 4 12 8 12-2-14 2-26 4-34z" fill="url(#onbg)"/><path d="M32 40c3 6 10 9 10 18a10 10 0 0 1-20 0c0-5 3-9 6-11 0 4 2 5 3 5-1-5 0-9 1-12z" fill="#fff3c4"/></svg>';
 const onbLS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,String(v))}catch(e){}}};
 function onbFirstDay(){return onbLS.get("ogonek-onb-day")===today()||!!document.querySelector(".onb")}
+function onbStatus(){return window.ogAuthInfo?.().onboardingStatus||"pending"}
+function onbRememberReturning(){
+  onbLS.set("ogonek-onb","1");onbLS.set("ogonek-welcome","1");
+  onbLS.set("ogonek-onb-step",null);onbLS.set("ogonek-onb-plan",null);
+}
 function openOnb(startStep){
   if(document.querySelector(".onb"))return;
   window.__onbActive=true;document.body.classList.add("onbon");onbLS.set("ogonek-welcome","1");
@@ -2760,9 +2765,10 @@ function openOnb(startStep){
     if(!logged()){s.append(el("h2",null,"Сохраним ваш прогресс"),el("p",null,"Войдите — прогресс не потеряется, и друзья увидят, где вы читаете."),hero());
       const g=btn("ogoogle","",()=>{g.disabled=true;g.lastChild.textContent="Вхожу…";signIn();setTimeout(()=>{g.disabled=false;g.lastChild.textContent="Войти через Google"},9000)});g.append(el("span","g"),el("span",null,"Войти через Google"));
       s.append(foot(g,btn("olink","Пока без входа — только на этом телефоне",()=>{try{window.ogSkipLogin&&window.ogSkipLogin()}catch(e){}to(4)})));return}
+    if(onbStatus()==="pending"){s.append(el("h2",null,"Загружаем ваш аккаунт"),el("p",null,"Проверяем сохранённое имя и расписание."),hero(),foot(btn("olink","Повторить подключение",()=>location.reload())));return}
     const nm=(info().name||"").trim();s.append(el("h2",null,"Как вас зовут?"),el("p",null,"Так вас увидят друзья. Можно поправить."));
     const av=el("div","oav",(nm||"?").charAt(0).toUpperCase()),inp=document.createElement("input");inp.className="onamein";inp.value=nm;inp.maxLength=40;inp.autocomplete="given-name";inp.setAttribute("aria-label","Имя");
-    const go=btn("ogo","Дальше",async()=>{go.disabled=true;setGender(S.g);try{await (window.ogSaveNick&&window.ogSaveNick(S.name))}catch(e){console.warn(e)}go.disabled=false;to(3)});
+    const go=btn("ogo","Дальше",async()=>{go.disabled=true;try{await window.ogSaveNick(S.name);setGender(S.g)}catch(e){console.warn(e);toast("Не удалось сохранить профиль. Проверьте интернет.");go.disabled=false;return}go.disabled=false;to(3)});
     S.g=S.g||myGender();const gs=el("div","ogender");
     [["m","Мужской"],["f","Женский"]].forEach(([g,t])=>{const b=btn("ogsex"+(S.g===g?" on":""),S.g===g?"✓ "+t:t,()=>{
         if(S.g===g)return;
@@ -2793,11 +2799,14 @@ function openOnb(startStep){
   back.addEventListener("click",()=>{if(S.step>0)to(S.step===4&&!logged()?2:S.step-1)});
   function signIn(){try{if(window.ogSignIn)window.ogSignIn();else toast("Вход пока недоступен — проверьте интернет")}catch(e){console.warn(e)}}
   // вход прошёл (всплывающее окно — без перезагрузки)
-  const onAuth=()=>{if(!document.body.contains(root))return;if(!logged()||!window.__ogLoaded)return;
-    if(!noPlan()&&(S.step===0||onbLS.get("ogonek-onb-step")==="login")){finish(true);return}
+  const onAuth=()=>{if(!document.body.contains(root)||!logged())return;
+    const status=onbStatus();
+    if(status==="pending"){if(S.step===2)to(2);return}
+    if(status==="returning"){finish(true);return}
+    if(status==="needs-name"){if(S.step<3)to(2);return}
     if(S.step===0)to(1);else if(S.step===2)to(2)};
   window.addEventListener("og-auth",onAuth);
-  function finish(returning){window.removeEventListener("og-auth",onAuth);onbLS.set("ogonek-onb","1");onbLS.set("ogonek-onb-step",null);onbLS.set("ogonek-onb-plan",null);
+  function finish(returning){window.removeEventListener("og-auth",onAuth);onbRememberReturning();
     if(!returning)onbLS.set("ogonek-onb-day",today());
     root.style.transition="opacity .35s";root.style.opacity="0";setTimeout(()=>{root.remove();window.__onbActive=false;document.body.classList.remove("onbon");try{applyPtr()}catch(e){}},360);
     try{setPage("home")}catch(e){}
@@ -2841,12 +2850,24 @@ function onbCoach(){const card=$("testaments");if(!card)return;const box=card.cl
   document.body.classList.add("onbon"); // пока решаем — экран входа не мигает
   const t0=Date.now();let done=false;
   const iv=setInterval(()=>{if(done||document.documentElement.classList.contains("auth-starting"))return;
-    const user=isLogged(),owner=onbLS.get("ogonek-owner"),wait=Date.now()-t0;
-    if((user||owner)&&!window.__ogLoaded&&wait<8000)return; // ждём прогресс из аккаунта
-    if(!user&&wait<2200)return;                               // вход Google мог ещё не восстановиться
+    const user=isLogged(),owner=onbLS.get("ogonek-owner"),wait=Date.now()-t0,status=onbStatus();
+    // Never interpret a slow or failed Firestore read as a new account.
+    if(user&&status==="pending"){
+      if(wait>=8000)document.body.classList.remove("onbon");
+      return;
+    }
+    if(!user&&owner&&!window.__ogLoaded&&wait<8000)return;
+    if(!user&&wait<2200)return;
     done=true;clearInterval(iv);
-    if(pend){let n=pend==="login"?(user&&!noPlan()?-1:(user?1:0)):+pend||0;if(n<0){onbLS.set("ogonek-onb-step",null);onbLS.set("ogonek-onb","1");document.body.classList.remove("onbon");toast("С возвращением! Прогресс загружен");return}openOnb(n);return}
-    if(!noPlan()){onbLS.set("ogonek-onb","1");document.body.classList.remove("onbon");return}
+    if(user&&status==="returning"){
+      onbRememberReturning();document.body.classList.remove("onbon");return;
+    }
+    if(!user&&onbLS.get("ogonek-onb")){
+      onbRememberReturning();document.body.classList.remove("onbon");return;
+    }
+    if(user&&status==="needs-name"){openOnb(2);return}
+    if(pend){openOnb(pend==="login"?(user?1:0):(+pend||0));return}
+    if(!noPlan()){onbRememberReturning();document.body.classList.remove("onbon");return}
     openOnb(user?1:0)},300)})();
 
 /* ---------- start ---------- */
