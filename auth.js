@@ -1955,8 +1955,8 @@ async function main() {
     const bell = item("", "bell", "Уведомления");
     try { if (O().ntNew && O().ntNew()) bell.append(el("span", "newbadge", "Новое")); } catch (e) {}
     bell.addEventListener("click", () => { closeUserMenu(); openNotifySettings(); });
-    const archive = item("", "scroll", "Архив");
-    archive.addEventListener("click", () => { closeUserMenu(); if(O().openArchive) O().openArchive(); });
+    const statistics = item("", "stats", "Статистика");
+    statistics.addEventListener("click", () => { closeUserMenu(); O().openStatistics?.(); });
     const awards = item("", "awards", "Награды");
     awards.addEventListener("click", () => { closeUserMenu(); if(O().openMyAwards) O().openMyAwards(); });
     const out = item(" danger", "exit", "Выйти"), outT = out.querySelector(".umt");
@@ -1968,7 +1968,7 @@ async function main() {
     const mode=item(" reader-mode-menu",window.VSloveReaderMode?.isClassic()?"readerClassic":"flame","Режим приложения");
     mode.querySelector(".umt").append(el("small","reader-mode-menu-sub",window.VSloveReaderMode?.isClassic()?"Классический":"Продвинутый"));
     mode.onclick=()=>{closeUserMenu();openReaderMode(false)};
-    m.append(who,about,mode,bell,archive);if(!window.VSloveReaderMode?.isClassic())m.append(awards);m.append(out);
+    m.append(who,about,mode,bell,statistics);if(!window.VSloveReaderMode?.isClassic())m.append(awards);m.append(out);
     const r = top.getBoundingClientRect();
     m.style.top = (r.bottom + window.scrollY + 6) + "px";
     m.style.right = Math.max(8, document.documentElement.clientWidth - r.right) + "px";

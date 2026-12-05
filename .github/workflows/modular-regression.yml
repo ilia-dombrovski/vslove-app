@@ -21,6 +21,8 @@ jobs:
         run: node tests/reader-mode.mjs
       - name: Classic Bible plan regression
         run: node tests/classic-plan.mjs
+      - name: Reading statistics regression
+        run: node tests/reading-statistics.mjs
       - name: Local Bible verse regression
         run: node tests/local-verses.mjs
       - name: Browser regression

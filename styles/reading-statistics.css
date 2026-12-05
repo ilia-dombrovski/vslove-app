@@ -1,0 +1,36 @@
+/* Statistics uses the same palette and typography as the app. */
+.reading-statistics{max-width:480px;overflow-x:hidden;box-sizing:border-box;gap:12px}
+.reading-statistics h3{margin:0;font:inherit;font-weight:700;font-size:1rem}
+.rs-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rs-metric{display:grid;grid-template-columns:32px minmax(0,1fr);align-items:center;gap:3px 8px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg);min-width:0}
+.rs-metric>.ico{grid-row:1/3;display:grid;place-items:center;width:30px;height:34px}
+.rs-metric>.ico svg,.rs-book-row>.ico svg,.rs-history>.ico svg{width:100%;height:100%;display:block}
+.rs-metric>b{font-size:1.55rem;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--ink)}
+.rs-metric>span:not(.ico){font-size:.76rem;line-height:1.25;color:var(--muted)}
+.rs-section,.rs-history{box-sizing:border-box;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg);min-width:0}
+.rs-progress-head,.rs-chart-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rs-progress-head>b{color:var(--ok);font-size:.95rem}
+.rs-progress-track{height:8px;margin-top:12px;background:var(--line);border-radius:20px;overflow:hidden}
+.rs-progress-track>i{display:block;height:100%;border-radius:20px;background:var(--ok)}
+.rs-tabs{display:flex;gap:4px;padding:3px;border-radius:10px;background:var(--surface)}
+.rs-tabs button{font:inherit;font-size:.8rem;color:var(--muted);font-weight:600;background:transparent;border:0;border-radius:7px;min-height:36px;padding:4px 9px;cursor:pointer}
+.rs-tabs button.on{color:var(--ink);background:var(--line)}
+.rs-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:13px}
+.rs-totals>div{display:grid;gap:3px;min-width:0}
+.rs-totals b{font-size:1.25rem;font-variant-numeric:tabular-nums}
+.rs-totals span{font-size:.72rem;color:var(--muted);line-height:1.3}
+.rs-graph{margin:10px 0 0;min-width:0}.rs-graph svg{display:block;width:100%;height:auto}
+.rs-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.77rem;color:var(--muted)}
+.rs-legend>span{display:flex;align-items:center;gap:5px}.rs-dot{height:9px;width:9px;border-radius:3px;background:var(--flame)}.rs-dot.ministry{background:var(--link)}
+.rs-caption,.rs-chart-detail{margin:8px 0 0;color:var(--muted);font-size:.76rem;line-height:1.45}
+.rs-chart-detail{color:var(--ink);min-height:1.45em}
+.rs-book-head,.rs-history{display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer}
+.rs-book-head::-webkit-details-marker{display:none}.rs-book-head h3,.rs-history>span:nth-child(2){flex:1;min-width:0}
+.rs-count{font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.rs-book-list{display:grid;gap:0;margin-top:8px}
+.rs-book-row{display:flex;align-items:center;gap:9px;border-top:1px solid var(--line);padding:10px 0;min-width:0}
+.rs-book-row>.ico,.rs-history>.ico{width:28px;height:30px;flex:none;display:block}
+.rs-book-row>div{flex:1;min-width:0;display:grid;gap:2px;overflow-wrap:anywhere}
+.rs-book-row b{font-size:.9rem}.rs-book-row small{font-size:.76rem;color:var(--muted)}
+.rs-done{color:var(--ok);font-weight:800}.rs-history{width:100%;min-height:52px;color:var(--ink);font:inherit;text-align:left;font-weight:700}
+.rs-book-head>.chev,.rs-history>.chev{flex:none}
