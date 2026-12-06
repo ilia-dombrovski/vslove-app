@@ -1524,7 +1524,7 @@ function openPlans(start,E){
       if(pace.hidden||saveButton.hidden){next.hidden=true;return}
       const s=sheet.getBoundingClientRect(),m=modal.getBoundingClientRect(),p=pace.getBoundingClientRect(),g=saveButton.getBoundingClientRect();
       target=p.top>s.bottom-80?pace:saveButton;
-      const show=g.bottom>s.bottom-8&&sheet.scrollHeight-sheet.clientHeight-sheet.scrollTop>8;
+      const show=g.bottom>s.bottom+1&&sheet.scrollHeight-sheet.clientHeight-sheet.scrollTop>1;
       next.hidden=!show;
       if(!show)return;
       label.textContent=target===pace?"К темпу чтения":"К сохранению";
@@ -1533,8 +1533,10 @@ function openPlans(start,E){
     };
     const queue=()=>{if(!frame)frame=requestAnimationFrame(refresh)};
     next.addEventListener("click",()=>{
-      const top=sheet.scrollTop+target.getBoundingClientRect().top-sheet.getBoundingClientRect().top-12;
-      sheet.scrollTo({top,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+      const s=sheet.getBoundingClientRect(),r=target.getBoundingClientRect();
+      const top=sheet.scrollTop+(target===saveButton?r.bottom-s.bottom+16:r.top-s.top-12);
+      if(matchMedia("(prefers-reduced-motion: reduce)").matches){sheet.scrollTop=top;refresh()}
+      else sheet.scrollTo({top,behavior:"smooth"});
     });
     sheet.addEventListener("scroll",queue,{passive:true});window.addEventListener("resize",queue);
     const resize=new ResizeObserver(queue);resize.observe(sheet);resize.observe(pace);resize.observe(saveButton);
