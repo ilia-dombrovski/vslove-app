@@ -1507,13 +1507,46 @@ function versesPerDay(S){let v=0;S.plan.forEach(d=>S.keys.forEach(k=>{const b=BO
 function openPlans(start,E){
   if(start!=="custom"&&start!=="ms"&&noPlan()){openWelcome();return}
   if(start!=="custom"&&state.ptrEdit==="on"&&!isLogged()){state.ptrEdit="done";save();try{applyPtr()}catch(e){}} // без входа указатель ведёт сюда
-  const modal=el("div","fmodal plans"),sheet=el("div","fsheet psheet");sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");sheet.setAttribute("aria-label","Расписание чтения");
-  const close=()=>{modal.remove();document.removeEventListener("keydown",esc);setTimeout(()=>{window.__planPick=null;if(window.__planPickClosed){const f=window.__planPickClosed;window.__planPickClosed=null;f()}},0)};const esc=e=>{if(e.key==="Escape")close()};
+  const modal=el("div","fmodal plans"),sheet=el("div","fsheet psheet");modal.setAttribute("role","dialog");modal.setAttribute("aria-modal","true");modal.setAttribute("aria-label","Расписание чтения");
+  let clearNext=()=>{};
+  const close=()=>{clearNext();modal.remove();document.removeEventListener("keydown",esc);setTimeout(()=>{window.__planPick=null;if(window.__planPickClosed){const f=window.__planPickClosed;window.__planPickClosed=null;f()}},0)};const esc=e=>{if(e.key==="Escape")close()};
   modal.addEventListener("click",e=>{if(e.target===modal)close()});document.addEventListener("keydown",esc);
   const head=(title,back)=>{const h=el("div","fhead");if(back){const b=el("button","pback","‹");b.type="button";b.setAttribute("aria-label","Назад");b.addEventListener("click",back);h.append(b)}
     h.append(el("h2",null,title));const x=el("button","fclose","×");x.type="button";x.setAttribute("aria-label","Закрыть");x.addEventListener("click",close);h.append(x);return h};
+  // The floating control is outside the scrolling content, so it remains reachable.
+  function nextStep(pace,saveButton){
+    clearNext();
+    const next=el("button","plan-next");next.type="button";next.hidden=true;
+    const label=el("span",null,"К темпу чтения"),arrow=el("span","plan-next-arrow");arrow.setAttribute("aria-hidden","true");next.append(label,arrow);modal.append(next);
+    let target=pace,frame=0;
+    const refresh=()=>{
+      frame=0;if(!sheet.isConnected)return;
+      if(pace.hidden||saveButton.hidden){next.hidden=true;return}
+      const s=sheet.getBoundingClientRect(),m=modal.getBoundingClientRect(),p=pace.getBoundingClientRect(),g=saveButton.getBoundingClientRect();
+      target=p.top>s.bottom-80?pace:saveButton;
+      const show=g.bottom>s.bottom+1&&sheet.scrollHeight-sheet.clientHeight-sheet.scrollTop>1;
+      next.hidden=!show;
+      if(!show)return;
+      label.textContent=target===pace?"К темпу чтения":"К сохранению";
+      next.style.right=Math.max(12,m.right-s.right+12)+"px";
+      next.style.bottom=Math.max(16,m.bottom-s.bottom+16)+"px";
+    };
+    const queue=()=>{if(!frame)frame=requestAnimationFrame(refresh)};
+    next.addEventListener("click",()=>{
+      const s=sheet.getBoundingClientRect(),r=target.getBoundingClientRect();
+      const top=sheet.scrollTop+(target===saveButton?r.bottom-s.bottom+16:r.top-s.top-12);
+      if(matchMedia("(prefers-reduced-motion: reduce)").matches){sheet.scrollTop=top;refresh()}
+      else sheet.scrollTo({top,behavior:"smooth"});
+    });
+    sheet.addEventListener("scroll",queue,{passive:true});window.addEventListener("resize",queue);
+    const resize=new ResizeObserver(queue);resize.observe(sheet);resize.observe(pace);resize.observe(saveButton);
+    const changes=new MutationObserver(queue);changes.observe(sheet,{subtree:true,childList:true,attributes:true,attributeFilter:["hidden"]});
+    clearNext=()=>{if(frame)cancelAnimationFrame(frame);resize.disconnect();changes.disconnect();sheet.removeEventListener("scroll",queue);window.removeEventListener("resize",queue);next.remove();clearNext=()=>{}};
+    queue();
+  }
   let draftsOpen=false;
   function list(){
+    clearNext();
     sheet.textContent="";sheet.classList.remove("msform");sheet.append(head("Добавить расписание"));sheet.scrollTop=0;
     const opt=(ic,title,sub,cls,fn)=>{const b=el("button","wopt "+cls);b.type="button";b.append(icoEl(ic));const t=el("span","ptxt");t.append(el("b",null,title),el("span",null,sub));b.append(t);b.addEventListener("click",fn);return b};
     // Библия, книги служения и готовое расписание церкви — равноправные карточки.
@@ -1538,6 +1571,7 @@ function openPlans(start,E){
   }
   function custom(E){
     if(E&&E.ms)return ms(E);
+    clearNext();
     // Personal Bible schedules use the same simple editor in both reader modes.
     const simple=!!(window.VSloveClassicPlan&&!window.__planPick);
     const auto=window.VSloveClassicPlan;
@@ -1611,7 +1645,7 @@ function openPlans(start,E){
       if(!f.books.size){prev.append(el("b",null,"Выберите книги, которые хотите читать"));go.disabled=true;return}
       if(f.by==="end"&&(!f.end||f.end<=f.start)){prev.append(el("b",null,"Дата окончания должна быть позже начала"));go.disabled=true;return}
       try{autoIdentity();const S=buildSched(def());if(simple){const label=el("div","classic-plan-preview");label.append(icoEl(f.emb),el("b",null,f.name));prev.append(label)}prev.append(el("b",null,schedSummary(S)),el("span",null,"В среднем ~"+versesPerDay(S)+" стихов в день · первый день: "+S.keys.map(k=>refStr(part2(S,k,0))).join(" и ")));go.disabled=false}catch(e){console.warn(e);prev.append(el("b",null,"Не получилось составить расписание"));go.disabled=true}}
-    upd();
+    upd();nextStep(paceBox,go);
     go.addEventListener("click",()=>{const d=def();if(window.__planPick){const cb=window.__planPick;window.__planPick=null;close();cb(d);return}
       if(!f.name){nmf.classList.remove("need");void nmf.offsetWidth;nmf.classList.add("need");nmf.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>nm.focus({preventScroll:true}),350);vibrate(20);return}
       if(E){const k=x=>JSON.stringify([x.start,(simple&&x===E?originalBooks:(x.books||[])).join(),x.mode,x.by,x.by==="end"?x.end:x.amount]);
@@ -1630,6 +1664,7 @@ function openPlans(start,E){
   }
   // книга служения: Жизнеизучение или другая книга, темп — сообщений (глав) в неделю
   function ms(E){
+    clearNext();
     if(!state.msSeen){state.msSeen=true;save();try{applyPtr();renderSchedList()}catch(e){}}
     const field=(label,input)=>{const l=el("label","pfield");l.append(el("span",null,label),input);return l};
     sheet.textContent="";sheet.classList.add("msform");sheet.classList.toggle("pickmode",!!window.__planPick);sheet.append(head(E?"Изменить расписание":"Книга служения",window.__planPick?()=>{close()}:E?()=>{close();openPlanEditor()}:list));sheet.scrollTop=0;
@@ -1732,7 +1767,7 @@ function openPlans(start,E){
         const ln=el("div","msday"+(!r[0]?" rest":r[0]==="Повторение:"?" rev":"")+(dw===6?" sun":""));ln.append(el("span","msdw",W[dw]+" "+parse(dt).getDate()),el("b",null,r[0]?r[0]+" "+r[1]:"отдых"));if(r[0])ln.append(el("span","mst",r[5]));tb.append(ln)}
       prev.append(tb);
     }
-    drawBooks();drawFrom();upd();
+    drawBooks();drawFrom();upd();nextStep(paceBox,go);
     go.addEventListener("click",()=>{const d=def();if(window.__planPick){const cb=window.__planPick;window.__planPick=null;close();cb(d);return}
       if(E){const k=x=>JSON.stringify([x.ms,x.from||1,x.pw,!!x.rev,x.start,x.wd||null,x.by||"",x.ppd||0,x.end||""]);
         if(k(d)===k(E)){const pap=!!d.paper!==!!E.paper;if(d.name===E.name&&d.emb===(E.emb||"scroll")&&!pap){close();return}
