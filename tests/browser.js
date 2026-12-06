@@ -28,6 +28,18 @@
     return match;
   }
 
+  function openSchedule(name) {
+    const row=[...document.querySelectorAll("#schedList .slcompact > .slrow")].find(b=>b.querySelector(".slcompact-title")?.textContent===name);
+    if(!row)throw new Error("Расписание не найдено: "+name);
+    if(row.getAttribute("aria-expanded")!=="true")row.click();
+  }
+
+  function chooseMain(name) {
+    openSchedule(name);
+    element('button[aria-label="Сделать главным: '+name+'"]').click();
+    equal(element("#schedList .slcompact.slmain .slcompact-title").textContent,name);
+  }
+
   function mark(index) {
     const button = element(`#testaments .tcard:nth-child(${index}) .tbtn`);
     button.click();
@@ -340,8 +352,8 @@
     equal(position().spots, [{ b: globe.bookIndex("Мф."), l: false }, { b: globe.bookIndex("Быт."), l: true }]);
 
     window.ogSetPage("plan");
-    element('button[aria-label="Сделать главным: Мой план"]').click();
-    equal(element("#schedList .sllab.main + .slwrap .stl b").textContent, "Мой план");
+    chooseMain("Мой план");
+    equal(element("#schedList .slcompact.slmain .slcompact-title").textContent, "Мой план");
     equal(position().refs, ["Новый Завет: Иуд. 1"]);
     equal(position().spots, [{ b: globe.bookIndex("Иуд."), l: false }]);
     equal(app.getState().ot.read, [0]);
@@ -380,7 +392,7 @@
     const name = "Читаю служение";
     window.ogPlanAdd({ id, name, ms: 559, start: app.today(), by: "pages", amount: 1 });
     window.ogSetPage("plan");
-    element('button[aria-label="Сделать главным: Читаю служение"]').click();
+    chooseMain("Читаю служение");
     const globe = window.OgonekGlobe;
     equal(app.getState().globeSchedule, id);
     equal(app.summary().globeSchedule.name, "Церковь в Санкт-Петербурге");
@@ -430,27 +442,32 @@
       by: "chapters", amount: 1,
     });
     window.ogSetPage("plan");
-    element('button[aria-label="Сделать главным: «Божья гора»"]').click();
-    const labels = [...document.querySelectorAll("#schedList .sllab")];
-    equal(labels.map(label => label.firstChild.textContent), [
-      "✓ Главное расписание", "Расписание 2", "Расписание 3",
-    ]);
+    chooseMain("«Божья гора»");
+    const rows = [...document.querySelectorAll("#schedList .slcompact")];
+    equal(rows.map(row=>row.querySelector(".slcompact-title").textContent), ["«Божья гора»","Церковь","Мой план"]);
+    equal(rows.filter(row=>row.classList.contains("slmain")).length,1);
     const globe = window.OgonekGlobe;
     const position = globe.schedulePosition(app.summary().globeSchedule, app.today());
     equal(position.plan, "Божья гора");
     equal(position.b, globe.bookIndex("Исх."));
-    element('button[aria-label="Сделать главным: Церковь"]').click();
+    chooseMain("Церковь");
     equal(globe.schedulePosition(app.summary().globeSchedule, app.today()).b, globe.bookIndex("Мф."));
   });
 
-  await run("Расписание группы можно сделать главным", () => {
+  await run("Групповое расписание отделено от личного и не заменяет главное", () => {
     window.ogPlanAdd({
       id: "fire-TEST01", name: "Чтение группы", books: ["Иуд."], start: app.today(),
       by: "chapters", amount: 1,
     });
     window.ogSetPage("plan");
-    element('button[aria-label="Сделать главным: Чтение группы"]').click();
-    equal(app.summary().globeSchedule.passages[0].ref, "Иуд. 1");
+    openSchedule("Чтение группы");
+    equal(document.querySelector('button[aria-label="Сделать главным: Чтение группы"]'),null);
+    equal(element("#schedList .slsection-groups + .slcompact .slcompact-title").textContent,"Чтение группы");
+    equal(element("#schedList .slcompact.slmain .slcompact-title").textContent,"Церковь");
+    equal(app.summary().globeSchedule.passages[0].ref, "Мф. 1:1–2");
+    window.ogPlanMark("fire-TEST01");
+    equal(app.getState().plans["fire-TEST01"].nt.read,[0]);
+    equal(app.summary().globeSchedule.passages[0].ref,"Мф. 1:1–2");
     window.ogPlanRemove("fire-TEST01");
     equal(app.summary().globeSchedule.passages[0].ref, "Мф. 1:1–2");
   });
@@ -464,7 +481,7 @@
     window.ogPlanMark(id);
     mark(2);
     window.ogSetPage("plan");
-    element('button[aria-label="Сделать главным: Мой сохранённый план"]').click();
+    chooseMain("Мой сохранённый план");
 
     const frame = document.createElement("iframe");
     frame.hidden = true;
@@ -481,7 +498,7 @@
       equal(position.refs, ["Новый Завет: Откр. 1"]);
       equal(position.spots, [{ b: globe.bookIndex("Откр."), l: true }]);
       equal(reopenedApp.getState().ot.read, [0]);
-      equal(restored.document.querySelector("#schedList .sllab.main + .slwrap .stl b").textContent,
+      equal(restored.document.querySelector("#schedList .slcompact.slmain .slcompact-title").textContent,
         "Мой сохранённый план");
     } finally {
       frame.remove();
@@ -500,7 +517,7 @@
     const summaries = [];
     app.onSave = () => summaries.push(app.summary().globeSchedule);
     try {
-      element('button[aria-label="Сделать главным: Мой главный план"]').click();
+      chooseMain("Мой главный план");
       window.ogSetPage("home");
       element("#testaments .tcard .undolink").click();
       equal(app.getState().nt.read, []);
