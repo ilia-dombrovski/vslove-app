@@ -749,10 +749,29 @@ async function main() {
     right.append(flameSvg(lit), el("span", null, String(d.streak || 0)));
     right.setAttribute("aria-label", "Серия: " + (d.streak || 0) + " " + O().daysWord(d.streak || 0));
     row.append(av, mid, right);
-    row.tabIndex = 0; row.setAttribute("role", "button");
-    row.title = isMe ? "Мой профиль" : "Открыть профиль";
-    row.addEventListener("click", () => openProfile(isMe ? "me" : uid));
-    row.addEventListener("keydown", (e) => { if (e.key === "Enter") openProfile(isMe ? "me" : uid); });
+    // Keep the compact action separate from the profile's keyboard target.
+    const eligible = !isMe && myFriends.includes(uid) && !window.VSloveReaderMode?.isClassic() && sameSex(d) && !lit && canCheer(d);
+    const open = () => openProfile(isMe ? "me" : uid);
+    const title = isMe ? "Мой профиль" : "Открыть профиль";
+    row.title = title;
+    row.addEventListener("click", (e) => { if (!e.target.closest("button")) open(); });
+    if (eligible) {
+      const action = actionButton(uid, d, "cheer");
+      action.classList.add("friend-cheer-small");
+      const sent = sentToday(uid, "cheer"), full = !sent && left("cheer") === 0;
+      const label = sent ? "Воодушевили ✓" : full ? "Лимит на сегодня" : "Воодушевить";
+      action.lastChild.textContent = label;
+      action.setAttribute("aria-label", label + " · " + (d.name || "Друг"));
+      action.title = sent ? KIND.cheer.done : full ? KIND.cheer.full : KIND.cheer.btn;
+      row.classList.add("friend-with-cheer");
+      row.setAttribute("role", "group");
+      mid.tabIndex = 0; mid.setAttribute("role", "button"); mid.setAttribute("aria-label", title + " · " + (d.name || "Читатель"));
+      mid.addEventListener("keydown", (e) => { if(e.key === "Enter" || e.key === " "){e.preventDefault();open();} });
+      row.append(action);
+    } else {
+      row.tabIndex = 0; row.setAttribute("role", "button");
+      row.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+    }
     return row;
   }
 
