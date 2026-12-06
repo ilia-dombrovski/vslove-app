@@ -1529,7 +1529,7 @@ function openPlans(start,E){
     guide.hidden=false;
     const frame=modal.getBoundingClientRect();
     guide.style.left=Math.max(0,box.right-frame.left-36)+"px";
-    const top=Math.max(box.top+12,Math.min(box.top+box.height*.52,bottom-guide.offsetHeight-16));
+    const top=Math.max(box.top+12,Math.min(box.top+box.height*.32,bottom-guide.offsetHeight-16));
     guide.style.top=(top-frame.top)+"px";
   }
   function queuePlanGuide(){if(!guideFrame)guideFrame=requestAnimationFrame(refreshPlanGuide)}
