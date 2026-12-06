@@ -308,3 +308,12 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 
 /* Initial choice must not recommend any schedule by its border or background. */
 .welcome .wsheet .wopt{border-color:var(--line);background:var(--surface)}
+
+/* A right-side vertical pointer, outside the scrolling content and above it. */
+.plans .psheet.plan-guide-editor{box-sizing:border-box;padding-right:42px}
+.plans .plan-scroll-guide{position:absolute;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;width:32px;padding:9px 5px;border:1px solid #ff9a3c;border-radius:12px;background:#ff8a32;color:#171321;box-shadow:0 3px 12px #0005;font:inherit;font-weight:700;cursor:pointer;touch-action:manipulation}
+.plans .plan-scroll-guide[hidden]{display:none!important}
+.plans .plan-scroll-label{writing-mode:vertical-rl;font-size:12px;line-height:1.15;white-space:nowrap}
+.plans .plan-scroll-icon{display:block;width:21px;height:25px;flex:none}
+.plans .plan-scroll-icon svg{display:block;width:100%;height:100%}
+.plans .plan-scroll-guide:focus-visible{outline:2px solid var(--ink);outline-offset:2px}

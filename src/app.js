@@ -1508,13 +1508,46 @@ function openPlans(start,E){
   if(start!=="custom"&&start!=="ms"&&noPlan()){openWelcome();return}
   if(start!=="custom"&&state.ptrEdit==="on"&&!isLogged()){state.ptrEdit="done";save();try{applyPtr()}catch(e){}} // без входа указатель ведёт сюда
   const modal=el("div","fmodal plans"),sheet=el("div","fsheet psheet");sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");sheet.setAttribute("aria-label","Расписание чтения");
-  const close=()=>{modal.remove();document.removeEventListener("keydown",esc);setTimeout(()=>{window.__planPick=null;if(window.__planPickClosed){const f=window.__planPickClosed;window.__planPickClosed=null;f()}},0)};const esc=e=>{if(e.key==="Escape")close()};
+  const close=()=>{stopPlanGuide();modal.remove();document.removeEventListener("keydown",esc);setTimeout(()=>{window.__planPick=null;if(window.__planPickClosed){const f=window.__planPickClosed;window.__planPickClosed=null;f()}},0)};const esc=e=>{if(e.key==="Escape")close()};
   modal.addEventListener("click",e=>{if(e.target===modal)close()});document.addEventListener("keydown",esc);
   const head=(title,back)=>{const h=el("div","fhead");if(back){const b=el("button","pback","‹");b.type="button";b.setAttribute("aria-label","Назад");b.addEventListener("click",back);h.append(b)}
     h.append(el("h2",null,title));const x=el("button","fclose","×");x.type="button";x.setAttribute("aria-label","Закрыть");x.addEventListener("click",close);h.append(x);return h};
+  // A fixed rail beside the scrollable editor remains visible while choosing books.
+  const guide=el("button","plan-scroll-guide"),guideLabel=el("span","plan-scroll-label","Темп и сохранение");
+  guide.type="button";guide.hidden=true;guide.setAttribute("aria-label","Прокрутить к темпу чтения и сохранению расписания");
+  const guideIcon=el("span","plan-scroll-icon");guideIcon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17m-7-7 7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  guide.append(guideLabel,guideIcon);
+  let guidePace=null,guideSave=null,guideTarget=null,guideFrame=0,guideRO=null,guideMO=null;
+  function refreshPlanGuide(){
+    guideFrame=0;
+    if(!modal.isConnected||!guidePace||!guideSave||guidePace.hidden||guideSave.hidden){guide.hidden=true;return}
+    const box=sheet.getBoundingClientRect(),pace=guidePace.getBoundingClientRect(),saveBox=guideSave.getBoundingClientRect();
+    const bottom=Math.min(box.bottom,window.innerHeight);
+    if(!box.width||!pace.height||!saveBox.height||saveBox.bottom<=bottom-8){guide.hidden=true;return}
+    guideTarget=pace.top>bottom-70?guidePace:guideSave;
+    guideLabel.textContent=guideTarget===guidePace?"Темп и сохранение":"Сохранить";
+    guide.hidden=false;
+    const frame=modal.getBoundingClientRect();
+    guide.style.left=Math.max(0,box.right-frame.left-36)+"px";
+    const top=Math.max(box.top+12,Math.min(box.top+box.height*.52,bottom-guide.offsetHeight-16));
+    guide.style.top=(top-frame.top)+"px";
+  }
+  function queuePlanGuide(){if(!guideFrame)guideFrame=requestAnimationFrame(refreshPlanGuide)}
+  function resetPlanGuide(){guidePace=guideSave=guideTarget=null;guide.hidden=true;sheet.classList.remove("plan-guide-editor")}
+  function setPlanGuide(pace,saveButton){guidePace=pace;guideSave=saveButton;sheet.classList.add("plan-guide-editor");queuePlanGuide()}
+  function stopPlanGuide(){
+    resetPlanGuide();if(guideFrame)cancelAnimationFrame(guideFrame);guideFrame=0;
+    guideRO?.disconnect();guideMO?.disconnect();sheet.removeEventListener("scroll",queuePlanGuide);window.removeEventListener("resize",queuePlanGuide);
+  }
+  guide.addEventListener("click",()=>{
+    if(!guideTarget||guideTarget.hidden)return;
+    const box=sheet.getBoundingClientRect(),target=guideTarget.getBoundingClientRect();
+    sheet.scrollTo({top:sheet.scrollTop+target.top-box.top-16,behavior:window.VSloveReaderMode?.isClassic()||window.matchMedia?.("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+    queuePlanGuide();
+  });
   let draftsOpen=false;
   function list(){
-    sheet.textContent="";sheet.classList.remove("msform");sheet.append(head("Добавить расписание"));sheet.scrollTop=0;
+    resetPlanGuide();sheet.textContent="";sheet.classList.remove("msform");sheet.append(head("Добавить расписание"));sheet.scrollTop=0;
     const opt=(ic,title,sub,cls,fn)=>{const b=el("button","wopt "+cls);b.type="button";b.append(icoEl(ic));const t=el("span","ptxt");t.append(el("b",null,title),el("span",null,sub));b.append(t);b.addEventListener("click",fn);return b};
     // Библия, книги служения и готовое расписание церкви — равноправные карточки.
     sheet.append(opt("book","Библия","Выберите книги и темп чтения","bib",()=>custom()));
@@ -1595,7 +1628,7 @@ function openPlans(start,E){
     paceBox.append(radio("pby",[["end","Закончить к дате"],["verses","Стихов в день"],["chapters","Глав в день"]],()=>f.by,v=>{f.by=v;if(v==="verses")f.amount=40;if(v==="chapters")f.amount=simple?1:3;drawPace()}),paceRow);
     drawPace();sheet.append(paceBox);
     const prev=el("div","pprev");sheet.append(prev);
-    const go=el("button","btn-main",E?"Сохранить изменения":"Создать и начать читать");go.type="button";if(window.__planPick)go.textContent="Готово — читаем это в группе";sheet.append(go);
+    const go=el("button","btn-main",E?"Сохранить изменения":"Создать и начать читать");go.type="button";if(window.__planPick)go.textContent="Готово — читаем это в группе";sheet.append(go);setPlanGuide(paceBox,go);
     if(E)sheet.append(el("p","hint",simple?"Если поменять книги или темп, расписание начнётся заново с первого дня. Серия дней сохранится.":"Если поменять книги, даты или темп, расписание начнётся заново с первого дня. Серия дней сохранится. Только новое название — прогресс не меняется."));
     sheet.append(el("p","hint","Читаем каждый день. Отрывки делятся поровну по числу стихов, по возможности — по целым главам. Один день не захватывает две книги."));
     const autoPlans=simple?[...myPlanList0(),...(state.finished||[]).map(x=>({id:x.id,emb:x.emb||x.e||x.def?.emb}))]:[];
@@ -1708,7 +1741,7 @@ function openPlans(start,E){
     const st=el("input");st.type="date";st.value=f.start;st.addEventListener("change",()=>{f.start=st.value||today();upd()});
     const stF=field("Дата начала",st);stF.firstChild.className="msh";msDates.append(stF,endF);sheet.append(bookBox,fromF,papL,paceBox);
     const prev=el("div","pprev msprev");sheet.append(prev);
-    const go=el("button","btn-main",E?"Сохранить изменения":"Создать и начать читать");go.type="button";if(window.__planPick)go.textContent="Готово — читаем это в группе";sheet.append(go);
+    const go=el("button","btn-main",E?"Сохранить изменения":"Создать и начать читать");go.type="button";if(window.__planPick)go.textContent="Готово — читаем это в группе";sheet.append(go);setPlanGuide(paceBox,go);
     sheet.append(el("p","hint","Неделя — с понедельника по воскресенье. Дни чтения делятся между сообщениями по числу страниц; один день не захватывает два сообщения. В дни без чтения расписание отдыхает — серия от этого не прерывается, если в этот день читаете Библию."));
     const def=()=>({id:E?E.id:"ms-"+Date.now().toString(36),custom:true,ms:f.ms,from:f.from,pw:f.pw,...(f.by==="pages"?{by:"pages",ppd:f.ppd}:f.by==="end"&&f.end?{by:"end",end:f.end}:{}),...(f.wd.every(Boolean)?{}:{wd:f.wd.map(x=>x?1:0)}),...(f.from>1&&f.paper?{paper:true}:{}),name:f.name,emb:f.emb,start:f.start});
     function upd(){
@@ -1747,7 +1780,11 @@ function openPlans(start,E){
       state.extra=state.extra||{};state.extra[d.id]=true;state.planChosen=true;save();close();setSchedView("");render();
       toast("«"+d.name+"» добавлено — оно на главной");});
   }
-  if(start==="custom")custom(E);else if(start==="ms")ms(E);else list();modal.append(sheet);document.body.append(modal);
+  if(start==="custom")custom(E);else if(start==="ms")ms(E);else list();modal.append(sheet,guide);document.body.append(modal);
+  sheet.addEventListener("scroll",queuePlanGuide,{passive:true});window.addEventListener("resize",queuePlanGuide);
+  if(typeof ResizeObserver==="function"){guideRO=new ResizeObserver(queuePlanGuide);guideRO.observe(sheet)}
+  if(typeof MutationObserver==="function"){guideMO=new MutationObserver(queuePlanGuide);guideMO.observe(sheet,{subtree:true,childList:true,attributes:true,attributeFilter:["hidden","class"]})}
+  queuePlanGuide();
 }
 function autoName(set){const a=BOOKS.filter(b=>set.has(b.a)),sh=b=>b.n.replace(/^Евангелие (от|по) /,"По ");if(!a.length)return "Моё расписание";
   if(a.length===66)return "Вся Библия";if(a.length===39&&a.every(b=>b.t==="ot"))return "Ветхий Завет";if(a.length===27&&a.every(b=>b.t==="nt"))return "Новый Завет";
