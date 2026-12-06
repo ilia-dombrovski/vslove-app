@@ -759,15 +759,17 @@ async function main() {
       const action = actionButton(uid, d, "cheer");
       action.classList.add("friend-cheer-small");
       const sent = sentToday(uid, "cheer"), full = !sent && left("cheer") === 0;
-      const label = sent ? "Воодушевили ✓" : full ? "Лимит на сегодня" : "Воодушевить";
+      const label = sent ? "Отправлено ✓" : full ? "Лимит" : "Воодушевить";
       action.lastChild.textContent = label;
-      action.setAttribute("aria-label", label + " · " + (d.name || "Друг"));
+      action.setAttribute("aria-label", (sent ? KIND.cheer.done : full ? KIND.cheer.full : KIND.cheer.btn) + " · " + (d.name || "Друг"));
       action.title = sent ? KIND.cheer.done : full ? KIND.cheer.full : KIND.cheer.btn;
       row.classList.add("friend-with-cheer");
       row.setAttribute("role", "group");
       mid.tabIndex = 0; mid.setAttribute("role", "button"); mid.setAttribute("aria-label", title + " · " + (d.name || "Читатель"));
       mid.addEventListener("keydown", (e) => { if(e.key === "Enter" || e.key === " "){e.preventDefault();open();} });
-      row.append(action);
+      const side = el("div", "friend-cheer-side");
+      right.replaceWith(side);
+      side.append(right, action);
     } else {
       row.tabIndex = 0; row.setAttribute("role", "button");
       row.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });

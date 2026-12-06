@@ -1494,9 +1494,10 @@ body.globe-open .fmodal .fsheet.lib-compact{
 .ptest-select .pt-full{grid-column:1/-1}
 .ptest-select .pchip{min-width:0;margin:0;padding:9px 5px}
 
-/* Compact inline encouragement: no full-width action card or extra profile tap. */
-.friend.friend-with-cheer{row-gap:4px}
-.friend .friend-cheer-small{grid-column:2/-1;justify-self:start;display:inline-flex;align-items:center;gap:5px;width:auto;min-height:32px;margin:0;padding:5px 10px;border:1px solid color-mix(in srgb,var(--flame) 55%,var(--line));border-radius:9px;background:var(--flame-soft);color:var(--flame);font:inherit;font-size:.78rem;font-weight:650;line-height:1.2;white-space:normal;cursor:pointer}
-.friend .friend-cheer-small svg{width:12px;height:16px;flex:none}
+/* Compact encouragement occupies the existing right-hand column, never an extra row. */
+.friend .friend-cheer-side{grid-column:3;grid-row:1;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:3px;min-width:0}
+.friend .friend-cheer-side .fstreak{flex-direction:row;gap:4px;min-width:0;font-size:.9rem}
+.friend .friend-cheer-side .fstreak svg{width:18px;height:23px}
+.friend .friend-cheer-small{display:inline-flex;align-items:center;justify-content:center;gap:3px;width:auto;min-height:26px;margin:0;padding:4px 6px;border:1px solid color-mix(in srgb,var(--flame) 55%,var(--line));border-radius:8px;background:var(--flame-soft);color:var(--flame);font:inherit;font-size:.70rem;font-weight:650;line-height:1.15;white-space:nowrap;cursor:pointer}
+.friend .friend-cheer-small svg{width:10px;height:13px;flex:none}
 .friend .friend-cheer-small:disabled{color:var(--muted);background:transparent;border-color:var(--line);border-style:solid;cursor:default}
-#friendsCard .friend.friend-with-cheer{row-gap:4px}
