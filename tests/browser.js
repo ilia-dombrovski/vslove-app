@@ -264,6 +264,29 @@
     equal(app.summary().streak, 2);
   });
 
+  await run("Указатель ведёт от выбора книг к темпу и сохранению", async () => {
+    app.openPlans();
+    const modal=element(".plans");
+    const waitFor=async condition=>{
+      for(let i=0;i<100;i++){if(condition())return;await new Promise(r=>setTimeout(r,20))}
+      throw new Error("Указатель расписания не обновился");
+    };
+    try{
+      element(".plans .wopt.bib").click();
+      const sheet=element(".plans .psheet"),next=element(".plans .plan-next");
+      sheet.style.maxHeight="240px";
+      element(".plans .pbook-c").click();
+      await waitFor(()=>!next.hidden&&next.textContent==="К темпу чтения");
+      next.click();
+      await waitFor(()=>sheet.scrollTop>0&&next.textContent==="К сохранению");
+      next.click();
+      await waitFor(()=>next.hidden);
+      const save=element(".plans .btn-main"),r=save.getBoundingClientRect(),s=sheet.getBoundingClientRect();
+      equal(r.top>=s.top&&r.bottom<=s.bottom+1,true);
+    }finally{modal.querySelector(".fclose")?.click()}
+    equal(document.querySelector(".plans .plan-next"),null);
+  });
+
   await run("Своё расписание разбивает книгу на главы и хранит отдельный прогресс", () => {
     const id = "test-jude";
     window.ogPlanAdd({
