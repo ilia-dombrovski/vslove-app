@@ -413,6 +413,12 @@
     window.ogPlanAdd({id,name:"Новый Завет",books:["Мф."],start:app.today(),by:"chapters",amount:1});
     const selector="#xCards .single-bible-card .thead .flame";
     const head=element("#xCards .single-bible-card .thead");
+    for(const selector of [".reading-hero-shell",".reading-main-shell","#xCards .single-bible-card"]){
+      const style=getComputedStyle(element(selector));
+      equal(style.borderTopColor,"rgba(0, 0, 0, 0)");
+      equal(style.backgroundColor,"rgba(0, 0, 0, 0)");
+    }
+    equal(getComputedStyle(element("#xCards .single-bible-card .tcard")).borderTopStyle,"solid");
     equal(head.querySelector(".tht b").textContent,"Новый Завет");
     equal(head.querySelector(".vbtn").textContent,"❞Стих");
     equal(head.querySelector(".flame").getAttribute("class"),element("#testaments .thead .flame").getAttribute("class"));
