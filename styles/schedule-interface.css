@@ -399,3 +399,9 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 .reading-book-spread .reading-book-leaf .name{font-size:clamp(1.08rem,4.6vw,1.42rem);line-height:1.18}
 .reading-book-spread .reading-book-leaf .label{font-size:.78rem;line-height:1.25}
 .reading-book-spread .reading-book-leaf .sub{font-size:.83rem;line-height:1.25}
+
+/* Undo turns the same opaque leaves back around the binding. */
+.reading-page-turn.reading-page-reverse .reading-book-spread>.reading-turn-old-left{z-index:3;transform-origin:100% 50%;animation:readingRightFold 1s linear both}
+.reading-page-turn.reading-page-reverse .reading-book-spread>.reading-turn-old-right{z-index:2;visibility:visible;animation:none}
+.reading-page-turn.reading-page-reverse .reading-book-spread>.reading-book-active{z-index:auto;animation:none}
+.reading-page-turn.reading-page-reverse .reading-book-spread>.reading-book-preview{z-index:4;transform-origin:0 50%;animation:readingLeftUnfold 1s linear both}
