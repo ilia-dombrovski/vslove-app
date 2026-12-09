@@ -350,3 +350,13 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 .single-track-map .cmrow{grid-template-columns:42px minmax(0,1fr)}
 .reading-extra-shell .reading-multi-title{padding:0 10px}
 @media(max-width:360px){#testaments .thead,.reading-extra-shell .thead{gap:4px}.reading-actions{gap:3px}.reading-actions .vbtn,.reading-actions .xmapbtn{padding:4px 5px;font-size:.68rem}#testaments .thead .flame,.reading-extra-shell .thead .flame,.reading-neutral-icon{width:21px;height:27px}}
+
+/* One frame per schedule, identical mobile/desktop insets for primary and extra schedules. */
+.app>section.card.reading-main-shell,.app>#xCards>section.card.reading-extra-shell{padding:0;border:0;background:transparent;box-shadow:none;width:100%;box-sizing:border-box;min-width:0}
+#xCards{width:100%;box-sizing:border-box}
+#testaments.reading-schedule-grid,.reading-extra-shell>.reading-schedule-grid{width:100%;box-sizing:border-box;min-width:0;border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:14px;gap:16px}
+#testaments.reading-schedule-grid>.tcard,.reading-extra-shell>.reading-schedule-grid>.tcard{border:0;border-radius:0;background:transparent;padding:0;min-width:0;box-shadow:none}
+.reading-extra-shell .reading-multi-title{padding:0}
+.reading-book-spread>.reading-book-leaf.reading-today-done>.label{padding-right:22px}
+.reading-book-spread>.reading-book-leaf .reading-page-check{position:absolute;top:8px;right:9px;color:var(--ok);font-size:1.55rem;font-weight:800;line-height:1;pointer-events:none}
+@media(max-width:480px){#testaments.reading-schedule-grid,.reading-extra-shell>.reading-schedule-grid{padding:11px}}
