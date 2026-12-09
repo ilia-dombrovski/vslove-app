@@ -89,7 +89,7 @@ const {FLAME,reduceMotion,vibrate,burst,ignite}=window.OgonekProgressVisual;
 const {fireSound}=window.OgonekSounds;
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 
-// One active reading page per testament; the page turn is visual only.
+// Two-page reading spread; turning the page is visual only.
 const readingPageTurns=new Map();
 function readingPageState(next,total,todays){
   const finished=next>=total;
@@ -99,12 +99,44 @@ function readingPageState(next,total,todays){
 function readingPageLabel(date,t,late){
   return late?"Догнать":date===t?"Сегодня":date===add(t,1)?"Завтра":date>t?"Заранее":"Сегодня";
 }
-function markReadingPageTurn(id,k,from){readingPageTurns.set(id+"|"+k,from)}
+function nextReadingPreview(shown,total,available){
+  for(let n=shown+1;n<total;n++)if(available(n))return n;
+  return -1;
+}
+function markReadingPageTurn(id,k,from){
+  if(reduceMotion())return;
+  const key=id+"|"+k;
+  const old=[...document.querySelectorAll(".reading-book-page")].find(p=>p.dataset.readingKey===key);
+  if(!old||Number(old.dataset.shown)!==from)return;
+  const left=old.querySelector(".reading-book-active"),right=old.querySelector(".reading-book-preview");
+  if(!left||!right||Number(old.dataset.preview)<0)return;
+  readingPageTurns.set(key,{from,next:Number(old.dataset.preview),left:left.cloneNode(true),right:right.cloneNode(true)});
+}
 function readingPage(id,k,view){
   const page=el("div","reading-book-page");
-  const key=id+"|"+k,from=readingPageTurns.get(key);readingPageTurns.delete(key);
-  if(from!==undefined&&view.shown>from&&!view.finished&&!reduceMotion())page.classList.add("reading-page-turn");
+  page.dataset.readingKey=id+"|"+k;page.dataset.shown=String(view.shown);
   return page;
+}
+function mountReadingSpread(page,view,active,preview,next,button){
+  const key=page.dataset.readingKey,snapshot=readingPageTurns.get(key);readingPageTurns.delete(key);
+  page.dataset.preview=String(next);
+  const spread=el("div","reading-book-spread");
+  active.classList.add("reading-book-active");
+  if(!preview){preview=el("div","reading-book-leaf reading-book-end");preview.append(el("span","label","Далее"),el("span","name","Конец расписания"))}
+  preview.classList.add("reading-book-preview");
+  spread.append(active,preview);page.append(spread,button);
+  if(!snapshot||view.finished||view.shown!==snapshot.next||view.shown<=snapshot.from||reduceMotion())return;
+  const overlay=(node,cls)=>{
+    node.classList.remove("reading-book-active","reading-book-preview");node.classList.add("reading-turn-overlay",cls);
+    node.inert=true;node.setAttribute("aria-hidden","true");node.removeAttribute("id");
+    node.querySelectorAll("[id]").forEach(n=>n.removeAttribute("id"));
+    spread.append(node);
+  };
+  overlay(snapshot.left,"reading-turn-old-left");overlay(snapshot.right,"reading-turn-old-right");
+  page.classList.add("reading-page-turn");
+  const finish=()=>{page.classList.remove("reading-page-turn");spread.querySelectorAll(".reading-turn-overlay").forEach(n=>n.remove())};
+  active.addEventListener("animationend",finish,{once:true});active.addEventListener("animationcancel",finish,{once:true});
+  setTimeout(finish,1100);
 }
 function readingPageFooter(view,lastRef,undo){
   if(!view.doneToday)return null;
@@ -137,7 +169,11 @@ function renderTestament(k){
   const btn=el("button","tbtn");btn.type="button";
   if(view.finished){btn.textContent=view.doneToday?"Прочитано ✓":"Завет пройден!";btn.classList.add("done");btn.disabled=true}
   else{btn.textContent=readLabel();if(!view.doneToday)btn.classList.add("nudge");confirmTap(btn,"Нажмите ещё раз",()=>complete(k,np))}
-  page.append(a,btn);card.append(head,page);
+  const reads=readSet(k),next=view.finished?-1:nextReadingPreview(viewP,DAYS,n=>!reads.has(n)&&!!part(k,n).book);
+  let preview=null;
+  if(next>=0){const y=part(k,next);preview=el("a","nextlink later reading-book-leaf");preview.href=chapterUrl(y);preview.target="_blank";preview.rel="noopener";
+    preview.append(el("span","label",planDate(next)===add(t,1)?"Завтра":"Следующий"),el("span","name",refStr(y)),el("span","sub",dayLabel(next)))}
+  mountReadingSpread(page,view,a,preview,next,btn);card.append(head,page);
   const footer=readingPageFooter(view,view.doneToday?refStr(part(k,view.last)):"",()=>undoMark(k,view.last));
   if(footer)card.append(footer);
   return card;
@@ -2352,7 +2388,16 @@ function renderExtras(){
         a.append(el("span","label",label),...xCardRef(x,S),...(!S.ms&&x.title?[el("span","mst",x.title)]:[]),el("span","sub",xDate(S,shown)))}
       const btn=el("button","tbtn");btn.type="button";
       if(view.finished){btn.textContent="Прочитано ✓";btn.classList.add("done");btn.disabled=true}else{btn.textContent=readLabel();if(!done)btn.classList.add("nudge");confirmTap(btn,"Нажмите ещё раз",()=>xMark(id,k,np))}
-      page.append(a,btn);tcd.append(page);
+      const progress=xSt(id)[k],reads=new Set(progress.read||[]),skips=new Set(progress.skip||[]);
+      const next=view.finished?-1:nextReadingPreview(shown,S.plan.length,n=>!reads.has(n)&&!skips.has(n)&&!!part2(S,k,n).book);
+      let preview=null;
+      if(next>=0){const y=part2(S,k,next),nextLabel=add(S.start,next)===add(today(),1)?"Завтра":"Следующий";
+        preview=S.ms?xMsCardLink(id,k,S,next,y,nextLabel,"nextlink later reading-book-leaf"):null;
+        if(preview){preview.querySelectorAll("button").forEach(b=>{b.disabled=true})}
+        else{preview=el("a","nextlink later reading-book-leaf");preview.href=chapterUrl(y);preview.target="_blank";preview.rel="noopener";
+          preview.append(el("span","label",nextLabel),...xCardRef(y,S),...(!S.ms&&y.title?[el("span","mst",y.title)]:[]),el("span","sub",xDate(S,next)))}
+      }
+      mountReadingSpread(page,view,a,preview,next,btn);tcd.append(page);
       if(!view.finished&&!done&&shown<xCut(id,S)&&id!=="spb"&&S.ms){const n=xLateUnits(id,k);if(n>1){const j=el("button","linkbtn xjump","Пропустить "+n+" и читать по расписанию");j.type="button";confirmTap(j,"Нажмите ещё раз",()=>xJump(id,k));page.append(j)}}
       const previous=view.doneToday?part2(S,k,view.last):null;
       const foot=readingPageFooter(view,previous?refStr(previous):"",()=>xUndo(id,k));if(foot)tcd.append(foot);
