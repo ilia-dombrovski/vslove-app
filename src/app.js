@@ -138,7 +138,13 @@ function mountReadingSpread(page,view,active,preview,next,button){
   };
   overlay(snapshot.left,"reading-turn-old-left");overlay(snapshot.right,"reading-turn-old-right");
   page.classList.add("reading-page-turn");
-  const finish=()=>{page.classList.remove("reading-page-turn");spread.querySelectorAll(".reading-turn-overlay").forEach(n=>n.remove())};
+  button.setAttribute("aria-disabled","true");
+  let finished=false;
+  const finish=()=>{
+    if(finished)return;finished=true;
+    spread.querySelectorAll(".reading-turn-overlay").forEach(n=>n.remove());
+    page.classList.remove("reading-page-turn");button.removeAttribute("aria-disabled");
+  };
   active.addEventListener("animationend",finish,{once:true});active.addEventListener("animationcancel",finish,{once:true});
   setTimeout(finish,1100);
 }
@@ -756,6 +762,7 @@ function toast(msg,action){
 /* two taps to confirm: first tap arms the button, second tap within 4 s confirms */
 function confirmTap(btn,armedText,fn){
   btn.addEventListener("click",()=>{
+    if(btn.closest(".reading-page-turn"))return;
     if(btn.dataset.armed){clearTimeout(btn._t);delete btn.dataset.armed;btn.classList.remove("armed");fn();return}
     btn.dataset.armed="1";btn.classList.add("armed");vibrate(12);
     const orig=btn.innerHTML;
