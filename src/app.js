@@ -702,6 +702,7 @@ $("wkNext").addEventListener("click",()=>{selWeek=Math.min(Math.ceil(DAYS/7),(se
 
 /* ---------- actions ---------- */
 let toastT;
+function dismissReadingToast(){clearTimeout(toastT);$("toast").hidden=true}
 function toast(msg,action){
   const t=$("toast");t.textContent="";t.append(el("span",null,msg));
   if(action){const b=el("button","toastbtn",action.label);b.type="button";b.addEventListener("click",()=>{t.hidden=true;action.fn()});t.append(b)}
@@ -809,6 +810,7 @@ function complete(k,pp,sourceButton){
   state.xp+=gain;
   markReadingPageTurn(SCHED.id,k,previousPage);
   save(); render();readingPageTurns.delete(SCHED.id+"|"+k);
+  dismissReadingToast();
   if(!SCHED.ms)flyReadingSparks(sparkSource,$("heroFlame"),bothNow?2:0);
   checkAwards();
   try{bkCheck(bkB)}catch(e){console.warn(e)}
@@ -2141,6 +2143,7 @@ function xCount(bible){let d=0,t=0;const left=[];xOn().forEach(id=>{const S=xS(i
     const rd=confSt().log.some(x=>x.d===today());if(!all||rd){t++;if(rd)d++;else left.push("челлендж «Божья гора»")}}
   xCount.left=left;return [d,t]}
 function xMark(id,k,p,sourceButton){const S0=xS(id),sparkSource=S0&&!S0.ms?readingSparkSource(sourceButton,$("heroFlame")):null;const oldPage=xNext(id,k),bkB=bkSnap();setTimeout(()=>{try{bkCheck(bkB)}catch(e){}},0);try{const S=xS(id);askVerseSoon(k,p,1400,part2(S,k,p),id)}catch(e){}const st=xSt(id);st[k].log.push({d:today(),p});if(!st[k].read.includes(p))st[k].read.push(p);state.xp=(state.xp||0)+5;markReadingPageTurn(id,k,oldPage);save();render();readingPageTurns.delete(id+"|"+k);
+  dismissReadingToast();
   if(S0&&!S0.ms)flyReadingSparks(sparkSource,$("heroFlame"),0)}
 function xUndo(id,k){cancelReadingSparks();const st=xSt(id),l=st[k].log;for(let i=l.length-1;i>=0;i--)if(l[i].d===today()){const p=l.splice(i,1)[0].p;if(!l.some(y=>y.p===p))st[k].read=st[k].read.filter(x=>x!==p);break}save();render()}
 function xDate(S,p){return parse(add(S.start,p)).toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"long"})}
