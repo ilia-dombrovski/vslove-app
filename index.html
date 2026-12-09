@@ -50,7 +50,7 @@
 <link rel="stylesheet" href="styles/conference.css?v=refactor1">
 
 <link rel="stylesheet" href="styles/flame-animation.css?v=refactor2">
-<link rel="stylesheet" href="styles/schedule-interface.css?v=20261209-unified-testaments">
+<link rel="stylesheet" href="styles/schedule-interface.css?v=20261209-frameless">
 <link rel="stylesheet" href="styles/reading-groups.css?v=refactor2">
 <link rel="stylesheet" href="styles/interface-fixes.css?v=refactor2">
 <div class="app" id="app">
@@ -67,7 +67,7 @@
     <button class="instx" id="installHide" type="button" aria-label="Скрыть">×</button>
   </section>
 
-  <section class="card">
+  <section class="card reading-hero-shell">
     <div class="hero withpace">
       <svg class="flame" id="heroFlame" viewBox="0 0 64 80" aria-hidden="true" data-progress-visual=""></svg>
       <div>
@@ -100,7 +100,7 @@
     <div class="hero-sub" id="heroSub"></div>
   </section>
 
-  <section class="card">
+  <section class="card reading-main-shell">
     <div class="reading-head">
       <!-- 13.11: заголовок «Чтение на сегодня» убран — на главной только чтение -->
     </div>
@@ -320,7 +320,7 @@
 <script type="module" src="auth.js?v=20261206-friend-cheer-right" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261209085000";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261209085100";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 </body>
