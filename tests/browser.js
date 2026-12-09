@@ -295,11 +295,29 @@
       equal(getComputedStyle(old).animationName,"none");
       equal(getComputedStyle(old).visibility,"visible");
       equal(getComputedStyle(old).opacity,"1");
+      const spread=page.querySelector(".reading-book-spread"),right=page.querySelector(".reading-turn-old-right");
+      equal(getComputedStyle(spread).perspective,"none");
+      equal(getComputedStyle(spread).overflow,"hidden");
+      equal(getComputedStyle(old).gridArea,"auto");
+      equal(getComputedStyle(right).gridArea,"auto");
+      equal(getComputedStyle(old).left,"0px");
+      equal(getComputedStyle(right).right,"0px");
+      const bounds=spread.getBoundingClientRect();
+      if(bounds.width>0){
+        const half=(bounds.width-5)/2;
+        equal(Math.abs(old.getBoundingClientRect().width-half)<2,true);
+        equal(right.getBoundingClientRect().width<=half+2,true);
+      }
+      const before=app.getState().nt.read.length+app.getState().ot.read.length;
+      const button=page.querySelector(".tbtn");button.click();button.click();
+      equal(app.getState().nt.read.length+app.getState().ot.read.length,before);
       await new Promise(resolve=>setTimeout(resolve,700));
       equal(getComputedStyle(old).visibility,"visible");
       equal(getComputedStyle(old).opacity,"1");
       await new Promise(resolve=>setTimeout(resolve,500));
-      equal(page.querySelector(".reading-turn-old-left"),null);
+      equal(page.querySelectorAll(".reading-turn-overlay").length,0);
+      equal(page.classList.contains("reading-page-turn"),false);
+      equal(button.hasAttribute("aria-disabled"),false);
     }
     equal(page.querySelector(".reading-page-check").textContent,"✓");
   });
