@@ -265,6 +265,30 @@
     equal(/замороз/i.test(element("#howCard").textContent),false);
   });
 
+  await run("Левая страница не гаснет при перелистывании книги", async () => {
+    const active=element("#testaments .tcard:first-child .reading-book-active");
+    const oldRef=active.querySelector(".name").textContent;
+    equal(getComputedStyle(active).opacity,"1");
+    mark(1);
+    const page=element("#testaments .tcard:first-child .reading-book-page");
+    const next=page.querySelector(".reading-book-active");
+    equal(next.querySelector(".name").textContent===oldRef,false);
+    equal(getComputedStyle(next).opacity,"1");
+    const old=page.querySelector(".reading-turn-old-left");
+    if(old){
+      equal(old.querySelector(".name").textContent,oldRef);
+      equal(getComputedStyle(old).animationName,"none");
+      equal(getComputedStyle(old).visibility,"visible");
+      equal(getComputedStyle(old).opacity,"1");
+      await new Promise(resolve=>setTimeout(resolve,700));
+      equal(getComputedStyle(old).visibility,"visible");
+      equal(getComputedStyle(old).opacity,"1");
+      await new Promise(resolve=>setTimeout(resolve,500));
+      equal(page.querySelector(".reading-turn-old-left"),null);
+    }
+    equal(page.querySelector(".reading-page-check").textContent,"✓");
+  });
+
   await run("Прочитанные заранее отрывки сохраняют серию через пропущенный день", () => {
     window.testDay = 30;
     const progress = {

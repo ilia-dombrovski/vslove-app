@@ -360,3 +360,19 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 .reading-book-spread>.reading-book-leaf.reading-today-done>.label{padding-right:22px}
 .reading-book-spread>.reading-book-leaf .reading-page-check{position:absolute;top:8px;right:9px;color:var(--ok);font-size:1.55rem;font-weight:800;line-height:1;pointer-events:none}
 @media(max-width:480px){#testaments.reading-schedule-grid,.reading-extra-shell>.reading-schedule-grid{padding:11px}}
+
+/* Branded open book: warm ivory pages, golden binding, fully opaque paper. */
+.reading-book-spread{gap:5px;border-radius:14px 14px 12px 12px;isolation:isolate}
+.reading-book-spread::before{content:"";position:absolute;inset:5px -2px -4px;border-radius:14px 14px 12px 12px;background:#d9a24e;box-shadow:0 2px 0 #97612d;z-index:-1;pointer-events:none}
+.reading-book-spread>.reading-book-leaf{background:#f8dfae;color:#19233e;border:1px solid #e8c180;opacity:1;min-height:94px}
+.reading-book-spread>.reading-book-active,.reading-book-spread>.reading-turn-old-left{border-radius:15px 3px 3px 11px;background:linear-gradient(90deg,#f9e3b8 0%,#f8dfae 87%,#eac48b 100%);box-shadow:inset 0 -3px 0 #ecc486;transform-origin:calc(100% + 2.5px) center}
+.reading-book-spread>.reading-book-preview,.reading-book-spread>.reading-turn-old-right{border-radius:3px 15px 11px 3px;background:linear-gradient(90deg,#eac48b 0%,#f4d8a4 13%,#f4d8a4 100%);box-shadow:inset 0 -3px 0 #e7ba77;border-style:solid;transform-origin:-2.5px center;opacity:1}
+.reading-book-spread .reading-book-leaf .name{color:#243b64;text-decoration-color:#243b64}
+.reading-book-spread .reading-book-leaf .label,.reading-book-spread .reading-book-leaf .sub,.reading-book-spread .reading-book-leaf .mst{color:#665034}
+.reading-book-spread>.reading-book-leaf .reading-page-check{color:#167743}
+.reading-book-spread>.reading-book-leaf:focus-visible{outline:2px solid #ae762c;outline-offset:1px}
+.reading-book-spread>.reading-turn-old-left{visibility:visible;opacity:1;animation:none}
+.reading-book-spread>.reading-turn-old-right{opacity:1}
+.reading-page-turn .reading-book-active{opacity:1}
+.reading-book-page{padding-bottom:2px}
+.reading-book-page>.reading-book-spread{margin-bottom:4px}
