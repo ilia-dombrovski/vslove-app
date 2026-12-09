@@ -145,6 +145,14 @@ function readingPageFooter(view,lastRef,undo){
   const b=el("button","linkbtn undolink","Отменить");b.type="button";b.setAttribute("aria-label","Отменить последнюю отметку: "+lastRef);b.addEventListener("click",undo);
   foot.append(status,b);return foot;
 }
+function readingTitleCheck(title,done){
+  if(done){const check=el("span","reading-title-check","✓");check.setAttribute("role","img");check.setAttribute("aria-label","Чтение сегодня выполнено");title.append(check)}
+}
+function mountCompactReadingUndo(page,view,lastRef,undo){
+  if(!view.doneToday)return;
+  const b=el("button","linkbtn undolink","Отменить");b.type="button";b.setAttribute("aria-label","Отменить последнюю отметку: "+lastRef);b.addEventListener("click",undo);
+  page.classList.add("has-compact-undo");page.append(b);
+}
 function readingHeaderFlame(lit){
   const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
   svg.setAttribute("viewBox","0 0 64 80");svg.setAttribute("class","flame"+(lit?"":" off"));
@@ -159,7 +167,7 @@ function renderTestament(k){
   const card=el("div","tcard");
   const head=el("div","thead");
   const svg=readingHeaderFlame(lit);svg.id="flame-"+k;
-  const hb=el("div");hb.className="tht";hb.append(el("b",null,T[k].label)); // одна общая серия — в огоньке наверху, у заветов отдельной нет
+  const hb=el("div");hb.className="tht";const title=el("b",null,T[k].label);readingTitleCheck(title,lit);hb.append(title); // одна общая серия — в огоньке наверху, у заветов отдельной нет
   // огонёк за каждый прочитанный сегодня отрывок
   if(todays.length){
     const mm=el("div","minis");mm.id="minis-"+k;mm.title="Отрывков прочитано сегодня: "+todays.length;
@@ -180,8 +188,7 @@ function renderTestament(k){
   if(next>=0){const y=part(k,next);preview=el("a","nextlink later reading-book-leaf");preview.href=chapterUrl(y);preview.target="_blank";preview.rel="noopener";
     preview.append(el("span","label",planDate(next)===add(t,1)?"Завтра":"Следующий"),el("span","name",refStr(y)),el("span","sub",dayLabel(next)))}
   mountReadingSpread(page,view,a,preview,next,btn);card.append(head,page);
-  const footer=readingPageFooter(view,view.doneToday?refStr(part(k,view.last)):"",()=>undoMark(k,view.last));
-  if(footer)card.append(footer);
+  mountCompactReadingUndo(page,view,view.doneToday?refStr(part(k,view.last)):"",()=>undoMark(k,view.last));
   return card;
 }
 
@@ -2397,7 +2404,9 @@ function renderExtras(){
     S.keys.forEach(k=>{const tcd=el("div","tcard"),np=xNext(id,k),ti=dayNo(today())-dayNo(S.start),tod=xToday(id,k),done=tod.length>0;
       const th=el("div","thead"),hb=el("div","tht");
       if(singleBible)th.append(readingHeaderFlame(done));
-      hb.append(el("b",null,singleBible?title.textContent:S.keys.length>1?S.labels[k]:"Чтение"));th.append(hb);tcd.append(th);
+      const labelTitle=el("b",null,singleBible?title.textContent:S.keys.length>1?S.labels[k]:"Чтение");
+      if(!S.ms)readingTitleCheck(labelTitle,done);
+      hb.append(labelTitle);th.append(hb);tcd.append(th);
       if(np>=S.plan.length&&!done){tcd.append(el("p","muted","Расписание пройдено 🎉"));tg.append(tcd);return}
       const view=readingPageState(np,S.plan.length,tod),shown=view.shown,x=part2(S,k,shown);try{if(x&&x.book)th.append(verseBtn(k,shown,x,id))}catch(e){}
       const page=readingPage(id,k,view);
@@ -2419,7 +2428,8 @@ function renderExtras(){
       mountReadingSpread(page,view,a,preview,next,btn);tcd.append(page);
       if(!view.finished&&!done&&shown<xCut(id,S)&&id!=="spb"&&S.ms){const n=xLateUnits(id,k);if(n>1){const j=el("button","linkbtn xjump","Пропустить "+n+" и читать по расписанию");j.type="button";confirmTap(j,"Нажмите ещё раз",()=>xJump(id,k));page.append(j)}}
       const previous=view.doneToday?part2(S,k,view.last):null;
-      const foot=readingPageFooter(view,previous?refStr(previous):"",()=>xUndo(id,k));if(foot)tcd.append(foot);
+      if(S.ms){const foot=readingPageFooter(view,previous?refStr(previous):"",()=>xUndo(id,k));if(foot)tcd.append(foot)}
+      else mountCompactReadingUndo(page,view,previous?refStr(previous):"",()=>xUndo(id,k));
       tg.append(tcd)});
     // «Где я» — отдельный вид: пока открыт, чтение на сегодня скрыто
     if(!(id!=="spb"&&S.ms&&xmapOpen.has(id)))card.append(tg);box.append(card)});
