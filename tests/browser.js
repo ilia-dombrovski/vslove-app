@@ -258,10 +258,17 @@
     equal(element("#testaments .reading-book-active .label").textContent,"Завтра");
     equal(element("#testaments .reading-book-active .reading-ahead-hint").textContent,"+1 день");
     equal(element("#testaments .reading-book-active .reading-page-check").textContent,"✓");
+    const page=element("#testaments .reading-book-page");
+    equal(page.querySelector(".reading-completed-btn").textContent,"Прочитано ✓");
+    equal(page.querySelector(".reading-completed-btn").disabled,true);
+    equal(page.querySelector(".tbtn").disabled,false);
+    equal(getComputedStyle(page.querySelector(".reading-completed-btn")).gridColumnStart,"1");
+    equal(getComputedStyle(page.querySelector(".tbtn")).gridColumnStart,"2");
     equal(document.querySelector("#testaments .reading-book-footer"),null);
     equal(document.querySelector("#testaments .reading-book-status"),null);
     element("#testaments .reading-book-page .undolink").click();
     equal(document.querySelector("#testaments .reading-page-check"),null);
+    equal(document.querySelector("#testaments .reading-completed-btn"),null);
     equal(document.querySelector("#freezeChip"),null);
     equal(/замороз/i.test(element("#howCard").textContent),false);
   });
@@ -271,6 +278,7 @@
     const oldRef=active.querySelector(".name").textContent;
     equal(getComputedStyle(active).opacity,"1");
     equal(getComputedStyle(active).backgroundImage.includes("data:image/svg+xml"),true);
+    equal(getComputedStyle(active).backgroundImage.includes("%22.80%22"),true);
     equal(getComputedStyle(active).borderTopWidth,"0px");
     equal(document.querySelector("#testaments .reading-book-active .reading-ahead-hint"),null);
     mark(1);
@@ -482,6 +490,7 @@
     equal(document.querySelector(selector),null);
     equal(document.querySelector("#heroFlame").classList.contains("off"),false);
     equal(element("#xCards .single-bible-card .reading-book-active .reading-page-check").textContent,"✓");
+    equal(element("#xCards .single-bible-card .reading-completed-btn").textContent,"Прочитано ✓");
     equal(document.querySelector("#xCards .single-bible-card .reading-book-footer"),null);
     element("#xCards .single-bible-card .reading-book-page .undolink").click();
     equal(document.querySelector(selector),null);

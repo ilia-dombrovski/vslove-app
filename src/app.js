@@ -152,7 +152,15 @@ function readingPageFooter(view,lastRef,undo){
 function mountCompactReadingUndo(page,view,lastRef,undo){
   if(!view.doneToday)return;
   const b=el("button","linkbtn undolink","Отменить");b.type="button";b.setAttribute("aria-label","Отменить последнюю отметку: "+lastRef);b.addEventListener("click",undo);
-  page.classList.add("has-compact-undo");page.append(b);
+  page.classList.add("has-compact-undo");
+  if(!view.finished){
+    const status=el("button","reading-completed-btn","Прочитано ✓");status.type="button";status.disabled=true;
+    status.setAttribute("aria-label","Чтение сегодня выполнено");
+    page.classList.add("reading-two-buttons");page.append(status);
+    const action=page.querySelector(".tbtn");
+    if(action){const ref=page.querySelector(".reading-book-active .name")?.textContent||"";action.setAttribute("aria-label",readLabel()+" — "+ref)}
+  }
+  page.append(b);
 }
 function readingMapKey(id,k){return id+"|"+k}
 function readingHeaderActions(head,k,p,x,id,primary){
