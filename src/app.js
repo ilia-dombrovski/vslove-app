@@ -145,6 +145,12 @@ function readingPageFooter(view,lastRef,undo){
   const b=el("button","linkbtn undolink","Отменить");b.type="button";b.setAttribute("aria-label","Отменить последнюю отметку: "+lastRef);b.addEventListener("click",undo);
   foot.append(status,b);return foot;
 }
+function readingHeaderFlame(lit){
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.setAttribute("viewBox","0 0 64 80");svg.setAttribute("class","flame"+(lit?"":" off"));
+  svg.setAttribute("role","img");svg.setAttribute("aria-label",lit?"Чтение сегодня выполнено":"Чтение сегодня не выполнено");
+  svg.innerHTML=FLAME;return svg;
+}
 function renderTestament(k){
   const t=today(), st=state[k], np=nextP(k);
   const todays=st.log.filter(x=>x.d===t),view=readingPageState(np,DAYS,todays);
@@ -152,7 +158,7 @@ function renderTestament(k){
   const x=part(k,viewP);
   const card=el("div","tcard");
   const head=el("div","thead");
-  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 64 80");svg.setAttribute("class","flame"+(lit?"":" off"));svg.id="flame-"+k;svg.innerHTML=FLAME;
+  const svg=readingHeaderFlame(lit);svg.id="flame-"+k;
   const hb=el("div");hb.className="tht";hb.append(el("b",null,T[k].label)); // одна общая серия — в огоньке наверху, у заветов отдельной нет
   // огонёк за каждый прочитанный сегодня отрывок
   if(todays.length){
@@ -2368,6 +2374,8 @@ function renderExtras(){
   const visX=ids.filter(i=>String(i).indexOf("fire-")!==0);
   // 13.11: «Главное расписание» / «Расписание 2» на главной не пишем — только во вкладке «Мои расписания»
   ids.forEach(id=>{const S=xS(id);if(!S)return;if(String(id).indexOf("fire-")===0)return;const card=el("section","card xcard");
+    const singleBible=!S.ms&&S.keys.length===1;
+    if(singleBible)card.classList.add("single-bible-card");
     const hd=el("div","reading-head"),dn=S.keys.filter(k=>xToday(id,k).length).length;
     const title=el("h2",null,id==="spb"?"Расписание церкви":xName(id));
     if(!S.ms){
@@ -2382,12 +2390,14 @@ function renderExtras(){
     }
     // Кнопка «Где я» — самостоятельный элемент заголовка, справа, как в карточке Библии.
     if(id!=="spb"&&S.ms)hd.append(xmapBtn(id));
-    card.append(hd);
+    if(!singleBible)card.append(hd);
     if(id!=="spb"&&S.ms&&xmapOpen.has(id)){try{const m=xmapEl(id);if(m)card.append(m)}catch(e){console.warn(e)}}
     if(id!=="spb"&&(state.finished||[]).some(f=>f.id===id&&!f.gone)){card.classList.add("xfin");card.append(el("p","xfinhint","🎉 Прочитано до конца! Сегодня ещё можно отменить отметку. Завтра расписание само уйдёт в завершённые расписания в «Статистике»."))}
     const tg=el("div","tgrid");
     S.keys.forEach(k=>{const tcd=el("div","tcard"),np=xNext(id,k),ti=dayNo(today())-dayNo(S.start),tod=xToday(id,k),done=tod.length>0;
-      const th=el("div","thead");const hb=el("div","tht");hb.append(el("b",null,S.keys.length>1?S.labels[k]:"Чтение"));th.append(hb);tcd.append(th);
+      const th=el("div","thead"),hb=el("div","tht");
+      if(singleBible)th.append(readingHeaderFlame(done));
+      hb.append(el("b",null,singleBible?title.textContent:S.keys.length>1?S.labels[k]:"Чтение"));th.append(hb);tcd.append(th);
       if(np>=S.plan.length&&!done){tcd.append(el("p","muted","Расписание пройдено 🎉"));tg.append(tcd);return}
       const view=readingPageState(np,S.plan.length,tod),shown=view.shown,x=part2(S,k,shown);try{if(x&&x.book)th.append(verseBtn(k,shown,x,id))}catch(e){}
       const page=readingPage(id,k,view);
