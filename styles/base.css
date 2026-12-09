@@ -1504,7 +1504,7 @@ body.globe-open .fmodal .fsheet.lib-compact{
 
 /* Two facing pages with a one-second turn around the center binding. */
 .reading-book-page{display:flex;flex-direction:column;gap:8px;min-width:0}
-.reading-book-spread{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;align-items:stretch;perspective:850px;isolation:isolate}
+.reading-book-spread{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;align-items:stretch;isolation:isolate;overflow:hidden}
 .reading-book-spread>.reading-book-leaf{position:relative;min-width:0;min-height:94px;box-sizing:border-box;padding:10px 9px;border:1px solid var(--line);background:var(--surface);height:auto;overflow-wrap:anywhere;backface-visibility:hidden}
 .reading-book-spread>.reading-book-active{grid-area:1/1;border-radius:12px 3px 3px 12px;border-right:2px solid color-mix(in srgb,var(--flame) 55%,var(--line));box-shadow:inset -9px 0 13px -11px var(--ink);transform-origin:calc(100% + 2.5px) center}
 .reading-book-spread>.reading-book-preview{grid-area:1/2;border-radius:3px 12px 12px 3px;border-left:2px solid var(--line);box-shadow:inset 9px 0 13px -11px var(--ink);transform-origin:-2.5px center}
@@ -1514,14 +1514,16 @@ body.globe-open .fmodal .fsheet.lib-compact{
 .reading-book-end{display:flex;flex-direction:column;justify-content:center;gap:4px;color:var(--muted)}
 .reading-book-end .name{font-size:.88rem!important;font-weight:600}
 .reading-book-page>.tbtn{width:calc((100% - 5px)/2);min-height:44px;padding:10px 5px;font-size:.88rem}
-.reading-book-spread>.reading-turn-overlay{position:absolute;inset:0;width:100%;height:100%;margin:0;pointer-events:none;z-index:3;opacity:1;overflow:hidden}
-.reading-turn-old-left{grid-area:1/1;z-index:3;visibility:visible;opacity:1;animation:none}
-.reading-turn-old-right{grid-area:1/2;border-radius:3px 12px 12px 3px;transform-origin:-2.5px center;animation:readingRightFold 1s cubic-bezier(.42,0,.58,1) both}
-.reading-page-turn .reading-book-active{animation:readingLeftUnfold 1s cubic-bezier(.42,0,.58,1) both;z-index:4}
+/* Two-dimensional fold around the binding: each overlay is explicitly confined to its own half.
+   Avoid 3D perspective/absolute grid placement, which can create oversized Safari layers. */
+.reading-book-spread>.reading-turn-overlay{position:absolute;grid-area:auto;inset:auto;top:0;bottom:0;width:calc((100% - 5px)/2);height:auto;margin:0;pointer-events:none;opacity:1;overflow:hidden}
+.reading-book-spread>.reading-turn-old-left{left:0;z-index:2;visibility:visible;opacity:1;animation:none}
+.reading-book-spread>.reading-turn-old-right{right:0;z-index:3;transform-origin:0 50%;animation:readingRightFold 1s linear both}
+.reading-page-turn .reading-book-active{transform-origin:100% 50%;animation:readingLeftUnfold 1s linear both;z-index:4}
 .reading-page-turn .reading-book-preview{animation:none}
 .reading-page-turn>.tbtn{pointer-events:none}
-@keyframes readingRightFold{0%{transform:rotateY(0);visibility:visible}50%,100%{transform:rotateY(-90deg);visibility:hidden}}
-@keyframes readingLeftUnfold{0%,50%{transform:rotateY(90deg);visibility:hidden}50.01%{visibility:visible}100%{transform:rotateY(0);visibility:visible}}
+@keyframes readingRightFold{0%{transform:scaleX(1);visibility:visible;animation-timing-function:cubic-bezier(.45,.05,.85,.65)}49.9%{transform:scaleX(.001);visibility:visible}50%,100%{transform:scaleX(0);visibility:hidden}}
+@keyframes readingLeftUnfold{0%,49.9%{transform:scaleX(0);visibility:hidden}50%{transform:scaleX(.001);visibility:visible;animation-timing-function:cubic-bezier(.15,.35,.55,.95)}100%{transform:scaleX(1);visibility:visible}}
 .reading-book-footer{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
 .reading-book-status{display:flex;align-items:baseline;gap:5px;color:var(--ok);font-size:.78rem;line-height:1.35;min-width:0;overflow-wrap:anywhere}
 .reading-book-check{font-weight:800;flex:none}
