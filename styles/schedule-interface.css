@@ -323,3 +323,8 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 .xcard .xreading-title .flame{width:26px;height:32px;flex:none}
 .xcard .xreading-title .flame.off .f1,.xcard .xreading-title .flame.off .f2{fill:var(--muted);filter:none}
 .xcard .xreading-title .flame:not(.off){filter:drop-shadow(0 0 4px var(--flame))}
+
+/* A single Bible plan uses the same inner heading, flame and frame as the main testament. */
+.xcard.card.single-bible-card{border-left:1px solid var(--line)}
+.xcard.card.single-bible-card.xfin{border-color:var(--ok)}
+@media (max-width:480px){.xcard.card.single-bible-card{padding:14px}}
