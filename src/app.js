@@ -2352,7 +2352,7 @@ function renderExtras(){
   // подпись основного блока, когда расписаний несколько
   let lab=$("primLab");const many=ids.length>0||document.body.classList.contains("with-conf");
   if(!lab){const hd=tc.querySelector(".reading-head");if(hd){lab=el("span","primlab");lab.id="primLab";hd.append(lab)}}
-  if(lab){lab.hidden=noPlan()||!tracks().spb;lab.className="kmark "+(SCHED.spb?"k-spb":"k-my");lab.textContent="";lab.append(icoEl(SCHED.spb?"flame":myEmb(SCHED.def)),SCHED.spb?"Церковь":"Моё · "+SCHED.name)}
+  if(lab){lab.hidden=noPlan()||!tracks().spb||(!SCHED.spb&&!SCHED.ms);lab.className="kmark "+(SCHED.spb?"k-spb":"k-my");lab.textContent="";lab.append(icoEl(SCHED.spb?"flame":myEmb(SCHED.def)),SCHED.spb?"Церковь":"Моё · "+SCHED.name)}
   {let ph=$("primFin");const pf=!SCHED.spb&&(state.finished||[]).some(f=>f.id===SCHED.id&&!f.gone);
     if(pf&&!ph){const hd=tc.querySelector(".reading-head");if(hd){ph=el("p","xfinhint");ph.id="primFin";hd.after(ph)}}
     if(ph){ph.hidden=!pf;if(pf)ph.textContent="🎉 «"+SCHED.name+"» прочитано до конца! Сегодня ещё можно отменить отметку. Завтра расписание само уйдёт в завершённые расписания в «Статистике»."}}
@@ -2369,8 +2369,17 @@ function renderExtras(){
   // 13.11: «Главное расписание» / «Расписание 2» на главной не пишем — только во вкладке «Мои расписания»
   ids.forEach(id=>{const S=xS(id);if(!S)return;if(String(id).indexOf("fire-")===0)return;const card=el("section","card xcard");
     const hd=el("div","reading-head"),dn=S.keys.filter(k=>xToday(id,k).length).length;
-    const hr=el("span","xhr");const km=el("span","kmark "+(id==="spb"?"k-spb":"k-my"));km.append(icoEl(id==="spb"?"flame":myEmb(xDef(id))),id==="spb"?"Церковь":"Моё");hr.append(km);if(dn===S.keys.length)hr.append(el("span","xst ok","готово ✓")); // счётчик «0 из 1» убран — показываем только «готово»
-    hd.append(el("h2",null,id==="spb"?"Расписание церкви":xName(id)),hr);
+    const title=el("h2",null,id==="spb"?"Расписание церкви":xName(id));
+    if(!S.ms){
+      const lit=S.keys.length>0&&dn===S.keys.length;
+      const flame=document.createElementNS("http://www.w3.org/2000/svg","svg");
+      flame.setAttribute("viewBox","0 0 64 80");flame.setAttribute("class","flame"+(lit?"":" off"));
+      flame.setAttribute("role","img");flame.setAttribute("aria-label",lit?"Чтение сегодня завершено":"Чтение сегодня не завершено");flame.innerHTML=FLAME;
+      title.classList.add("xreading-title");title.prepend(flame);hd.append(title);
+    }else{
+      const hr=el("span","xhr"),km=el("span","kmark k-my");km.append(icoEl(myEmb(xDef(id))),"Моё");hr.append(km);if(dn===S.keys.length)hr.append(el("span","xst ok","готово ✓"));
+      hd.append(title,hr);
+    }
     // Кнопка «Где я» — самостоятельный элемент заголовка, справа, как в карточке Библии.
     if(id!=="spb"&&S.ms)hd.append(xmapBtn(id));
     card.append(hd);
