@@ -1538,3 +1538,14 @@ body[data-reader-mode="classic"] .reading-turn-overlay{display:none!important}
 .reading-book-page.has-compact-undo>.reading-book-spread{grid-column:1/-1}
 .reading-book-page.has-compact-undo>.tbtn{width:100%;grid-column:1}
 .reading-book-page.has-compact-undo>.undolink{grid-column:2;grid-row:2;justify-self:center;align-self:center;min-height:44px;padding:8px 4px;white-space:nowrap}
+
+/* Static reading-pace heading and gentle reading feedback. */
+.pacebar.inhero>.pace-heading{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+.pacebar.inhero .pacetitle::after{display:none;content:none}
+.reading-spark-flight{position:fixed;inset:0;pointer-events:none;z-index:51;overflow:hidden}
+.reading-flight-spark{position:absolute;top:0;left:0;border-radius:50%;box-shadow:0 0 7px #ffb84c;will-change:transform,opacity}
+#heroFlame[data-reading-ignite-from="off"],#heroFlame[data-reading-ignite-from="half"]{animation:none!important;filter:none}
+#heroFlame[data-reading-ignite-from="off"] .f1,#heroFlame[data-reading-ignite-from="half"] .f1{fill:var(--off);animation:none!important}
+#heroFlame[data-reading-ignite-from="off"] .f2{fill:var(--line);animation:none!important;filter:none}
+#heroFlame[data-reading-ignite-from="half"] .f2{fill:var(--flame);animation:none!important}
+@media(prefers-reduced-motion:reduce){.reading-spark-flight{display:none}}

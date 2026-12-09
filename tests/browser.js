@@ -196,12 +196,16 @@
     equal(app.getState().ot.read, [0]);
     equal(app.getState().xp, 30);
     equal(element("#celebrate").hidden, true);
-    equal(element("#toast").textContent.includes("Оба отрывка прочитаны"), true);
+    equal(element("#toast").hidden,true);
+    equal(element("#paceCard").tagName,"DIV");
+    equal(element("#paceCard").querySelector("summary"),null);
+    equal(element("#paceCard .pacetitle").textContent,"График чтения");
+    equal(element("#heroFlame").classList.contains("off"),false);
     const saved = JSON.parse(localStorage.getItem("ogonek-rv-year1"));
     equal(saved.ot.read, [0]);
     equal(saved.xp, 30);
 
-    element("#toast .toastbtn").click();
+    element("#testaments .tcard:nth-child(2) .undolink").click();
     equal(app.getState().nt.read, [0]);
     equal(app.getState().ot.read, []);
     equal(app.getState().xp, 10);
