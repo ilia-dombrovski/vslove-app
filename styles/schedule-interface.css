@@ -328,3 +328,8 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 .xcard.card.single-bible-card{border-left:1px solid var(--line)}
 .xcard.card.single-bible-card.xfin{border-color:var(--ok)}
 @media (max-width:480px){.xcard.card.single-bible-card{padding:14px}}
+
+/* Home reading: remove only the outer shells; keep passage cards and controls. */
+.card.reading-hero-shell,.card.reading-main-shell,.xcard.card.single-bible-card{background:transparent;border-color:transparent;box-shadow:none}
+.card.reading-main-shell,.xcard.card.single-bible-card{padding:0;gap:8px}
+.card.reading-main-shell>.reading-head{justify-content:flex-end}
