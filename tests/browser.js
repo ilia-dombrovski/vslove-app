@@ -329,6 +329,45 @@
     equal(page.querySelector(".reading-page-check").textContent,"✓");
   });
 
+  await run("Отмена перелистывает книгу назад; +1 день появляется после первого отрывка", async () => {
+    const card=()=>element("#testaments .tcard:first-of-type");
+    const page=()=>card().querySelector(".reading-book-page");
+    const ref=()=>page().querySelector(".reading-book-active .name").textContent;
+    const initial=ref();
+    equal(page().querySelector(".reading-ahead-hint"),null);
+    mark(1);
+    equal(ref()===initial,false);
+    equal(page().querySelector(".reading-ahead-hint").textContent,"+1 день");
+    await new Promise(resolve=>setTimeout(resolve,1150));
+    const previous=ref();
+    page().querySelector(".undolink").click();
+    equal(ref(),initial);
+    equal(page().querySelector(".reading-ahead-hint"),null);
+    const reverse=page();
+    if(reverse.classList.contains("reading-page-turn")){
+      equal(reverse.classList.contains("reading-page-reverse"),true);
+      equal(reverse.querySelector(".reading-turn-old-left .name").textContent,previous);
+      equal(getComputedStyle(reverse.querySelector(".reading-turn-old-left")).animationName,"readingRightFold");
+      equal(getComputedStyle(reverse.querySelector(".reading-turn-old-right")).animationName,"none");
+      equal(getComputedStyle(reverse.querySelector(".reading-book-preview")).animationName,"readingLeftUnfold");
+      await new Promise(resolve=>setTimeout(resolve,1150));
+      equal(reverse.querySelectorAll(".reading-turn-overlay").length,0);
+      equal(reverse.classList.contains("reading-page-reverse"),false);
+    }
+    const id="test-reverse-extra";
+    window.ogPlanAdd({id,name:"Притчи",books:["Притч."],start:app.today(),by:"chapters",amount:1});
+    const extra=()=>element('[data-schedule-id="'+id+'"] .reading-book-page');
+    const before=extra().querySelector(".reading-book-active .name").textContent;
+    equal(extra().querySelector(".reading-ahead-hint"),null);
+    window.ogPlanMark(id);
+    equal(extra().querySelector(".reading-ahead-hint").textContent,"+1 день");
+    await new Promise(resolve=>setTimeout(resolve,1150));
+    extra().querySelector(".undolink").click();
+    equal(extra().querySelector(".reading-book-active .name").textContent,before);
+    equal(extra().querySelector(".reading-ahead-hint"),null);
+    if(extra().classList.contains("reading-page-turn"))equal(extra().classList.contains("reading-page-reverse"),true);
+  });
+
   await run("Прочитанные заранее отрывки сохраняют серию через пропущенный день", () => {
     window.testDay = 30;
     const progress = {
