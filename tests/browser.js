@@ -280,6 +280,20 @@
     equal(/замороз/i.test(element("#howCard").textContent),false);
   });
 
+  await run("Компактная главная сохраняет размер книги и доступные кнопки", () => {
+    const hero=element(".reading-hero-shell"),appBox=element(".app");
+    const page=element("#testaments .reading-book-page"),leaf=page.querySelector(".reading-book-active");
+    equal(getComputedStyle(leaf).minHeight,"145px");
+    equal(parseFloat(getComputedStyle(page.querySelector(".tbtn")).minHeight)>=44,true);
+    if(innerWidth<=480){
+      equal(getComputedStyle(appBox).rowGap,"8px");
+      equal(getComputedStyle(hero).paddingTop,"2px");
+      equal(getComputedStyle(hero.querySelector(".pacepills")).rowGap,"3px");
+      equal(getComputedStyle(element("#heroSub")).display,"none");
+      equal(getComputedStyle(element("#testaments")).rowGap,"8px");
+    }
+  });
+
   await run("Левая страница не гаснет при перелистывании книги", async () => {
     const active=element("#testaments .tcard:first-of-type .reading-book-active");
     const oldRef=active.querySelector(".name").textContent;
