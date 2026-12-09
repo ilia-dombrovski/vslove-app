@@ -317,3 +317,9 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 .plans .plan-scroll-icon{display:block;width:21px;height:25px;flex:none}
 .plans .plan-scroll-icon svg{display:block;width:100%;height:100%}
 .plans .plan-scroll-guide:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+/* Compact Bible schedule status: same flame as the testament cards. */
+.xcard .xreading-title{display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}
+.xcard .xreading-title .flame{width:26px;height:32px;flex:none}
+.xcard .xreading-title .flame.off .f1,.xcard .xreading-title .flame.off .f2{fill:var(--muted);filter:none}
+.xcard .xreading-title .flame:not(.off){filter:drop-shadow(0 0 4px var(--flame))}

@@ -28,6 +28,13 @@
     return match;
   }
 
+  function chooseMain(name) {
+    const row=[...document.querySelectorAll("#schedList .slrow")].find(b=>b.querySelector(".slcompact-title")?.textContent===name);
+    if(!row)throw new Error("Расписание не найдено: "+name);
+    if(row.getAttribute("aria-expanded")!=="true")row.click();
+    element(`button[aria-label="Сделать главным: ${name}"]`).click();
+  }
+
   function mark(index) {
     const button = element(`#testaments .tcard:nth-child(${index}) .tbtn`);
     button.click();
@@ -134,7 +141,7 @@
     equal(element("#testaments .tbtn").textContent, "Отметить прочитанным");
     equal(element("#howReadLabel").textContent, "Отметить прочитанным");
     mark(1);
-    equal(element("#testaments .nextmark").textContent, "Отметить прочитанным");
+    equal(element("#testaments .tbtn").textContent, "Отметить прочитанным");
   });
 
   await run("Вход, пол в профиле и выход сразу обновляют подписи", () => {
@@ -159,16 +166,16 @@
         for (const selector of labels) equal(element(selector).textContent, label);
       }
       mark(1);
-      equal(element("#testaments .nextmark").textContent, "Прочитал");
+      equal(element("#testaments .tbtn").textContent, "Прочитал");
       window.ogGenderLocal("f");
-      equal(element("#testaments .nextmark").textContent, "Прочитала");
+      equal(element("#testaments .tbtn").textContent, "Прочитала");
       logged = false;
       window.ogRefresh();
-      equal(element("#testaments .nextmark").textContent, "Отметить прочитанным");
+      equal(element("#testaments .tbtn").textContent, "Отметить прочитанным");
       equal(element("#howReadLabel").textContent, "Отметить прочитанным");
       logged = true;
       window.__ogResetGender();
-      equal(element("#testaments .nextmark").textContent, "Отметить прочитанным");
+      equal(element("#testaments .tbtn").textContent, "Отметить прочитанным");
     } finally {
       window.ogGroupsNet(null);
       delete window.ogAuthInfo;
@@ -246,9 +253,10 @@
     equal(app.getState().xp, xp + 5);
   });
 
-  await run("Подсказка следующего отрывка показывает +1 день без отдельной награды", () => {
+  await run("После отметки открывается следующий отрывок без отдельной награды", () => {
     mark(1);
-    equal(element("#testaments .frzhint").textContent,"+1 день");
+    equal(element("#testaments .reading-book-active .label").textContent,"Завтра");
+    equal(element("#testaments .reading-book-footer .reading-book-status").textContent.includes("Сегодня прочитано:"),true);
     equal(document.querySelector("#freezeChip"),null);
     equal(/замороз/i.test(element("#howCard").textContent),false);
   });
@@ -317,8 +325,8 @@
     equal(position().spots, [{ b: globe.bookIndex("Мф."), l: false }, { b: globe.bookIndex("Быт."), l: true }]);
 
     window.ogSetPage("plan");
-    element('button[aria-label="Сделать главным: Мой план"]').click();
-    equal(element("#schedList .sllab.main + .slwrap .stl b").textContent, "Мой план");
+    chooseMain("Мой план");
+    equal(element("#schedList .slwrap.slmain .slcompact-title").textContent, "Мой план");
     equal(position().refs, ["Новый Завет: Иуд. 1"]);
     equal(position().spots, [{ b: globe.bookIndex("Иуд."), l: false }]);
     equal(app.getState().ot.read, [0]);
@@ -357,7 +365,7 @@
     const name = "Читаю служение";
     window.ogPlanAdd({ id, name, ms: 559, start: app.today(), by: "pages", amount: 1 });
     window.ogSetPage("plan");
-    element('button[aria-label="Сделать главным: Читаю служение"]').click();
+    chooseMain("Читаю служение");
     const globe = window.OgonekGlobe;
     equal(app.getState().globeSchedule, id);
     equal(app.summary().globeSchedule.name, "Церковь в Санкт-Петербурге");
@@ -396,6 +404,18 @@
     }
   });
 
+  await run("Компактный огонёк библейского расписания реагирует на чтение и отмену", () => {
+    const id="test-compact-flame";
+    window.ogPlanAdd({id,name:"Новый Завет",books:["Мф."],start:app.today(),by:"chapters",amount:1});
+    const selector="#xCards .xcard .xreading-title .flame";
+    equal(element(selector).classList.contains("off"),true);
+    equal(document.querySelector("#xCards .xcard .reading-head .xhr"),null);
+    window.ogPlanMark(id);
+    equal(element(selector).classList.contains("off"),false);
+    window.ogPlanUndo(id);
+    equal(element(selector).classList.contains("off"),true);
+  });
+
   await run("Челлендж можно выбрать главным среди трёх расписаний", () => {
     window.testDay = 35;
     app.setState({
@@ -407,27 +427,29 @@
       by: "chapters", amount: 1,
     });
     window.ogSetPage("plan");
-    element('button[aria-label="Сделать главным: «Божья гора»"]').click();
-    const labels = [...document.querySelectorAll("#schedList .sllab")];
-    equal(labels.map(label => label.firstChild.textContent), [
-      "✓ Главное расписание", "Расписание 2", "Расписание 3",
-    ]);
+    chooseMain("«Божья гора»");
+    equal(document.querySelectorAll("#schedList .slwrap.slmain").length,1);
+    equal(element("#schedList .slwrap.slmain .slcompact-title").textContent,"«Божья гора»");
+    equal(document.querySelectorAll("#schedList .slwrap").length,3);
     const globe = window.OgonekGlobe;
     const position = globe.schedulePosition(app.summary().globeSchedule, app.today());
     equal(position.plan, "Божья гора");
     equal(position.b, globe.bookIndex("Исх."));
-    element('button[aria-label="Сделать главным: Церковь"]').click();
+    chooseMain("Церковь");
     equal(globe.schedulePosition(app.summary().globeSchedule, app.today()).b, globe.bookIndex("Мф."));
   });
 
-  await run("Расписание группы можно сделать главным", () => {
+  await run("Расписание группы не подменяет личное главное расписание", () => {
     window.ogPlanAdd({
       id: "fire-TEST01", name: "Чтение группы", books: ["Иуд."], start: app.today(),
       by: "chapters", amount: 1,
     });
     window.ogSetPage("plan");
-    element('button[aria-label="Сделать главным: Чтение группы"]').click();
-    equal(app.summary().globeSchedule.passages[0].ref, "Иуд. 1");
+    const groupRow=[...document.querySelectorAll("#schedList .slrow")].find(b=>b.querySelector(".slcompact-title")?.textContent==="Чтение группы");
+    if(!groupRow)throw new Error("Группа не найдена");
+    if(groupRow.getAttribute("aria-expanded")!=="true")groupRow.click();
+    equal(document.querySelector('button[aria-label="Сделать главным: Чтение группы"]'),null);
+    equal(app.summary().globeSchedule.passages[0].ref, "Мф. 1:1–2");
     window.ogPlanRemove("fire-TEST01");
     equal(app.summary().globeSchedule.passages[0].ref, "Мф. 1:1–2");
   });
@@ -441,7 +463,7 @@
     window.ogPlanMark(id);
     mark(2);
     window.ogSetPage("plan");
-    element('button[aria-label="Сделать главным: Мой сохранённый план"]').click();
+    chooseMain("Мой сохранённый план");
 
     const frame = document.createElement("iframe");
     frame.hidden = true;
@@ -458,7 +480,7 @@
       equal(position.refs, ["Новый Завет: Откр. 1"]);
       equal(position.spots, [{ b: globe.bookIndex("Откр."), l: true }]);
       equal(reopenedApp.getState().ot.read, [0]);
-      equal(restored.document.querySelector("#schedList .sllab.main + .slwrap .stl b").textContent,
+      equal(restored.document.querySelector("#schedList .slwrap.slmain .slcompact-title").textContent,
         "Мой сохранённый план");
     } finally {
       frame.remove();
@@ -477,7 +499,7 @@
     const summaries = [];
     app.onSave = () => summaries.push(app.summary().globeSchedule);
     try {
-      element('button[aria-label="Сделать главным: Мой главный план"]').click();
+      chooseMain("Мой главный план");
       window.ogSetPage("home");
       element("#testaments .tcard .undolink").click();
       equal(app.getState().nt.read, []);
