@@ -256,7 +256,11 @@
   await run("После отметки открывается следующий отрывок без отдельной награды", () => {
     mark(1);
     equal(element("#testaments .reading-book-active .label").textContent,"Завтра");
-    equal(element("#testaments .reading-book-footer .reading-book-status").textContent.includes("Сегодня прочитано:"),true);
+    equal(element("#testaments .thead .reading-title-check").textContent,"✓");
+    equal(document.querySelector("#testaments .reading-book-footer"),null);
+    equal(document.querySelector("#testaments .reading-book-status"),null);
+    element("#testaments .reading-book-page .undolink").click();
+    equal(document.querySelector("#testaments .reading-title-check"),null);
     equal(document.querySelector("#freezeChip"),null);
     equal(/замороз/i.test(element("#howCard").textContent),false);
   });
@@ -417,10 +421,14 @@
     equal(document.querySelectorAll("#xCards .single-bible-card .flame").length,1);
     equal(element(selector).classList.contains("off"),true);
     equal(document.querySelector("#xCards .xcard .reading-head .xhr"),null);
+    equal(document.querySelector("#xCards .single-bible-card .reading-title-check"),null);
     window.ogPlanMark(id);
     equal(element(selector).classList.contains("off"),false);
-    window.ogPlanUndo(id);
+    equal(element("#xCards .single-bible-card .thead .reading-title-check").textContent,"✓");
+    equal(document.querySelector("#xCards .single-bible-card .reading-book-footer"),null);
+    element("#xCards .single-bible-card .reading-book-page .undolink").click();
     equal(element(selector).classList.contains("off"),true);
+    equal(document.querySelector("#xCards .single-bible-card .reading-title-check"),null);
   });
 
   await run("Челлендж можно выбрать главным среди трёх расписаний", () => {
