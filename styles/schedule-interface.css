@@ -333,3 +333,20 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 .card.reading-hero-shell,.card.reading-main-shell,.xcard.card.single-bible-card{background:transparent;border-color:transparent;box-shadow:none}
 .card.reading-main-shell,.xcard.card.single-bible-card{padding:0;gap:8px}
 .card.reading-main-shell>.reading-head{justify-content:flex-end}
+
+/* Shared schedule spacing and compact reading header. */
+.card.reading-main-shell,.xcard.card.reading-extra-shell{background:transparent;border:0;box-shadow:none;padding:0;gap:16px;min-width:0;width:100%;box-sizing:border-box}
+.card.reading-main-shell>.reading-head[hidden]{display:none!important}
+#testaments,.reading-extra-shell .tgrid,#xCards{gap:16px;min-width:0}
+#testaments .tcard,.reading-extra-shell .tcard{width:100%;box-sizing:border-box;min-width:0}
+#testaments .thead,.reading-extra-shell .thead{gap:6px;min-width:0;flex-wrap:nowrap}
+#testaments .thead .tht,.reading-extra-shell .thead .tht{flex:1;min-width:0;overflow-wrap:anywhere}
+.reading-actions{display:flex;align-items:center;gap:5px;flex:none;margin-left:auto;white-space:nowrap}
+.reading-actions .vbtn,.reading-actions .xmapbtn{margin:0;min-height:32px;gap:4px;padding:4px 7px;font-size:.73rem}
+.reading-actions .vbq{width:16px;height:16px;font-size:.7rem}
+.reading-actions .xmapbtn i{width:6px;height:6px}
+.reading-neutral-icon{width:26px;height:32px;flex:none;display:grid;place-items:center;color:var(--muted)}
+.reading-neutral-icon svg{width:100%;height:100%}
+.single-track-map .cmrow{grid-template-columns:42px minmax(0,1fr)}
+.reading-extra-shell .reading-multi-title{padding:0 10px}
+@media(max-width:360px){#testaments .thead,.reading-extra-shell .thead{gap:4px}.reading-actions{gap:3px}.reading-actions .vbtn,.reading-actions .xmapbtn{padding:4px 5px;font-size:.68rem}#testaments .thead .flame,.reading-extra-shell .thead .flame,.reading-neutral-icon{width:21px;height:27px}}
