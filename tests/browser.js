@@ -408,7 +408,7 @@
     }
   });
 
-  await run("Компактный огонёк библейского расписания реагирует на чтение и отмену", () => {
+  await run("Библейские расписания без огоньков в заголовках, галочка реагирует на чтение и отмену", () => {
     const id="test-compact-flame";
     window.ogPlanAdd({id,name:"Новый Завет",books:["Мф."],start:app.today(),by:"chapters",amount:1});
     const selector="#xCards .single-bible-card .thead .flame";
@@ -423,8 +423,9 @@
     equal(getComputedStyle(element(".reading-main-shell")).paddingLeft,"0px");
     equal(head.querySelector(".tht b").textContent,"Новый Завет");
     equal(head.querySelector(".vbtn").textContent,"❞Стих");
-    equal(head.querySelector(".flame").getAttribute("class"),element("#testaments .thead .flame").getAttribute("class"));
-    equal(head.querySelector(".flame").innerHTML,element("#testaments .thead .flame").innerHTML);
+    equal(head.querySelector(".flame"),null);
+    equal(document.querySelector("#testaments .thead .flame"),null);
+    equal(!!document.querySelector("#heroFlame"),true);
     equal(document.querySelector("#xCards .single-bible-card .reading-head"),null);
     const primary=element("#testaments .tcard"),extra=element("#xCards .single-bible-card .tcard");
     equal(Math.round(primary.getBoundingClientRect().width),Math.round(extra.getBoundingClientRect().width));
@@ -445,16 +446,18 @@
     equal(!!document.querySelector("#xCards .single-bible-card .single-track-map"),true);
     equal(document.querySelector("#xCards .single-bible-card .reading-book-page"),null);
     element("#xCards .single-bible-card .xmapbtn").click();
-    equal(document.querySelectorAll("#xCards .single-bible-card .flame").length,1);
-    equal(element(selector).classList.contains("off"),true);
+    equal(document.querySelectorAll("#xCards .single-bible-card .flame").length,0);
+    equal(document.querySelector(selector),null);
     equal(document.querySelector("#xCards .xcard .reading-head .xhr"),null);
     equal(document.querySelector("#xCards .single-bible-card .reading-page-check"),null);
     window.ogPlanMark(id);
-    equal(element(selector).classList.contains("off"),false);
+    equal(document.querySelector(selector),null);
+    equal(document.querySelector("#heroFlame").classList.contains("off"),false);
     equal(element("#xCards .single-bible-card .reading-book-active .reading-page-check").textContent,"✓");
     equal(document.querySelector("#xCards .single-bible-card .reading-book-footer"),null);
     element("#xCards .single-bible-card .reading-book-page .undolink").click();
-    equal(element(selector).classList.contains("off"),true);
+    equal(document.querySelector(selector),null);
+    equal(document.querySelector("#heroFlame").classList.contains("off"),true);
     equal(document.querySelector("#xCards .single-bible-card .reading-page-check"),null);
   });
 
