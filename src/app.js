@@ -89,14 +89,34 @@ const {FLAME,reduceMotion,vibrate,burst,ignite}=window.OgonekProgressVisual;
 const {fireSound}=window.OgonekSounds;
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 
-const ahead={nt:false,ot:false}; // «следующий отрывок» открыт, но ещё не отмечен
+// One active reading page per testament; the page turn is visual only.
+const readingPageTurns=new Map();
+function readingPageState(next,total,todays){
+  const finished=next>=total;
+  const last=todays.length?todays[todays.length-1].p:null;
+  return {finished,last,doneToday:last!==null,shown:finished?(last??Math.max(0,total-1)):next};
+}
+function readingPageLabel(date,t,late){
+  return late?"Догнать":date===t?"Сегодня":date===add(t,1)?"Завтра":date>t?"Заранее":"Сегодня";
+}
+function markReadingPageTurn(id,k,from){readingPageTurns.set(id+"|"+k,from)}
+function readingPage(id,k,view){
+  const page=el("div","reading-book-page");
+  const key=id+"|"+k,from=readingPageTurns.get(key);readingPageTurns.delete(key);
+  if(from!==undefined&&view.shown>from&&!view.finished&&!reduceMotion())page.classList.add("reading-page-turn");
+  return page;
+}
+function readingPageFooter(view,lastRef,undo){
+  if(!view.doneToday)return null;
+  const foot=el("div","reading-book-footer"),status=el("span","reading-book-status");
+  status.append(el("span","reading-book-check","✓"),el("span",null,"Сегодня прочитано: "+lastRef));
+  const b=el("button","linkbtn undolink","Отменить");b.type="button";b.setAttribute("aria-label","Отменить последнюю отметку: "+lastRef);b.addEventListener("click",undo);
+  foot.append(status,b);return foot;
+}
 function renderTestament(k){
   const t=today(), st=state[k], np=nextP(k);
-  if(np>=DAYS)ahead[k]=false;
-  const isAhead=ahead[k], doneToday=datesOf(k).has(t), s=streak(k);
-  const todays=st.log.filter(x=>x.d===t);
-  const lit=doneToday&&!isAhead;
-  const viewP=(doneToday&&!isAhead)?todays[todays.length-1].p:Math.min(np,DAYS-1);
+  const todays=st.log.filter(x=>x.d===t),view=readingPageState(np,DAYS,todays);
+  const lit=view.doneToday,viewP=view.shown;
   const x=part(k,viewP);
   const card=el("div","tcard");
   const head=el("div","thead");
@@ -110,33 +130,16 @@ function renderTestament(k){
     hb.append(mm);
   }
   head.append(svg,hb);try{if(x&&x.book)head.append(verseBtn(k,viewP,x))}catch(e){}
-  // слева — сегодняшний отрывок, справа — следующий
-  const cols=el("div","tcols"), left=el("div","tcol"), right=el("div","tcol");
-  const a=el("a","tlink");a.href=chapterUrl(x);a.target="_blank";a.rel="noopener";
-  const tp=todayP(), lab=lit?"Прочитано сегодня":viewP===tp?"Сегодня":viewP<tp?"Догнать":"Заранее";
+  const page=readingPage(SCHED.id,k,view);
+  const a=el("a","tlink reading-book-leaf");a.href=chapterUrl(x);a.target="_blank";a.rel="noopener";
+  const tp=todayP(),lab=view.finished?"Прочитано":readingPageLabel(planDate(viewP),t,viewP<tp);
   a.append(el("span","label",lab),el("span","name",refStr(x)),el("span","sub",dayLabel(viewP)));
   const btn=el("button","tbtn");btn.type="button";
-  if(np>=DAYS&&!doneToday){btn.textContent="Завет пройден!";btn.classList.add("done");btn.disabled=true}
-  else if(doneToday&&!isAhead){btn.textContent="Прочитано ✓";btn.classList.add("done");btn.disabled=true}
-  else{btn.textContent=readLabel();if(!doneToday)btn.classList.add("nudge");confirmTap(btn,"Нажмите ещё раз",()=>complete(k))} // огонёк ещё не горит — кнопка мигает
-  left.append(a,btn);
-  if(lit){const u=el("button","linkbtn undolink","Отменить");u.type="button";u.addEventListener("click",()=>undoMark(k,viewP));left.append(u)}
-  if(lit&&np<DAYS){
-    const nx=part(k,np), box=el("div","nextbox");
-    const a2=el("a","nextlink");a2.href=chapterUrl(nx);a2.target="_blank";a2.rel="noopener";
-    a2.append(el("span","label","Следующий"),el("span","name",refStr(nx)),el("span","sub",dayLabel(np)));
-    const b2=el("button","tbtn nextmark");b2.type="button";
-    b2.innerHTML='<svg viewBox="0 0 64 80" aria-hidden="true">'+FLAME+'</svg>';
-    b2.append(document.createTextNode(readLabel()));
-    confirmTap(b2,"Нажмите ещё раз",()=>{ahead[k]=true;complete(k,np)});
-    const fh=el("span","frzhint","+1 день");fh.title="Следующий отрывок — ещё один день по графику этого завета";
-    box.append(a2,b2,fh);right.append(box);
-  }else if(!lit&&np+1<DAYS&&part(k,np+1).ref){
-    const nx=part(k,np+1), a3=el("a","nextlink later");a3.href=chapterUrl(nx);a3.target="_blank";a3.rel="noopener";
-    a3.append(el("span","label","Потом"),el("span","name",refStr(nx)),el("span","sub",dayLabel(np+1)));
-    right.append(a3);
-  }
-  cols.append(left,right);card.append(head,cols);
+  if(view.finished){btn.textContent=view.doneToday?"Прочитано ✓":"Завет пройден!";btn.classList.add("done");btn.disabled=true}
+  else{btn.textContent=readLabel();if(!view.doneToday)btn.classList.add("nudge");confirmTap(btn,"Нажмите ещё раз",()=>complete(k,np))}
+  page.append(a,btn);card.append(head,page);
+  const footer=readingPageFooter(view,view.doneToday?refStr(part(k,view.last)):"",()=>undoMark(k,view.last));
+  if(footer)card.append(footer);
   return card;
 }
 
@@ -779,7 +782,7 @@ $("chestBtn").addEventListener("click",()=>{
 function complete(k,pp){
   const st=state[k], p=(pp==null?nextP(k):pp); if(p>=DAYS||readSet(k).has(p))return;
   undoSnap={state:JSON.parse(JSON.stringify(state)),k,p};const bkB=bkSnap();
-  const wasAhead=ahead[k]; ahead[k]=false;
+  const previousPage=nextP(k);
   const t=today(), firstK=!datesOf(k).has(t), bothBefore=bothSet().has(t), awBefore=awards().filter(a=>a.ok).length;
   const aheadBefore=freezesNow();
   st.log.push({d:t,p}); st.read.push(p);
@@ -790,7 +793,8 @@ function complete(k,pp){
   state.best=Math.max(state.best,common);
   if(bothNow)gain+=XP_BOTH;
   state.xp+=gain;
-  save(); render();
+  markReadingPageTurn(SCHED.id,k,previousPage);
+  save(); render();readingPageTurns.delete(SCHED.id+"|"+k);
   const newAw=awards().filter(a=>a.ok).length-awBefore;
   const aheadGain=Math.max(0,freezesNow()-aheadBefore);
   const aheadNote=aheadGain?" · +"+aheadGain+" "+daysWord(aheadGain)+" заранее":"";
@@ -2139,7 +2143,7 @@ function xCount(bible){let d=0,t=0;const left=[];xOn().forEach(id=>{const S=xS(i
   const tt=tracks();if(!bible&&tt.spb&&tt.conf&&confSt().joined&&today()<="2026-10-28"){let all=false;try{const r=confRead();all=CONF_UNITS.every(u=>r.has(u.i))}catch(e){}
     const rd=confSt().log.some(x=>x.d===today());if(!all||rd){t++;if(rd)d++;else left.push("челлендж «Божья гора»")}}
   xCount.left=left;return [d,t]}
-function xMark(id,k,p){const bkB=bkSnap();setTimeout(()=>{try{bkCheck(bkB)}catch(e){}},0);try{const S=xS(id);askVerseSoon(k,p,1400,part2(S,k,p),id)}catch(e){}const st=xSt(id);const first=!!xS(id)&&!xS(id).ms&&!bibleReadDates().has(today());st[k].log.push({d:today(),p});if(!st[k].read.includes(p))st[k].read.push(p);state.xp=(state.xp||0)+5;save();render();
+function xMark(id,k,p){const oldPage=xNext(id,k),bkB=bkSnap();setTimeout(()=>{try{bkCheck(bkB)}catch(e){}},0);try{const S=xS(id);askVerseSoon(k,p,1400,part2(S,k,p),id)}catch(e){}const st=xSt(id);const first=!!xS(id)&&!xS(id).ms&&!bibleReadDates().has(today());st[k].log.push({d:today(),p});if(!st[k].read.includes(p))st[k].read.push(p);state.xp=(state.xp||0)+5;markReadingPageTurn(id,k,oldPage);save();render();readingPageTurns.delete(id+"|"+k);
   const c=xCount();try{if(first)ignite($("heroFlame"),1)}catch(e){}toast(first?"Пламя зажглось — день засчитан в серию":"Отмечено ✓")}
 function xUndo(id,k){const st=xSt(id),l=st[k].log;for(let i=l.length-1;i>=0;i--)if(l[i].d===today()){const p=l.splice(i,1)[0].p;if(!l.some(y=>y.p===p))st[k].read=st[k].read.filter(x=>x!==p);break}save();render()}
 function xDate(S,p){return parse(add(S.start,p)).toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"long"})}
@@ -2338,27 +2342,21 @@ function renderExtras(){
     if(id!=="spb"&&(state.finished||[]).some(f=>f.id===id&&!f.gone)){card.classList.add("xfin");card.append(el("p","xfinhint","🎉 Прочитано до конца! Сегодня ещё можно отменить отметку. Завтра расписание само уйдёт в завершённые расписания в «Статистике»."))}
     const tg=el("div","tgrid");
     S.keys.forEach(k=>{const tcd=el("div","tcard"),np=xNext(id,k),ti=dayNo(today())-dayNo(S.start),tod=xToday(id,k),done=tod.length>0;
-      const th=el("div","thead");const hb=el("div","tht");hb.append(el("b",null,S.keys.length>1?S.labels[k]:"Сегодня"));th.append(hb);tcd.append(th);
+      const th=el("div","thead");const hb=el("div","tht");hb.append(el("b",null,S.keys.length>1?S.labels[k]:"Чтение"));th.append(hb);tcd.append(th);
       if(np>=S.plan.length&&!done){tcd.append(el("p","muted","Расписание пройдено 🎉"));tg.append(tcd);return}
-      const shown=done?tod[tod.length-1].p:np,x=part2(S,k,shown);try{if(x&&x.book)th.append(verseBtn(k,shown,x,id))}catch(e){}
-      const cols=el("div","tcols"),left=el("div","tcol"),right=el("div","tcol");
-      const leftLabel=done?"Прочитано сегодня":shown<xCut(id,S)?"Догнать":shown<=ti?"Сегодня":"Заранее";
-      let a=S.ms?xMsCardLink(id,k,S,shown,x,leftLabel,"tlink"):null;
-      if(!a){a=el("a","tlink");a.href=chapterUrl(x);a.target="_blank";a.rel="noopener";
-        a.append(el("span","label",leftLabel),...xCardRef(x,S),...(!S.ms&&x.title?[el("span","mst",x.title)]:[]),el("span","sub",xDate(S,shown)))}
+      const view=readingPageState(np,S.plan.length,tod),shown=view.shown,x=part2(S,k,shown);try{if(x&&x.book)th.append(verseBtn(k,shown,x,id))}catch(e){}
+      const page=readingPage(id,k,view);
+      const label=view.finished?"Прочитано":readingPageLabel(add(S.start,shown),today(),shown<xCut(id,S));
+      let a=S.ms?xMsCardLink(id,k,S,shown,x,label,"tlink reading-book-leaf"):null;
+      if(!a){a=el("a","tlink reading-book-leaf");a.href=chapterUrl(x);a.target="_blank";a.rel="noopener";
+        a.append(el("span","label",label),...xCardRef(x,S),...(!S.ms&&x.title?[el("span","mst",x.title)]:[]),el("span","sub",xDate(S,shown)))}
       const btn=el("button","tbtn");btn.type="button";
-      if(done){btn.textContent="Прочитано ✓";btn.classList.add("done");btn.disabled=true}else{btn.textContent=readLabel();btn.classList.add("nudge");confirmTap(btn,"Нажмите ещё раз",()=>xMark(id,k,np))}
-      left.append(a,btn);
-      if(!done&&shown<xCut(id,S)&&id!=="spb"&&S.ms){const n=xLateUnits(id,k);if(n>1){const j=el("button","linkbtn xjump","Пропустить "+n+" и читать по расписанию");j.type="button";confirmTap(j,"Нажмите ещё раз",()=>xJump(id,k));left.append(j)}}
-      if(done){const u=el("button","linkbtn undolink","Отменить");u.type="button";u.addEventListener("click",()=>xUndo(id,k));left.append(u)}
-      const nx=done?np:np+1;
-      if(nx<S.plan.length&&part2(S,k,nx).book){const y=part2(S,k,nx),nextLabel=done?"Следующий":"Потом";
-        let a2=S.ms?xMsCardLink(id,k,S,nx,y,nextLabel,"nextlink"+(done?"":" later")):null;
-        if(!a2){a2=el("a","nextlink"+(done?"":" later"));a2.href=chapterUrl(y);a2.target="_blank";a2.rel="noopener";
-          a2.append(el("span","label",nextLabel),...xCardRef(y,S),...(!S.ms&&y.title?[el("span","mst",y.title)]:[]),el("span","sub",xDate(S,nx)))}
-        right.append(a2);
-        if(done){const b2=el("button","tbtn nextmark",readLabel());b2.type="button";confirmTap(b2,"Нажмите ещё раз",()=>xMark(id,k,np));right.append(b2)}}
-      cols.append(left,right);tcd.append(cols);tg.append(tcd)});
+      if(view.finished){btn.textContent="Прочитано ✓";btn.classList.add("done");btn.disabled=true}else{btn.textContent=readLabel();if(!done)btn.classList.add("nudge");confirmTap(btn,"Нажмите ещё раз",()=>xMark(id,k,np))}
+      page.append(a,btn);tcd.append(page);
+      if(!view.finished&&!done&&shown<xCut(id,S)&&id!=="spb"&&S.ms){const n=xLateUnits(id,k);if(n>1){const j=el("button","linkbtn xjump","Пропустить "+n+" и читать по расписанию");j.type="button";confirmTap(j,"Нажмите ещё раз",()=>xJump(id,k));page.append(j)}}
+      const previous=view.doneToday?part2(S,k,view.last):null;
+      const foot=readingPageFooter(view,previous?refStr(previous):"",()=>xUndo(id,k));if(foot)tcd.append(foot);
+      tg.append(tcd)});
     // «Где я» — отдельный вид: пока открыт, чтение на сегодня скрыто
     if(!(id!=="spb"&&S.ms&&xmapOpen.has(id)))card.append(tg);box.append(card)});
 }
