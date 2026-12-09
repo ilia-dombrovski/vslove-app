@@ -159,6 +159,17 @@ function readingHeaderFlame(lit){
   svg.setAttribute("role","img");svg.setAttribute("aria-label",lit?"Чтение сегодня выполнено":"Чтение сегодня не выполнено");
   svg.innerHTML=FLAME;return svg;
 }
+function readingMapKey(id,k){return id+"|"+k}
+function readingHeaderActions(head,k,p,x,id,primary){
+  const actions=el("div","reading-actions"),key=readingMapKey(id,k);
+  try{if(x&&x.book)actions.append(verseBtn(k,p,x,primary?undefined:id))}catch(e){}
+  actions.append(xmapBtn(key));head.append(actions);
+  return xmapOpen.has(key);
+}
+function readingPlanIcon(ms,done){
+  if(!ms)return readingHeaderFlame(done);
+  const icon=icoEl("book");icon.classList.add("reading-neutral-icon");icon.setAttribute("aria-hidden","true");return icon;
+}
 function renderTestament(k){
   const t=today(), st=state[k], np=nextP(k);
   const todays=st.log.filter(x=>x.d===t),view=readingPageState(np,DAYS,todays);
@@ -166,8 +177,8 @@ function renderTestament(k){
   const x=part(k,viewP);
   const card=el("div","tcard");
   const head=el("div","thead");
-  const svg=readingHeaderFlame(lit);svg.id="flame-"+k;
-  const hb=el("div");hb.className="tht";const title=el("b",null,T[k].label);readingTitleCheck(title,lit);hb.append(title); // одна общая серия — в огоньке наверху, у заветов отдельной нет
+  const svg=readingPlanIcon(SCHED.ms,lit);if(!SCHED.ms)svg.id="flame-"+k;
+  const hb=el("div");hb.className="tht";const title=el("b",null,!SCHED.spb&&KEYS.length===1?SCHED.name:T[k].label);readingTitleCheck(title,lit);hb.append(title); // одна общая серия — в огоньке наверху, у заветов отдельной нет
   // огонёк за каждый прочитанный сегодня отрывок
   if(todays.length){
     const mm=el("div","minis");mm.id="minis-"+k;mm.title="Отрывков прочитано сегодня: "+todays.length;
@@ -175,7 +186,8 @@ function renderTestament(k){
     if(todays.length>8)mm.append(el("span","minimore","+"+(todays.length-8)));
     hb.append(mm);
   }
-  head.append(svg,hb);try{if(x&&x.book)head.append(verseBtn(k,viewP,x))}catch(e){}
+  head.append(svg,hb);const mapOpen=readingHeaderActions(head,k,viewP,x,SCHED.id,true);card.append(head);
+  if(mapOpen){card.append(churchMapEl(k));return card}
   const page=readingPage(SCHED.id,k,view);
   const a=el("a","tlink reading-book-leaf");a.href=chapterUrl(x);a.target="_blank";a.rel="noopener";
   const tp=todayP(),lab=view.finished?"Прочитано":readingPageLabel(planDate(viewP),t,viewP<tp);
@@ -187,7 +199,7 @@ function renderTestament(k){
   let preview=null;
   if(next>=0){const y=part(k,next);preview=el("a","nextlink later reading-book-leaf");preview.href=chapterUrl(y);preview.target="_blank";preview.rel="noopener";
     preview.append(el("span","label",planDate(next)===add(t,1)?"Завтра":"Следующий"),el("span","name",refStr(y)),el("span","sub",dayLabel(next)))}
-  mountReadingSpread(page,view,a,preview,next,btn);card.append(head,page);
+  mountReadingSpread(page,view,a,preview,next,btn);card.append(page);
   mountCompactReadingUndo(page,view,view.doneToday?refStr(part(k,view.last)):"",()=>undoMark(k,view.last));
   return card;
 }
@@ -2274,10 +2286,10 @@ function xmapToggle(id){xmapOpen.has(id)?xmapOpen.delete(id):xmapOpen.add(id);re
 function xmapBtn(id){const b=el("button","xmapbtn"+(xmapOpen.has(id)?" on":""));b.type="button";b.setAttribute("aria-expanded",String(xmapOpen.has(id)));b.setAttribute("aria-label","Что прочитано, что нет");
   b.append(el("span",null,"Где я"),el("i"));b.addEventListener("click",e=>{e.stopPropagation();xmapToggle(id)});return b}
 // карта дополнительного расписания: сообщения (книги служения) или дни (своя Библия)
-function xmapEl(id){
+function xmapEl(id,onlyKey){
   const S=xS(id),st=xSt(id);if(!S)return null;const ti=dayNo(today())-dayNo(S.start);
   const box=el("div","xmap");
-  S.keys.forEach(k=>{
+  S.keys.filter(k=>!onlyKey||k===onlyKey).forEach(k=>{
     const r=new Set(st[k].read),skp=new Set(st[k].skip||[]),PG=st[k].pg||{},U=[],byKey=new Map();
     S.plan.forEach((d,p)=>{let x;try{x=part2(S,k,p)}catch(e){return}if(!x.book)return;
       const key=S.ms?"m"+(d[6]||p):"d"+p;let u=byKey.get(key);
@@ -2339,22 +2351,34 @@ function xmapEl(id){
   box.lastChild.innerHTML=box.lastChild.textContent.replace(/<i class='(\w)'><\/i>/g,(m,c)=>'<i class="'+c+'"></i>');
   return box;
 }
-var churchFrom=null;
-function churchMapEl(){
-  const tp=Math.min(Math.max(0,todayP()),DAYS-1),box=el("div","xmap cmap"),rs=Object.fromEntries(KEYS.map(k=>[k,readSet(k)]));
-  const from=churchFrom==null?Math.max(0,tp-6):churchFrom,to=Math.min(DAYS-1,tp+2);
-  // пропущено раньше показанного
-  let early=0;for(let p=0;p<from;p++)KEYS.forEach(k=>{if(!rs[k].has(p))early++});
+const churchFromByKey=new Map();
+function churchMapEl(k,id){
+  const primary=id===undefined,S=primary?SCHED:xS(id),key=readingMapKey(primary?SCHED.id:id,k);
+  const total=S.plan.length,dateOf=primary?planDate:p=>add(S.start,p),passage=primary?p=>part(k,p):p=>part2(S,k,p);
+  const t=today(),raw=primary?todayP():dayNo(t)-dayNo(S.start),tp=Math.min(Math.max(0,raw),total-1);
+  const box=el("div","xmap cmap single-track-map"),st=primary?state[k]:xSt(id)[k],rs=new Set(st.read);
+  const from=Math.min(tp,churchFromByKey.get(key)??Math.max(0,tp-6)),to=Math.min(total-1,tp+2);
+  let early=0;for(let p=0;p<from;p++)if(passage(p).book&&!rs.has(p))early++;
   const list=el("div","cmlist");
-  for(let p=from;p<=to;p++){const d=parse(planDate(p)),row=el("div","cmrow"+(p===tp?" now":""));
-    const dd=el("div","cmday");dd.append(el("span",null,p===tp?"сегодня":d.toLocaleDateString("ru-RU",{weekday:"short"})),el("b",null,String(d.getDate())));row.append(dd);
-    KEYS.forEach(k=>{const x=part(k,p),done=rs[k].has(p),it=el("div","sitem"+(done?" sdone":"")+(!done&&p<tp?" cmlate":""));
-      const a=el("a","sref");a.href=chapterUrl(x);a.target="_blank";a.rel="noopener";a.title=FULL[x.book]||x.book;{const sp=el("span","cmref");refStr(x).split("—").forEach((t,i)=>{if(i){sp.append("—",document.createElement("wbr"))}sp.append(el("i",null,t))});a.append(sp)}
-      const c=el("button","scheck");c.type="button";c.setAttribute("aria-pressed",done?"true":"false");
-      c.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-      schedCheck(c,k,p,done);it.append(a,c);row.append(it)});
-    list.append(row)}
-  if(from>0){const m=el("button","linkbtn xmall",early?"Раньше: ещё не прочитано "+early:"Показать раньше");m.type="button";m.addEventListener("click",e=>{e.stopPropagation();churchFrom=Math.max(0,from-7);render()});box.append(m)}
+  for(let p=from;p<=to;p++){
+    const x=passage(p);if(!x.book)continue;
+    const d=parse(dateOf(p)),row=el("div","cmrow"+(dateOf(p)===t?" now":""));
+    const dd=el("div","cmday");dd.append(el("span",null,dateOf(p)===t?"сегодня":d.toLocaleDateString("ru-RU",{weekday:"short"})),el("b",null,String(d.getDate())));row.append(dd);
+    const done=rs.has(p),it=el("div","sitem"+(done?" sdone":"")+(!done&&p<raw?" cmlate":""));
+    const a=el("a","sref");a.href=chapterUrl(x);a.target="_blank";a.rel="noopener";a.title=FULL[x.book]||x.book;
+    const sp=el("span","cmref");refStr(x).split("—").forEach((v,i)=>{if(i)sp.append("—",document.createElement("wbr"));sp.append(el("i",null,v))});a.append(sp);
+    const c=el("button","scheck");c.type="button";c.setAttribute("aria-pressed",String(done));c.setAttribute("aria-label",refStr(x)+(done?" — прочитано":" — не прочитано"));
+    c.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    if(primary)schedCheck(c,k,p,done);
+    else if(done){
+      const lg=st.log.find(v=>v.p===p);
+      if(lg&&lg.d===t&&p>=raw)c.addEventListener("click",()=>{const s=xSt(id)[k];s.read=s.read.filter(v=>v!==p);s.log=s.log.filter(v=>v.p!==p);save();render()});
+      else{c.classList.add("locked");c.addEventListener("click",()=>toast("Эта отметка уже сохранена — снять её нельзя"))}
+    }else if(p<raw){c.classList.add("past");c.addEventListener("click",()=>toast("Прочитайте отрывок и отметьте его на главной"))}
+    else confirmTap(c,null,()=>{if(!xSt(id)[k].read.includes(p))xMark(id,k,p)});
+    it.append(a,c);row.append(it);list.append(row);
+  }
+  if(from>0){const m=el("button","linkbtn xmall",early?"Раньше: ещё не прочитано "+early:"Показать раньше");m.type="button";m.addEventListener("click",()=>{churchFromByKey.set(key,Math.max(0,from-7));render()});box.append(m)}
   box.append(list);return box;
 }
 function renderExtras(){
@@ -2362,53 +2386,28 @@ function renderExtras(){
   let box=$("xCards");if(!box){box=el("div","xcards");box.id="xCards";box.dataset.page="home";box.dataset.spb="1";tc.after(box)}
   box.classList.toggle("pg-off",(document.body.dataset.page||"home")!=="home");
   const ids=xOn();box.textContent="";
-  // подпись основного блока, когда расписаний несколько
-  let lab=$("primLab");const many=ids.length>0||document.body.classList.contains("with-conf");
-  if(!lab){const hd=tc.querySelector(".reading-head");if(hd){lab=el("span","primlab");lab.id="primLab";hd.append(lab)}}
-  if(lab){lab.hidden=noPlan()||!tracks().spb||(!SCHED.spb&&!SCHED.ms);lab.className="kmark "+(SCHED.spb?"k-spb":"k-my");lab.textContent="";lab.append(icoEl(SCHED.spb?"flame":myEmb(SCHED.def)),SCHED.spb?"Церковь":"Моё · "+SCHED.name)}
-  {let ph=$("primFin");const pf=!SCHED.spb&&(state.finished||[]).some(f=>f.id===SCHED.id&&!f.gone);
-    if(pf&&!ph){const hd=tc.querySelector(".reading-head");if(hd){ph=el("p","xfinhint");ph.id="primFin";hd.after(ph)}}
-    if(ph){ph.hidden=!pf;if(pf)ph.textContent="🎉 «"+SCHED.name+"» прочитано до конца! Сегодня ещё можно отменить отметку. Завтра расписание само уйдёт в завершённые расписания в «Статистике»."}}
-  {const hd=tc.querySelector(".reading-head");let b=$("primMapBtn");
-    const pOn=xmapOpen.has("__prim")&&!noPlan();
-    if(hd&&!b&&!noPlan()){b=xmapBtn("__prim");b.id="primMapBtn";hd.append(b)}
-    if(b&&noPlan()){b.remove();b=null}
-    if(b){b.classList.toggle("on",xmapOpen.has("__prim"));b.setAttribute("aria-expanded",String(xmapOpen.has("__prim")))}
-    let pm=$("primMap");if(pm)pm.remove();
-    // «Где я» у Библии: дни недели с кружками, как в «Мои расписания», но компактно; чтение на сегодня скрыто
-    const tsx=$("testaments");if(tsx)tsx.hidden=pOn;
-    if(pOn&&hd){try{pm=churchMapEl();pm.id="primMap";hd.after(pm)}catch(e){console.warn(e)}}}
-  const visX=ids.filter(i=>String(i).indexOf("fire-")!==0);
+  const hd=tc.querySelector(".reading-head");if(hd){hd.textContent="";hd.hidden=true}
+  let ph=$("primFin");const pf=!SCHED.spb&&(state.finished||[]).some(f=>f.id===SCHED.id&&!f.gone);
+  if(pf&&!ph&&hd){ph=el("p","xfinhint");ph.id="primFin";hd.after(ph)}
+  if(ph){ph.hidden=!pf;if(pf)ph.textContent="🎉 «"+SCHED.name+"» прочитано до конца! Сегодня ещё можно отменить отметку."}
+  $("testaments").hidden=false;
   // 13.11: «Главное расписание» / «Расписание 2» на главной не пишем — только во вкладке «Мои расписания»
   ids.forEach(id=>{const S=xS(id);if(!S)return;if(String(id).indexOf("fire-")===0)return;const card=el("section","card xcard");
-    const singleBible=!S.ms&&S.keys.length===1;
-    if(singleBible)card.classList.add("single-bible-card");
-    const hd=el("div","reading-head"),dn=S.keys.filter(k=>xToday(id,k).length).length;
+    const single=S.keys.length===1,singleBible=!S.ms&&single;
+    card.classList.add("reading-extra-shell");if(singleBible)card.classList.add("single-bible-card");
     const title=el("h2",null,id==="spb"?"Расписание церкви":xName(id));
-    if(!S.ms){
-      const lit=S.keys.length>0&&dn===S.keys.length;
-      const flame=document.createElementNS("http://www.w3.org/2000/svg","svg");
-      flame.setAttribute("viewBox","0 0 64 80");flame.setAttribute("class","flame"+(lit?"":" off"));
-      flame.setAttribute("role","img");flame.setAttribute("aria-label",lit?"Чтение сегодня завершено":"Чтение сегодня не завершено");flame.innerHTML=FLAME;
-      title.classList.add("xreading-title");title.prepend(flame);hd.append(title);
-    }else{
-      const hr=el("span","xhr"),km=el("span","kmark k-my");km.append(icoEl(myEmb(xDef(id))),"Моё");hr.append(km);if(dn===S.keys.length)hr.append(el("span","xst ok","готово ✓"));
-      hd.append(title,hr);
-    }
-    // Кнопка «Где я» — самостоятельный элемент заголовка, справа, как в карточке Библии.
-    if(id!=="spb"&&S.ms)hd.append(xmapBtn(id));
-    if(!singleBible)card.append(hd);
-    if(id!=="spb"&&S.ms&&xmapOpen.has(id)){try{const m=xmapEl(id);if(m)card.append(m)}catch(e){console.warn(e)}}
+    if(!single){const hd=el("div","reading-head reading-multi-title");hd.append(title);card.append(hd)}
     if(id!=="spb"&&(state.finished||[]).some(f=>f.id===id&&!f.gone)){card.classList.add("xfin");card.append(el("p","xfinhint","🎉 Прочитано до конца! Сегодня ещё можно отменить отметку. Завтра расписание само уйдёт в завершённые расписания в «Статистике»."))}
     const tg=el("div","tgrid");
     S.keys.forEach(k=>{const tcd=el("div","tcard"),np=xNext(id,k),ti=dayNo(today())-dayNo(S.start),tod=xToday(id,k),done=tod.length>0;
       const th=el("div","thead"),hb=el("div","tht");
-      if(singleBible)th.append(readingHeaderFlame(done));
-      const labelTitle=el("b",null,singleBible?title.textContent:S.keys.length>1?S.labels[k]:"Чтение");
-      if(!S.ms)readingTitleCheck(labelTitle,done);
+      th.append(readingPlanIcon(S.ms,done));
+      const labelTitle=el("b",null,single?title.textContent:S.labels[k]);readingTitleCheck(labelTitle,done);
       hb.append(labelTitle);th.append(hb);tcd.append(th);
+      const view=readingPageState(np,S.plan.length,tod),shown=view.shown,x=part2(S,k,shown);
+      const mapOpen=readingHeaderActions(th,k,shown,x,id,false);
+      if(mapOpen){const map=S.ms?xmapEl(id,k):churchMapEl(k,id);if(map)tcd.append(map);tg.append(tcd);return}
       if(np>=S.plan.length&&!done){tcd.append(el("p","muted","Расписание пройдено 🎉"));tg.append(tcd);return}
-      const view=readingPageState(np,S.plan.length,tod),shown=view.shown,x=part2(S,k,shown);try{if(x&&x.book)th.append(verseBtn(k,shown,x,id))}catch(e){}
       const page=readingPage(id,k,view);
       const label=view.finished?"Прочитано":readingPageLabel(add(S.start,shown),today(),shown<xCut(id,S));
       let a=S.ms?xMsCardLink(id,k,S,shown,x,label,"tlink reading-book-leaf"):null;
@@ -2428,11 +2427,9 @@ function renderExtras(){
       mountReadingSpread(page,view,a,preview,next,btn);tcd.append(page);
       if(!view.finished&&!done&&shown<xCut(id,S)&&id!=="spb"&&S.ms){const n=xLateUnits(id,k);if(n>1){const j=el("button","linkbtn xjump","Пропустить "+n+" и читать по расписанию");j.type="button";confirmTap(j,"Нажмите ещё раз",()=>xJump(id,k));page.append(j)}}
       const previous=view.doneToday?part2(S,k,view.last):null;
-      if(S.ms){const foot=readingPageFooter(view,previous?refStr(previous):"",()=>xUndo(id,k));if(foot)tcd.append(foot)}
-      else mountCompactReadingUndo(page,view,previous?refStr(previous):"",()=>xUndo(id,k));
+      mountCompactReadingUndo(page,view,previous?refStr(previous):"",()=>xUndo(id,k));
       tg.append(tcd)});
-    // «Где я» — отдельный вид: пока открыт, чтение на сегодня скрыто
-    if(!(id!=="spb"&&S.ms&&xmapOpen.has(id)))card.append(tg);box.append(card)});
+    card.append(tg);box.append(card)});
 }
 /* ---------- «Расписания»: список с переключателями, нажали — детали ---------- */
 var schedView="",schedGroupView=""; // при каждом открытии вкладки — сначала список
