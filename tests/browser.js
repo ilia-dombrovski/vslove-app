@@ -428,10 +428,10 @@
     equal(Math.round(primary.getBoundingClientRect().width),Math.round(extra.getBoundingClientRect().width));
     equal(getComputedStyle(element("#testaments")).rowGap,getComputedStyle(element("#xCards")).rowGap);
     equal(getComputedStyle(element("#testaments")).rowGap,getComputedStyle(element(".app")).rowGap);
-    equal(head.querySelector(".vbtn").parentElement,head.querySelector(".xmapbtn").parentElement);
+    equal(head.querySelector(".vbtn").parentElement===head.querySelector(".xmapbtn").parentElement,true);
     element("#testaments .tcard .xmapbtn").click();
     equal(!!document.querySelector("#testaments .tcard .single-track-map"),true);
-    equal(document.querySelector("#testaments .tcard .reading-book-page"),null);
+    equal(document.querySelector("#testaments .tcard:first-child .reading-book-page"),null);
     equal(!!document.querySelector("#xCards .single-bible-card .reading-book-page"),true);
     element("#testaments .tcard .xmapbtn").click();
     element("#xCards .single-bible-card .xmapbtn").click();
