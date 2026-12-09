@@ -124,6 +124,8 @@ function markReadingPageReverse(id,k){
 function readingPage(id,k,view){
   const page=el("div","reading-book-page");
   page.dataset.readingKey=id+"|"+k;page.dataset.shown=String(view.shown);
+  const def=id===SCHED.id?SCHED.def:xDef(id);
+  page.dataset.bookKind=def?.ms?(msBook(def.ms)?.k==="ls"?"life-study":"ministry"):"bible";
   return page;
 }
 function mountReadingSpread(page,view,active,preview,next,button){

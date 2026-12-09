@@ -368,6 +368,40 @@
     if(extra().classList.contains("reading-page-turn"))equal(extra().classList.contains("reading-page-reverse"),true);
   });
 
+  await run("Цвет книги зависит от категории и сохраняется при перелистывании", async () => {
+    window.ogPlanAdd({id:"test-color-ls",name:"Жизнеизучение Бытия",ms:160,start:app.today(),by:"pages",amount:1});
+    window.ogPlanAdd({id:"test-color-book",name:"Нормальная христианская жизнь",ms:559,start:app.today(),by:"pages",amount:1});
+    const page=(id)=>element('[data-schedule-id="'+id+'"] .reading-book-page');
+    const paper=(p)=>getComputedStyle(p.querySelector(".reading-book-active")).backgroundImage;
+    const bible=element("#testaments .reading-book-page");
+    equal(bible.dataset.bookKind,"bible");
+    equal(paper(bible).includes("%23f8dfae"),true);
+    equal(page("test-color-ls").dataset.bookKind,"life-study");
+    equal(paper(page("test-color-ls")).includes("%23dbe8cb"),true);
+    equal(page("test-color-book").dataset.bookKind,"ministry");
+    equal(paper(page("test-color-book")).includes("%23dce6f2"),true);
+    for(const id of ["test-color-ls","test-color-book"]){
+      const p=page(id);
+      const left=p.querySelector(".reading-book-active"),right=p.querySelector(".reading-book-preview");
+      equal(getComputedStyle(left).minHeight,"145px");
+      equal(getComputedStyle(left).opacity,"1");
+      equal(getComputedStyle(right).opacity,"1");
+      const original=paper(p);
+      window.ogPlanMark(id);
+      const after=page(id);
+      if(after.classList.contains("reading-page-turn")){
+        const opaque=paper(after);
+        equal(opaque.includes("%22.80%22"),false);
+        equal(opaque.includes("%23f8dfae"),false);
+        equal(opaque.includes("%23f7e4bd"),false);
+        equal(opaque.includes("%23cab694"),false);
+        await new Promise(resolve=>setTimeout(resolve,1150));
+      }
+      equal(paper(page(id)),original);
+      window.ogPlanUndo(id);
+    }
+  });
+
   await run("Прочитанные заранее отрывки сохраняют серию через пропущенный день", () => {
     window.testDay = 30;
     const progress = {
