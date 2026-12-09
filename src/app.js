@@ -218,28 +218,7 @@ function render(){
   try{noteFinished()}catch(e){console.warn(e)}
   const t=today(), st=streak(), both=bothSet().has(t), lv=level(state.xp);
   $("streak").textContent=st; $("streakWord").textContent=plural(st,"день подряд","дня подряд","дней подряд");
-  const AK=SCHED.ms?[]:activeKeys(), nDone=AK.filter(k=>datesOf(k).has(t)).length;
-  // 0 заветов — огонёк погас; часть — внутри загорается маленький огонёк; все отрывки дня — горит полностью.
-  // Если в расписании один завет, огонёк сразу горит полностью.
-  // огонёк в полную силу — когда прочитана вся Библия на сегодня (основное расписание и свои расписания по Библии);
-  // Книги служения и Жизнеизучение не зажигают пламя и не поддерживают библейскую серию.
-  let xd=0,xt=0;try{const c=xCount(true);xd=c[0];xt=c[1]}catch(e){}
-  const litAny=bibleReadDates().has(t);
-  $("heroFlame").classList.toggle("off",!litAny);$("heroFlame").classList.toggle("half",litAny&&nDone+xd<AK.length+xt);
-  $("heroSub").textContent="";
-  // Спокойная подсказка только о непрочитанных отрывках.
-  if(litAny&&nDone+xd<AK.length+xt){
-    const missing=AK.filter(k=>!datesOf(k).has(t));
-    const left=missing.map(k=>(SCHED.spb?"":"«"+SCHED.name+"»: ")+T[k].label)
-      .concat((xCount.left||[]).map(n=>n.startsWith("челлендж")?n:"«"+n+"»"));
-    if(left.length){
-      const oneTestament=SCHED.spb&&missing.length===1&&left.length===1;
-      $("heroSub").textContent=oneTestament
-        ?"Чтобы пламя разгорелось, прочитайте ещё отрывок из "+(missing[0]==="nt"?"Нового":"Ветхого")+" Завета."
-        :"Чтобы пламя разгорелось, прочитайте оставшиеся отрывки: "+left.join(", ")+".";
-    }
-  }
-
+  renderMainFlame();
 
   $("howReadLabel").textContent=readLabel();
   const tg=$("testaments");tg.textContent="";
@@ -804,7 +783,8 @@ $("chestBtn").addEventListener("click",()=>{
 
 function complete(k,pp,sourceButton){
   const st=state[k], p=(pp==null?nextP(k):pp); if(p>=DAYS||readSet(k).has(p))return;
-  const sparkSource=!SCHED.ms?readingSparkSource(sourceButton,$("heroFlame")):null;
+  const mainReading=isMainFlamePlan(SCHED.id);
+  const sparkSource=mainReading?readingSparkSource(sourceButton,$("heroFlame")):null;
   undoSnap={state:JSON.parse(JSON.stringify(state)),k,p};const bkB=bkSnap();
   const previousPage=nextP(k);
   const t=today(),bothBefore=bothSet().has(t);
@@ -819,7 +799,7 @@ function complete(k,pp,sourceButton){
   markReadingPageTurn(SCHED.id,k,previousPage);
   save(); render();readingPageTurns.delete(SCHED.id+"|"+k);
   dismissReadingToast();
-  if(!SCHED.ms)flyReadingSparks(sparkSource,$("heroFlame"),bothNow?2:0);
+  if(mainReading)flyReadingSparks(sparkSource,$("heroFlame"),mainFlameLevel());
   checkAwards();
   try{bkCheck(bkB)}catch(e){console.warn(e)}
   try{askVerseSoon(k,p,bothNow?700:1400)}catch(e){console.warn(e)}
@@ -2126,7 +2106,7 @@ function noReads(){
 /* ---------- Несколько расписаний сразу ----------
    Основное (SCHED) — как раньше: серия, путь и вопросы. Остальные включённые (state.extra) читаются рядом:
    их прогресс — в state.plans[id], на главной у каждого свой блок. Челлендж включается переключателем (tracks.conf).
-   Серия: день засчитан, если прочитан хотя бы один отрывок Библии; огонёк горит полностью — когда прочитаны все библейские отрывки дня. */
+   Серия сохраняет существующий учёт чтения Библии; состояние огонька определяется только выбранным главным расписанием. */
 function xDef(id){if(id==="spb")return {id:"spb"};const saved=(state.myScheds||{})[id],def=((state.plans||{})[id]||{}).def;return isGroupSchedule(id)?def||saved||null:saved||def||null}
 function xOnMain(){return xOn().filter(id=>{const d=xDef(id);return d&&!d.ms&&String(id).indexOf("fire-")!==0})}
 /* основным стала книга служения или расписание группы, а церковь — дополнительным: вернуть церковь основной с её прогрессом */
@@ -2150,9 +2130,9 @@ function xCount(bible){let d=0,t=0;const left=[];xOn().forEach(id=>{const S=xS(i
   const tt=tracks();if(!bible&&tt.spb&&tt.conf&&confSt().joined&&today()<="2026-10-28"){let all=false;try{const r=confRead();all=CONF_UNITS.every(u=>r.has(u.i))}catch(e){}
     const rd=confSt().log.some(x=>x.d===today());if(!all||rd){t++;if(rd)d++;else left.push("челлендж «Божья гора»")}}
   xCount.left=left;return [d,t]}
-function xMark(id,k,p,sourceButton){const S0=xS(id),sparkSource=S0&&!S0.ms?readingSparkSource(sourceButton,$("heroFlame")):null;const oldPage=xNext(id,k),bkB=bkSnap();setTimeout(()=>{try{bkCheck(bkB)}catch(e){}},0);try{const S=xS(id);askVerseSoon(k,p,1400,part2(S,k,p),id)}catch(e){}const st=xSt(id);st[k].log.push({d:today(),p});if(!st[k].read.includes(p))st[k].read.push(p);state.xp=(state.xp||0)+5;markReadingPageTurn(id,k,oldPage);save();render();readingPageTurns.delete(id+"|"+k);
+function xMark(id,k,p,sourceButton){const mainReading=isMainFlamePlan(id),sparkSource=mainReading?readingSparkSource(sourceButton,$("heroFlame")):null;const oldPage=xNext(id,k),bkB=bkSnap();setTimeout(()=>{try{bkCheck(bkB)}catch(e){}},0);try{const S=xS(id);askVerseSoon(k,p,1400,part2(S,k,p),id)}catch(e){}const st=xSt(id);st[k].log.push({d:today(),p});if(!st[k].read.includes(p))st[k].read.push(p);state.xp=(state.xp||0)+5;markReadingPageTurn(id,k,oldPage);save();render();readingPageTurns.delete(id+"|"+k);
   dismissReadingToast();
-  if(S0&&!S0.ms)flyReadingSparks(sparkSource,$("heroFlame"),0)}
+  if(mainReading)flyReadingSparks(sparkSource,$("heroFlame"),mainFlameLevel())}
 function xUndo(id,k){cancelReadingSparks();const st=xSt(id),l=st[k].log;for(let i=l.length-1;i>=0;i--)if(l[i].d===today()){const p=l.splice(i,1)[0].p;if(!l.some(y=>y.p===p))st[k].read=st[k].read.filter(x=>x!==p);break}save();render()}
 function xDate(S,p){return parse(add(S.start,p)).toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"long"})}
 // На главной у Жизнеизучения номер сообщения и страницы — отдельные строки;
@@ -2425,11 +2405,42 @@ function schedRemove(r){schedView="";
 function mainSchedule(rows){
   return rows.find(r=>r.id===state.globeSchedule)||rows[0];
 }
+// The selected main plan is the only source of today's hero flame.
+function mainFlameProgress(){
+  const row=mainSchedule(schedRows().filter(r=>r.kind!=="group"&&!isGroupSchedule(r.id)));
+  const empty={id:null,done:0,total:0,missing:[],name:""};
+  if(!row)return empty;
+  if(row.kind==="conf"){
+    const read=(state.conf?.log||[]).some(x=>x.d===today());
+    return {id:row.id,done:read?1:0,total:1,missing:[],name:"Божья гора"};
+  }
+  const S=row.primary?SCHED:xS(row.id);
+  if(!S||S.ms)return empty;
+  const progress=row.primary?state:(state.plans||{})[row.id]||{};
+  const t=today(),done=k=>(progress[k]?.log||[]).some(x=>x.d===t);
+  // An exhausted Testament has no outstanding passage; a regular two-Testament
+  // schedule still needs a reading in each Testament, even if one is far ahead.
+  const keys=S.keys.filter(k=>done(k)||(row.primary?nextP(k):xNext(row.id,k))<S.plan.length);
+  const missing=keys.filter(k=>!done(k));
+  return {id:row.id,done:keys.length-missing.length,total:keys.length,missing,name:S.name,labels:S.labels};
+}
+function renderMainFlame(){
+  const p=mainFlameProgress(),flame=$("heroFlame"),sub=$("heroSub");
+  flame.classList.toggle("off",p.done===0);
+  flame.classList.toggle("half",p.done>0&&p.done<p.total);
+  sub.textContent=p.done>0&&p.missing.length
+    ?"Чтобы пламя разгорелось, прочитайте ещё отрывок из "+(p.missing[0]==="nt"?"Нового":"Ветхого")+" Завета."
+    :"";
+}
+function isMainFlamePlan(id){return mainFlameProgress().id===id}
+function mainFlameLevel(){const p=mainFlameProgress();return p.total>0&&p.done===p.total?2:0}
 function chooseMainSchedule(id){
   if(isGroupSchedule(id))return;
+  cancelReadingSparks();
   state.globeSchedule=id;
   if(undoSnap)undoSnap.state.globeSchedule=id;
   save();
+  renderMainFlame();
   renderExtras();
   renderSchedList();
 }
@@ -2999,7 +3010,7 @@ function summary(){
   // стихи, которые затронули: друзья видят их в профиле и на пути
   out.notes=(Array.isArray(state.notes)?state.notes:[]).slice(0,10).map(n=>({d:n.d,v:String(n.v||"").slice(0,40),r:String(n.r||"").slice(0,80),w:String(n.w||"").slice(0,1000)}));
   out.globeSchedule=globeSchedule();
-  out.heroFlameDay=bibleReadDates().has(today())?today():"";
+  out.heroFlameDay=mainFlameProgress().done>0?today():"";
   {const np=noPlan();out.noPlan=np;out.chosen=!np} // оба флага явно: профиль сохраняется с merge, старый флаг иначе остаётся
   return out;
 }
@@ -3191,7 +3202,7 @@ function confPlan(){
 }
 function confToday(){const p=confPlan().find(x=>x.now);return p?p.units:[]}
 function confMark(units,on){const c=confSt(),t=today();const ids=new Set(units.map(u=>u.i));
-  c.log=c.log.filter(x=>!ids.has(x.u));if(on)units.forEach(u=>c.log.push({u:u.i,d:t}));save();try{confPublishRead()}catch(e){}}
+  c.log=c.log.filter(x=>!ids.has(x.u));if(on)units.forEach(u=>c.log.push({u:u.i,d:t}));save();renderMainFlame();try{confPublishRead()}catch(e){}}
 function confUnlocked(){const r=confRead();return CONF_Q.filter(q=>r.has(q.u))}
 function confNewQ(){const c=confSt();return confUnlocked().filter(q=>!(q.id in c.q)).length}
 function confConfetti(){const box=el("div","confetti");const cols=["#2f8f6b","#ffc53d","#ff7a1a","#6b4fd8","#3fa7e0"];
