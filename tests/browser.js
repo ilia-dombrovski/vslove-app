@@ -287,6 +287,9 @@
     equal(getComputedStyle(active).backgroundImage.includes("data:image/svg+xml"),true);
     equal(getComputedStyle(active).backgroundImage.includes("%22.80%22"),true);
     equal(getComputedStyle(active).borderTopWidth,"0px");
+    equal(getComputedStyle(active).minHeight,"145px");
+    equal(parseFloat(getComputedStyle(active.querySelector(".name")).fontSize)>=17,true);
+    equal(parseFloat(getComputedStyle(active.querySelector(".sub")).fontSize)>12,true);
     equal(document.querySelector("#testaments .reading-book-page .reading-ahead-hint"),null);
     mark(1);
     const page=element("#testaments .tcard:first-of-type .reading-book-page");

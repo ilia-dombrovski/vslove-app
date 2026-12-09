@@ -393,3 +393,9 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 .reading-schedule-icon.ico{display:grid;place-items:center;width:25px;height:25px;flex:none}
 .reading-schedule-icon.ico svg{display:block;width:100%;height:100%}
 @media(max-width:360px){.reading-schedule-icon.ico{width:21px;height:21px}}
+
+/* More legible reading text within the existing book silhouette. */
+.reading-book-spread>.reading-book-leaf{padding-top:33px;padding-bottom:27px}
+.reading-book-spread .reading-book-leaf .name{font-size:clamp(1.08rem,4.6vw,1.42rem);line-height:1.18}
+.reading-book-spread .reading-book-leaf .label{font-size:.78rem;line-height:1.25}
+.reading-book-spread .reading-book-leaf .sub{font-size:.83rem;line-height:1.25}
