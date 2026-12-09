@@ -361,18 +361,17 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 .reading-book-spread>.reading-book-leaf .reading-page-check{position:absolute;top:8px;right:9px;color:var(--ok);font-size:1.55rem;font-weight:800;line-height:1;pointer-events:none}
 @media(max-width:480px){#testaments.reading-schedule-grid,.reading-extra-shell>.reading-schedule-grid{padding:11px}}
 
-/* Branded open book: warm ivory pages, golden binding, fully opaque paper. */
-.reading-book-spread{gap:5px;border-radius:14px 14px 12px 12px;isolation:isolate}
-.reading-book-spread::before{content:"";position:absolute;inset:5px -2px -4px;border-radius:14px 14px 12px 12px;background:#d9a24e;box-shadow:0 2px 0 #97612d;z-index:-1;pointer-events:none}
-.reading-book-spread>.reading-book-leaf{background:#f8dfae;color:#19233e;border:1px solid #e8c180;opacity:1;min-height:94px}
-.reading-book-spread>.reading-book-active,.reading-book-spread>.reading-turn-old-left{border-radius:15px 3px 3px 11px;background:linear-gradient(90deg,#f9e3b8 0%,#f8dfae 87%,#eac48b 100%);box-shadow:inset 0 -3px 0 #ecc486;transform-origin:calc(100% + 2.5px) center}
-.reading-book-spread>.reading-book-preview,.reading-book-spread>.reading-turn-old-right{border-radius:3px 15px 11px 3px;background:linear-gradient(90deg,#eac48b 0%,#f4d8a4 13%,#f4d8a4 100%);box-shadow:inset 0 -3px 0 #e7ba77;border-style:solid;transform-origin:-2.5px center;opacity:1}
+/* The silhouette of the app icon: curved cream leaves over a gold book cover. */
+.reading-book-spread{gap:5px;border-radius:0;isolation:isolate}
+.reading-book-spread>.reading-book-leaf{border:0;border-radius:0;box-shadow:none;background-color:transparent;background-repeat:no-repeat;background-size:100% 100%;min-height:145px;padding:35px 13px 31px;color:#19233e;opacity:1}
+.reading-book-spread>.reading-book-active,.reading-book-spread>.reading-turn-old-left{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20fill%3D%22%23edb65f%22%20d%3D%22M7%2010%20Q1%2010%201%2017%20V80%20Q1%2088%208%2088%20C41%2087%2076%2089%20100%20100%20V25%20Q65%2013%207%2010Z%22%2F%3E%3Cpath%20fill%3D%22%23f8dfae%22%20d%3D%22M12%201%20Q6%200%206%208%20V73%20Q6%2080%2013%2080%20C46%2080%2078%2086%20100%2097%20V22%20C77%208%2038%203%2012%201Z%22%2F%3E%3Cpath%20fill%3D%22%23ecc48b%22%20d%3D%22M13%2080%20C46%2080%2078%2086%20100%2097%20V100%20C76%2087%2041%2086%2013%2085Z%22%2F%3E%3C%2Fsvg%3E");transform-origin:calc(100% + 2.5px) center}
+.reading-book-spread>.reading-book-preview,.reading-book-spread>.reading-turn-old-right{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20fill%3D%22%23edb65f%22%20d%3D%22M93%2010%20Q99%2010%2099%2017%20V80%20Q99%2088%2092%2088%20C59%2087%2024%2089%200%20100%20V25%20Q35%2013%2093%2010Z%22%2F%3E%3Cpath%20fill%3D%22%23f8dfae%22%20d%3D%22M88%201%20Q94%200%2094%208%20V73%20Q94%2080%2087%2080%20C54%2080%2022%2086%200%2097%20V22%20C23%208%2062%203%2088%201Z%22%2F%3E%3Cpath%20fill%3D%22%23ecc48b%22%20d%3D%22M87%2080%20C54%2080%2022%2086%200%2097%20V100%20C24%2087%2059%2086%2087%2085Z%22%2F%3E%3C%2Fsvg%3E");transform-origin:-2.5px center}
 .reading-book-spread .reading-book-leaf .name{color:#243b64;text-decoration-color:#243b64}
 .reading-book-spread .reading-book-leaf .label,.reading-book-spread .reading-book-leaf .sub,.reading-book-spread .reading-book-leaf .mst{color:#665034}
-.reading-book-spread>.reading-book-leaf .reading-page-check{color:#167743}
+.reading-book-spread>.reading-book-leaf .reading-page-check{color:#167743;top:30px;right:13px;font-size:1.25rem}
 .reading-book-spread>.reading-book-leaf:focus-visible{outline:2px solid #ae762c;outline-offset:1px}
 .reading-book-spread>.reading-turn-old-left{visibility:visible;opacity:1;animation:none}
-.reading-book-spread>.reading-turn-old-right{opacity:1}
-.reading-page-turn .reading-book-active{opacity:1}
-.reading-book-page{padding-bottom:2px}
-.reading-book-page>.reading-book-spread{margin-bottom:4px}
+.reading-book-spread>.reading-turn-old-right,.reading-page-turn .reading-book-active{opacity:1}
+.reading-book-spread .reading-ahead-hint{font-size:.72rem;font-weight:800;color:#167743;line-height:1.15}
+.reading-book-page>.reading-book-spread{margin-bottom:3px}
+@media(max-width:360px){.reading-book-spread>.reading-book-leaf{padding-left:11px;padding-right:11px}}
