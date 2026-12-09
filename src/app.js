@@ -162,6 +162,11 @@ function mountCompactReadingUndo(page,view,lastRef,undo){
   }
   page.append(b);
 }
+function mountReadingAheadHint(page){
+  const hint=el("span","reading-ahead-hint","+1 день");
+  hint.setAttribute("aria-label","При прочтении — ещё один день расписания заранее");
+  page.append(hint);
+}
 function readingMapKey(id,k){return id+"|"+k}
 function readingHeaderActions(head,k,p,x,id,primary){
   const actions=el("div","reading-actions"),key=readingMapKey(id,k);
@@ -184,7 +189,6 @@ function renderTestament(k){
   const a=el("a","tlink reading-book-leaf");a.href=chapterUrl(x);a.target="_blank";a.rel="noopener";
   const tp=todayP(),lab=view.finished?"Прочитано":readingPageLabel(planDate(viewP),t,viewP<tp);
   a.append(el("span","label",lab),el("span","name",refStr(x)),el("span","sub",dayLabel(viewP)));
-  if(!SCHED.ms&&!view.finished&&planDate(viewP)>t){const hint=el("span","reading-ahead-hint","+1 день");hint.setAttribute("aria-label","При прочтении — ещё один день расписания заранее");a.append(hint)}
   const btn=el("button","tbtn");btn.type="button";
   if(view.finished){btn.textContent=view.doneToday?"Прочитано ✓":"Завет пройден!";btn.classList.add("done");btn.disabled=true}
   else{btn.textContent=readLabel();if(!view.doneToday)btn.classList.add("nudge");confirmTap(btn,"Нажмите ещё раз",()=>complete(k,np))}
@@ -194,6 +198,7 @@ function renderTestament(k){
     preview.append(el("span","label",planDate(next)===add(t,1)?"Завтра":"Следующий"),el("span","name",refStr(y)),el("span","sub",dayLabel(next)))}
   mountReadingSpread(page,view,a,preview,next,btn);card.append(page);
   mountCompactReadingUndo(page,view,view.doneToday?refStr(part(k,view.last)):"",()=>undoMark(k,view.last));
+  if(!SCHED.ms&&!view.finished&&planDate(viewP)>t)mountReadingAheadHint(page);
   return card;
 }
 
@@ -2405,7 +2410,6 @@ function renderExtras(){
       let a=S.ms?xMsCardLink(id,k,S,shown,x,label,"tlink reading-book-leaf"):null;
       if(!a){a=el("a","tlink reading-book-leaf");a.href=chapterUrl(x);a.target="_blank";a.rel="noopener";
         a.append(el("span","label",label),...xCardRef(x,S),...(!S.ms&&x.title?[el("span","mst",x.title)]:[]),el("span","sub",xDate(S,shown)))}
-      if(!S.ms&&!view.finished&&add(S.start,shown)>today()){const hint=el("span","reading-ahead-hint","+1 день");hint.setAttribute("aria-label","При прочтении — ещё один день расписания заранее");a.append(hint)}
       const btn=el("button","tbtn");btn.type="button";
       if(view.finished){btn.textContent="Прочитано ✓";btn.classList.add("done");btn.disabled=true}else{btn.textContent=readLabel();if(!done)btn.classList.add("nudge");confirmTap(btn,"Нажмите ещё раз",()=>xMark(id,k,np))}
       const progress=xSt(id)[k],reads=new Set(progress.read||[]),skips=new Set(progress.skip||[]);
@@ -2421,6 +2425,7 @@ function renderExtras(){
       if(!view.finished&&!done&&shown<xCut(id,S)&&id!=="spb"&&S.ms){const n=xLateUnits(id,k);if(n>1){const j=el("button","linkbtn xjump","Пропустить "+n+" и читать по расписанию");j.type="button";confirmTap(j,"Нажмите ещё раз",()=>xJump(id,k));page.append(j)}}
       const previous=view.doneToday?part2(S,k,view.last):null;
       mountCompactReadingUndo(page,view,previous?refStr(previous):"",()=>xUndo(id,k));
+      if(!S.ms&&!view.finished&&add(S.start,shown)>today())mountReadingAheadHint(page);
       tg.append(tcd)});
     card.append(tg);box.append(card)});
 }

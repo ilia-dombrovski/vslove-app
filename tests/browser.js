@@ -256,7 +256,10 @@
   await run("После отметки открывается следующий отрывок без отдельной награды", () => {
     mark(1);
     equal(element("#testaments .reading-book-active .label").textContent,"Завтра");
-    equal(element("#testaments .reading-book-active .reading-ahead-hint").textContent,"+1 день");
+    equal(element("#testaments .reading-book-page>.reading-ahead-hint").textContent,"+1 день");
+    equal(document.querySelector("#testaments .reading-book-spread .reading-ahead-hint"),null);
+    equal(getComputedStyle(element("#testaments .reading-book-page>.reading-ahead-hint")).gridColumnStart,"2");
+    equal(getComputedStyle(element("#testaments .reading-book-page>.reading-ahead-hint")).gridRowStart,"3");
     equal(element("#testaments .reading-book-active .reading-page-check").textContent,"✓");
     const page=element("#testaments .reading-book-page");
     equal(page.querySelector(".reading-completed-btn").textContent,"Прочитано ✓");
@@ -280,7 +283,7 @@
     equal(getComputedStyle(active).backgroundImage.includes("data:image/svg+xml"),true);
     equal(getComputedStyle(active).backgroundImage.includes("%22.80%22"),true);
     equal(getComputedStyle(active).borderTopWidth,"0px");
-    equal(document.querySelector("#testaments .reading-book-active .reading-ahead-hint"),null);
+    equal(document.querySelector("#testaments .reading-book-page .reading-ahead-hint"),null);
     mark(1);
     const page=element("#testaments .tcard:first-child .reading-book-page");
     const next=page.querySelector(".reading-book-active");

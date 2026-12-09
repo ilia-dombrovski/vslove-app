@@ -372,7 +372,8 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 .reading-book-spread>.reading-book-leaf:focus-visible{outline:2px solid #ae762c;outline-offset:1px}
 .reading-book-spread>.reading-turn-old-left{visibility:visible;opacity:1;animation:none}
 .reading-book-spread>.reading-turn-old-right,.reading-page-turn .reading-book-active{opacity:1}
-.reading-book-spread .reading-ahead-hint{font-size:.72rem;font-weight:800;color:#167743;line-height:1.15}
+.reading-book-page>.reading-ahead-hint{width:calc((100% - 5px)/2);align-self:flex-start;text-align:center;font-size:.78rem;font-weight:700;color:var(--ok);line-height:1.2}
+.reading-book-page.reading-two-buttons>.reading-ahead-hint{grid-column:2;grid-row:3;width:100%;align-self:center;justify-self:center}
 .reading-book-page>.reading-book-spread{margin-bottom:3px}
 @media(max-width:360px){.reading-book-spread>.reading-book-leaf{padding-left:11px;padding-right:11px}}
 
