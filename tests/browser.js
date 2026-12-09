@@ -256,11 +256,11 @@
   await run("После отметки открывается следующий отрывок без отдельной награды", () => {
     mark(1);
     equal(element("#testaments .reading-book-active .label").textContent,"Завтра");
-    equal(element("#testaments .thead .reading-title-check").textContent,"✓");
+    equal(element("#testaments .reading-book-active .reading-page-check").textContent,"✓");
     equal(document.querySelector("#testaments .reading-book-footer"),null);
     equal(document.querySelector("#testaments .reading-book-status"),null);
     element("#testaments .reading-book-page .undolink").click();
-    equal(document.querySelector("#testaments .reading-title-check"),null);
+    equal(document.querySelector("#testaments .reading-page-check"),null);
     equal(document.querySelector("#freezeChip"),null);
     equal(/замороз/i.test(element("#howCard").textContent),false);
   });
@@ -418,7 +418,9 @@
       equal(style.borderTopWidth==="0px"||style.borderTopColor==="rgba(0, 0, 0, 0)",true);
       equal(style.backgroundColor,"rgba(0, 0, 0, 0)");
     }
-    equal(getComputedStyle(element("#xCards .single-bible-card .tcard")).borderTopStyle,"solid");
+    equal(getComputedStyle(element("#xCards .single-bible-card .reading-schedule-grid")).borderTopStyle,"solid");
+    equal(getComputedStyle(element("#xCards .single-bible-card .tcard")).borderTopWidth,"0px");
+    equal(getComputedStyle(element(".reading-main-shell")).paddingLeft,"0px");
     equal(head.querySelector(".tht b").textContent,"Новый Завет");
     equal(head.querySelector(".vbtn").textContent,"❞Стих");
     equal(head.querySelector(".flame").getAttribute("class"),element("#testaments .thead .flame").getAttribute("class"));
@@ -426,6 +428,11 @@
     equal(document.querySelector("#xCards .single-bible-card .reading-head"),null);
     const primary=element("#testaments .tcard"),extra=element("#xCards .single-bible-card .tcard");
     equal(Math.round(primary.getBoundingClientRect().width),Math.round(extra.getBoundingClientRect().width));
+    equal(Math.round(element("#testaments").getBoundingClientRect().width),Math.round(element("#xCards .single-bible-card .reading-schedule-grid").getBoundingClientRect().width));
+    equal(getComputedStyle(element("#testaments")).borderTopStyle,"solid");
+    equal(document.querySelectorAll("#testaments>.tcard").length,2);
+    equal(getComputedStyle(primary).borderTopWidth,"0px");
+    equal(getComputedStyle(element("#testaments>.tcard:nth-child(2)")).borderTopWidth,"0px");
     equal(getComputedStyle(element("#testaments")).rowGap,getComputedStyle(element("#xCards")).rowGap);
     equal(getComputedStyle(element("#testaments")).rowGap,getComputedStyle(element(".app")).rowGap);
     equal(head.querySelector(".vbtn").parentElement===head.querySelector(".xmapbtn").parentElement,true);
@@ -441,14 +448,29 @@
     equal(document.querySelectorAll("#xCards .single-bible-card .flame").length,1);
     equal(element(selector).classList.contains("off"),true);
     equal(document.querySelector("#xCards .xcard .reading-head .xhr"),null);
-    equal(document.querySelector("#xCards .single-bible-card .reading-title-check"),null);
+    equal(document.querySelector("#xCards .single-bible-card .reading-page-check"),null);
     window.ogPlanMark(id);
     equal(element(selector).classList.contains("off"),false);
-    equal(element("#xCards .single-bible-card .thead .reading-title-check").textContent,"✓");
+    equal(element("#xCards .single-bible-card .reading-book-active .reading-page-check").textContent,"✓");
     equal(document.querySelector("#xCards .single-bible-card .reading-book-footer"),null);
     element("#xCards .single-bible-card .reading-book-page .undolink").click();
     equal(element(selector).classList.contains("off"),true);
-    equal(document.querySelector("#xCards .single-bible-card .reading-title-check"),null);
+    equal(document.querySelector("#xCards .single-bible-card .reading-page-check"),null);
+  });
+
+  await run("Новое расписание двух Заветов имеет одну общую рамку", () => {
+    window.ogPlanAdd({id:"test-shared-frame",name:"Два Завета",books:["Быт.","Мф."],start:app.today(),mode:"par",by:"chapters",amount:1});
+    const grid=element("#xCards .reading-schedule-grid");
+    equal(grid.querySelectorAll(".tcard").length,2);
+    equal(getComputedStyle(grid).borderTopStyle,"solid");
+    equal([...grid.querySelectorAll(".tcard")].every(c=>getComputedStyle(c).borderTopWidth==="0px"),true);
+    equal(Math.round(grid.getBoundingClientRect().width),Math.round(element("#testaments").getBoundingClientRect().width));
+    equal(document.querySelector("#xCards .reading-page-check"),null);
+    window.ogPlanMark("test-shared-frame");
+    equal(document.querySelectorAll("#xCards .reading-book-active .reading-page-check").length,2);
+    equal(document.querySelector("#xCards .thead .reading-page-check"),null);
+    window.ogPlanUndo("test-shared-frame");
+    equal(document.querySelector("#xCards .reading-page-check"),null);
   });
 
   await run("Челлендж можно выбрать главным среди трёх расписаний", () => {
