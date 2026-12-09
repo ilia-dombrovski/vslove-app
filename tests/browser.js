@@ -36,7 +36,7 @@
   }
 
   function mark(index) {
-    const button = element(`#testaments .tcard:nth-child(${index}) .tbtn`);
+    const button = element(`#testaments .tcard:nth-of-type(${index}) .tbtn`);
     button.click();
     button.click();
   }
@@ -205,7 +205,7 @@
     equal(saved.ot.read, [0]);
     equal(saved.xp, 30);
 
-    element("#testaments .tcard:nth-child(2) .undolink").click();
+    element("#testaments .tcard:nth-of-type(2) .undolink").click();
     equal(app.getState().nt.read, [0]);
     equal(app.getState().ot.read, []);
     equal(app.getState().xp, 10);
@@ -281,7 +281,7 @@
   });
 
   await run("Левая страница не гаснет при перелистывании книги", async () => {
-    const active=element("#testaments .tcard:first-child .reading-book-active");
+    const active=element("#testaments .tcard:first-of-type .reading-book-active");
     const oldRef=active.querySelector(".name").textContent;
     equal(getComputedStyle(active).opacity,"1");
     equal(getComputedStyle(active).backgroundImage.includes("data:image/svg+xml"),true);
@@ -289,7 +289,7 @@
     equal(getComputedStyle(active).borderTopWidth,"0px");
     equal(document.querySelector("#testaments .reading-book-page .reading-ahead-hint"),null);
     mark(1);
-    const page=element("#testaments .tcard:first-child .reading-book-page");
+    const page=element("#testaments .tcard:first-of-type .reading-book-page");
     const next=page.querySelector(".reading-book-active");
     equal(next.querySelector(".name").textContent===oldRef,false);
     equal(getComputedStyle(next).opacity,"1");
@@ -493,14 +493,17 @@
     equal(Math.round(element("#testaments").getBoundingClientRect().width),Math.round(element("#xCards .single-bible-card .reading-schedule-grid").getBoundingClientRect().width));
     equal(getComputedStyle(element("#testaments")).borderTopStyle,"solid");
     equal(document.querySelectorAll("#testaments>.tcard").length,2);
+    equal(element("#testaments>.reading-schedule-title").textContent,"Расписание церкви");
+    equal(!!document.querySelector("#testaments>.reading-schedule-title .reading-schedule-icon svg"),true);
+    equal(!!head.querySelector(".reading-schedule-icon svg"),true);
     equal(getComputedStyle(primary).borderTopWidth,"0px");
-    equal(getComputedStyle(element("#testaments>.tcard:nth-child(2)")).borderTopWidth,"0px");
+    equal(getComputedStyle(element("#testaments>.tcard:nth-of-type(2)")).borderTopWidth,"0px");
     equal(getComputedStyle(element("#testaments")).rowGap,getComputedStyle(element("#xCards")).rowGap);
     equal(getComputedStyle(element("#testaments")).rowGap,getComputedStyle(element(".app")).rowGap);
     equal(head.querySelector(".vbtn").parentElement===head.querySelector(".xmapbtn").parentElement,true);
     element("#testaments .tcard .xmapbtn").click();
     equal(!!document.querySelector("#testaments .tcard .single-track-map"),true);
-    equal(document.querySelector("#testaments .tcard:first-child .reading-book-page"),null);
+    equal(document.querySelector("#testaments .tcard:first-of-type .reading-book-page"),null);
     equal(!!document.querySelector("#xCards .single-bible-card .reading-book-page"),true);
     element("#testaments .tcard .xmapbtn").click();
     element("#xCards .single-bible-card .xmapbtn").click();
@@ -527,6 +530,8 @@
     window.ogPlanAdd({id:"test-shared-frame",name:"Два Завета",books:["Быт.","Мф."],start:app.today(),mode:"par",by:"chapters",amount:1});
     const grid=element("#xCards .reading-schedule-grid");
     equal(grid.querySelectorAll(".tcard").length,2);
+    equal(grid.querySelector(".reading-schedule-title").textContent,"Два Завета");
+    equal(!!grid.querySelector(".reading-schedule-title .reading-schedule-icon svg"),true);
     equal(getComputedStyle(grid).borderTopStyle,"solid");
     equal([...grid.querySelectorAll(".tcard")].every(c=>getComputedStyle(c).borderTopWidth==="0px"),true);
     equal(Math.round(grid.getBoundingClientRect().width),Math.round(element("#testaments").getBoundingClientRect().width));
@@ -536,6 +541,21 @@
     equal(document.querySelector("#xCards .thead .reading-page-check"),null);
     window.ogPlanUndo("test-shared-frame");
     equal(document.querySelector("#xCards .reading-page-check"),null);
+  });
+
+  await run("Главное расписание первым на главной, у каждого есть название и эмблема", () => {
+    window.ogPlanAdd({id:"test-home-first-a",name:"Притчи",books:["Притч."],start:app.today(),by:"chapters",amount:1,emb:"book"});
+    window.ogPlanAdd({id:"test-home-first-b",name:"Вся Библия",books:["Быт.","Мф."],start:app.today(),mode:"par",by:"chapters",amount:1,emb:"book"});
+    window.ogSetPage("plan");
+    chooseMain("Вся Библия");
+    window.ogSetPage("home");
+    const box=element("#xCards"),primary=element(".reading-main-shell");
+    equal(box.nextElementSibling===primary,true);
+    equal(box.firstElementChild.dataset.scheduleId,"test-home-first-b");
+    equal(box.firstElementChild.querySelector(".reading-schedule-title").textContent,"Вся Библия");
+    equal(!!box.firstElementChild.querySelector(".reading-schedule-icon svg"),true);
+    window.ogSetPage("plan");chooseMain("Церковь");window.ogSetPage("home");
+    equal(primary.nextElementSibling===box,true);
   });
 
   await run("Челлендж можно выбрать главным среди трёх расписаний", () => {
@@ -557,6 +577,9 @@
     const position = globe.schedulePosition(app.summary().globeSchedule, app.today());
     equal(position.plan, "Божья гора");
     equal(position.b, globe.bookIndex("Исх."));
+    window.ogSetPage("home");
+    equal(element("#confCard").nextElementSibling===element(".reading-main-shell"),true);
+    window.ogSetPage("plan");
     chooseMain("Церковь");
     equal(globe.schedulePosition(app.summary().globeSchedule, app.today()).b, globe.bookIndex("Мф."));
   });

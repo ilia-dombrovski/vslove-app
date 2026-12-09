@@ -180,6 +180,12 @@ function readingHeaderActions(head,k,p,x,id,primary){
   actions.append(xmapBtn(key));head.append(actions);
   return xmapOpen.has(key);
 }
+function readingScheduleIcon(id,def){
+  const icon=icoEl(id==="spb"?"flame":myEmb(def));icon.classList.add("reading-schedule-icon");icon.setAttribute("aria-hidden","true");return icon;
+}
+function readingScheduleTitle(id,name,def){
+  const h=el("h2","reading-schedule-title");h.append(readingScheduleIcon(id,def),el("span",null,name));return h;
+}
 function renderTestament(k){
   const t=today(), st=state[k], np=nextP(k);
   const todays=st.log.filter(x=>x.d===t),view=readingPageState(np,DAYS,todays);
@@ -187,7 +193,7 @@ function renderTestament(k){
   const x=part(k,viewP);
   const card=el("div","tcard");
   const head=el("div","thead");
-  if(SCHED.ms){const icon=icoEl("book");icon.classList.add("reading-neutral-icon");icon.setAttribute("aria-hidden","true");head.append(icon)}
+  if(KEYS.length===1)head.append(readingScheduleIcon(SCHED.id,SCHED.def));
   const hb=el("div");hb.className="tht";const title=el("b",null,!SCHED.spb&&KEYS.length===1?SCHED.name:T[k].label);hb.append(title); // одна общая серия — в огоньке наверху, у заветов отдельной нет
   head.append(hb);const mapOpen=readingHeaderActions(head,k,viewP,x,SCHED.id,true);card.append(head);
   if(mapOpen){card.append(churchMapEl(k));return card}
@@ -236,7 +242,9 @@ function render(){
 
 
   $("howReadLabel").textContent=readLabel();
-  const tg=$("testaments");tg.textContent="";KEYS.forEach(k=>tg.append(renderTestament(k)));
+  const tg=$("testaments");tg.textContent="";
+  if(KEYS.length>1)tg.append(readingScheduleTitle(SCHED.id,SCHED.spb?"Расписание церкви":SCHED.name,SCHED.def));
+  KEYS.forEach(k=>tg.append(renderTestament(k)));
 
   $("planNow").textContent=SCHED.name;
   $("quizCard").hidden=!SCHED.spb;
@@ -2324,7 +2332,17 @@ function renderExtras(){
   const tc=$("testaments")&&$("testaments").closest(".card");if(!tc)return;
   let box=$("xCards");if(!box){box=el("div","xcards");box.id="xCards";box.dataset.page="home";box.dataset.spb="1";tc.after(box)}
   box.classList.toggle("pg-off",(document.body.dataset.page||"home")!=="home");
-  const ids=xOn();box.textContent="";
+  const selected=mainSchedule(schedRows().filter(r=>r.kind!=="group"&&!isGroupSchedule(r.id)));
+  const mainId=selected?.id,ids=xOn().sort((a,b)=>Number(b===mainId)-Number(a===mainId));box.textContent="";
+  tc.dataset.scheduleId=SCHED.id;
+  const extraFirst=ids.includes(mainId)&&!isGroupSchedule(mainId);
+  if(extraFirst){if(box.nextElementSibling!==tc)tc.before(box)}
+  else if(tc.nextElementSibling!==box)tc.after(box);
+  const conf=$("confCard"),group=$("groupCard");
+  if(conf&&group){
+    if(mainId==="conf"){const first=extraFirst?box:tc;if(conf.nextElementSibling!==first)first.before(conf)}
+    else if(group.nextElementSibling!==conf)group.after(conf);
+  }
   const hd=tc.querySelector(".reading-head");if(hd){hd.textContent="";hd.hidden=true}
   let ph=$("primFin");const pf=!SCHED.spb&&(state.finished||[]).some(f=>f.id===SCHED.id&&!f.gone);
   if(pf&&!ph&&hd){ph=el("p","xfinhint");ph.id="primFin";hd.after(ph)}
@@ -2334,14 +2352,15 @@ function renderExtras(){
   ids.forEach(id=>{const S=xS(id);if(!S)return;if(String(id).indexOf("fire-")===0)return;const card=el("section","card xcard");
     const single=S.keys.length===1,singleBible=!S.ms&&single;
     card.classList.add("reading-extra-shell");if(singleBible)card.classList.add("single-bible-card");
-    const title=el("h2",null,id==="spb"?"Расписание церкви":xName(id));
+    const name=id==="spb"?"Расписание церкви":xName(id);
+    card.dataset.scheduleId=id;
      if(id!=="spb"&&(state.finished||[]).some(f=>f.id===id&&!f.gone)){card.classList.add("xfin");card.append(el("p","xfinhint","🎉 Прочитано до конца! Сегодня ещё можно отменить отметку. Завтра расписание само уйдёт в завершённые расписания в «Статистике»."))}
     const tg=el("div","tgrid reading-schedule-grid");
-    if(!single){const hd=el("div","reading-head reading-multi-title");hd.append(title);tg.append(hd)}
+    if(!single)tg.append(readingScheduleTitle(id,name,xDef(id)));
     S.keys.forEach(k=>{const tcd=el("div","tcard"),np=xNext(id,k),ti=dayNo(today())-dayNo(S.start),tod=xToday(id,k),done=tod.length>0;
       const th=el("div","thead"),hb=el("div","tht");
-      if(S.ms){const icon=icoEl("book");icon.classList.add("reading-neutral-icon");icon.setAttribute("aria-hidden","true");th.append(icon)}
-      const labelTitle=el("b",null,single?title.textContent:S.labels[k]); 
+      if(single)th.append(readingScheduleIcon(id,xDef(id)));
+      const labelTitle=el("b",null,single?name:S.labels[k]); 
       hb.append(labelTitle);th.append(hb);tcd.append(th);
       const view=readingPageState(np,S.plan.length,tod),shown=view.shown,x=part2(S,k,shown);
       const mapOpen=readingHeaderActions(th,k,shown,x,id,false);
@@ -2411,6 +2430,7 @@ function chooseMainSchedule(id){
   state.globeSchedule=id;
   if(undoSnap)undoSnap.state.globeSchedule=id;
   save();
+  renderExtras();
   renderSchedList();
 }
 function globeSchedule(){
