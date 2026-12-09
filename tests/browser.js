@@ -407,7 +407,14 @@
   await run("Компактный огонёк библейского расписания реагирует на чтение и отмену", () => {
     const id="test-compact-flame";
     window.ogPlanAdd({id,name:"Новый Завет",books:["Мф."],start:app.today(),by:"chapters",amount:1});
-    const selector="#xCards .xcard .xreading-title .flame";
+    const selector="#xCards .single-bible-card .thead .flame";
+    const head=element("#xCards .single-bible-card .thead");
+    equal(head.querySelector(".tht b").textContent,"Новый Завет");
+    equal(head.querySelector(".vbtn").textContent,"❞Стих");
+    equal(head.querySelector(".flame").getAttribute("class"),element("#testaments .thead .flame").getAttribute("class"));
+    equal(head.querySelector(".flame").innerHTML,element("#testaments .thead .flame").innerHTML);
+    equal(document.querySelector("#xCards .single-bible-card .reading-head"),null);
+    equal(document.querySelectorAll("#xCards .single-bible-card .flame").length,1);
     equal(element(selector).classList.contains("off"),true);
     equal(document.querySelector("#xCards .xcard .reading-head .xhr"),null);
     window.ogPlanMark(id);
