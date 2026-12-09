@@ -415,7 +415,7 @@
     const head=element("#xCards .single-bible-card .thead");
     for(const selector of [".reading-hero-shell",".reading-main-shell","#xCards .single-bible-card"]){
       const style=getComputedStyle(element(selector));
-      equal(style.borderTopColor,"rgba(0, 0, 0, 0)");
+      equal(style.borderTopWidth==="0px"||style.borderTopColor==="rgba(0, 0, 0, 0)",true);
       equal(style.backgroundColor,"rgba(0, 0, 0, 0)");
     }
     equal(getComputedStyle(element("#xCards .single-bible-card .tcard")).borderTopStyle,"solid");
@@ -424,6 +424,20 @@
     equal(head.querySelector(".flame").getAttribute("class"),element("#testaments .thead .flame").getAttribute("class"));
     equal(head.querySelector(".flame").innerHTML,element("#testaments .thead .flame").innerHTML);
     equal(document.querySelector("#xCards .single-bible-card .reading-head"),null);
+    const primary=element("#testaments .tcard"),extra=element("#xCards .single-bible-card .tcard");
+    equal(Math.round(primary.getBoundingClientRect().width),Math.round(extra.getBoundingClientRect().width));
+    equal(getComputedStyle(element("#testaments")).rowGap,getComputedStyle(element("#xCards")).rowGap);
+    equal(getComputedStyle(element("#testaments")).rowGap,getComputedStyle(element(".app")).rowGap);
+    equal(head.querySelector(".vbtn").parentElement,head.querySelector(".xmapbtn").parentElement);
+    element("#testaments .tcard .xmapbtn").click();
+    equal(!!document.querySelector("#testaments .tcard .single-track-map"),true);
+    equal(document.querySelector("#testaments .tcard .reading-book-page"),null);
+    equal(!!document.querySelector("#xCards .single-bible-card .reading-book-page"),true);
+    element("#testaments .tcard .xmapbtn").click();
+    element("#xCards .single-bible-card .xmapbtn").click();
+    equal(!!document.querySelector("#xCards .single-bible-card .single-track-map"),true);
+    equal(document.querySelector("#xCards .single-bible-card .reading-book-page"),null);
+    element("#xCards .single-bible-card .xmapbtn").click();
     equal(document.querySelectorAll("#xCards .single-bible-card .flame").length,1);
     equal(element(selector).classList.contains("off"),true);
     equal(document.querySelector("#xCards .xcard .reading-head .xhr"),null);
