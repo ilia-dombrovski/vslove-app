@@ -419,3 +419,26 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 .reading-book-page[data-book-kind="ministry"] .reading-book-spread .reading-book-leaf .name{color:#263e62;text-decoration-color:#263e62}
 .reading-book-page[data-book-kind="ministry"] .reading-book-spread .reading-book-leaf .label,.reading-book-page[data-book-kind="ministry"] .reading-book-spread .reading-book-leaf .sub,.reading-book-page[data-book-kind="ministry"] .reading-book-spread .reading-book-leaf .mst{color:#465a70}
 .reading-book-page[data-book-kind="ministry"] .reading-book-spread>.reading-book-leaf:focus-visible{outline-color:#6a87ab}
+
+/* Compact home on phones: use the space for two reading books, not empty gaps. */
+@media(max-width:480px){
+  body[data-page="home"] .app{gap:8px}
+  body[data-page="home"] .app>.top .loginTop{padding-block:5px}
+  body[data-page="home"] .app>section.card.reading-hero-shell{padding:2px 6px 0;gap:4px;border:0}
+  .reading-hero-shell .hero.withpace{gap:8px}
+  .reading-hero-shell .hero.withpace .flame{width:58px;height:72px}
+  .reading-hero-shell .streakline{gap:2px;line-height:1.2}
+  .reading-hero-shell .herort{gap:3px}
+  .reading-hero-shell .pacebar.inhero>.pace-heading,.reading-hero-shell .pacebar.inhero .pacepills{gap:3px}
+  .reading-hero-shell .pacebar.inhero .pacepill{padding:1px 8px;line-height:1.35}
+  .reading-hero-shell .herochips #gemChip{padding:2px 8px;line-height:1.3}
+  .reading-hero-shell .hero-sub{margin:0;line-height:1.3}
+  .reading-hero-shell .hero-sub:empty{display:none}
+  body[data-page="home"] #testaments.reading-schedule-grid,body[data-page="home"] .reading-extra-shell>.reading-schedule-grid{gap:8px;padding:9px 11px}
+  body[data-page="home"] #xCards{gap:8px}
+  #testaments.reading-schedule-grid>.tcard,.reading-extra-shell>.reading-schedule-grid>.tcard{gap:5px}
+  .reading-schedule-title{line-height:1.15}
+  .reading-book-page,.reading-book-page.has-compact-undo{row-gap:4px}
+  .reading-book-page>.reading-book-spread{margin-bottom:0}
+  .reading-book-page.reading-two-buttons>.undolink{min-height:26px;padding:2px 4px}
+}
