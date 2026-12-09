@@ -32,7 +32,7 @@
     const row=[...document.querySelectorAll("#schedList .slrow")].find(b=>b.querySelector(".slcompact-title")?.textContent===name);
     if(!row)throw new Error("Расписание не найдено: "+name);
     if(row.getAttribute("aria-expanded")!=="true")row.click();
-    chooseMain("'+name+'");
+    element(`button[aria-label="Сделать главным: ${name}"]`).click();
   }
 
   function mark(index) {
