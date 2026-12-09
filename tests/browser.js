@@ -396,6 +396,18 @@
     }
   });
 
+  await run("Компактный огонёк библейского расписания реагирует на чтение и отмену", () => {
+    const id="test-compact-flame";
+    window.ogPlanAdd({id,name:"Новый Завет",books:["Мф."],start:app.today(),by:"chapters",amount:1});
+    const selector="#xCards .xcard .xreading-title .flame";
+    equal(element(selector).classList.contains("off"),true);
+    equal(document.querySelector("#xCards .xcard .reading-head .xhr"),null);
+    window.ogPlanMark(id);
+    equal(element(selector).classList.contains("off"),false);
+    window.ogPlanUndo(id);
+    equal(element(selector).classList.contains("off"),true);
+  });
+
   await run("Челлендж можно выбрать главным среди трёх расписаний", () => {
     window.testDay = 35;
     app.setState({
