@@ -154,12 +154,6 @@ function mountCompactReadingUndo(page,view,lastRef,undo){
   const b=el("button","linkbtn undolink","Отменить");b.type="button";b.setAttribute("aria-label","Отменить последнюю отметку: "+lastRef);b.addEventListener("click",undo);
   page.classList.add("has-compact-undo");page.append(b);
 }
-function readingHeaderFlame(lit){
-  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
-  svg.setAttribute("viewBox","0 0 64 80");svg.setAttribute("class","flame"+(lit?"":" off"));
-  svg.setAttribute("role","img");svg.setAttribute("aria-label",lit?"Чтение сегодня выполнено":"Чтение сегодня не выполнено");
-  svg.innerHTML=FLAME;return svg;
-}
 function readingMapKey(id,k){return id+"|"+k}
 function readingHeaderActions(head,k,p,x,id,primary){
   const actions=el("div","reading-actions"),key=readingMapKey(id,k);
@@ -167,27 +161,16 @@ function readingHeaderActions(head,k,p,x,id,primary){
   actions.append(xmapBtn(key));head.append(actions);
   return xmapOpen.has(key);
 }
-function readingPlanIcon(ms,done){
-  if(!ms)return readingHeaderFlame(done);
-  const icon=icoEl("book");icon.classList.add("reading-neutral-icon");icon.setAttribute("aria-hidden","true");return icon;
-}
 function renderTestament(k){
   const t=today(), st=state[k], np=nextP(k);
   const todays=st.log.filter(x=>x.d===t),view=readingPageState(np,DAYS,todays);
-  const lit=view.doneToday,viewP=view.shown;
+  const viewP=view.shown;
   const x=part(k,viewP);
   const card=el("div","tcard");
   const head=el("div","thead");
-  const svg=readingPlanIcon(SCHED.ms,lit);if(!SCHED.ms)svg.id="flame-"+k;
+  if(SCHED.ms){const icon=icoEl("book");icon.classList.add("reading-neutral-icon");icon.setAttribute("aria-hidden","true");head.append(icon)}
   const hb=el("div");hb.className="tht";const title=el("b",null,!SCHED.spb&&KEYS.length===1?SCHED.name:T[k].label);hb.append(title); // одна общая серия — в огоньке наверху, у заветов отдельной нет
-  // огонёк за каждый прочитанный сегодня отрывок
-  if(todays.length){
-    const mm=el("div","minis");mm.id="minis-"+k;mm.title="Отрывков прочитано сегодня: "+todays.length;
-    todays.slice(-8).forEach(()=>{const f=document.createElementNS("http://www.w3.org/2000/svg","svg");f.setAttribute("viewBox","0 0 64 80");f.setAttribute("class","flame mini");f.innerHTML=FLAME;mm.append(f)});
-    if(todays.length>8)mm.append(el("span","minimore","+"+(todays.length-8)));
-    hb.append(mm);
-  }
-  head.append(svg,hb);const mapOpen=readingHeaderActions(head,k,viewP,x,SCHED.id,true);card.append(head);
+  head.append(hb);const mapOpen=readingHeaderActions(head,k,viewP,x,SCHED.id,true);card.append(head);
   if(mapOpen){card.append(churchMapEl(k));return card}
   const page=readingPage(SCHED.id,k,view);
   const a=el("a","tlink reading-book-leaf");a.href=chapterUrl(x);a.target="_blank";a.rel="noopener";
@@ -860,8 +843,7 @@ function complete(k,pp){
   const newAw=awards().filter(a=>a.ok).length-awBefore;
   const aheadGain=Math.max(0,freezesNow()-aheadBefore);
   const aheadNote=aheadGain?" · +"+aheadGain+" "+daysWord(aheadGain)+" заранее":"";
-  if(firstK){ignite($("flame-"+k),bothNow?0:1); if(!SCHED.ms&&!bothNow)ignite($("heroFlame"),0);} // в большом огне загорается маленький огонёк
-  else{const ms=document.querySelectorAll("#minis-"+k+" .mini");ignite(ms[ms.length-1],1)}
+  if(firstK&&!SCHED.ms&&!bothNow)ignite($("heroFlame"),0);
   if(SCHED.ms){
     toast("Отмечено ✓",{label:"Отменить",fn:undoLast});
   }else if(bothNow){
@@ -873,7 +855,7 @@ function complete(k,pp){
     const s=streak(k);
     toast(T[k].label+": "+s+" "+plural(s,"день подряд","дня подряд","дней подряд")+aheadNote+(newAw>0&&!window.VSloveReaderMode?.isClassic()?" · Новая награда!":""),{label:"Отменить",fn:undoLast});
   }else{
-    toast( "Пламя зажглось: "+refStr(part(k,p))+aheadNote+(newAw>0&&!window.VSloveReaderMode?.isClassic()?" · Новая награда!":""),{label:"Отменить",fn:undoLast});
+    toast( "Прочитано: "+refStr(part(k,p))+aheadNote+(newAw>0&&!window.VSloveReaderMode?.isClassic()?" · Новая награда!":""),{label:"Отменить",fn:undoLast});
   }
   checkAwards();
   try{bkCheck(bkB)}catch(e){console.warn(e)}
@@ -2402,7 +2384,7 @@ function renderExtras(){
     if(!single){const hd=el("div","reading-head reading-multi-title");hd.append(title);tg.append(hd)}
     S.keys.forEach(k=>{const tcd=el("div","tcard"),np=xNext(id,k),ti=dayNo(today())-dayNo(S.start),tod=xToday(id,k),done=tod.length>0;
       const th=el("div","thead"),hb=el("div","tht");
-      th.append(readingPlanIcon(S.ms,done));
+      if(S.ms){const icon=icoEl("book");icon.classList.add("reading-neutral-icon");icon.setAttribute("aria-hidden","true");th.append(icon)}
       const labelTitle=el("b",null,single?title.textContent:S.labels[k]); 
       hb.append(labelTitle);th.append(hb);tcd.append(th);
       const view=readingPageState(np,S.plan.length,tod),shown=view.shown,x=part2(S,k,shown);
