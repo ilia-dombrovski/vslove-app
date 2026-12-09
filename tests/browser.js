@@ -516,7 +516,7 @@
     equal(document.querySelector("#xCards .single-bible-card .reading-page-check"),null);
     window.ogPlanMark(id);
     equal(document.querySelector(selector),null);
-    equal(document.querySelector("#heroFlame").classList.contains("off"),false);
+    equal(document.querySelector("#heroFlame").classList.contains("off"),true);
     equal(element("#xCards .single-bible-card .reading-book-active .reading-page-check").textContent,"✓");
     equal(element("#xCards .single-bible-card .reading-completed-btn").textContent,"Прочитано ✓");
     equal(document.querySelector("#xCards .single-bible-card .reading-book-footer"),null);
@@ -541,6 +541,35 @@
     equal(document.querySelector("#xCards .thead .reading-page-check"),null);
     window.ogPlanUndo("test-shared-frame");
     equal(document.querySelector("#xCards .reading-page-check"),null);
+  });
+
+  await run("Пламя зависит только от главного расписания, один или два Завета", () => {
+    const single="test-main-flame-one",dual="test-main-flame-two";
+    window.ogPlanAdd({id:single,name:"Притчи",books:["Притч."],start:app.today(),by:"chapters",amount:1});
+    window.ogPlanAdd({id:dual,name:"Вся Библия",books:["Быт.","Мф."],start:app.today(),mode:"par",by:"chapters",amount:1});
+    const flame=()=>{const f=element("#heroFlame");return f.classList.contains("off")?"off":f.classList.contains("half")?"half":"full"};
+    const select=name=>{window.ogSetPage("plan");chooseMain(name);window.ogSetPage("home")};
+    const extraMark=(id,index)=>{const b=element('[data-schedule-id="'+id+'"] .tcard:nth-of-type('+index+') .tbtn');b.click();b.click()};
+    equal(flame(),"off");
+    window.ogPlanMark(single);
+    equal(flame(),"off");
+    equal(app.summary().heroFlameDay,"");
+    mark(1);
+    equal(flame(),"half");
+    mark(2);
+    equal(flame(),"full");
+    select("Притчи");equal(flame(),"full");
+    window.ogPlanUndo(single);equal(flame(),"off");
+    select("Вся Библия");equal(flame(),"off");
+    extraMark(dual,1);equal(flame(),"half");
+    equal(app.summary().heroFlameDay,app.today());
+    window.ogPlanMark(single);equal(flame(),"half");
+    extraMark(dual,2);equal(flame(),"full");
+    element('[data-schedule-id="'+dual+'"] .tcard:nth-of-type(2) .undolink').click();
+    equal(flame(),"half");
+    window.ogPlanUndo(dual);equal(flame(),"off");
+    select("Притчи");equal(flame(),"full");
+    select("Церковь");equal(flame(),"full");
   });
 
   await run("Главное расписание первым на главной, у каждого есть название и эмблема", () => {
