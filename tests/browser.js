@@ -256,6 +256,7 @@
   await run("После отметки открывается следующий отрывок без отдельной награды", () => {
     mark(1);
     equal(element("#testaments .reading-book-active .label").textContent,"Завтра");
+    equal(element("#testaments .reading-book-active .reading-ahead-hint").textContent,"+1 день");
     equal(element("#testaments .reading-book-active .reading-page-check").textContent,"✓");
     equal(document.querySelector("#testaments .reading-book-footer"),null);
     equal(document.querySelector("#testaments .reading-book-status"),null);
@@ -269,6 +270,9 @@
     const active=element("#testaments .tcard:first-child .reading-book-active");
     const oldRef=active.querySelector(".name").textContent;
     equal(getComputedStyle(active).opacity,"1");
+    equal(getComputedStyle(active).backgroundImage.includes("data:image/svg+xml"),true);
+    equal(getComputedStyle(active).borderTopWidth,"0px");
+    equal(document.querySelector("#testaments .reading-book-active .reading-ahead-hint"),null);
     mark(1);
     const page=element("#testaments .tcard:first-child .reading-book-page");
     const next=page.querySelector(".reading-book-active");
