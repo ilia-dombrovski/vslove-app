@@ -418,6 +418,39 @@ function invite(){if(window.VSloveReaderMode?.isClassic())return;
   });
 }
 /* --- создать / настроить костёр (один экран, шаги) --- */
+// Delete only the group captured when this sheet was opened. Wait for server confirmation.
+function bindGroupDelete(el,close,F){
+  const del=el.querySelector("[data-del]");if(!del||!F||F.owner!=="me")return;
+  const label="Удалить группу",ask="Удалить у всех участников? Нажмите ещё раз";
+  let armed=false,busy=false,timer;
+  const reset=()=>{clearTimeout(timer);armed=false;del.textContent=label};
+  del.onclick=async()=>{
+    if(busy)return;
+    const current=FIRES.find(f=>f.code===F.code);
+    if(!current||current.owner!=="me"){reset();O().toast("Группа недоступна для удаления");return}
+    if(!armed){armed=true;del.textContent=ask;timer=setTimeout(reset,6000);return}
+    clearTimeout(timer);
+    const net=NET;
+    if(!DEMO&&!net){reset();O().toast("Войдите через Google, чтобы удалить группу");return}
+    busy=true;del.disabled=true;del.textContent="Удаляем…";
+    const saveButton=el.querySelector("[data-make]"),wasDisabled=saveButton?.disabled;
+    if(saveButton)saveButton.disabled=true;
+    try{
+      if(!DEMO)await net.remove(F.code);
+    }catch(e){
+      console.warn(e);busy=false;del.disabled=false;reset();
+      if(saveButton)saveButton.disabled=wasDisabled;
+      O().toast("Не получилось удалить группу. Проверьте интернет.");return;
+    }
+    // A snapshot may already have removed the group; cleanup is idempotent.
+    if(!DEMO&&NET!==net){close();return}
+    if(current.plan?.kind!=="church")try{window.ogPlanRemove("fire-"+F.code)}catch(_){}
+    FIRES=FIRES.filter(f=>f.code!==F.code);
+    if(G?.code===F.code)G=FIRES[0]||null;
+    store();close();render();try{window.ogRefresh&&window.ogRefresh()}catch(_){}
+    try{O().toast("Группа «"+F.name+"» удалена")}catch(_){}
+  };
+}
 function setup(edit){if(window.VSloveReaderMode?.isClassic())return;
   if(edit&&G&&G.owner!=="me")return O().toast("Менять группу может только тот, кто её создал");
   const E=edit?G:null;
@@ -444,8 +477,12 @@ function setup(edit){if(window.VSloveReaderMode?.isClassic())return;
         <a href="https://zoom.us/profile" target="_blank" rel="noopener">Моя ссылка в Zoom ›</a></div></div>`}
     <div class="rglbl">Общение <span style="font-weight:500;color:var(--muted)">— по желанию</span></div>
     <div data-meet></div>
-    <button class="rgbtn" type="button" data-make>${edit?"Сохранить":"Создать группу"}</button>
+    <div class="rg-edit-actions">
+      <button class="rgbtn" type="button" data-make>${edit?"Сохранить":"Создать группу"}</button>
+      ${E&&E.owner==="me"?`<button class="rgbtn sec rg-delete" type="button" data-del>Удалить группу</button>`:""}
+    </div>
     `,(el,close)=>{
+    if(E)bindGroupDelete(el,close,E);
     const modal=el.closest(".rgmodal"), W=el.querySelector("[data-what]"), mk=el.querySelector("[data-make]");
     el.querySelectorAll("[data-sz]").forEach(b=>b.onclick=()=>{size=+b.dataset.sz;el.querySelectorAll("[data-sz]").forEach(x=>x.classList.toggle("on",x===b))});
     const MX=el.querySelector("[data-meet]");
@@ -516,7 +553,7 @@ function setup(edit){if(window.VSloveReaderMode?.isClassic())return;
   });
 }
 function menu(){
-  const own=G.owner==="me";
+  const F=G,own=F.owner==="me";
   sheet(esc(G.name),`
     <p class="rghint">Читаем: ${esc(planDesc(G.plan))}</p>
     <div class="rglist">${G.members.map(m=>{
@@ -529,13 +566,8 @@ function menu(){
     ${own&&G.members.length<MAX()?`<button class="rgbtn sec" type="button" data-inv>Отправить ссылку друзьям</button>`:""}
     ${own?"":`<p class="rghint">Настройки группы доступны только пользователю ${esc(who(G.owner).name)}.</p>`}
     <button class="rgbtn sec" type="button" data-leave style="color:#c0392b">Выйти из группы</button>
-    ${own?`<button class="rgbtn sec" type="button" data-del style="color:#c0392b">Удалить группу</button>`:""}`,(el,close)=>{
-    const del=el.querySelector("[data-del]");if(del)del.onclick=()=>{
-      if(!del.dataset.arm){del.dataset.arm=1;del.textContent="Удалить группу у всех участников? Нажмите ещё раз";return}
-      const F=G;if(F.plan.kind!=="church")try{window.ogPlanRemove(planId())}catch(_){}
-      if(!DEMO&&NET)NET.remove(F.code).catch(e=>{console.warn(e);O().toast("Не получилось удалить группу. Проверьте интернет.")});
-      FIRES=FIRES.filter(f=>f!==F);G=FIRES[0]||null;store();close();render();try{window.ogRefresh&&window.ogRefresh()}catch(_){}
-      try{O().toast("Группа «"+F.name+"» удалена")}catch(_){}};
+    ${own?`<button class="rgbtn sec rg-delete" type="button" data-del>Удалить группу</button>`:""}`,(el,close)=>{
+    bindGroupDelete(el,close,F);
     const on=(s,f)=>{const b=el.querySelector(s);if(b)b.onclick=f};
     on("[data-set]",()=>{close();setup(true)});
     on("[data-inv]",()=>{close();invite()});
