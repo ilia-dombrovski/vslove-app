@@ -111,10 +111,11 @@
     equal(chip.nextElementSibling.id,"loginTop");
     equal(element("#paceCard .pacetitle").textContent,"График чтения");
     equal(element("#paceTiles").children.length,2);
-    equal(parseFloat(getComputedStyle(chip).borderTopWidth)>0,true);
+    equal(parseFloat(getComputedStyle(chip).borderTopWidth),0);
+    equal(getComputedStyle(chip).backgroundColor,"rgba(0, 0, 0, 0)");
     equal(parseFloat(getComputedStyle(element("#paceCard")).borderTopWidth),0);
     equal(getComputedStyle(chip.querySelector(".gemicon")).backgroundImage.includes("gem-header-3d.svg"),true);
-    if(!matchMedia("(prefers-reduced-motion: reduce)").matches)equal(getComputedStyle(chip.querySelector(".gemicon")).animationName,"headerGemTurn");
+    if(!matchMedia("(prefers-reduced-motion: reduce)").matches)equal(getComputedStyle(chip.querySelector(".gemicon")).animationName.includes("headerGemTurn"),true);
     equal(parseFloat(getComputedStyle(chip.querySelector(".gemicon")).width)>=29,true);
     equal(document.querySelector("#freezeChip"),null);
     equal(document.querySelector("#freezeText"),null);

@@ -459,15 +459,15 @@ body[data-page="home"] .app>.top .loginTop{min-width:0;max-width:min(9em,33vw)}
 .reading-hero-shell .hero-sub:empty{display:none}
 @media(max-width:350px){.top #gemChip .gemicon{width:29px;height:29px}.top #gemChip{font-size:.94rem;gap:2px}body[data-page="home"] .app>.top{gap:5px}}
 
-/* Keep the pace cells unframed and the diamond balance in its own frame. */
+/* Unframed pace and diamond; share the flame's warm palette and glow. */
 .reading-hero-shell .pacebar.inhero{background:none;border:0;border-radius:0;padding:0;min-width:0}
 .reading-hero-shell .pacebar.inhero .pacetitle{font-size:.68rem;text-align:center;justify-content:center;letter-spacing:.025em}
 .reading-hero-shell .pacebar.inhero .pacepill{border-radius:8px;justify-content:flex-start}
 .reading-hero-shell .hero.withpace{grid-template-columns:auto minmax(0,1fr) auto}
 .reading-hero-shell .hero.withpace .streak-word{white-space:normal}
-.top #gemChip{position:relative;isolation:isolate;border:1px solid var(--line);background:var(--surface);padding:2px 6px;border-radius:12px}
-.top #gemChip .gemicon{background-image:url('gem-header-3d.svg?v=20261211');background-repeat:no-repeat;background-size:4900% 100%;background-position:0 50%;animation:headerGemTurn 5.2s steps(48,end) infinite;filter:drop-shadow(0 1px 2px #389ddd70)}
-.top #gemChip::after{content:"";position:absolute;left:25px;top:7px;width:9px;height:9px;pointer-events:none;background:#fff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);filter:drop-shadow(0 0 3px #8ce8ff);animation:headerGemGlint 2.4s ease-in-out infinite}
+.top #gemChip{position:relative;isolation:isolate;border:0;background:transparent;box-shadow:none;padding:2px 4px;border-radius:0}
+.top #gemChip .gemicon{background-image:url('gem-header-3d.svg?v=20261211-warm');background-repeat:no-repeat;background-size:4900% 100%;background-position:0 50%;animation:headerGemTurn 5.2s steps(48,end) infinite,flglow 2.4s ease-in-out infinite;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--flame) 45%,transparent))}
+.top #gemChip::after{content:"";position:absolute;left:25px;top:7px;width:9px;height:9px;pointer-events:none;background:#fff4c2;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);filter:drop-shadow(0 0 3px var(--flame2));animation:headerGemGlint 2.4s ease-in-out infinite}
 @keyframes headerGemTurn{from{background-position:0 50%}to{background-position:100% 50%}}
 @keyframes headerGemGlint{0%,100%{opacity:0;transform:scale(.3)}45%,55%{opacity:1;transform:scale(1.2)}}
 @media(max-width:350px){.top #gemChip{padding:2px 4px}.reading-hero-shell .hero.withpace{gap:5px}.reading-hero-shell .hero.withpace .flame{width:49px;height:62px}}
