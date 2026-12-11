@@ -182,6 +182,30 @@
     }
   });
 
+  await run("В редакторе владелец может удалить группу после подтверждения", async () => {
+    let calls=[],fail=true;
+    const group={code:"TEST01",name:"Моя группа",owner:"reader",members:["reader"],day:app.today(),plan:{kind:"bible",def:{id:"fire-TEST01",name:"Моя группа",books:["Мф."],start:app.today(),by:"chapters",amount:1}}};
+    const other={code:"TEST02",name:"Чужая группа",owner:"friend",members:["reader","friend"],day:app.today()};
+    window.ogGroupsNet({uid:"reader",name:()=>"Читатель",watchMine:cb=>cb([group,other]),update:async()=>{},remove:async code=>{calls.push(code);if(fail)throw Error("network test")}});
+    try{
+      window.ogFireEdit("TEST02");
+      equal(document.querySelector(".rgmodal"),null);
+      window.ogFireEdit("TEST01");
+      const save=element(".rgmodal .rg-edit-actions [data-make]"),del=element(".rgmodal .rg-edit-actions [data-del]");
+      equal(save.textContent,"Сохранить");
+      equal(del.textContent,"Удалить группу");
+      del.click();equal(calls,[]);equal(del.textContent.includes("Нажмите ещё раз"),true);
+      del.click();await Promise.resolve();await Promise.resolve();
+      equal(calls,["TEST01"]);equal(del.disabled,false);
+      equal(window.ogFireList().map(f=>f.code),["TEST01","TEST02"]);
+      fail=false;del.click();del.click();await Promise.resolve();await Promise.resolve();
+      equal(calls,["TEST01","TEST01"]);
+      equal(window.ogFireList().map(f=>f.code),["TEST02"]);
+      equal(document.querySelector(".rgmodal"),null);
+      equal(!!app.getState().extra?.["fire-TEST01"],false);
+    }finally{document.querySelectorAll(".rgmodal").forEach(m=>m.remove());window.ogGroupsNet(null)}
+  });
+
   await run("Чтение двух заветов зажигает пламя без модального окна, XP можно отменить", () => {
     const button = element("#testaments .tcard .tbtn");
     button.click();
