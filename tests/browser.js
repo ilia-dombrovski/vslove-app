@@ -114,7 +114,7 @@
     equal(parseFloat(getComputedStyle(chip).borderTopWidth),0);
     equal(getComputedStyle(chip).backgroundColor,"rgba(0, 0, 0, 0)");
     equal(parseFloat(getComputedStyle(element("#paceCard")).borderTopWidth),0);
-    equal(getComputedStyle(chip.querySelector(".gemicon")).backgroundImage.includes("gem-header-3d.svg"),true);
+    equal(getComputedStyle(chip.querySelector(".gemicon")).backgroundImage.includes("gem-header-3d.svg?v=20261211-ice-fire"),true);
     if(!matchMedia("(prefers-reduced-motion: reduce)").matches)equal(getComputedStyle(chip.querySelector(".gemicon")).animationName.includes("headerGemTurn"),true);
     equal(parseFloat(getComputedStyle(chip.querySelector(".gemicon")).width)>=29,true);
     equal(document.querySelector("#freezeChip"),null);
