@@ -442,3 +442,19 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
   .reading-book-page>.reading-book-spread{margin-bottom:0}
   .reading-book-page.reading-two-buttons>.undolink{min-height:26px;padding:2px 4px}
 }
+
+/* Home header: diamond, balance, then profile. No reading-pace block. */
+body:not([data-page="home"]) .top #gemChip{display:none}
+body[data-page="home"] .app>.top{flex-wrap:nowrap;gap:8px}
+body[data-page="home"] .app>.top .brand{flex:1;min-width:0}
+body[data-page="home"] .app>.top .brand h1{white-space:nowrap;font-size:clamp(1.2rem,5.8vw,1.6rem)}
+body[data-page="home"] .app>.top .loginTop{min-width:0;max-width:min(9em,33vw)}
+.top #gemChip{display:inline-flex;align-items:center;justify-content:center;gap:3px;flex:none;min-height:44px;padding:2px 3px;border:0;border-radius:10px;background:transparent;color:var(--ink);font-size:1.04rem;line-height:1;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.top #gemChip .gemicon{width:32px;height:32px;margin:0}
+.reading-hero-shell .hero.reading-streak-hero{display:flex;align-items:center;justify-content:center;gap:10px}
+.reading-streak-hero .flame{width:64px;height:80px;flex:none}
+.reading-streak-hero .streakline{flex-wrap:nowrap;align-items:baseline;gap:6px}
+.reading-streak-hero .streak-num{font-size:2.2rem}
+.reading-streak-hero .streak-word{font-size:.92rem;white-space:nowrap}
+.reading-hero-shell .hero-sub:empty{display:none}
+@media(max-width:350px){.top #gemChip .gemicon{width:29px;height:29px}.top #gemChip{font-size:.94rem;gap:2px}body[data-page="home"] .app>.top{gap:5px}}

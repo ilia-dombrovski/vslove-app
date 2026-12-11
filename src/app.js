@@ -311,9 +311,9 @@ function paceSeries(){
 function niceStep(range){const raw=range/4;const m=Math.pow(10,Math.floor(Math.log10(raw||1)));for(const f of [1,2,5,10])if(f*m>=raw)return f*m;return 10*m}
 const shortDate=d=>parse(d).toLocaleDateString("ru-RU",{day:"numeric",month:"short"});
 function renderPace(){
-
+  const tiles=$("paceTiles");if(!tiles)return;
   const S=paceSeries(), last=S.dates.length-1;
-  const tiles=$("paceTiles");tiles.textContent="";
+  tiles.textContent="";
   KEYS.forEach(k=>{
     const v=S[k][last], pill=el("span","pacepill"+(v>0?" ahead":v<0?" behind":""));
     const key=el("span","pacekey");key.style.background="var(--s-"+k+")";
@@ -992,7 +992,8 @@ function gemPending(){const g=state.gems;return Object.keys(g.review||{}).filter
 function gemButton(label,fn,cls="btn-gem"){const b=el("button",cls,label);b.type="button";b.addEventListener("click",fn);return b}
 function renderGems(){
   const g=state.gems,chip=$("gemChipText"),box=$("gemsBody");
-  if(chip)chip.textContent="Алмазы: "+g.n;
+  if(chip)chip.textContent=String(g.n);
+  $("gemChip")?.setAttribute("aria-label","Алмазы: "+g.n+". Открыть тест");
   if(!box)return;
   const helpOpen=!!box.querySelector(".gem-help[open]");
   box.textContent="";box.className="gemsbody";
@@ -1326,7 +1327,12 @@ if(state.gems.open&&!state.gems.active){delete state.gems.open}
   },{passive:false});
   box.addEventListener("dblclick",e=>e.preventDefault());
 })();
-$("gemChip").addEventListener("click",openGemMenu);
+$("gemChip").addEventListener("click",()=>{
+  if(window.VSloveReaderMode?.isClassic())return;
+  startGemTest();
+  // If a test is not yet available, retain the progress/help/review menu.
+  if(!document.querySelector(".gmodal"))openGemMenu();
+});
 
 /* ---------- установка на экран телефона ---------- */
 (function(){

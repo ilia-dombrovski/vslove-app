@@ -50,12 +50,15 @@
 <link rel="stylesheet" href="styles/conference.css?v=refactor1">
 
 <link rel="stylesheet" href="styles/flame-animation.css?v=refactor2">
-<link rel="stylesheet" href="styles/schedule-interface.css?v=20261209-compact-home">
+<link rel="stylesheet" href="styles/schedule-interface.css?v=20261211-header-diamonds">
 <link rel="stylesheet" href="styles/reading-groups.css?v=20261211-group-delete">
 <link rel="stylesheet" href="styles/interface-fixes.css?v=refactor2">
 <div class="app" id="app">
   <header class="top">
     <div class="brand"><h1>В Слове</h1></div>
+    <button class="chip gem-home-chip gem-header-chip" id="gemChip" type="button" aria-haspopup="dialog" aria-label="Алмазы: 0. Открыть тест">
+      <span class="gemicon" aria-hidden="true"></span><span id="gemChipText">0</span>
+    </button>
     <button class="loginTop" id="loginTop" type="button" hidden>Войти</button>
   </header>
   <nav class="apptabs" id="appTabs" role="tablist" aria-label="Что показывать" hidden></nav>
@@ -68,25 +71,10 @@
   </section>
 
   <section class="card reading-hero-shell">
-    <div class="hero withpace">
+    <div class="hero reading-streak-hero">
       <svg class="flame" id="heroFlame" viewBox="0 0 64 80" aria-hidden="true" data-progress-visual=""></svg>
       <div>
         <div class="streakline"><span class="streak-num" id="streak">0</span><span class="streak-word" id="streakWord">дней подряд</span></div>
-      </div>
-      <div class="herort">
-      <div class="pacebar inhero" id="paceCard">
-        <div class="pace-heading">
-          <span class="pacetitle">График чтения</span>
-          <span class="pacepills" id="paceTiles"></span>
-        </div>
-      </div>
-      <div class="chips herochips">
-      <button class="chip gem-home-chip" id="gemChip" type="button" aria-haspopup="dialog">
-        <span class="gemicon" aria-hidden="true"></span>
-        <span id="gemChipText">Алмазы: 0</span>
-        <span class="gem-home-arrow" aria-hidden="true">›</span>
-      </button>
-      </div>
       </div>
     </div>
     <div class="hero-sub" id="heroSub"></div>
@@ -306,13 +294,13 @@
 <script src="src/important-verses.js?v=local-verses-restore"></script>
 <link rel="stylesheet" href="styles/reading-statistics.css?v=20261205-statistics">
 <script src="src/reading-statistics.js?v=20261205-statistics"></script>
-<script src="src/app.js?v=20261209-book-colors"></script>
+<script src="src/app.js?v=20261211-header-diamonds"></script>
 <script src="src/reading-groups.js?v=20261211-group-delete"></script>
 <script src="globe.js?v=gender-copy-1"></script>
 <script type="module" src="auth.js?v=20261206-friend-cheer-right" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261211075500";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261211080500";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 </body>

@@ -107,10 +107,14 @@
     const saved=app.fresh();saved.gems.n=18;
     app.setState({...saved,planChosen:true});
     const chip=element("#gemChip");
-    equal(chip.closest(".herort").querySelector("#paceCard").compareDocumentPosition(chip)&Node.DOCUMENT_POSITION_FOLLOWING,Node.DOCUMENT_POSITION_FOLLOWING);
+    equal(chip.parentElement.classList.contains("top"),true);
+    equal(chip.nextElementSibling.id,"loginTop");
+    equal(document.querySelector("#paceCard"),null);
+    equal(parseFloat(getComputedStyle(chip.querySelector(".gemicon")).width)>=29,true);
     equal(document.querySelector("#freezeChip"),null);
     equal(document.querySelector("#freezeText"),null);
-    equal(chip.textContent.includes("Алмазы: 18"),true);
+    equal(element("#gemChipText").textContent,"18");
+    equal(chip.getAttribute("aria-label").includes("Алмазы: 18"),true);
     equal(chip.getBoundingClientRect().width>0,true);
     equal(document.querySelector("#gemsCard"),null);
     equal(document.querySelector("#gemsBody"),null);
@@ -122,7 +126,7 @@
       equal(element("#gemsBody .gem-four").children.length,4);
       app.setState({...app.getState(),gems:{...app.getState().gems,n:19}});
       equal(element("#gemCount").textContent,"19");
-      equal(element("#gemChipText").textContent,"Алмазы: 19");
+      equal(element("#gemChipText").textContent,"19");
     }finally{element(".gem-menu-modal .fclose").click();}
     equal(document.querySelector(".gem-menu-modal"),null);
     window.ogSetPage("awards");
@@ -133,7 +137,24 @@
     chip.click();
     document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));
     equal(document.querySelector(".gem-menu-modal"),null);
-    equal(element("#gemChipText").textContent,"Алмазы: 19");
+    equal(element("#gemChipText").textContent,"19");
+  });
+
+  await run("Крупный алмаз рядом с именем сразу открывает доступный тест", () => {
+    const plan=window.OgonekBibleSchedule.buildSched({id:"spb"});
+    const progress={read:plan.plan.map((_,i)=>i),log:[]};
+    app.setState({...app.getState(),nt:progress,ot:progress,gems:{...app.getState().gems,n:35}});
+    const chip=element("#gemChip");
+    equal(element("#gemChipText").textContent,"35");
+    chip.click();
+    try{
+      equal(document.querySelector(".gem-menu-modal"),null);
+      equal(!!document.querySelector(".gmodal .gtest"),true);
+      equal(app.getState().gems.active.qs.length,10);
+      equal(app.getState().gems.n,35);
+    }finally{document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))}
+    chip.click();
+    try{equal(!!document.querySelector(".gmodal .gtest"),true)}finally{document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))}
   });
 
   await run("Гость видит нейтральные подписи даже с сохранённым полом", () => {
@@ -221,9 +242,8 @@
     equal(app.getState().xp, 30);
     equal(element("#celebrate").hidden, true);
     equal(element("#toast").hidden,true);
-    equal(element("#paceCard").tagName,"DIV");
-    equal(element("#paceCard").querySelector("summary"),null);
-    equal(element("#paceCard .pacetitle").textContent,"График чтения");
+    equal(document.querySelector("#paceCard"),null);
+    equal(document.querySelector("#paceTiles"),null);
     equal(element("#heroFlame").classList.contains("off"),false);
     const saved = JSON.parse(localStorage.getItem("ogonek-rv-year1"));
     equal(saved.ot.read, [0]);
@@ -312,7 +332,7 @@
     if(innerWidth<=480){
       equal(getComputedStyle(appBox).rowGap,"8px");
       equal(getComputedStyle(hero).paddingTop,"2px");
-      equal(getComputedStyle(hero.querySelector(".pacepills")).rowGap,"3px");
+      equal(hero.querySelector(".pacepills"),null);
       equal(getComputedStyle(element("#heroSub")).display,"none");
       equal(getComputedStyle(element("#testaments")).rowGap,"8px");
     }
