@@ -243,6 +243,18 @@
     }finally{document.querySelectorAll(".rgmodal").forEach(m=>m.remove());window.ogGroupsNet(null)}
   });
 
+  await run("Кнопка чтения реагирует на оба нажатия, не меняя двойное подтверждение", () => {
+    const button=element("#testaments .tcard .tbtn");
+    const animate=button.getBoundingClientRect().width>0&&!window.OgonekProgressVisual.reduceMotion();
+    button.click();
+    equal(app.getState().nt.read,[]);
+    if(animate)equal(!!document.querySelector(".reading-tap-feedback:not(.confirmed)"),true);
+    button.click();
+    equal(app.getState().nt.read,[0]);
+    if(animate)equal(element(".reading-tap-feedback.confirmed .reading-tap-check").textContent,"✓");
+    document.querySelectorAll(".reading-tap-feedback").forEach(n=>n.remove());
+  });
+
   await run("Чтение двух заветов зажигает пламя без модального окна, XP можно отменить", () => {
     const button = element("#testaments .tcard .tbtn");
     button.click();
