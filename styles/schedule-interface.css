@@ -474,13 +474,4 @@ body[data-page="home"] .app>.top .loginTop{min-width:0;max-width:min(9em,33vw)}
 @media(max-width:350px){.top #gemChip{padding:2px 4px}.reading-hero-shell .hero.withpace{gap:5px}.reading-hero-shell .hero.withpace .flame{width:49px;height:62px}}
 @media(prefers-reduced-motion:reduce){.top #gemChip .gemicon,.top #gemChip::after{animation:none}.top #gemChip::after{opacity:.7}}
 
-/* Immediate tap feedback; the confirmed check survives a synchronous page render. */
-.reading-tap-feedback{position:fixed;z-index:54;width:var(--tap-width);height:var(--tap-height);transform:translate(-50%,-50%);pointer-events:none;color:var(--flame);animation:readingTapFade .46s ease-out both}
-.reading-tap-feedback.confirmed{color:var(--ok);animation-duration:.78s}
-.reading-tap-ring{position:absolute;inset:0;border:2px solid currentColor;border-radius:12px;box-shadow:0 0 12px color-mix(in srgb,currentColor 45%,transparent);animation:readingTapRing .46s ease-out both}
-.reading-tap-feedback.confirmed .reading-tap-ring{animation-duration:.65s}
-.reading-tap-check{position:absolute;left:50%;top:50%;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--ok);color:white;font-size:23px;font-weight:800;line-height:1;box-shadow:0 2px 12px color-mix(in srgb,var(--ok) 55%,transparent);animation:readingTapCheck .78s cubic-bezier(.2,.8,.25,1) both}
-@keyframes readingTapFade{0%,70%{opacity:1}100%{opacity:0}}
-@keyframes readingTapRing{from{transform:scale(.94);opacity:1}to{transform:scale(1.12,1.35);opacity:0}}
-@keyframes readingTapCheck{0%{transform:translate(-50%,-50%) scale(.25);opacity:0}22%{transform:translate(-50%,-50%) scale(1.18);opacity:1}45%,68%{transform:translate(-50%,-60%) scale(1);opacity:1}100%{transform:translate(-50%,-100%) scale(.8);opacity:0}}
-@media(prefers-reduced-motion:reduce){.reading-tap-feedback{display:none}}
+

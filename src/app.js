@@ -710,30 +710,20 @@ function toast(msg,action){
   if(action){const b=el("button","toastbtn",action.label);b.type="button";b.addEventListener("click",()=>{t.hidden=true;action.fn()});t.append(b)}
   t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,Math.max(action?6000:3500,msg.length*55));
 }
-/* Reading feedback is independent of the button DOM, which is rebuilt on confirmation. */
-function readingTapFeedback(btn,confirmed){
+/* Reuse the same celebration as the profile's Save button, at the confirmed tap. */
+function readingTapFeedback(btn){
   if(!btn.matches(".tbtn,.nextmark")||reduceMotion())return;
   const r=btn.getBoundingClientRect();
   if(!r.width||!r.height)return;
-  document.querySelectorAll(".reading-tap-feedback").forEach(n=>n.remove());
-  const effect=el("div","reading-tap-feedback"+(confirmed?" confirmed":""));
-  effect.setAttribute("aria-hidden","true");
-  effect.style.left=(r.left+r.width/2)+"px";
-  effect.style.top=(r.top+r.height/2)+"px";
-  effect.style.setProperty("--tap-width",r.width+"px");
-  effect.style.setProperty("--tap-height",r.height+"px");
-  effect.append(el("i","reading-tap-ring"));
-  if(confirmed)effect.append(el("span","reading-tap-check","✓"));
-  document.body.append(effect);
-  effect.addEventListener("animationend",e=>{if(e.target===effect)effect.remove()});
-  setTimeout(()=>effect.remove(),900);
+  burst(r.left+r.width/2,r.top+r.height/2,30);
+  vibrate([30,40,30]);
 }
 /* two taps to confirm: first tap arms the button, second tap within 4 s confirms */
 function confirmTap(btn,armedText,fn){
   btn.addEventListener("click",()=>{
     if(btn.closest(".reading-page-turn"))return;
-    if(btn.dataset.armed){clearTimeout(btn._t);delete btn.dataset.armed;btn.classList.remove("armed");readingTapFeedback(btn,true);fn();return}
-    btn.dataset.armed="1";btn.classList.add("armed");vibrate(12);readingTapFeedback(btn,false);
+    if(btn.dataset.armed){clearTimeout(btn._t);delete btn.dataset.armed;btn.classList.remove("armed");readingTapFeedback(btn);fn();return}
+    btn.dataset.armed="1";btn.classList.add("armed");vibrate(12);
     const orig=btn.innerHTML;
     if(armedText)btn.textContent=armedText;else toast("Нажмите ещё раз, чтобы отметить прочитанным");
     btn._t=setTimeout(()=>{delete btn.dataset.armed;btn.classList.remove("armed");btn.innerHTML=orig},4000);

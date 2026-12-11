@@ -243,16 +243,19 @@
     }finally{document.querySelectorAll(".rgmodal").forEach(m=>m.remove());window.ogGroupsNet(null)}
   });
 
-  await run("Кнопка чтения реагирует на оба нажатия, не меняя двойное подтверждение", () => {
+  await run("Подтверждение чтения запускает салют как при сохранении профиля", () => {
     const button=element("#testaments .tcard .tbtn");
     const animate=button.getBoundingClientRect().width>0&&!window.OgonekProgressVisual.reduceMotion();
+    const before=new Set(document.querySelectorAll("canvas.sparks"));
+    const newSparks=()=>[...document.querySelectorAll("canvas.sparks")].filter(n=>!before.has(n));
     button.click();
     equal(app.getState().nt.read,[]);
-    if(animate)equal(!!document.querySelector(".reading-tap-feedback:not(.confirmed)"),true);
+    equal(newSparks().length,0);
     button.click();
     equal(app.getState().nt.read,[0]);
-    if(animate)equal(element(".reading-tap-feedback.confirmed .reading-tap-check").textContent,"✓");
-    document.querySelectorAll(".reading-tap-feedback").forEach(n=>n.remove());
+    if(animate)equal(newSparks().length>0,true);
+    equal(document.querySelector(".reading-tap-check"),null);
+    newSparks().forEach(n=>n.remove());
   });
 
   await run("Чтение двух заветов зажигает пламя без модального окна, XP можно отменить", () => {
