@@ -993,7 +993,7 @@ function gemButton(label,fn,cls="btn-gem"){const b=el("button",cls,label);b.type
 function renderGems(){
   const g=state.gems,chip=$("gemChipText"),box=$("gemsBody");
   if(chip)chip.textContent=String(g.n);
-  $("gemChip")?.setAttribute("aria-label","Алмазы: "+g.n+". Открыть тест");
+  $("gemChip")?.setAttribute("aria-label","Алмазы: "+g.n+". Открыть меню");
   if(!box)return;
   const helpOpen=!!box.querySelector(".gem-help[open]");
   box.textContent="";box.className="gemsbody";
@@ -1327,12 +1327,7 @@ if(state.gems.open&&!state.gems.active){delete state.gems.open}
   },{passive:false});
   box.addEventListener("dblclick",e=>e.preventDefault());
 })();
-$("gemChip").addEventListener("click",()=>{
-  if(window.VSloveReaderMode?.isClassic())return;
-  startGemTest();
-  // If a test is not yet available, retain the progress/help/review menu.
-  if(!document.querySelector(".gmodal"))openGemMenu();
-});
+$("gemChip").addEventListener("click",openGemMenu);
 
 /* ---------- установка на экран телефона ---------- */
 (function(){

@@ -112,7 +112,8 @@
     equal(element("#paceCard .pacetitle").textContent,"График чтения");
     equal(element("#paceTiles").children.length,2);
     equal(parseFloat(getComputedStyle(chip).borderTopWidth)>0,true);
-    equal(parseFloat(getComputedStyle(element("#paceCard")).borderTopWidth)>0,true);
+    equal(parseFloat(getComputedStyle(element("#paceCard")).borderTopWidth),0);
+    equal(getComputedStyle(chip.querySelector(".gemicon")).backgroundImage.includes("gem-header-3d.svg"),true);
     if(!matchMedia("(prefers-reduced-motion: reduce)").matches)equal(getComputedStyle(chip.querySelector(".gemicon")).animationName,"headerGemTurn");
     equal(parseFloat(getComputedStyle(chip.querySelector(".gemicon")).width)>=29,true);
     equal(document.querySelector("#freezeChip"),null);
@@ -144,7 +145,7 @@
     equal(element("#gemChipText").textContent,"19");
   });
 
-  await run("Крупный алмаз рядом с именем сразу открывает доступный тест", () => {
+  await run("Объёмный алмаз открывает меню, затем выбранный тест", () => {
     const plan=window.OgonekBibleSchedule.buildSched({id:"spb"});
     const progress={read:plan.plan.map((_,i)=>i),log:[]};
     app.setState({...app.getState(),nt:progress,ot:progress,gems:{...app.getState().gems,n:35}});
@@ -152,13 +153,23 @@
     equal(element("#gemChipText").textContent,"35");
     chip.click();
     try{
+      equal(!!document.querySelector(".gem-menu-modal"),true);
+      equal(document.querySelector(".gmodal .gtest"),null);
+      equal(element("#gemsBody .btn-gem").textContent,"Начать тест");
+      element("#gemsBody .btn-gem").click();
       equal(document.querySelector(".gem-menu-modal"),null);
       equal(!!document.querySelector(".gmodal .gtest"),true);
       equal(app.getState().gems.active.qs.length,10);
       equal(app.getState().gems.n,35);
     }finally{document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))}
     chip.click();
-    try{equal(!!document.querySelector(".gmodal .gtest"),true)}finally{document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))}
+    try{
+      equal(!!document.querySelector(".gem-menu-modal"),true);
+      equal(document.querySelector(".gmodal .gtest"),null);
+      equal(element("#gemsBody .btn-gem").textContent.includes("Продолжить тест"),true);
+      element("#gemsBody .btn-gem").click();
+      equal(!!document.querySelector(".gmodal .gtest"),true);
+    }finally{document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))}
   });
 
   await run("Гость видит нейтральные подписи даже с сохранённым полом", () => {
