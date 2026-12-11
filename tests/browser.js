@@ -109,7 +109,11 @@
     const chip=element("#gemChip");
     equal(chip.parentElement.classList.contains("top"),true);
     equal(chip.nextElementSibling.id,"loginTop");
-    equal(document.querySelector("#paceCard"),null);
+    equal(element("#paceCard .pacetitle").textContent,"График чтения");
+    equal(element("#paceTiles").children.length,2);
+    equal(parseFloat(getComputedStyle(chip).borderTopWidth)>0,true);
+    equal(parseFloat(getComputedStyle(element("#paceCard")).borderTopWidth)>0,true);
+    if(!matchMedia("(prefers-reduced-motion: reduce)").matches)equal(getComputedStyle(chip.querySelector(".gemicon")).animationName,"headerGemTurn");
     equal(parseFloat(getComputedStyle(chip.querySelector(".gemicon")).width)>=29,true);
     equal(document.querySelector("#freezeChip"),null);
     equal(document.querySelector("#freezeText"),null);
@@ -242,8 +246,9 @@
     equal(app.getState().xp, 30);
     equal(element("#celebrate").hidden, true);
     equal(element("#toast").hidden,true);
-    equal(document.querySelector("#paceCard"),null);
-    equal(document.querySelector("#paceTiles"),null);
+    equal(element("#paceCard").tagName,"DIV");
+    equal(element("#paceCard .pacetitle").textContent,"График чтения");
+    equal(element("#paceTiles").children.length,2);
     equal(element("#heroFlame").classList.contains("off"),false);
     const saved = JSON.parse(localStorage.getItem("ogonek-rv-year1"));
     equal(saved.ot.read, [0]);
@@ -332,7 +337,7 @@
     if(innerWidth<=480){
       equal(getComputedStyle(appBox).rowGap,"8px");
       equal(getComputedStyle(hero).paddingTop,"2px");
-      equal(hero.querySelector(".pacepills"),null);
+      equal(getComputedStyle(hero.querySelector(".pacepills")).rowGap,"3px");
       equal(getComputedStyle(element("#heroSub")).display,"none");
       equal(getComputedStyle(element("#testaments")).rowGap,"8px");
     }
