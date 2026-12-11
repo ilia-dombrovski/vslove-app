@@ -416,3 +416,7 @@ a.rgbtn{text-decoration:none;display:flex;align-items:center;justify-content:cen
 .schedno{display:inline-flex;align-items:center;gap:6px;font-size:.68rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--link);margin:0 0 6px}
 .schedno::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
 .schedno.main{color:var(--flame)}
+
+/* Owner actions at the bottom of group editing. */
+.rg-edit-actions{display:flex;flex-direction:column;gap:8px;margin-top:4px;flex:none}
+.rgbtn.sec.rg-delete{color:#e5484d;border-color:color-mix(in srgb,#e5484d 45%,var(--line));background:transparent}
