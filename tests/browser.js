@@ -503,6 +503,25 @@
     equal(app.summary().streak, 2);
   });
 
+  await run("Библия за 30 дней: главы равномерно и без разрывов между книгами", () => {
+    const engine=window.OgonekBibleSchedule,{BOOKS,dayParts,buildSched}=engine;
+    for(const mode of ["seq","par"]){
+      const S=buildSched({id:"test-month",layout:"balanced-v2",mode,by:"end",start:"2026-12-01",end:"2026-12-30"});
+      equal(S.plan.length,30);
+      const flatten=(row,k)=>dayParts(row,k).flatMap(([book,ref])=>{const [a,b]=ref.split("–").map(Number);return Array.from({length:(b||a)-a+1},(_,i)=>book+" "+(a+i))});
+      for(const k of S.keys){const expected=BOOKS.filter(b=>mode==="seq"||b.t===k).flatMap(b=>b.v.map((_,i)=>b.a+" "+(i+1)));equal(S.plan.flatMap(row=>flatten(row,k)),expected);
+        const sizes=S.plan.map(row=>flatten(row,k).length);equal(Math.max(...sizes)-Math.min(...sizes)<=1,true)}
+      equal(S.plan.some(row=>S.keys.some(k=>dayParts(row,k).length>1)),true);
+    }
+    const id="test-cross-book";window.ogPlanAdd({id,layout:"balanced-v2",name:"Руфь и 1 Царств",books:["Руфь","1 Цар."],start:app.today(),mode:"seq",by:"chapters",amount:5});
+    equal(window.ogPlanToday(id).refs,["Руфь 1–4","1 Цар. 1"]);
+    equal(window.ogPlanToday(id).urls.map(u=>u.includes("/ruth/")||u.includes("/1sam/")),[true,true]);
+    equal(document.querySelectorAll('#xCards [data-schedule-id="test-cross-book"] .reading-book-active .reading-segment-link').length,2);
+    window.ogPlanMark(id);equal(app.getState().plans[id].ot.read,[0]);
+    equal(window.ogPlanNext(id).refs,["1 Цар. 2–6"]);
+    window.ogPlanUndo(id);equal(window.ogPlanToday(id).refs,["Руфь 1–4","1 Цар. 1"]);
+  });
+
   await run("Своё расписание разбивает книгу на главы и хранит отдельный прогресс", () => {
     const id = "test-jude";
     window.ogPlanAdd({

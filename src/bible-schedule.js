@@ -57,6 +57,36 @@ function splitBooks(books,n,snap){
 }
 // «Глав в день»: ровно столько целых глав в каждый день (последний день книги может быть короче — книги не смешиваются)
 function chapParts(books,amt){amt=Math.max(1,Math.round(+amt||1));const out=[];books.forEach(b=>{for(let c=0;c<b.v.length;c+=amt){const z=Math.min(b.v.length,c+amt);out.push([b.a,z-c>1?(c+1)+"–"+z:String(c+1)])}});return out}
+// V2: a day is a continuous slice of the selected books, not a single book.
+function balancedParts(books,n,unit,amount){
+  const spans=books.map(b=>({b,size:unit==="chapters"?b.v.length:b.total}));
+  const total=spans.reduce((s,x)=>s+x.size,0);
+  if(!total)return [];
+  n=Math.min(total,Math.max(1,Math.round(n)||1));
+  const out=[];let bi=0,offset=0,done=0;
+  for(let day=0;done<total;day++){
+    const end=amount?Math.min(total,done+amount):Math.floor((day+1)*total/n);
+    let remaining=end-done;const parts=[];
+    while(remaining>0){
+      const {b,size}=spans[bi],take=Math.min(remaining,size-offset),last=offset+take-1;
+      parts.push([b.a,unit==="chapters"?(offset===last?String(offset+1):(offset+1)+"–"+(last+1)):refOfSpan(b,offset,last)]);
+      remaining-=take;offset+=take;done+=take;
+      if(offset===size){bi++;offset=0}
+    }
+    out.push(parts);
+  }
+  return out;
+}
+function dayParts(row,k){
+  const bi=k==="nt"?0:2;
+  return row?.[7]?.[k]||((row?.[bi]&&row?.[bi+1])?[[row[bi],row[bi+1]]]:[]);
+}
+function balancedRow(nt,ot){
+  nt=nt||[];ot=ot||[];
+  const row=[...(nt[0]||["",""]),...(ot[0]||["",""])];
+  if(nt.length>1||ot.length>1)row[7]={nt,ot};
+  return row;
+}
 function readingDates(start,n,wd){const out=[];let d=start;while(out.length<n){if(!wd||wd[sd.dow(d)])out.push(d);d=sd.add(d,1)}return out}
 function countDates(start,end,wd){if(end<start)return 0;let n=0,d=start;while(d<=end){if(!wd||wd[sd.dow(d)])n++;d=sd.add(d,1)}return n}
 function buildSched(def){
@@ -74,12 +104,27 @@ function buildSched(def){
   else if(d.by==="verses")n=Math.ceil(V/Math.max(1,+d.amount||1));
   else if(d.by==="chapters"){n=Math.ceil(C/Math.max(1,+d.amount||1));snap=0.6}
   n=Math.max(1,Math.min(3000,n));
-  if(d.mode!=="t31")n=Math.max(n,d.mode==="par"?Math.max(otB.length,ntB.length):allB.length);
+  const balanced=d.layout==="balanced-v2";
+  if(!balanced&&d.mode!=="t31")n=Math.max(n,d.mode==="par"?Math.max(otB.length,ntB.length):allB.length);
   let plan, keys, labels={nt:"Новый Завет",ot:"Ветхий Завет"}, short={nt:"НЗ",ot:"ВЗ"};
   if(d.mode==="t31"&&otB.length&&ntB.length){
     const ot=[];otB.forEach(b=>{for(let c=0;c<b.v.length;c+=3){const z=Math.min(b.v.length,c+3);ot.push([b.a,z-c>1?(c+1)+"–"+z:String(c+1)])}});
     const ntc=[];ntB.forEach(b=>b.v.forEach((x,c)=>ntc.push([b.a,String(c+1)])));
     plan=ot.map((o,i)=>{const x=ntc[i%ntc.length];return [x[0],x[1],o[0],o[1]]});keys=["nt","ot"];
+  }else if(balanced){
+    const portions=books=>{
+      const chapters=books.reduce((s,b)=>s+b.v.length,0);
+      if(d.by==="chapters")return balancedParts(books,n,"chapters",Math.max(1,Math.round(+d.amount||1)));
+      return balancedParts(books,n,d.by!=="verses"&&n<=chapters?"chapters":"verses");
+    };
+    if(d.mode==="par"&&otB.length&&ntB.length){
+      const a=portions(ntB),b=portions(otB);
+      plan=Array.from({length:Math.max(a.length,b.length)},(_,i)=>balancedRow(a[i],b[i]));keys=["nt","ot"];
+    }else{
+      const k=otB.length?"ot":"nt";keys=[k];
+      plan=portions(allB).map(x=>k==="nt"?balancedRow(x,[]):balancedRow([],x));
+      if(otB.length&&ntB.length){labels[k]="Библия";short[k]="Чтение"}
+    }
   }else if(d.mode==="par"&&otB.length&&ntB.length){
     const byCh=d.by==="chapters",a=byCh?chapParts(ntB,d.amount):splitBooks(ntB,n,snap), b=byCh?chapParts(otB,d.amount):splitBooks(otB,n,snap), m=Math.max(a.length,b.length);
     plan=[];for(let i=0;i<m;i++){const x=a[Math.min(i,a.length-1)],y=b[Math.min(i,b.length-1)];plan.push([x[0],i<a.length?x[1]:"",y[0],i<b.length?y[1]:""])}
@@ -94,5 +139,5 @@ function buildSched(def){
   const tplName=tpl.name||"Своё расписание";
   return {id:d.id,def,spb:false,name:d.name||tplName,start:dates[0],plan,keys,labels,short,wd,dates};
 }
-return {PLAN_SPB,BOOKS,BOOK,STORE_KEY,SECTIONS,SECCOL,ALLSEC,OTSEC,NTSEC,TEMPLATES,SPB_START,sd,refOfSpan,splitBooks,chapParts,readingDates,countDates,buildSched};
+return {PLAN_SPB,BOOKS,BOOK,STORE_KEY,SECTIONS,SECCOL,ALLSEC,OTSEC,NTSEC,TEMPLATES,SPB_START,sd,refOfSpan,splitBooks,chapParts,balancedParts,dayParts,readingDates,countDates,buildSched};
 })();
