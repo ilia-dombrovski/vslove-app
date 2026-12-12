@@ -881,6 +881,7 @@
     equal(one.querySelector("h2").textContent,"Филимону");
     equal(document.querySelectorAll(".bkcel").length,1);
     equal(one.querySelector(".bkgo").textContent.includes("Следующая книга"),true);
+    equal(app.getState().bkCel.k.includes("b@Флм."),false);
     one.querySelector(".bkgo").click();
     for(let i=0;i<150&&one.isConnected;i++)await new Promise(r=>setTimeout(r,25));
     const two=await waitFor(".bkcel");
@@ -890,6 +891,20 @@
     await new Promise(r=>setTimeout(r,800));
     equal(document.querySelector(".bkcel"),null);
     equal(app.getState().bkCel.k.filter(k=>k.startsWith("b@")),["b@Флм.","b@2 Ин."]);
+  });
+
+  await run("Пропущенные поздравления восстанавливаются без сброса прочитанного", async () => {
+    const id="test-recover-books",def={id,name:"Прочитано ранее",layout:"balanced-v2",books:["Флм.","2 Ин.","Откр."],start:app.today(),mode:"seq",by:"chapters",amount:3};
+    const date=app.today(),s=app.getState();s.plans={[id]:{def,nt:{read:[0],log:[{p:0,d:date}]},ot:{read:[],log:[]},frzDays:[]}};s.myScheds={[id]:def};
+    s.bkCel={d:date,k:["b@Флм.","b@2 Ин."]};app.setState(s);
+    app.progressLoaded();
+    const waitFor=async title=>{for(let i=0;i<200;i++){const node=document.querySelector(".bkcel");if(node?.querySelector("h2")?.textContent===title)return node;await new Promise(r=>setTimeout(r,25))}throw Error("Пропущенное поздравление: "+title)};
+    (await waitFor("Филимону")).querySelector(".bknext").click();
+    (await waitFor("2 Иоанна")).querySelector(".bknext").click();
+    await new Promise(r=>setTimeout(r,800));
+    equal(app.getState().plans[id].nt.read,[0]);
+    equal(app.getState().bkCel.v,2);
+    equal(app.getState().bkCel.k,["b@Флм.","b@2 Ин."]);
   });
 
   const report = document.createElement("pre");

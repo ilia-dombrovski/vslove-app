@@ -837,7 +837,7 @@ function complete(k,pp,sourceButton){
   save(); render();readingPageTurns.delete(SCHED.id+"|"+k);
   dismissReadingToast();
   if(mainReading)flyReadingSparks(sparkSource,$("heroFlame"),mainFlameLevel());
-  try{bkCheck(bkB)}catch(e){console.warn(e)}
+  try{bkCheck(bkB);bkRecoverToday()}catch(e){console.warn(e)}
   checkAwards();
   try{askVerseSoon(k,p,bothNow?700:1400)}catch(e){console.warn(e)}
 }
@@ -2173,7 +2173,7 @@ function xCount(bible){let d=0,t=0;const left=[];xOn().forEach(id=>{const S=xS(i
 function xMark(id,k,p,sourceButton){const mainReading=isMainFlamePlan(id),sparkSource=mainReading?readingSparkSource(sourceButton,$("heroFlame")):null;const oldPage=xNext(id,k),bkB=bkSnap();try{const S=xS(id);askVerseSoon(k,p,1400,part2(S,k,p),id)}catch(e){}const st=xSt(id);st[k].log.push({d:today(),p});if(!st[k].read.includes(p))st[k].read.push(p);state.xp=(state.xp||0)+5;markReadingPageTurn(id,k,oldPage);save();render();readingPageTurns.delete(id+"|"+k);
   dismissReadingToast();
   if(mainReading)flyReadingSparks(sparkSource,$("heroFlame"),mainFlameLevel());
-  try{bkCheck(bkB)}catch(e){console.warn(e)}}
+  try{bkCheck(bkB);bkRecoverToday()}catch(e){console.warn(e)}}
 function xUndo(id,k){cancelReadingSparks();const st=xSt(id),l=st[k].log;for(let i=l.length-1;i>=0;i--)if(l[i].d===today()){markReadingPageReverse(id,k);const p=l.splice(i,1)[0].p;if(!l.some(y=>y.p===p))st[k].read=st[k].read.filter(x=>x!==p);break}save();render()}
 function xDate(S,p){return parse(add(S.start,p)).toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"long"})}
 // На главной у Жизнеизучения номер сообщения и страницы — отдельные строки;
@@ -4454,22 +4454,25 @@ function globeWatch(){
 function bkSnap(){const s=new Set();try{booksFinished().forEach(x=>s.add(x.a+"@"+x.d+"@"+x.plan))}catch(e){}try{msShelf().forEach(o=>{if(o.full)s.add("ms@"+o.id)})}catch(e){}return s}
 function bkSeen(){
   const d=today();
-  if(!state.bkCel||state.bkCel.d!==d||!Array.isArray(state.bkCel.k))state.bkCel={d,k:[]};
+  // The old format marked rewards as shown before the animation actually ran.
+  // Reconcile today once; keep all existing reading records unchanged.
+  if(!state.bkCel||state.bkCel.d!==d||state.bkCel.v!==2||!Array.isArray(state.bkCel.k))state.bkCel={d,v:2,k:[]};
   return state.bkCel.k;
 }
 const bkKey=o=>o.bible?"b@"+o.bible:"ms@"+o.ms.id;
-function bkCheck(before){
+function bkCheck(before,todayOnly=false){
   const done=booksFinished(),ms=msShelf(),seen=new Set(bkSeen());
   for(const o of bkQueue)seen.add(bkKey(o));
   if(bkActive)seen.add(bkKey(bkActive));
   const add=o=>{const key=bkKey(o);if(!seen.has(key)){seen.add(key);bkQueue.push(o)}};
   // Canonical Bible order, not the order in which the plan's tracks were scanned.
-  done.filter(x=>!before.has(x.a+"@"+x.d+"@"+x.plan))
+  done.filter(x=>(!todayOnly||x.d===today())&&!before.has(x.a+"@"+x.d+"@"+x.plan))
     .sort((a,b)=>BOOKS.findIndex(x=>x.a===a.a)-BOOKS.findIndex(x=>x.a===b.a))
     .forEach(x=>add({bible:x.a,d:x.d,plan:x.plan}));
-  ms.filter(o=>o.full&&!before.has("ms@"+o.id)).forEach(o=>add({ms:o}));
+  ms.filter(o=>o.full&&(!todayOnly||o.last===today())&&!before.has("ms@"+o.id)).forEach(o=>add({ms:o}));
   bkSchedule();
 }
+function bkRecoverToday(){try{bkCheck(new Set(),true)}catch(e){console.warn(e)}}
 function bkSchedule(delay=900){
   if(bkTimer||bkActive||!bkQueue.length)return;
   bkTimer=setTimeout(()=>{bkTimer=0;bkDrain()},delay);
@@ -4480,16 +4483,17 @@ function bkDrain(){
   const current=bkSnap(),seen=bkSeen();
   bkQueue=bkQueue.filter(o=>!seen.includes(bkKey(o))&&current.has(o.bible?o.bible+"@"+o.d+"@"+o.plan:"ms@"+o.ms.id));
   if(!bkQueue.length){showChest();celebrateNext();return}
-  if(!$("celebrate").hidden||!$("chest").hidden||document.querySelector(".fmodal,.celov,.bkcel")){bkSchedule(400);return}
+  if(document.hidden||document.documentElement.classList.contains("auth-starting")||!$("celebrate").hidden||!$("chest").hidden||[...document.querySelectorAll(".fmodal,.celov,.bkcel")].some(n=>!n.hidden&&getComputedStyle(n).display!=="none")){bkSchedule(400);return}
   const o=bkActive=bkQueue.shift();
-  const after=()=>{
+  const after=(ack=true)=>{
+    if(ack){const seen=bkSeen();if(!seen.includes(bkKey(o))){seen.push(bkKey(o));try{save()}catch(e){console.warn(e)}}}
     bkActive=null;
     if(bkQueue.length)bkSchedule(350);
     else{showChest();celebrateNext()}
   };
-  // Only record a celebration once it is actually presented, not while waiting.
-  try{bookCelebrate(o,after,bkQueue.length);bkSeen().push(bkKey(o));save()}
-  catch(e){console.warn(e);after()}
+  // A reload before dismissal must not silently consume an unacknowledged book.
+  try{bookCelebrate(o,after,bkQueue.length)}
+  catch(e){console.warn(e);after(false)}
 }
 function bookCelebrate(o,after,remaining=0){
   const still=!!window.VSloveReaderMode?.isClassic()||matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -4547,6 +4551,7 @@ function bookCelebrate(o,after,remaining=0){
   nx.addEventListener("click",()=>close());
   addEventListener("resize",fit,{once:true});
 }
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&window.__ogLoaded)bkRecoverToday()});
 window.ogSetPage=p=>setPage(p);
 window.addEventListener("vslove:reader-mode",()=>{try{applyPage();render()}catch(e){console.warn(e)}});
 window.ogOpenEditor=(kind,E,cb,onClose)=>{window.__planPick=cb;window.__planPickClosed=onClose||null;openPlans(kind==="ms"?"ms":"custom",E||undefined)};
@@ -4604,7 +4609,7 @@ window.Ogonek={
     if(((state.schedDef&&state.schedDef.id)||"spb")!==SCHED.id){let n=0;try{n=+sessionStorage.getItem("ogonek-sched-reload")||0;sessionStorage.setItem("ogonek-sched-reload",String(n+1))}catch(e){}if(n<2){location.reload();return false}}
     const u=applyFreezes();render();if(u)toast("Серия сохранена благодаря чтению заранее");},
   setRemote(fn){remoteSave=fn},
-  progressLoaded(){window.__ogLoaded=true;try{applyNoPlan()}catch(e){}setTimeout(()=>{try{churchRepair()}catch(e){}},60)},
+  progressLoaded(){window.__ogLoaded=true;try{applyNoPlan()}catch(e){}setTimeout(()=>{try{churchRepair()}catch(e){}bkRecoverToday()},60)},
   openPlans:()=>openPlans(), openFinished:(list,who)=>openFinished(list,who), openArchive:()=>openArchive(), openStatistics:()=>openStatistics(), openMyAwards:()=>openMyAwards(), finishedCount:()=>(state.finished||[]).length, openPlanEditor:()=>openPlanEditor(), myPlansCount:()=>myPlanList().length, openBooks:(list,who,ministryBooks)=>openBooks(list,who,ministryBooks), booksCount:()=>booksSummary().length, planId:SCHED.id, planName:SCHED.name, keysAll:["nt","ot"],
   genderText, profileGender, myText, readLabel, toast
 };
