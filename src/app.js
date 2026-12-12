@@ -780,6 +780,8 @@ function awards(){return AWARDS.filter(a=>!a.book||bookLast(a.book)).filter(a=>a
 
 /* new award → chest pops up; tap to open it and reveal the medal */
 let chestQueue=[];
+// One shared queue for every reading plan, including several books in one day.
+let bkQueue=[],bkTimer=0,bkActive=null;
 function checkAwards(){
   if(!state.seenAwards)state.seenAwards=[];
   const fresh=AWARDS.filter(a=>a.ok()&&!state.seenAwards.includes(a.id));
@@ -790,7 +792,7 @@ function checkAwards(){
 }
 function showChest(){if(window.VSloveReaderMode?.isClassic())return;
   const ov=$("chest");
-  if(!ov.hidden||!$("celebrate").hidden||!chestQueue.length)return;
+  if(!ov.hidden||!$("celebrate").hidden||!chestQueue.length||bkQueue.length||bkActive||document.querySelector(".bkcel,.celov"))return;
   const a=chestQueue[0];
   ov.classList.remove("open");
   $("chestTitle").textContent="Новая награда!";
@@ -835,8 +837,8 @@ function complete(k,pp,sourceButton){
   save(); render();readingPageTurns.delete(SCHED.id+"|"+k);
   dismissReadingToast();
   if(mainReading)flyReadingSparks(sparkSource,$("heroFlame"),mainFlameLevel());
-  checkAwards();
   try{bkCheck(bkB)}catch(e){console.warn(e)}
+  checkAwards();
   try{askVerseSoon(k,p,bothNow?700:1400)}catch(e){console.warn(e)}
 }
 function unmark(k,p){
@@ -1983,7 +1985,7 @@ function noteFinished(){
 var celOpen=false;
 function celebrateNext(){
   if(window.VSloveReaderMode?.isClassic()){let changed=false;(state.finished||[]).forEach(f=>{if(f.def&&!f.cel){f.cel=true;changed=true}});if(changed)save();return;}
-  if(celOpen)return;const f=(state.finished||[]).find(x=>x.def&&!x.cel);if(!f)return;celOpen=true;
+  if(celOpen||bkQueue.length||bkActive||document.querySelector(".bkcel")||!$("chest").hidden||!$("celebrate").hidden)return;const f=(state.finished||[]).find(x=>x.def&&!x.cel);if(!f)return;celOpen=true;
   const nth=(state.finished||[]).filter(x=>x.name===f.name&&x.end<=f.end).length;
   const ov=el("div","celov"),box=el("div","celbox");box.setAttribute("role","dialog");box.setAttribute("aria-modal","true");
   const em=el("div","celemb");em.append(icoEl(f.emb||"book"));
@@ -2168,9 +2170,10 @@ function xCount(bible){let d=0,t=0;const left=[];xOn().forEach(id=>{const S=xS(i
   const tt=tracks();if(!bible&&tt.spb&&tt.conf&&confSt().joined&&today()<="2026-10-28"){let all=false;try{const r=confRead();all=CONF_UNITS.every(u=>r.has(u.i))}catch(e){}
     const rd=confSt().log.some(x=>x.d===today());if(!all||rd){t++;if(rd)d++;else left.push("челлендж «Божья гора»")}}
   xCount.left=left;return [d,t]}
-function xMark(id,k,p,sourceButton){const mainReading=isMainFlamePlan(id),sparkSource=mainReading?readingSparkSource(sourceButton,$("heroFlame")):null;const oldPage=xNext(id,k),bkB=bkSnap();setTimeout(()=>{try{bkCheck(bkB)}catch(e){}},0);try{const S=xS(id);askVerseSoon(k,p,1400,part2(S,k,p),id)}catch(e){}const st=xSt(id);st[k].log.push({d:today(),p});if(!st[k].read.includes(p))st[k].read.push(p);state.xp=(state.xp||0)+5;markReadingPageTurn(id,k,oldPage);save();render();readingPageTurns.delete(id+"|"+k);
+function xMark(id,k,p,sourceButton){const mainReading=isMainFlamePlan(id),sparkSource=mainReading?readingSparkSource(sourceButton,$("heroFlame")):null;const oldPage=xNext(id,k),bkB=bkSnap();try{const S=xS(id);askVerseSoon(k,p,1400,part2(S,k,p),id)}catch(e){}const st=xSt(id);st[k].log.push({d:today(),p});if(!st[k].read.includes(p))st[k].read.push(p);state.xp=(state.xp||0)+5;markReadingPageTurn(id,k,oldPage);save();render();readingPageTurns.delete(id+"|"+k);
   dismissReadingToast();
-  if(mainReading)flyReadingSparks(sparkSource,$("heroFlame"),mainFlameLevel())}
+  if(mainReading)flyReadingSparks(sparkSource,$("heroFlame"),mainFlameLevel());
+  try{bkCheck(bkB)}catch(e){console.warn(e)}}
 function xUndo(id,k){cancelReadingSparks();const st=xSt(id),l=st[k].log;for(let i=l.length-1;i>=0;i--)if(l[i].d===today()){markReadingPageReverse(id,k);const p=l.splice(i,1)[0].p;if(!l.some(y=>y.p===p))st[k].read=st[k].read.filter(x=>x!==p);break}save();render()}
 function xDate(S,p){return parse(add(S.start,p)).toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"long"})}
 // На главной у Жизнеизучения номер сообщения и страницы — отдельные строки;
@@ -4449,25 +4452,50 @@ function globeWatch(){
 }
 /* ---------- книга дочитана: праздник с открывающейся книгой и полкой ---------- */
 function bkSnap(){const s=new Set();try{booksFinished().forEach(x=>s.add(x.a+"@"+x.d+"@"+x.plan))}catch(e){}try{msShelf().forEach(o=>{if(o.full)s.add("ms@"+o.id)})}catch(e){}return s}
-function bkCheck(before){let fin=[],ms=[];
-  try{fin=booksFinished().filter(x=>!before.has(x.a+"@"+x.d+"@"+x.plan))}catch(e){}
-  try{ms=msShelf().filter(o=>o.full&&!before.has("ms@"+o.id))}catch(e){}
-  // отменили и снова отметили в тот же день — праздник книги второй раз не показываем
-  {const T0=today();if(!state.bkCel||state.bkCel.d!==T0)state.bkCel={d:T0,k:[]};const BC=state.bkCel.k;
-    fin=fin.filter(x=>!BC.includes("b@"+x.a));ms=ms.filter(o=>!BC.includes("ms@"+o.id));
-    fin.forEach(x=>BC.push("b@"+x.a));ms.forEach(o=>BC.push("ms@"+o.id));if(fin.length||ms.length)try{save()}catch(e){}}
-  const q=[];const seen=new Set();
-  fin.forEach(x=>{if(seen.has(x.a))return;seen.add(x.a);q.push({bible:x.a})});
-  ms.forEach(o=>q.push({ms:o}));
-  if(!q.length)return;let tries=0;
-  const tick=()=>{if(++tries>120)return;
-    const busy=!$("celebrate").hidden||($("chest")&&!$("chest").hidden)||document.querySelector(".fmodal,.celov,.bkcel");
-    if(busy)return setTimeout(tick,400);const o=q.shift();bookCelebrate(o,()=>{if(q.length)setTimeout(tick,500)})};
-  setTimeout(tick,900);
+function bkSeen(){
+  const d=today();
+  if(!state.bkCel||state.bkCel.d!==d||!Array.isArray(state.bkCel.k))state.bkCel={d,k:[]};
+  return state.bkCel.k;
 }
-function bookCelebrate(o,after){if(window.VSloveReaderMode?.isClassic()){if(after)after();return;}
+const bkKey=o=>o.bible?"b@"+o.bible:"ms@"+o.ms.id;
+function bkCheck(before){
+  const done=booksFinished(),ms=msShelf(),seen=new Set(bkSeen());
+  for(const o of bkQueue)seen.add(bkKey(o));
+  if(bkActive)seen.add(bkKey(bkActive));
+  const add=o=>{const key=bkKey(o);if(!seen.has(key)){seen.add(key);bkQueue.push(o)}};
+  // Canonical Bible order, not the order in which the plan's tracks were scanned.
+  done.filter(x=>!before.has(x.a+"@"+x.d+"@"+x.plan))
+    .sort((a,b)=>BOOKS.findIndex(x=>x.a===a.a)-BOOKS.findIndex(x=>x.a===b.a))
+    .forEach(x=>add({bible:x.a,d:x.d,plan:x.plan}));
+  ms.filter(o=>o.full&&!before.has("ms@"+o.id)).forEach(o=>add({ms:o}));
+  bkSchedule();
+}
+function bkSchedule(delay=900){
+  if(bkTimer||bkActive||!bkQueue.length)return;
+  bkTimer=setTimeout(()=>{bkTimer=0;bkDrain()},delay);
+}
+function bkDrain(){
+  if(bkActive)return;
+  // Undo or a state refresh can invalidate a queued celebration.
+  const current=bkSnap(),seen=bkSeen();
+  bkQueue=bkQueue.filter(o=>!seen.includes(bkKey(o))&&current.has(o.bible?o.bible+"@"+o.d+"@"+o.plan:"ms@"+o.ms.id));
+  if(!bkQueue.length){showChest();celebrateNext();return}
+  if(!$("celebrate").hidden||!$("chest").hidden||document.querySelector(".fmodal,.celov,.bkcel")){bkSchedule(400);return}
+  const o=bkActive=bkQueue.shift();
+  const after=()=>{
+    bkActive=null;
+    if(bkQueue.length)bkSchedule(350);
+    else{showChest();celebrateNext()}
+  };
+  // Only record a celebration once it is actually presented, not while waiting.
+  try{bookCelebrate(o,after,bkQueue.length);bkSeen().push(bkKey(o));save()}
+  catch(e){console.warn(e);after()}
+}
+function bookCelebrate(o,after,remaining=0){
+  const still=!!window.VSloveReaderMode?.isClassic()||matchMedia("(prefers-reduced-motion: reduce)").matches;
   let title,kind,sub,cover,initials,shelf=[],stats=[],word;
   if(o.bible){const b=BOOK[o.bible]||{n:o.bible,v:[],t:"nt"},have=new Set(booksSummary().map(x=>x[0])),idx=BOOKS.findIndex(x=>x.a===o.bible);
+    for(const pending of bkQueue)if(pending.bible)have.delete(pending.bible);
     title=b.n;kind="Книга Библии прочитана!";initials=b.n.replace(/^Евангелие по /,"По ");cover=b.t==="ot"?["#7a3f1f","#b5703a"]:["#1f3a78","#3f67b8"];
     const n=have.size;sub="Книга "+(have.has(o.bible)?n:n+1)+" из 66 на вашей полке";word="";
     const ch=b.v.length,vv=b.v.reduce((a,c)=>a+c,0);const tot=BOOKS.reduce((a,x)=>a+x.v.reduce((q,c)=>q+c,0),0),rdv=BOOKS.filter(x=>have.has(x.a)||x.a===o.bible).reduce((a,x)=>a+x.v.reduce((q,c)=>q+c,0),0),pc=Math.max(1,Math.round(rdv/tot*100));
@@ -4479,7 +4507,7 @@ function bookCelebrate(o,after){if(window.VSloveReaderMode?.isClassic()){if(afte
     stats=[[m.total,B.k==="ls"?plural(m.total,"сообщение","сообщения","сообщений"):plural(m.total,"глава","главы","глав")],...(days?[[days,plural(days,"день","дня","дней")]]:[]),[n,n===1?"книга":plural(n,"книга","книги","книг")]];
     shelf=Array.from({length:Math.max(8,n+3)},(_,i)=>({on:i<n,me:i===n-1,ms:true}));
   }
-  const ov=el("div","bkcel");ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label",kind);
+  const ov=el("div","bkcel"+(still?" bk-static":""));ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label",kind);
   ov.style.setProperty("--c1",cover[0]);ov.style.setProperty("--c2",cover[1]);
   const rays=el("div","bkrays"),glow=el("div","bkglow"),cv=document.createElement("canvas");cv.className="bkdust";
   const stage=el("div","bkstage"),book=el("div","bkbook");
@@ -4492,28 +4520,30 @@ function bookCelebrate(o,after){if(window.VSloveReaderMode?.isClassic()){if(afte
   txt.append(el("div","bkk",kind),el("h2",null,title),el("div","bksub",sub));
   const st=el("div","bkstats");stats.forEach(([v,l],i)=>{const c=el("div");c.style.animationDelay=(2.3+i*.12)+"s";const bnum=el("b",null,"0");bnum.dataset.v=v;if(l[0]==="%"){bnum.dataset.s="%";l=l.slice(2)}c.append(bnum,el("span",null,l));st.append(c)});
   const sh=el("div","bkshelf"+(o.ms?" ms"+(o.ms.B.k==="ls"?" ls":""):""));shelf.forEach(x=>{const s=el("i",(x.on?"on":"")+(x.me?" me":"")+(x.ot?" ot":""));sh.append(s)});
-  const go=el("button","btn-main bkgo","Поставить на полку 📚");go.type="button";
-  const nx=el("button","linkbtn bknext","Продолжить чтение");nx.type="button";
+  const go=el("button","btn-main bkgo",remaining?"Следующая книга · ещё "+remaining:"Поставить на полку 📚");go.type="button";
+  const nx=el("button","linkbtn bknext",remaining?"Продолжить к следующей книге":"Продолжить чтение");nx.type="button";
   txt.append(st,sh,go,nx);
   ov.append(rays,glow,cv,stage,txt);document.body.append(ov);
+  let closed=false;
+  if(still){st.querySelectorAll("b").forEach(b=>b.textContent=b.dataset.v+(b.dataset.s||""));const close=()=>{if(closed)return;closed=true;ov.remove();if(!remaining&&document.activeElement===go)setPage("awards");after?.()};go.onclick=close;nx.onclick=close;return}
   vibrate([30,60,30,60,80]);
   // золотая пыль поднимается из открытой книги
   let alive=true;const dpr=Math.min(2,window.devicePixelRatio||1),g=cv.getContext("2d");
-  const fit=()=>{cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;g.setTransform(dpr,0,0,dpr,0,0)};fit();
+  const fit=()=>{cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;if(g)g.setTransform(dpr,0,0,dpr,0,0)};fit();
   const P=[];const t0=performance.now();
-  (function frame(now){if(!alive)return;const t=(now-t0)/1000;g.clearRect(0,0,innerWidth,innerHeight);
+  (function frame(now){if(!alive||!g||!ov.isConnected)return;const t=(now-t0)/1000;g.clearRect(0,0,innerWidth,innerHeight);
     const r=book.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height*.45;
     if(t>1.1&&!matchMedia("(prefers-reduced-motion: reduce)").matches){const k=t<2?7:2;for(let i=0;i<k;i++)P.push({x:cx+(Math.random()-.5)*r.width*.9,y:cy+(Math.random()-.5)*20,vx:(Math.random()-.5)*.8,vy:-(1+Math.random()*2.6),r:.8+Math.random()*2.4,l:1,h:Math.random()<.25?"255,255,255":Math.random()<.5?"255,214,120":"255,170,60"})}
     for(let i=P.length-1;i>=0;i--){const p=P[i];p.x+=p.vx+Math.sin((now/400)+i)*.25;p.y+=p.vy;p.vy*=.995;p.l-=.009;if(p.l<=0){P.splice(i,1);continue}
       g.globalAlpha=p.l;g.fillStyle="rgba("+p.h+",1)";g.shadowColor="rgba(255,190,90,.9)";g.shadowBlur=8;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()}
     requestAnimationFrame(frame)})(t0);
   // салют, когда книга раскрывается
-  setTimeout(()=>{try{const r=book.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height*.4,110,["#ffc53d","#ffe08a","#fff","#ff9f43",cover[1]])}catch(e){}},1150);
-  setTimeout(()=>{try{const m=sh.querySelector(".me");if(m){const r=m.getBoundingClientRect();burst(r.left+r.width/2,r.top,40,["#ffc53d","#fff","#ffe08a"],true)}}catch(e){}},3300);
+  setTimeout(()=>{if(!alive)return;try{const r=book.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height*.4,110,["#ffc53d","#ffe08a","#fff","#ff9f43",cover[1]])}catch(e){}},1150);
+  setTimeout(()=>{if(!alive)return;try{const m=sh.querySelector(".me");if(m){const r=m.getBoundingClientRect();burst(r.left+r.width/2,r.top,40,["#ffc53d","#fff","#ffe08a"],true)}}catch(e){}},3300);
   // счётчики
-  setTimeout(()=>st.querySelectorAll("b").forEach(b=>{const v=+b.dataset.v,s=performance.now();(function f(n){const k=Math.min(1,(n-s)/900),e=1-Math.pow(1-k,3);b.textContent=Math.round(v*e)+(b.dataset.s||"");if(k<1)requestAnimationFrame(f)})(s)}),2300);
-  const close=then=>{alive=false;ov.classList.add("out");setTimeout(()=>{ov.remove();if(then)then();if(after)after()},350)};
-  go.addEventListener("click",()=>close(()=>setPage("awards")));
+  setTimeout(()=>{if(!alive)return;st.querySelectorAll("b").forEach(b=>{const v=+b.dataset.v,s=performance.now();(function f(n){const k=Math.min(1,(n-s)/900),e=1-Math.pow(1-k,3);b.textContent=Math.round(v*e)+(b.dataset.s||"");if(k<1&&alive)requestAnimationFrame(f)})(s)})},2300);
+  const close=then=>{if(closed)return;closed=true;alive=false;removeEventListener("resize",fit);ov.classList.add("out");setTimeout(()=>{ov.remove();if(then)then();if(after)after()},350)};
+  go.addEventListener("click",()=>close(remaining?null:()=>setPage("awards")));
   nx.addEventListener("click",()=>close());
   addEventListener("resize",fit,{once:true});
 }

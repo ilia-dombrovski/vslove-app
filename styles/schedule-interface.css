@@ -480,3 +480,13 @@ body[data-page="home"] .app>.top .loginTop{min-width:0;max-width:min(9em,33vw)}
 .reading-multi-leaf .reading-segment-link{display:block;color:inherit;font-weight:700;font-size:.95rem;line-height:1.28;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
 .reading-multi-leaf .cmref{display:flex;flex-direction:column;gap:3px}
 .reading-multi-leaf.reading-book-leaf{cursor:default}
+
+/* Book rewards remain readable in classic mode and with reduced motion. */
+.bkcel.bk-static,.bkcel.bk-static *{animation:none!important;transition:none!important}
+.bkcel.bk-static .bktxt>*{opacity:1}
+.bkcel.bk-static .bkbook{transform:translateX(42px)}
+.bkcel.bk-static .bkcover{transform:rotateY(-145deg)}
+.bkcel.bk-static .bkglow{opacity:.55;transform:scale(1)}
+.bkcel.bk-static .bkrays{opacity:.6}
+.bkcel.bk-static .bklight{opacity:1}
+body:has(.bkcel) .sparks{z-index:9100}

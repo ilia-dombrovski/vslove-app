@@ -870,6 +870,28 @@
     }
   });
 
+  await run("Несколько прочитанных книг открываются по очереди, незаконченная не награждается", async () => {
+    const id="test-book-queue";
+    // Three selected NT books, first daily reading completes two and starts the third.
+    window.ogPlanAdd({id,name:"Три книги",layout:"balanced-v2",books:["Флм.","2 Ин.","Откр."],start:app.today(),mode:"seq",by:"chapters",amount:3});
+    const waitFor=async selector=>{for(let i=0;i<150;i++){const node=document.querySelector(selector);if(node)return node;await new Promise(r=>setTimeout(r,25))}throw Error("Не появилось: "+selector)};
+    window.ogPlanMark(id);
+    equal(app.getState().plans[id].nt.read,[0]);
+    const one=await waitFor(".bkcel");
+    equal(one.querySelector("h2").textContent,"Филимону");
+    equal(document.querySelectorAll(".bkcel").length,1);
+    equal(one.querySelector(".bkgo").textContent.includes("Следующая книга"),true);
+    one.querySelector(".bkgo").click();
+    for(let i=0;i<150&&one.isConnected;i++)await new Promise(r=>setTimeout(r,25));
+    const two=await waitFor(".bkcel");
+    equal(two.querySelector("h2").textContent,"2 Иоанна");
+    equal(document.querySelectorAll(".bkcel").length,1);
+    two.querySelector(".bknext").click();
+    await new Promise(r=>setTimeout(r,800));
+    equal(document.querySelector(".bkcel"),null);
+    equal(app.getState().bkCel.k.filter(k=>k.startsWith("b@")),["b@Флм.","b@2 Ин."]);
+  });
+
   const report = document.createElement("pre");
   report.id = "browser-test-report";
   report.dataset.result = failures ? "fail" : "pass";
