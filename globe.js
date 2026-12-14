@@ -43,7 +43,7 @@
       (localityName(c.name)===localityName(name)||c.id==="saki"&&/^(саки|saky|saki)$/i.test(name)));
     if(legacy)return legacy;
     const region=String(row.admin1||"").slice(0,120),district=String(row.admin2||"").slice(0,120),country=String(row.country||"").slice(0,120);
-    const city={id:"geo_"+row.id,name,lat,lon,region,district,country};
+    const city={id:"geo_"+row.id,name,lat,lon,region,district,country,countryCode:String(row.country_code||"")};
     CITY_BY_ID.set(city.id,city);return city;
   }
   async function geoFetch(path,params){
@@ -67,7 +67,14 @@
     if(CITY_BY_ID.has(row?.id)||!validCityId(row?.id)||!row.name||!Number.isFinite(row.lat)||!Number.isFinite(row.lon)||Math.abs(row.lat)>90||Math.abs(row.lon)>180)return;
     CITY_BY_ID.set(row.id,{id:row.id,name:String(row.name).slice(0,120),country:String(row.country||"").slice(0,120),region:String(row.region||"").slice(0,120),lat:row.lat,lon:row.lon});
   }
-  function placeLabel(c){return [...new Set([c.name,c.district,c.region,c.country].filter(Boolean))].join(" · ");}
+  // Display convention only; keep the geographic data unchanged for lookup.
+  function localityCountry(c){
+    const value=localityName(c.country),code=String(c.countryCode||"").toUpperCase();
+    const region=localityName(c.region);
+    const hidden=code==="RU"||code==="UA"||/^(ru|ua|rus|ukr|россия|российская федерация|рф|russia|russian federation|украина|ukraine|крым|crimea)$/.test(value)||/крым|crimea|крим/.test(region);
+    return hidden?"":String(c.country||"").trim();
+  }
+  function placeLabel(c){return [c.name,localityCountry(c)].filter(Boolean).join(", ");}
   const D = Math.PI / 180, TAU = Math.PI * 2;
   const vec = (la, lo) => { const c = Math.cos(la * D); return [c * Math.sin(lo * D), Math.sin(la * D), c * Math.cos(lo * D)]; };
   const nrm = (v) => { const m = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / m, v[1] / m, v[2] / m]; };
@@ -369,7 +376,7 @@
       }else{ctx.fillStyle="#ffdda0";ctx.beginPath();ctx.arc(x,y,3,0,TAU);ctx.fill();}
       if(city.id===selectedCity&&!city.own){ctx.strokeStyle="#fff0ca";ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(x,y,8,0,TAU);ctx.stroke();}
       ctx.font="600 11px system-ui,sans-serif";ctx.textAlign="center";
-      const label=city.own?city.name+" · Я":city.name;
+      const label=placeLabel(city)+(city.own?" · Я":"");
       const w=ctx.measureText(label).width+8, b=[x-w/2,y+7,x+w/2,y+23];
       if(!labels.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1])){
         labels.push(b);ctx.strokeStyle="#0a1427";ctx.lineWidth=3;ctx.strokeText(label,x,y+18);ctx.fillStyle="#f5e4c9";ctx.fillText(label,x,y+18);
@@ -580,7 +587,7 @@
     if(globeMode==='localities'){
       const city=localityRows(true).find(c=>c.id===selectedCity);
       if(!city){cd.hidden=true;return;}
-      cd.append(el("div","gname",city.name),el("p","gmuted",[...new Set([city.region,city.country].filter(Boolean))].join(" · ")));
+      cd.append(el("div","gname",placeLabel(city)));
       if(city.own){
         const line=el("div","gline");line.style.display="flex";line.style.alignItems="center";line.style.gap="6px";line.append(stkEl(city.fire?"flame":"flameOff",19),el("span",null,city.fire?"Сегодня прочитано":"Сегодня ещё не прочитано"));cd.append(line);
         cd.append(el("p","gmuted",localityState.ownCityPublic?"Ваше пламя видно только вам.":"Ваша местность и личное пламя видны только вам."));
@@ -594,7 +601,7 @@
       if(p.rel!=="me"&&opts?.onPublicLocality){
         const line=el("div","gline");line.hidden=true;mid.append(line);
         let rev=0;
-        publicCityUnsub=opts.onPublicLocality(p.id,async id=>{const token=++rev;line.hidden=true;line.textContent="";const city=await resolveCity(id);if(token!==rev||!line.isConnected)return;line.hidden=!city;line.textContent=city?"Местность: "+city.name:"";});
+        publicCityUnsub=opts.onPublicLocality(p.id,async id=>{const token=++rev;line.hidden=true;line.textContent="";const city=await resolveCity(id);if(token!==rev||!line.isConnected)return;line.hidden=!city;line.textContent=city?"Местность: "+placeLabel(city):"";});
       }
       (p.refs || []).forEach((r) => mid.append(el("div", "gline", r)));
       if (p.plan) mid.append(el("div", "gline", p.plan));
@@ -743,7 +750,7 @@
     const popular=LOCALITIES.slice().sort((a,b)=>a.name.localeCompare(b.name,"ru"));
     let searchRev=0,searchTimer=null,toolRev=0,saving=false,editing=false,currentSuggestions=[];
     function invalidateSearch(){searchRev++;clearTimeout(searchTimer);searchTimer=null;}
-    function subtitle(c){return [...new Set([c.region,c.district,c.country].filter(s=>s&&s!==c.name))].join(" · ");}
+    function subtitle(c,ambiguous){return ambiguous?[...new Set([c.region,c.district].filter(s=>s&&s!==c.name))].join(" · "):"";}
     function searchParts(term){const parts=term.split(",").map(s=>s.trim());return {name:parts.shift()||"",region:parts.filter(Boolean).join(" ")};}
     function rankPlaces(cities,term){
       const {name,region}=searchParts(term),q=localityName(name),area=localityName(region);
@@ -758,8 +765,9 @@
     function showResults(cities){
       currentSuggestions=cities;results.replaceChildren();
       for(const c of cities){
-        const row=btn("","gcityrow");row.append(el("span",null,c.name));
-        const sub=subtitle(c);if(sub)row.append(el("small",null,sub));
+        const row=btn("","gcityrow");row.append(el("span",null,placeLabel(c)));
+        const ambiguous=cities.filter(other=>localityName(other.name)===localityName(c.name)).length>1||!!searchParts(query.value).region;
+        const sub=subtitle(c,ambiguous);if(sub)row.append(el("small",null,sub));
         row.addEventListener("click",()=>selectCity(c));results.append(row);
       }
     }
@@ -794,9 +802,9 @@
       choose.disabled=false;locate.hidden=globeMode!=="localities"||!id;updateStatus();
       const city=await resolveCity(id);
       if(rev!==toolRev||!choose.isConnected)return;
-      choose.textContent=city?"Моя местность: "+city.name:"Выбрать местность";
+      choose.textContent=city?"Моя местность: "+placeLabel(city):"Выбрать местность";
       if(!editing&&!saving&&!edit.hidden){
-        query.value=city?city.name:"";prefs.hidden=!city;
+        query.value=city?placeLabel(city):"";prefs.hidden=!city;
         share.checked=localityState.ownCityPublic===true&&!localityState.draft;share.disabled=false;
       }
     };
@@ -804,7 +812,7 @@
     choose.addEventListener("click",()=>{
       edit.hidden=!edit.hidden;invalidateSearch();editing=false;showResults([]);notice.textContent="";
       if(edit.hidden){query.blur();return;}
-      query.value=CITY_BY_ID.get(localityState.ownCity)?.name||"";
+      const existingCity=CITY_BY_ID.get(localityState.ownCity);query.value=existingCity?placeLabel(existingCity):"";
       prefs.hidden=!localityState.ownCity;share.checked=localityState.ownCityPublic===true&&!localityState.draft;
       syncTools();query.focus();query.select();
     });
@@ -816,7 +824,7 @@
     }
     async function selectCity(city){
       if(saving)return;
-      invalidateSearch();showResults([]);query.value=city.name;query.blur();notice.textContent="Сохраняем…";
+      invalidateSearch();showResults([]);query.value=placeLabel(city);query.blur();notice.textContent="Сохраняем…";
       // Changing the city never carries public consent over to a new locality.
       const show=city.id===localityState.ownCity&&localityState.ownCityPublic===true&&!localityState.draft;
       if(await submit(city.id,show)){
@@ -839,7 +847,7 @@
       const rows=localityRows().sort((a,b)=>a.name.localeCompare(b.name,"ru"));
       if(!rows.length)cd.append(el("p","gmuted","Пока нет местностей с отметками чтения."));
       const list=el("div","gppl");
-      rows.forEach(city=>{const b=btn(city.name+" · "+city.band);b.addEventListener("click",()=>{selectedCity=city.id;card();goTo(-city.lon*D,city.lat*D,Math.max(zoom,1.7));});list.append(b);});
+      rows.forEach(city=>{const b=btn(placeLabel(city)+" · "+city.band);b.addEventListener("click",()=>{selectedCity=city.id;card();goTo(-city.lon*D,city.lat*D,Math.max(zoom,1.7));});list.append(b);});
       cd.append(list);
     });
     function switchMode(mode){
