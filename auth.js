@@ -825,7 +825,7 @@ async function main() {
   }
   function escClose(e) { if (e.key === "Escape") closeProfile(); }
 
-  async function openProfile(id, edit, skipRefresh, preview, localityFocus=false) {
+  async function openProfile(id, edit, skipRefresh, preview) {
     if(window.VSloveReaderMode?.isClassic()&&id!=="me"&&id!==me?.uid)return;
     if (!me) return;
     const viewerUid = me.uid;
@@ -1141,7 +1141,7 @@ async function main() {
       sheet.append(rm);
     }
     mountProfile();
-    if(localityEditor&&localityEditor.isConnected){localityEditor.dispatchEvent(new Event("localitysettings"));if(localityFocus)localityEditor.openLocalityEditor();}
+    if(localityEditor&&localityEditor.isConnected)localityEditor.dispatchEvent(new Event("localitysettings"));
   }
 
   let allOpen = false, allTab = "friends", inlineTab = "friends";
@@ -1488,7 +1488,7 @@ async function main() {
       if(me?.uid!==uid)return false;
       lsSet(localityDraftKey(uid),null);localityDraft=false;
       ownLocality=city;ownCityPublic=!!city&&show===true;
-      refreshLocalities();O().toast(city?"Местность сохранена":"Местность удалена");return true;
+      refreshLocalities();O().toast(city?(show?"Местность сохранена и видна другим":"Местность сохранена. Ваш город скрыт от других."):"Местность удалена");return true;
     }catch(e){
       console.warn("Locality selection failed",e);
       if(me?.uid!==uid)return false;
@@ -2094,13 +2094,8 @@ async function main() {
     const mode=item(" reader-mode-menu",window.VSloveReaderMode?.isClassic()?"readerClassic":"flame","Режим приложения");
     mode.querySelector(".umt").append(el("small","reader-mode-menu-sub",window.VSloveReaderMode?.isClassic()?"Классический":"Продвинутый"));
     mode.onclick=()=>{closeUserMenu();openReaderMode(false)};
-    m.append(who,about);
-    if(!window.VSloveReaderMode?.isClassic()){
-      const loc=item(ownLocality?"":" locality-menu-new","globe",ownLocality?"Моя местность":"Выбрать местность");
-      if(!ownLocality)loc.append(el("span","newbadge","Новое"));
-      loc.addEventListener("click",()=>{closeUserMenu();openProfile("me",true,false,null,true);});m.append(loc);
-    }
-    m.append(mode,bell,statistics);if(!window.VSloveReaderMode?.isClassic())m.append(awards);m.append(out);
+    if(!ownLocality&&!window.VSloveReaderMode?.isClassic())about.append(el("span","newbadge","Новое"));
+    m.append(who,about,mode,bell,statistics);if(!window.VSloveReaderMode?.isClassic())m.append(awards);m.append(out);
     const r = top.getBoundingClientRect();
     m.style.top = (r.bottom + window.scrollY + 6) + "px";
     m.style.right = Math.max(8, document.documentElement.clientWidth - r.right) + "px";
