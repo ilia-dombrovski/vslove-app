@@ -40,23 +40,45 @@
   function preferredPlace(c){
     return priorityCountries.includes(String(c.countryCode||"").toUpperCase())||priorityNames.includes(localityName(c.country))||/крым|crimea|крим/.test(localityName(c.region));
   }
+  const searchAliases=[["мюнхен","munich","münchen","munchen"],["минск","minsk"],["саки","saky","saki"]];
   function searchParts(term){
-    const parts=String(term||"").split(",").map(s=>s.trim());
+    const parts=String(term||"").trim().split(/[,;]+/).map(s=>s.trim());
     let name=parts.shift()||"",region=parts.filter(Boolean).join(" ");
-    if(!region&&/^саки\s+(?:крым|крим)$/i.test(name)){region=name.slice(5);name="Саки";}
+    if(!region){
+      const m=/^(.+?)\s+((?:[\p{L}-]+\s+){0,3}(?:область|обл\.?|край|район|округ|республика|респ\.?))$/iu.exec(name);
+      // The final adjective belongs to the region; preserve multiword city names.
+      if(m){const tokens=name.split(/\s+/);if(tokens.length>=3){region=tokens.slice(-2).join(" ");name=tokens.slice(0,-2).join(" ");}}
+      else if(/^саки\s+(?:крым|крим)$/i.test(name)){region=name.slice(5);name="Саки";}
+    }
     return {name,region};
   }
+  function searchNames(name){
+    const q=localityName(name),group=searchAliases.find(a=>a.includes(q));
+    return group?[...new Set([name,...group])]:[name];
+  }
+  function areaTokens(value){
+    return localityName(value).replace(/[^\p{L}\p{N}\s-]/gu," ").split(/\s+/).filter(t=>t&&!/^(обл|область|области|край|края|район|района|округ|республика|респ|region|oblast|district|province)$/.test(t));
+  }
+  function areaMatches(c,area){
+    const tokens=areaTokens(area),where=areaTokens([c.region,c.district,c.country].filter(Boolean).join(" "));
+    return tokens.length>0&&tokens.every(t=>where.some(w=>w===t||(t.length>=5&&w.length>=5&&w.slice(0,5)===t.slice(0,5))));
+  }
   function placeSearchRank(c,term){
-    const {name,region}=searchParts(term),q=localityName(name),area=localityName(region);
+    const {name,region}=searchParts(term),queries=searchNames(name).map(localityName);
     const titles=[c.name,...(c.aliases||[])].map(localityName);
-    const location=localityName([c.region,c.district,c.country].filter(Boolean).join(" "));
-    const exact=titles.includes(q),prefix=titles.some(t=>t.startsWith(q)),partial=titles.some(t=>t.includes(q));
-    const areaMatch=!!area&&location.includes(area);
-    return (areaMatch?10000:0)+(exact?1000:prefix?300:partial?100:0)+(preferredPlace(c)?500:0)+(c.id==="saki"&&exact?100:0);
+    const exact=titles.some(t=>queries.includes(t)),prefix=titles.some(t=>queries.some(q=>t.startsWith(q))),partial=titles.some(t=>queries.some(q=>t.includes(q)));
+    const areaMatch=areaMatches(c,region);
+    return (areaMatch?10000:0)+(exact?2000:prefix?600:partial?200:0)+(preferredPlace(c)?100:0)+(c.id==="saki"&&exact?100:0);
   }
   function rankLocalitySuggestions(cities,term){
-    return [...new Map(cities.map(c=>[c.id,c])).values()].map((c,i)=>({c,i,score:placeSearchRank(c,term)}))
-      .sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,12).map(x=>x.c);
+    const {region}=searchParts(term),unique=[...new Map(cities.map(c=>[c.id,c])).values()];
+    const matching=region?unique.filter(c=>areaMatches(c,region)):[];
+    return (matching.length?matching:unique).map((c,i)=>({c,i,score:placeSearchRank(c,term)}))
+      .sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,50).map(x=>x.c);
+  }
+  function suggestionArea(c){
+    const country=localityName(c.country);
+    return [...new Set([c.region,c.district].filter(s=>s&&localityName(s)!==localityName(c.name)&&localityName(s)!==country))].join(" · ");
   }
   function normalizePlace(row){
     if(!row||!Number.isSafeInteger(row.id)||row.id<=0||!/^PPL/.test(row.feature_code||""))return null;
@@ -64,7 +86,7 @@
     if(!name||!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return null;
     const legacy=LOCALITIES.find(c=>Math.hypot(c.lat-lat,(c.lon-lon)*Math.cos(lat*Math.PI/180))<.075&&
       (localityName(c.name)===localityName(name)||c.id==="saki"&&/^(саки|saky|saki)$/i.test(name)));
-    if(legacy)return legacy;
+    if(legacy){legacy.region=String(row.admin1||legacy.region||"").slice(0,120);legacy.district=String(row.admin2||legacy.district||"").slice(0,120);return legacy;}
     const region=String(row.admin1||"").slice(0,120),district=String(row.admin2||"").slice(0,120),country=String(row.country||"").slice(0,120);
     const city={id:"geo_"+row.id,name,lat,lon,region,district,country,countryCode:String(row.country_code||"")};
     CITY_BY_ID.set(city.id,city);return city;
@@ -90,14 +112,8 @@
     if(CITY_BY_ID.has(row?.id)||!validCityId(row?.id)||!row.name||!Number.isFinite(row.lat)||!Number.isFinite(row.lon)||Math.abs(row.lat)>90||Math.abs(row.lon)>180)return;
     CITY_BY_ID.set(row.id,{id:row.id,name:String(row.name).slice(0,120),country:String(row.country||"").slice(0,120),region:String(row.region||"").slice(0,120),lat:row.lat,lon:row.lon});
   }
-  // Display convention only; keep the geographic data unchanged for lookup.
-  function localityCountry(c){
-    const value=localityName(c.country),code=String(c.countryCode||"").toUpperCase();
-    const region=localityName(c.region);
-    const hidden=code==="RU"||code==="UA"||/^(ru|ua|rus|ukr|россия|российская федерация|рф|russia|russian federation|украина|ukraine|крым|crimea)$/.test(value)||/крым|crimea|крим/.test(region);
-    return hidden?"":String(c.country||"").trim();
-  }
-  function placeLabel(c){return [c.name,localityCountry(c)].filter(Boolean).join(", ");}
+  // Geographic metadata is retained for search only; display just the locality name.
+  function placeLabel(c){return String(c.name||"").trim();}
   const D = Math.PI / 180, TAU = Math.PI * 2;
   const vec = (la, lo) => { const c = Math.cos(la * D); return [c * Math.sin(lo * D), Math.sin(la * D), c * Math.cos(lo * D)]; };
   const nrm = (v) => { const m = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / m, v[1] / m, v[2] / m]; };
@@ -902,9 +918,9 @@
     const popular=LOCALITIES.slice().sort((a,b)=>a.name.localeCompare(b.name,"ru"));
     let searchRev=0,searchTimer=null,toolRev=0,saving=false,editing=false,currentSuggestions=[],pendingCity=null;
     function invalidateSearch(){searchRev++;clearTimeout(searchTimer);searchTimer=null;}
-    function subtitle(c){return [...new Set([c.region,c.district].filter(s=>s&&s!==c.name))].join(" · ");}
+    const subtitle=suggestionArea;
     const rankPlaces=rankLocalitySuggestions;
-    function localMatches(term){const q=localityName(searchParts(term).name);return q?popular.filter(c=>[c.name,...(c.aliases||[])].some(n=>localityName(n).includes(q))):[];}
+    function localMatches(term){const q=searchNames(searchParts(term).name).map(localityName).filter(Boolean);return q.length?popular.filter(c=>[c.name,...(c.aliases||[])].some(n=>q.some(s=>localityName(n).includes(s)))):[];}
     function showResults(cities){
       currentSuggestions=cities;results.replaceChildren();
       for(const c of cities){
@@ -920,8 +936,8 @@
       try{
         const isCurrent=()=>rev===searchRev&&edit.isConnected&&!edit.hidden;
         const collected=[...local];
-        const request=async(countryCode)=>{
-          const params={name,count:countryCode?60:100,language:"ru"};
+        const request=async(countryCode,searchName=name)=>{
+          const params={name:searchName,count:100,language:"ru"};
           if(countryCode)params.countryCode=countryCode;
           try{
             const response=await geoFetch("search",params);
@@ -932,14 +948,14 @@
         };
         // Query the main readership's countries separately: global population ranking
         // alone can omit smaller towns and villages.
-        const outcomes=await Promise.all([request("RU"),request("UA"),request("KZ"),request("BY"),request("")]);
+        const variants=searchNames(name).filter(n=>localityName(n)!==localityName(name));
+        const outcomes=await Promise.all([request("RU"),request("UA"),request("KZ"),request("BY"),request(""),...variants.map(n=>request("",n))]);
         if(!isCurrent())return;
-        const regional=collected.filter(preferredPlace);
-        if(!regional.some(c=>localityName(c.name)===localityName(name))){
+        if(!collected.some(c=>searchNames(name).map(localityName).includes(localityName(c.name)))||(searchParts(term).region&&!collected.some(c=>areaMatches(c,searchParts(term).region)))){
           const extra=await Promise.all(["KG","UZ","MD","AM","GE","AZ","TJ","TM"].map(request));outcomes.push(...extra);
         }
         if(!isCurrent())return;
-        showResults(rankPlaces(collected,term));notice.textContent=collected.length?"":outcomes.some(Boolean)?"Не найдено. Проверьте название.":"Поиск недоступен. Попробуйте ещё раз.";
+        showResults(rankPlaces(collected,term));const area=searchParts(term).region;notice.textContent=collected.length?(area&&!collected.some(c=>areaMatches(c,area))?"В указанной области совпадений нет. Проверьте название.":""):outcomes.some(Boolean)?"Не найдено. Проверьте название.":"Поиск недоступен. Попробуйте ещё раз.";
       }catch(e){if(rev===searchRev&&edit.isConnected&&!edit.hidden){showResults(rankPlaces(local,term));notice.textContent=local.length?"":"Поиск недоступен. Попробуйте ещё раз."}}
     }
     function scheduleSearch(){
