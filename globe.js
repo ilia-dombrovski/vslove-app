@@ -291,7 +291,8 @@
   let clusters = [];
   let globeMode = 'readers', localityState = {}, localityHits = [], selectedCity = null, savedReaderView = null, publicCityUnsub = null;
   let cyw = 1, syw = 0, cp = 1, sp = 0, newIdx = -1;
-  const L = nrm([-0.55, 0.45, 0.7]), ZMAX = 10; // можно приблизить к самой земле
+  const L = nrm([-0.55, 0.45, 0.7]), ZMAX = 10;
+  const maxGlobeZoom=()=>globeMode==="localities"?36:ZMAX; // можно приблизить к самой земле
   const sh = (a) => ((a + Math.PI) % TAU + TAU) % TAU - Math.PI;
   const yday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   // стих, который затронул (сегодня или вчера)
@@ -310,7 +311,7 @@
 
   function rot(v) { const x1 = v[0] * cyw + v[2] * syw, z1 = -v[0] * syw + v[2] * cyw; return [x1, v[1] * cp - z1 * sp, v[1] * sp + z1 * cp]; }
   // ровный перелёт: поворот и приближение/отдаление идут вместе по одной плавной кривой
-  function goTo(y1, p1, z1, ms) { p1 = Math.max(-1.45, Math.min(1.45, p1)); z1 = Math.max(0.8, Math.min(ZMAX, z1)); vx = vy = 0; fly = false;
+  function goTo(y1, p1, z1, ms) { p1 = Math.max(-1.45, Math.min(1.45, p1)); z1 = Math.max(0.8, Math.min(maxGlobeZoom(), z1)); vx = vy = 0; fly = false;
     anim = { t0: performance.now(), d: ms || 1100, y0: yaw, p0: pitch, z0: zoom, y1: yaw + sh(y1 - yaw), p1, z1 }; }
   function flyTo(lat, lon) { ty = yaw + sh(-lon - yaw); tp = Math.max(-1.45, Math.min(1.45, lat)); vx = vy = 0; fly = true; }
   const match = (p) => filt === "fire" ? p.fire : filt === "verse" ? hasVerse(p) : filt === "new" ? (p.rel === "" || p.rel === "req") : true;
@@ -380,16 +381,38 @@
     if(root!==currentRoot||globeMode!=="localities"||localityState.ownCity!==id||!city)return false;
     selectedCity=id;card();stat();goTo(-city.lon*D,city.lat*D,Math.max(1.25,Math.min(zoom,2)),650);return true;
   }
+  // Natural Earth 1:110m (public domain). Physical land only: national
+  // polygons dissolved, simplified, split into bounded tiles; no state lines.
+  // Source: https://www.naturalearthdata.com/ ; data quantized to 0.05 degrees.
+  const LAND_DATA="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";
+  let physicalLand=null;
+  function decodeLand(s){
+ const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+ const bytes=[];let acc=0,bits=0;
+ for(const c of s){if(c==="=")break;const x=alphabet.indexOf(c);if(x<0)throw Error("bad b64");acc=(acc<<6)|x;bits+=6;if(bits>=8){bits-=8;bytes.push((acc>>>bits)&255);}}
+ let i=0;
+ function read(){let v=0,shift=0,b;do{if(i>=bytes.length||shift>28)throw Error("bad geometry");b=bytes[i++];v|=(b&127)<<shift;shift+=7;}while(b&128);return (v>>>1)^-(v&1);}
+ const rings=[];
+ while(i<bytes.length){let n=read(),x=0,y=0;const pts=[];if(n<3||n>5000)throw Error("ring length "+n);while(n--){x+=read();y+=read();if(Math.abs(x)>3600||Math.abs(y)>1800)throw Error("invalid coordinate");pts.push([x/20,y/20]);}rings.push(pts);}
+ return rings;
+}
+  function landRings(){
+    if(!physicalLand)physicalLand=decodeLand(LAND_DATA).map(p=>dens(p));
+    return physicalLand;
+  }
+  const referenceCities=LOCALITIES.concat([
+    {id:"ref-evpatoria",name:"Евпатория",country:"Крым",lat:45.19,lon:33.36},
+    {id:"ref-simferopol",name:"Симферополь",country:"Крым",lat:44.95,lon:34.10},
+    {id:"ref-sevastopol",name:"Севастополь",country:"Крым",lat:44.60,lon:33.53},
+    {id:"ref-kerch",name:"Керчь",country:"Крым",lat:45.36,lon:36.47},
+    {id:"ref-yalta",name:"Ялта",country:"Крым",lat:44.50,lon:34.17}
+  ]);
+  const majorReference=new Set(["moscow","spb","rostov","kyiv","minsk","astana","almaty","kazan","novosibirsk","ekb","berlin","london","paris","newyork","tokyo","sydney"]);
   function drawLocalities(cx,cy,R) {
     ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,R,0,TAU); ctx.clip();
-    CONT.forEach(c => {
-      const path = new Path2D(); let visible = false;
-      c.vs.forEach(vs => {if(ring(path,vs,cx,cy,R)) visible = true;});
-      if(visible){ctx.fillStyle="#385a60";ctx.fill(path);}
-    });
-    const antarctica = new Path2D(); if(ring(antarctica,ANT,cx,cy,R)){ctx.fillStyle="#819ba8";ctx.fill(antarctica);}
-    ctx.strokeStyle="rgba(164,200,189,.46)";ctx.lineWidth=1;
-    CONT.forEach(c=>c.vs.forEach(vs=>coast(vs,cx,cy,R)));
+    const land=new Path2D();
+    for(const vs of landRings())ring(land,vs,cx,cy,R);
+    ctx.fillStyle="#426967";ctx.fill(land);
     ctx.restore();
     ctx.strokeStyle="rgba(140,190,255,.55)";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(cx,cy,R,0,TAU);ctx.stroke();
     localityHits=[];
@@ -401,6 +424,16 @@
       localityHits.push({...city,x,y,z:p[2]});
     }
     const labels=[];
+    function drawCityLabel(label,x,y,color,fontSize=11){
+      ctx.font="600 "+fontSize+"px system-ui,sans-serif";ctx.textAlign="center";
+      const w=ctx.measureText(label).width+8,ht=fontSize+7;
+      const candidates=[[x,y+18],[x,y-12],[x+w/2+7,y+4],[x-w/2-7,y+4],[x,y+34]];
+      for(const [lx,ly] of candidates){
+        const b=[lx-w/2,ly-ht+4,lx+w/2,ly+4];
+        if(b[0]<2||b[1]<2||b[2]>W-2||b[3]>H-2||labels.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]))continue;
+        labels.push(b);ctx.strokeStyle="#0a1427";ctx.lineWidth=3;ctx.strokeText(label,lx,ly);ctx.fillStyle=color;ctx.fillText(label,lx,ly);return;
+      }
+    }
     localityHits.slice().sort((a,b)=>(b.id===selectedCity)-(a.id===selectedCity)||Number(b.own===true)-Number(a.own===true)||b.z-a.z).forEach(city=>{
       const {x,y,z}=city;
       ctx.globalAlpha=Math.min(1,z*4);
@@ -415,14 +448,24 @@
         else {ctx.fillStyle="#9dcbff";ctx.beginPath();ctx.arc(x,y,3,0,TAU);ctx.fill();}
       }else{ctx.fillStyle="#ffdda0";ctx.beginPath();ctx.arc(x,y,3,0,TAU);ctx.fill();}
       if(city.id===selectedCity&&!city.own){ctx.strokeStyle="#fff0ca";ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(x,y,8,0,TAU);ctx.stroke();}
-      ctx.font="600 11px system-ui,sans-serif";ctx.textAlign="center";
-      const label=placeLabel(city)+(city.own?" · Я":"");
-      const w=ctx.measureText(label).width+8, b=[x-w/2,y+7,x+w/2,y+23];
-      if(!labels.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1])){
-        labels.push(b);ctx.strokeStyle="#0a1427";ctx.lineWidth=3;ctx.strokeText(label,x,y+18);ctx.fillStyle="#f5e4c9";ctx.fillText(label,x,y+18);
-      }
+      drawCityLabel(placeLabel(city)+(city.own?" · Я":""),x,y,"#f5e4c9");
       ctx.globalAlpha=1;
     });
+    // Neutral geographic reference points do not indicate app users or reading.
+    if(zoom>=1.55){
+      for(const c of referenceCities){
+        const detail=c.country==="Крым";
+        if(detail?zoom<6:!majorReference.has(c.id)&&zoom<3)continue;
+        if(rows.some(a=>a.id===c.id||localityName(a.name)===localityName(c.name)&&Math.hypot(a.lat-c.lat,a.lon-c.lon)<.15))continue;
+        const p=rot(vec(c.lat,c.lon));if(p[2]<.15)continue;
+        const x=cx+p[0]*R,y=cy-p[1]*R;
+        if(x<3||y<3||x>W-3||y>H-3||localityHits.some(a=>Math.hypot(a.x-x,a.y-y)<5))continue;
+        ctx.globalAlpha=Math.min(.85,p[2]*2);
+        ctx.fillStyle="#bdcfcb";ctx.beginPath();ctx.arc(x,y,1.8,0,TAU);ctx.fill();
+        drawCityLabel(placeLabel(c),x,y,"#c6d6d5",10);
+        ctx.globalAlpha=1;
+      }
+    }
   }
   function frame(ts) {
     raf = requestAnimationFrame(frame);
@@ -571,14 +614,14 @@
     const pts = new Map(); let pinch = null;
     const pdist = () => { const a = [...pts.values()]; return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1; };
     cv.addEventListener("pointerdown", (e) => { pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 2) { anim = null; pinch = { d: pdist(), z: tz }; moved = 99; vx = vy = 0; } });
-    cv.addEventListener("pointermove", (e) => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pinch && pts.size >= 2) tz = Math.max(0.8, Math.min(ZMAX, pinch.z * pdist() / pinch.d)); });
+    cv.addEventListener("pointermove", (e) => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pinch && pts.size >= 2) tz = Math.max(0.8, Math.min(maxGlobeZoom(), pinch.z * pdist() / pinch.d)); });
     const pend = (e) => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (pts.size === 1) { const a = [...pts.values()][0]; lx0 = a.x; ly0 = a.y; } };
     cv.addEventListener("pointerup", pend); cv.addEventListener("pointercancel", pend);
     cv.addEventListener("pointerdown", (e) => { anim = null; if (pts.size > 1) return; drag = true; fly = false; moved = 0; lx0 = e.clientX; ly0 = e.clientY; vx = vy = 0; ty = yaw; tp = pitch; try { cv.setPointerCapture(e.pointerId); } catch (x) {} cv.style.cursor = "grabbing"; });
     cv.addEventListener("pointermove", (e) => { if (!drag || pinch) return; const dx = e.clientX - lx0, dy = e.clientY - ly0; lx0 = e.clientX; ly0 = e.clientY; moved += Math.abs(dx) + Math.abs(dy); const k = 0.0055 / zoom; ty += dx * k; tp += dy * k; vx = vx * 0.6 + dx * k * 0.4; vy = vy * 0.6 + dy * k * 0.4; lastT = performance.now(); });
     const end = (e) => { if (!drag || pts.size > 0) return; drag = false; idleT = performance.now(); cv.style.cursor = "grab"; if (performance.now() - lastT > 90) vx = vy = 0; if (moved < 7) { const r = cv.getBoundingClientRect(); tap(e.clientX - r.left, e.clientY - r.top); } };
     cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
-    cv.addEventListener("wheel", (e) => { e.preventDefault(); tz = Math.max(0.8, Math.min(ZMAX, tz * (e.deltaY < 0 ? 1.1 : 0.9))); }, { passive: false });
+    cv.addEventListener("wheel", (e) => { e.preventDefault(); tz = Math.max(0.8, Math.min(maxGlobeZoom(), tz * (e.deltaY < 0 ? 1.1 : 0.9))); }, { passive: false });
   }
   function tap(x, y) {
     if(globeMode==='localities'){
@@ -782,7 +825,7 @@
       readers.setAttribute("aria-pressed",String(!isLocal));localities.setAttribute("aria-pressed",String(isLocal));
       chips.hidden=isLocal;ic.hidden=isLocal;
       sel=selB=null;selectedCity=null;localityHits=[];
-      stage.querySelector(".ghint").textContent=isLocal?"Крутите глобус · нажмите на местность":"Крутите в любую сторону · нажмите на человека";
+      stage.querySelector(".ghint").textContent=isLocal?"Крутите и приближайте · огоньки — чтение":"Крутите в любую сторону · нажмите на человека";
       root.setAttribute("aria-label",isLocal?"Глобус местностей":"Глобус читателей");
       if(isLocal){if(localityState.ownCity)focusOwnLocality();else goTo(-30*D,45*D,1,650);}
       else if(savedReaderView)goTo(savedReaderView.yaw,savedReaderView.pitch,savedReaderView.zoom,650);
