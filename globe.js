@@ -30,6 +30,8 @@
     { n: "Австралия", sec: "Общие послания и Откровение", nt: true, a: 58, b: 66, p: [AU, NG] }
   ];
 
+  const LOCALITIES = [["moscow","Москва","Россия",55.7558,37.6173],["spb","Санкт-Петербург","Россия",59.9343,30.3351],["kazan","Казань","Россия",55.7961,49.1064],["ekb","Екатеринбург","Россия",56.8389,60.6057],["novosibirsk","Новосибирск","Россия",55.0084,82.9357],["nnov","Нижний Новгород","Россия",56.3269,44.0059],["samara","Самара","Россия",53.1959,50.1002],["rostov","Ростов-на-Дону","Россия",47.2357,39.7015],["krasnodar","Краснодар","Россия",45.0355,38.9753],["voronezh","Воронеж","Россия",51.672,39.1843],["perm","Пермь","Россия",58.0105,56.2502],["ufa","Уфа","Россия",54.7388,55.9721],["chelyabinsk","Челябинск","Россия",55.1644,61.4368],["omsk","Омск","Россия",54.9885,73.3242],["krasnoyarsk","Красноярск","Россия",56.0153,92.8932],["irkutsk","Иркутск","Россия",52.2869,104.305],["vladivostok","Владивосток","Россия",43.1155,131.8855],["khabarovsk","Хабаровск","Россия",48.4802,135.0719],["tyumen","Тюмень","Россия",57.153,65.5343],["tver","Тверь","Россия",56.8587,35.9176],["tula","Тула","Россия",54.193,37.6175],["kaliningrad","Калининград","Россия",54.7104,20.4522],["minsk","Минск","Беларусь",53.9006,27.559],["gomel","Гомель","Беларусь",52.4345,30.9754],["brest","Брест","Беларусь",52.0976,23.7341],["kyiv","Киев","Украина",50.4501,30.5234],["lviv","Львов","Украина",49.8397,24.0297],["odesa","Одесса","Украина",46.4825,30.7233],["kharkiv","Харьков","Украина",49.9935,36.2304],["dnipro","Днепр","Украина",48.4647,35.0462],["almaty","Алматы","Казахстан",43.222,76.8512],["astana","Астана","Казахстан",51.1694,71.4491],["bishkek","Бишкек","Кыргызстан",42.8746,74.5698],["tashkent","Ташкент","Узбекистан",41.2995,69.2401],["tbilisi","Тбилиси","Грузия",41.7151,44.8271],["yerevan","Ереван","Армения",40.1872,44.5152],["baku","Баку","Азербайджан",40.4093,49.8671],["chisinau","Кишинёв","Молдова",47.0105,28.8638],["riga","Рига","Латвия",56.9496,24.1052],["tallinn","Таллин","Эстония",59.437,24.7536],["vilnius","Вильнюс","Литва",54.6872,25.2797],["helsinki","Хельсинки","Финляндия",60.1699,24.9384],["warsaw","Варшава","Польша",52.2297,21.0122],["berlin","Берлин","Германия",52.52,13.405],["prague","Прага","Чехия",50.0755,14.4378],["vienna","Вена","Австрия",48.2082,16.3738],["london","Лондон","Великобритания",51.5072,-0.1276],["paris","Париж","Франция",48.8566,2.3522],["telaviv","Тель-Авив","Израиль",32.0853,34.7818],["istanbul","Стамбул","Турция",41.0082,28.9784],["newyork","Нью-Йорк","США",40.7128,-74.006],["losangeles","Лос-Анджелес","США",34.0522,-118.2437],["toronto","Торонто","Канада",43.6532,-79.3832],["taipei","Тайбэй","Тайвань",25.033,121.5654],["seoul","Сеул","Южная Корея",37.5665,126.978],["tokyo","Токио","Япония",35.6762,139.6503],["singapore","Сингапур","Сингапур",1.3521,103.8198],["sydney","Сидней","Австралия",-33.8688,151.2093],["saopaulo","Сан-Паулу","Бразилия",-23.5505,-46.6333],["capetown","Кейптаун","ЮАР",-33.9249,18.4241]].map(([id,name,country,lat,lon]) => ({id,name,country,lat,lon}));
+  const CITY_BY_ID = new Map(LOCALITIES.map(c => [c.id,c]));
   const D = Math.PI / 180, TAU = Math.PI * 2;
   const vec = (la, lo) => { const c = Math.cos(la * D); return [c * Math.sin(lo * D), Math.sin(la * D), c * Math.cos(lo * D)]; };
   const nrm = (v) => { const m = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / m, v[1] / m, v[2] / m]; };
@@ -131,6 +133,15 @@
 .gmodal .gtop h2{margin:0;font-size:1.15rem;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gmodal .gtop .gchip{flex:none;font-size:.8rem;padding:6px 10px}
 .gmodal .gx{width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#eef0fa;font-size:1.1rem;cursor:pointer}
+.gmodal .gmodes{display:flex;gap:4px;padding:3px;background:#141a35;border:1px solid #293252;border-radius:12px}
+.gmodal .gmodes button{flex:1;background:transparent;border:0;border-radius:9px;color:#aab2d1;padding:9px 5px;font:inherit;font-weight:600;cursor:pointer}
+.gmodal .gmodes button[aria-pressed=true]{background:#293451;color:#ffdcaa}
+.gmodal .glocaltools{display:flex;gap:6px;align-items:center}
+.gmodal .glocaltools[hidden],.gmodal .gchips[hidden],.gmodal .gisl[hidden],.gmodal .glocaledit[hidden]{display:none}
+.gmodal .glocaltools .gbtn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.gmodal .glocaledit{padding:10px;border:1px solid #34405e;border-radius:12px;background:#141a35}
+.gmodal .glocaledit select{width:100%;margin:8px 0;padding:9px;color:#eef0fa;background:#202944;border:1px solid #465373;border-radius:8px;font:inherit}
+.gmodal .glocaledit .gacts{flex-wrap:wrap}
 .gmodal .gsearch{display:flex;gap:8px}
 .gmodal input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#eef0fa;font:inherit}
 .gmodal .gbtn{padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#eef0fa;font:inherit;font-size:.9rem;font-weight:600;cursor:pointer;white-space:nowrap}
@@ -185,6 +196,7 @@
   let opts = null, people = [], root = null, cv = null, ctx = null, raf = 0, W = 0, H = 0, dpr = 1, ro = null;
   let anim = null, OS = 0, yaw = 0, pitch = 0, ty = 0, tp = 0, zoom = 1, tz = 1, vx = 0, vy = 0, fly = false, sel = null, selB = null, filt = "all", t = 0, drag = false, lastT = 0, idleT = 0;
   let clusters = [];
+  let globeMode = 'readers', localityState = {}, localityHits = [], selectedCity = null, savedReaderView = null;
   let cyw = 1, syw = 0, cp = 1, sp = 0, newIdx = -1;
   const L = nrm([-0.55, 0.45, 0.7]), ZMAX = 10; // можно приблизить к самой земле
   const sh = (a) => ((a + Math.PI) % TAU + TAU) % TAU - Math.PI;
@@ -252,6 +264,49 @@
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   }
 
+  function localityRows() {
+    return (localityState.cities || []).map(row => {
+      const city = CITY_BY_ID.get(row.id);
+      return city && {...city,count:row.count};
+    }).filter(Boolean);
+  }
+  function drawLocalities(cx,cy,R) {
+    ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,R,0,TAU); ctx.clip();
+    CONT.forEach(c => {
+      const path = new Path2D(); let visible = false;
+      c.vs.forEach(vs => {if(ring(path,vs,cx,cy,R)) visible = true;});
+      if(visible){ctx.fillStyle="#385a60";ctx.fill(path);}
+    });
+    const antarctica = new Path2D(); if(ring(antarctica,ANT,cx,cy,R)){ctx.fillStyle="#819ba8";ctx.fill(antarctica);}
+    ctx.strokeStyle="rgba(164,200,189,.46)";ctx.lineWidth=1;
+    CONT.forEach(c=>c.vs.forEach(vs=>coast(vs,cx,cy,R)));
+    ctx.restore();
+    ctx.strokeStyle="rgba(140,190,255,.55)";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(cx,cy,R,0,TAU);ctx.stroke();
+    localityHits=[];
+    const rows=localityRows();
+    for(const city of rows){
+      const p=rot(vec(city.lat,city.lon)); if(p[2]<=.06)continue;
+      const x=cx+p[0]*R,y=cy-p[1]*R;
+      if(x<-20||y<-20||x>W+20||y>H+20)continue;
+      localityHits.push({...city,x,y,z:p[2]});
+    }
+    const labels=[];
+    localityHits.slice().sort((a,b)=>(b.id===selectedCity)-(a.id===selectedCity)||b.z-a.z).forEach(city=>{
+      const {x,y,z}=city;
+      ctx.globalAlpha=Math.min(1,z*4);
+      const glow=ctx.createRadialGradient(x,y,0,x,y,15);
+      glow.addColorStop(0,"rgba(255,182,76,.8)");glow.addColorStop(1,"rgba(255,153,49,0)");
+      ctx.fillStyle=glow;ctx.beginPath();ctx.arc(x,y,15,0,TAU);ctx.fill();
+      ctx.fillStyle="#ffdda0";ctx.beginPath();ctx.arc(x,y,3,0,TAU);ctx.fill();
+      if(city.id===selectedCity){ctx.strokeStyle="#fff0ca";ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(x,y,8,0,TAU);ctx.stroke();}
+      ctx.font="600 11px system-ui,sans-serif";ctx.textAlign="center";
+      const w=ctx.measureText(city.name).width+8, b=[x-w/2,y+7,x+w/2,y+23];
+      if(!labels.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1])){
+        labels.push(b);ctx.strokeStyle="#0a1427";ctx.lineWidth=3;ctx.strokeText(city.name,x,y+18);ctx.fillStyle="#f5e4c9";ctx.fillText(city.name,x,y+18);
+      }
+      ctx.globalAlpha=1;
+    });
+  }
   function frame(ts) {
     raf = requestAnimationFrame(frame);
     t = ts / 1000;
@@ -278,6 +333,7 @@
     let g = ctx.createRadialGradient(cx, cy, R * 0.92, cx, cy, R * 1.22); g.addColorStop(0, "rgba(90,160,255,.45)"); g.addColorStop(1, "rgba(90,160,255,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R * 1.22, 0, TAU); ctx.fill();
     g = ctx.createRadialGradient(lx, ly, R * 0.05, cx, cy, R); g.addColorStop(0, "#3b86e8"); g.addColorStop(0.55, "#164a9e"); g.addColorStop(1, "#061433"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill();
     ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.clip();
+    if (globeMode === 'localities') { ctx.restore(); drawLocalities(cx,cy,R); return; }
     const ap = new Path2D(); if (ring(ap, ANT, cx, cy, R)) { ctx.fillStyle = "#dde6f0"; ctx.fill(ap); }
     ctx.lineJoin = "round";
     books.forEach((o) => { const c = rot(o.c); o.z = c[2]; o.path = null; o.sx = cx + c[0] * R; o.sy = cy - c[1] * R; o.lc = lit(c); });
@@ -408,6 +464,12 @@
     cv.addEventListener("wheel", (e) => { e.preventDefault(); tz = Math.max(0.8, Math.min(ZMAX, tz * (e.deltaY < 0 ? 1.1 : 0.9))); }, { passive: false });
   }
   function tap(x, y) {
+    if(globeMode==='localities'){
+      const city=localityHits.slice().sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];
+      if(city&&Math.hypot(city.x-x,city.y-y)<22){selectedCity=city.id;card();goTo(-city.lon*D,city.lat*D,Math.max(zoom,1.7));}
+      else {selectedCity=null;card();}
+      return;
+    }
     let best = null, bd = 22;
     people.forEach((p) => { if (!(p.z > 0.05) || !p.solo) return; const d = Math.hypot(p.sx - x, p.sy - 6 - y); if (d < bd) { bd = d; best = p; } });
     if (best) return pick(best);
@@ -439,11 +501,18 @@
     card0();
     const cd = root && root.querySelector(".gcard"); if (!cd || cd.hidden) return;
     const x = el("button", "gcx", "✕"); x.type = "button"; x.setAttribute("aria-label", "Закрыть карточку");
-    x.addEventListener("click", () => { sel = selB = null; card(); });
+    x.addEventListener("click", () => { sel = selB = null; selectedCity = null; card(); });
     cd.prepend(x);
   }
   function card0() {
     const cd = root.querySelector(".gcard"); cd.textContent = ""; cd.hidden = false;
+    if(globeMode==='localities'){
+      const city=localityRows().find(c=>c.id===selectedCity);
+      if(!city){cd.hidden=true;return;}
+      cd.append(el("div","gname",city.name),el("p","gmuted",city.country));
+      cd.append(el("p","gline",city.count<3?"Сегодня здесь читают Слово.":"Сегодня прочитали: "+city.count));
+      return;
+    }
     if (sel) {
       const p = sel, row = el("div", "gperson"), mid = el("div"); mid.style.minWidth = "0";
       mid.append(el("div", "gname", p.rel === "me" ? (p.name || "Вы") + " (вы)" : (p.name || "Читатель")));
@@ -520,6 +589,11 @@
 
   function stat() {
     const s = root.querySelector(".gstat"), ids = new Set(), lit = new Set(), t0 = today();
+    if(globeMode==='localities'){
+      const rows=localityRows();
+      s.textContent=localityState.error?"Местности пока недоступны":localityState.loading||opts?.loading?"Загружаю местности…":rows.length?"Местностей, где читают сегодня: "+rows.length:"Сегодня пока нет отметок по местностям";
+      return;
+    }
     // считаем всех читателей, даже тех, кого пока некуда поставить на карте (иначе число «прыгало» по мере загрузки)
     people.forEach((p) => { ids.add(p.id); if (p.o ? p.fire : p.lit === t0) lit.add(p.id); });
     s.textContent = opts && opts.loading ? "Загружаю читателей…" : "«В Слове»: " + ids.size + " · пламенеют: " + lit.size;
@@ -542,8 +616,9 @@
   function open(o) {
     addCss(); build(); close();
     opts = o || {}; people = expand(opts.people); filt = "all"; newIdx = -1;
+    globeMode="readers"; localityState={loading:true}; selectedCity=null; localityHits=[]; savedReaderView=null;
     root = el("div", "gmodal"); root.setAttribute("role", "dialog"); root.setAttribute("aria-label", "Глобус читателей");
-    const topb = el("div", "gtop"); topb.append(el("h2", null, "Глобус читателей"));
+    const topb = el("div", "gtop"); topb.append(el("h2", null, "Глобус"));
 
     const chips = el("div", "gchips");
     [["all", "Все", "globe"], ["fire", "Пламенеют", "flame"], ["verse", "Стихи", ""], ["me", "Я", "pin"]].forEach(([f, txt, ic]) => {
@@ -568,7 +643,59 @@
     zi.type = zo.type = "button"; zi.setAttribute("aria-label", "Приблизить"); zo.setAttribute("aria-label", "Отдалить");
     zi.addEventListener("click", () => { goTo(yaw, pitch, zoom * 1.5, 450); }); zo.addEventListener("click", () => { goTo(yaw, pitch, zoom / 1.5, 450); });
     zm.append(zi, zo); stage.append(zm, el("div", "gstat"), el("div", "ghint", "Крутите в любую сторону · нажмите на человека"));
-    root.append(topb, chips, stage, el("div", "gcard"));
+    const modes=el("div","gmodes"), readers=btn("Читатели"), localities=btn("Местности");
+    readers.setAttribute("aria-pressed","true");localities.setAttribute("aria-pressed","false");
+    modes.append(readers,localities);
+    const tools=el("div","glocaltools"), choose=btn("Моя местность"), all=btn("Местности на карте");
+    tools.hidden=true;tools.append(choose,all);
+    const edit=el("div","glocaledit");edit.hidden=true;
+    edit.append(el("p","gmuted","Выбор добровольный. Город будет доступен вошедшим участникам приложения; на глобусе видны только общие отметки, без имён. Выбор можно удалить."));
+    const select=el("select");select.setAttribute("aria-label","Выберите город");
+    const empty=el("option",null,"Выберите город");empty.value="";select.append(empty);
+    LOCALITIES.slice().sort((a,b)=>a.name.localeCompare(b.name,"ru")).forEach(c=>{const op=el("option",null,c.name+" · "+c.country);op.value=c.id;select.append(op);});
+    const save=btn("Сохранить","main"), remove=btn("Убрать местность"), actions=el("div","gacts");
+    actions.append(save,remove);edit.append(select,actions);
+    const syncTools=()=>{
+      const city=CITY_BY_ID.get(localityState.ownCity);
+      choose.textContent=city?"Моя местность: "+city.name:"Моя местность";
+      choose.disabled=!!(localityState.loading||localityState.error);
+      remove.disabled=!city;
+    };
+    choose.addEventListener("click",()=>{edit.hidden=!edit.hidden;select.value=localityState.ownCity||"";});
+    const submit=async id=>{
+      if(!opts?.onSaveLocality||save.disabled)return;
+      if(id&&!window.confirm("Показать выбранный город участникам приложения?"))return;
+      save.disabled=remove.disabled=true;
+      try{if(await opts.onSaveLocality(id))edit.hidden=true;}
+      finally{save.disabled=false;syncTools();}
+    };
+    save.addEventListener("click",()=>{if(select.value)submit(select.value);});
+    remove.addEventListener("click",()=>submit(""));
+    all.addEventListener("click",()=>{
+      const cd=root.querySelector(".gcard");selectedCity=null;card();
+      cd.hidden=false;cd.append(el("div","gname","Сегодня читают"));
+      const rows=localityRows().sort((a,b)=>a.name.localeCompare(b.name,"ru"));
+      if(!rows.length)cd.append(el("p","gmuted","Пока нет местностей с отметками чтения."));
+      const list=el("div","gppl");
+      rows.forEach(city=>{const b=btn(city.name+(city.count>=3?" · "+city.count:""));b.addEventListener("click",()=>{selectedCity=city.id;card();goTo(-city.lon*D,city.lat*D,Math.max(zoom,1.7));});list.append(b);});
+      cd.append(list);
+    });
+    function switchMode(mode){
+      if(mode===globeMode)return;
+      if(mode==="localities") savedReaderView={yaw,pitch,zoom};
+      globeMode=mode;const isLocal=mode==="localities";
+      readers.setAttribute("aria-pressed",String(!isLocal));localities.setAttribute("aria-pressed",String(isLocal));
+      chips.hidden=isLocal;tools.hidden=!isLocal;edit.hidden=true;ic.hidden=isLocal;
+      sel=selB=null;selectedCity=null;localityHits=[];
+      stage.querySelector(".ghint").textContent=isLocal?"Крутите глобус · нажмите на местность":"Крутите в любую сторону · нажмите на человека";
+      root.setAttribute("aria-label",isLocal?"Глобус местностей":"Глобус читателей");
+      if(isLocal){const city=CITY_BY_ID.get(localityState.ownCity);goTo(-(city?.lon??30)*D,(city?.lat??45)*D,1,650);}
+      else if(savedReaderView)goTo(savedReaderView.yaw,savedReaderView.pitch,savedReaderView.zoom,650);
+      syncTools();stat();card();size();
+    }
+    readers.addEventListener("click",()=>switchMode("readers"));localities.addEventListener("click",()=>switchMode("localities"));
+    root.append(topb,modes,chips,tools,edit,stage,el("div", "gcard"));
+    root.addEventListener("localitieschange",syncTools);
     document.body.append(root);
     ctx = cv.getContext("2d");
     // без увеличения страницы двойным нажатием (iPhone) и щипком
@@ -617,6 +744,11 @@
     people = expand(list); placePeople();
     sel = keep ? people.find((p) => p.id === keep) || null : null;
     stat(); card();
+  }
+  function setLocalities(state) {
+    if(!root)return;
+    localityState=state||{};root.dispatchEvent(new Event('localitieschange'));
+    if(globeMode==='localities'){stat();if(selectedCity)card();}
   }
   function setVisible(v) { if (opts) { opts.visible = !!v; if (root && sel && sel.rel === "me") card(); } }
 
@@ -898,5 +1030,5 @@
     };
   }
 
-  window.OgonekGlobe = { open, close, setPeople, setVisible, bookIndex, schedulePosition, mountReading, isOpen: () => !!root };
+  window.OgonekGlobe = { open, close, setPeople, setVisible, setLocalities, hasLocality: id => CITY_BY_ID.has(id), bookIndex, schedulePosition, mountReading, isOpen: () => !!root };
 })();

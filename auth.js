@@ -1436,12 +1436,51 @@ async function main() {
   // Profile summaries are only a fallback for friends using an older version.
   let globeList = null, globeDocs = [], globeUnsub = null;
   let globeReadCache = Object.create(null);
+  // Separate, opt-in city selection. No group, profile or reading schema changes.
+  let localityUnsub=null, localityOwnUnsub=null, localityRows=[], ownLocality="", localityLoading=true, localityError=false;
+  function refreshLocalities(){
+    const G=window.OgonekGlobe;
+    if(!me||!G?.isOpen())return;
+    const day=O().today(), active=new Set(globeDocs.filter(p=>p.lit===day).map(p=>p.id));
+    if(!globeHide&&globeDoc(O().summary()).lit===day)active.add(me.uid);
+    const counts=new Map();
+    const rows=new Map(localityRows.map(row=>[row.id,row.city]));
+    rows.delete(me.uid);if(ownLocality)rows.set(me.uid,ownLocality);
+    rows.forEach((city,id)=>{if(active.has(id)&&G.hasLocality(city))counts.set(city,(counts.get(city)||0)+1);});
+    G.setLocalities({ownCity:ownLocality,loading:localityLoading,error:localityError,cities:[...counts].map(([id,count])=>({id,count}))});
+  }
+  async function saveLocality(city){
+    const uid=me?.uid;
+    if(!uid||!db||city&&!window.OgonekGlobe?.hasLocality(city))return false;
+    try{
+      const ref=F.doc(db,"globeLocalities",uid);
+      if(city)await F.setDoc(ref,{city});else await F.deleteDoc(ref);
+      if(me?.uid!==uid)return false;
+      ownLocality=city;refreshLocalities();O().toast(city?"Местность сохранена":"Местность удалена");return true;
+    }catch(e){console.warn("Locality selection failed",e);O().toast("Не удалось сохранить местность. Проверьте подключение и настройки Firebase.");return false;}
+  }
+  function startLocalities(){
+    const uid=me.uid;
+    const fail=e=>{if(me?.uid!==uid)return;console.warn("Localities unavailable",e);localityLoading=false;localityError=true;refreshLocalities();};
+    localityOwnUnsub=F.onSnapshot(F.doc(db,"globeLocalities",uid),snap=>{
+      if(me?.uid!==uid)return;
+      ownLocality=snap.exists()?String(snap.data().city||""):"";refreshLocalities();
+    },fail);
+    localityUnsub=F.onSnapshot(F.query(F.collection(db,"globeLocalities"),F.limit(1000)),snap=>{
+      if(me?.uid!==uid)return;
+      localityRows=snap.docs.map(d=>({id:d.id,city:String(d.data().city||"")}));
+      localityLoading=false;refreshLocalities();
+    },fail);
+  }
   function profileReadToday(profile, uid, day) {
     const live = globeDocs.find((p) => p.id === uid) || globeReadCache[uid];
     return fProfileReadToday(profile, day, live || null);
   }
   function stopGlobeLive() {
     if (globeUnsub) { globeUnsub(); globeUnsub = null; }
+    if(localityUnsub){localityUnsub();localityUnsub=null;}
+    if(localityOwnUnsub){localityOwnUnsub();localityOwnUnsub=null;}
+    localityRows=[];ownLocality="";localityLoading=true;localityError=false;
     globeDocs = []; globeList = null;
   }
   function refreshGlobeList() {
@@ -1476,6 +1515,7 @@ async function main() {
     });
     globeList = list;
     G.setPeople(list);
+    refreshLocalities();
     // A live flame might arrive before Firestore updates a friend's profile.
     // Keep an open profile in sync with the globe's authoritative day marker.
     if (activeProfileId && activeProfileId !== me.uid) {
@@ -1494,6 +1534,7 @@ async function main() {
     globeList = [mine];
     G.open({
       people: [mine], visible: !globeHide, loading: true, onClose: stopGlobeLive,
+      onSaveLocality: saveLocality,
       onAdd: async (id) => { const ok = await addFriendUid(id); if (!ok) return false; return myFollowers.includes(id) ? "friend" : "pending"; },
       onProfile: (id) => openProfile(id === me.uid ? "me" : id),
       onToggle: async () => {
@@ -1501,11 +1542,13 @@ async function main() {
         try {
           await F.setDoc(myRef, { globeHide }, { merge: true });
           publishGlobe(O().summary());
+          refreshLocalities();
           O().toast(globeHide ? "Вы скрыты с глобуса" : "Теперь вас видно на глобусе");
         } catch (e) { console.warn(e); globeHide = !globeHide; O().toast("Не удалось. Попробуйте позже."); }
         return !globeHide;
       }
     });
+    startLocalities();
     sectionCounts.globe();
     refreshPathCount();
     // The previous getDocs call returned a one-time snapshot; live updates
