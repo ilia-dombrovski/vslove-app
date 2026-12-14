@@ -1437,14 +1437,15 @@ async function main() {
   let globeList = null, globeDocs = [], globeUnsub = null;
   let globeReadCache = Object.create(null);
   // Private city settings. Clients never list or join individual city records.
-  let localityOwnUnsub=null, localityRows=[], ownLocality="", ownCityPublic=false;
+  let localityOwnUnsub=null, localityRows=[], ownLocality="", ownCityPublic=false, localityDraft=false;
+  const localityDraftKey=uid=>"vslove-private-locality-draft-"+uid;
   let localityLoading=true, localityError=false, localityOwnLoading=true, localityOwnError=false;
   let localityTimer=null, localitySession=0, localityMode=false, localityBusy=false, localityDay="";
   function refreshLocalities(){
     const G=window.OgonekGlobe;
     if(!me||!G?.isOpen())return;
     if(localityDay && localityDay!==O().today()){localityRows=[];localityLoading=true;}
-    G.setLocalities({ownCity:ownLocality,ownCityPublic,settingsLoading:localityOwnLoading,settingsError:localityOwnError,
+    G.setLocalities({ownCity:ownLocality,ownCityPublic,settingsLoading:localityOwnLoading,settingsError:localityOwnError,draft:localityDraft,
       loading:localityLoading,error:localityError,cities:localityRows});
   }
   async function fetchLocalityCounts(){
@@ -1458,7 +1459,7 @@ async function main() {
       const res=await M.httpsCallable(M.getFunctions(app),"getLocalityCounts",{timeout:45000})({day});
       if(me?.uid!==uid||session!==localitySession)return;
       const allowed=new Set(["3–9","10–19","20–49","50–99","100+"]);
-      localityRows=(Array.isArray(res.data?.cities)?res.data.cities:[]).filter(row=>row&&window.OgonekGlobe?.hasLocality(row.id)&&allowed.has(row.band)).map(({id,band})=>({id,band}));
+      localityRows=(Array.isArray(res.data?.cities)?res.data.cities:[]).filter(row=>row&&window.OgonekGlobe?.hasLocality(row.id)&&allowed.has(row.band)).map(({id,band,name,country,region,lat,lon})=>({id,band,name,country,region,lat,lon}));
       localityError=false;
     }catch(e){if(me?.uid!==uid||session!==localitySession)return;localityRows=[];localityError=true;console.warn("Anonymous locality statistics unavailable",e);}
     finally{if(me?.uid===uid&&session===localitySession){localityBusy=false;localityLoading=false;refreshLocalities();}}
@@ -1475,9 +1476,19 @@ async function main() {
       const ref=F.doc(db,"globeLocalities",uid);
       if(city)await F.setDoc(ref,{city,show:show===true});else await F.deleteDoc(ref);
       if(me?.uid!==uid)return false;
+      lsSet(localityDraftKey(uid),null);localityDraft=false;
       ownLocality=city;ownCityPublic=!!city&&show===true;
       refreshLocalities();O().toast(city?"Местность сохранена":"Местность удалена");return true;
-    }catch(e){console.warn("Locality selection failed",e);O().toast("Не удалось сохранить местность. Проверьте подключение и настройки Firebase.");return false;}
+    }catch(e){
+      console.warn("Locality selection failed",e);
+      if(me?.uid!==uid)return false;
+      if(city&&!show){
+        lsSet(localityDraftKey(uid),city);
+        if(lsGet(localityDraftKey(uid))===city){localityDraft=true;ownLocality=city;ownCityPublic=false;refreshLocalities();O().toast("Местность сохранена только на этом устройстве");return true;}
+      }
+      if(!city&&localityDraft){lsSet(localityDraftKey(uid),null);localityDraft=false;ownLocality="";ownCityPublic=false;refreshLocalities();O().toast("Черновик удалён. Облачные настройки не изменены.");return true;}
+      O().toast("Не удалось изменить облачные настройки. Проверьте Firebase.");return false;
+    }
   }
   function watchPublicLocality(uid,update){
     const current=me?.uid;
@@ -1490,11 +1501,15 @@ async function main() {
   }
   function startLocalities(){
     const uid=me.uid, session=localitySession;
+    const draft=lsGet(localityDraftKey(uid));
+    if(window.OgonekGlobe?.hasLocality(draft)){localityDraft=true;ownLocality=draft;ownCityPublic=false;refreshLocalities();}
     localityOwnUnsub=F.onSnapshot(F.doc(db,"globeLocalities",uid),{includeMetadataChanges:true},snap=>{
       if(me?.uid!==uid||session!==localitySession||snap.metadata.fromCache)return;
       const value=snap.exists()?snap.data():null;
-      ownLocality=window.OgonekGlobe?.hasLocality(value?.city)?value.city:"";
-      ownCityPublic=!!ownLocality&&value?.show===true;
+      if(!localityDraft){
+        ownLocality=window.OgonekGlobe?.hasLocality(value?.city)?value.city:"";
+        ownCityPublic=!!ownLocality&&value?.show===true;
+      }
       localityOwnLoading=false;localityOwnError=false;refreshLocalities();
     },e=>{
       if(me?.uid!==uid||session!==localitySession)return;
@@ -1510,7 +1525,7 @@ async function main() {
     if (globeUnsub) { globeUnsub(); globeUnsub = null; }
     setLocalityMode(false);localitySession++;
     if(localityOwnUnsub){localityOwnUnsub();localityOwnUnsub=null;}
-    localityRows=[];ownLocality="";ownCityPublic=false;localityLoading=true;localityError=false;
+    localityRows=[];ownLocality="";ownCityPublic=false;localityDraft=false;localityLoading=true;localityError=false;
     localityOwnLoading=true;localityOwnError=false;localityBusy=false;localityDay="";
     globeDocs = []; globeList = null;
   }

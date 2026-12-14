@@ -24,6 +24,10 @@ try {
  await assertSucceeds(setDoc(cityA,{city:"moscow",show:false}));
  await assertFails(getDoc(cityB));
  await assertFails(setDoc(cityA,{city:"unknown",show:true}));
+ await assertSucceeds(setDoc(cityA,{city:"saki",show:false}));
+ await assertSucceeds(setDoc(cityA,{city:"geo_12345",show:false}));
+ await assertFails(getDoc(cityB));
+ await assertFails(setDoc(cityA,{city:"geo_0",show:false}));
  await assertFails(setDoc(cityA,{city:"moscow",show:"true"}));
  await assertSucceeds(setDoc(cityA,{city:"moscow",show:true}));
  assert.equal((await assertSucceeds(getDoc(cityB))).data().city,"moscow");

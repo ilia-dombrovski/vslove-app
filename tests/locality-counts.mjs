@@ -5,4 +5,6 @@ rows.push({uid:"m0",city:"moscow"},{uid:"s1",city:"spb"},{uid:"s2",city:"spb"},{
 assert.deepEqual(localityBands(rows),[{id:"moscow",band:"10–19"}]);
 assert.deepEqual(localityBands([...rows,{uid:"s3",city:"spb"}]),[{id:"moscow",band:"10–19"},{id:"spb",band:"3–9"}]);
 assert.deepEqual(localityBands([]),[]);
+assert.deepEqual(localityBands([{uid:"v1",city:"geo_123"},{uid:"v2",city:"geo_123"},{uid:"v3",city:"geo_123"}]),[{id:"geo_123",band:"3–9"}]);
+assert.deepEqual(localityBands([{uid:"v1",city:"geo_0"},{uid:"v2",city:"geo_0"},{uid:"v3",city:"geo_0"}]),[]);
 console.log("PASS anonymous locality bands and minimum group size");

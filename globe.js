@@ -30,8 +30,44 @@
     { n: "Австралия", sec: "Общие послания и Откровение", nt: true, a: 58, b: 66, p: [AU, NG] }
   ];
 
-  const LOCALITIES = [["moscow","Москва","Россия",55.7558,37.6173],["spb","Санкт-Петербург","Россия",59.9343,30.3351],["kazan","Казань","Россия",55.7961,49.1064],["ekb","Екатеринбург","Россия",56.8389,60.6057],["novosibirsk","Новосибирск","Россия",55.0084,82.9357],["nnov","Нижний Новгород","Россия",56.3269,44.0059],["samara","Самара","Россия",53.1959,50.1002],["rostov","Ростов-на-Дону","Россия",47.2357,39.7015],["krasnodar","Краснодар","Россия",45.0355,38.9753],["voronezh","Воронеж","Россия",51.672,39.1843],["perm","Пермь","Россия",58.0105,56.2502],["ufa","Уфа","Россия",54.7388,55.9721],["chelyabinsk","Челябинск","Россия",55.1644,61.4368],["omsk","Омск","Россия",54.9885,73.3242],["krasnoyarsk","Красноярск","Россия",56.0153,92.8932],["irkutsk","Иркутск","Россия",52.2869,104.305],["vladivostok","Владивосток","Россия",43.1155,131.8855],["khabarovsk","Хабаровск","Россия",48.4802,135.0719],["tyumen","Тюмень","Россия",57.153,65.5343],["tver","Тверь","Россия",56.8587,35.9176],["tula","Тула","Россия",54.193,37.6175],["kaliningrad","Калининград","Россия",54.7104,20.4522],["minsk","Минск","Беларусь",53.9006,27.559],["gomel","Гомель","Беларусь",52.4345,30.9754],["brest","Брест","Беларусь",52.0976,23.7341],["kyiv","Киев","Украина",50.4501,30.5234],["lviv","Львов","Украина",49.8397,24.0297],["odesa","Одесса","Украина",46.4825,30.7233],["kharkiv","Харьков","Украина",49.9935,36.2304],["dnipro","Днепр","Украина",48.4647,35.0462],["almaty","Алматы","Казахстан",43.222,76.8512],["astana","Астана","Казахстан",51.1694,71.4491],["bishkek","Бишкек","Кыргызстан",42.8746,74.5698],["tashkent","Ташкент","Узбекистан",41.2995,69.2401],["tbilisi","Тбилиси","Грузия",41.7151,44.8271],["yerevan","Ереван","Армения",40.1872,44.5152],["baku","Баку","Азербайджан",40.4093,49.8671],["chisinau","Кишинёв","Молдова",47.0105,28.8638],["riga","Рига","Латвия",56.9496,24.1052],["tallinn","Таллин","Эстония",59.437,24.7536],["vilnius","Вильнюс","Литва",54.6872,25.2797],["helsinki","Хельсинки","Финляндия",60.1699,24.9384],["warsaw","Варшава","Польша",52.2297,21.0122],["berlin","Берлин","Германия",52.52,13.405],["prague","Прага","Чехия",50.0755,14.4378],["vienna","Вена","Австрия",48.2082,16.3738],["london","Лондон","Великобритания",51.5072,-0.1276],["paris","Париж","Франция",48.8566,2.3522],["telaviv","Тель-Авив","Израиль",32.0853,34.7818],["istanbul","Стамбул","Турция",41.0082,28.9784],["newyork","Нью-Йорк","США",40.7128,-74.006],["losangeles","Лос-Анджелес","США",34.0522,-118.2437],["toronto","Торонто","Канада",43.6532,-79.3832],["taipei","Тайбэй","Тайвань",25.033,121.5654],["seoul","Сеул","Южная Корея",37.5665,126.978],["tokyo","Токио","Япония",35.6762,139.6503],["singapore","Сингапур","Сингапур",1.3521,103.8198],["sydney","Сидней","Австралия",-33.8688,151.2093],["saopaulo","Сан-Паулу","Бразилия",-23.5505,-46.6333],["capetown","Кейптаун","ЮАР",-33.9249,18.4241]].map(([id,name,country,lat,lon]) => ({id,name,country,lat,lon}));
+  const LOCALITIES = [["moscow","Москва","Россия",55.7558,37.6173],["spb","Санкт-Петербург","Россия",59.9343,30.3351],["kazan","Казань","Россия",55.7961,49.1064],["ekb","Екатеринбург","Россия",56.8389,60.6057],["novosibirsk","Новосибирск","Россия",55.0084,82.9357],["nnov","Нижний Новгород","Россия",56.3269,44.0059],["samara","Самара","Россия",53.1959,50.1002],["rostov","Ростов-на-Дону","Россия",47.2357,39.7015],["krasnodar","Краснодар","Россия",45.0355,38.9753],["voronezh","Воронеж","Россия",51.672,39.1843],["perm","Пермь","Россия",58.0105,56.2502],["ufa","Уфа","Россия",54.7388,55.9721],["chelyabinsk","Челябинск","Россия",55.1644,61.4368],["omsk","Омск","Россия",54.9885,73.3242],["krasnoyarsk","Красноярск","Россия",56.0153,92.8932],["irkutsk","Иркутск","Россия",52.2869,104.305],["vladivostok","Владивосток","Россия",43.1155,131.8855],["khabarovsk","Хабаровск","Россия",48.4802,135.0719],["tyumen","Тюмень","Россия",57.153,65.5343],["tver","Тверь","Россия",56.8587,35.9176],["tula","Тула","Россия",54.193,37.6175],["kaliningrad","Калининград","Россия",54.7104,20.4522],["minsk","Минск","Беларусь",53.9006,27.559],["gomel","Гомель","Беларусь",52.4345,30.9754],["brest","Брест","Беларусь",52.0976,23.7341],["kyiv","Киев","Украина",50.4501,30.5234],["lviv","Львов","Украина",49.8397,24.0297],["odesa","Одесса","Украина",46.4825,30.7233],["kharkiv","Харьков","Украина",49.9935,36.2304],["dnipro","Днепр","Украина",48.4647,35.0462],["almaty","Алматы","Казахстан",43.222,76.8512],["astana","Астана","Казахстан",51.1694,71.4491],["bishkek","Бишкек","Кыргызстан",42.8746,74.5698],["tashkent","Ташкент","Узбекистан",41.2995,69.2401],["tbilisi","Тбилиси","Грузия",41.7151,44.8271],["yerevan","Ереван","Армения",40.1872,44.5152],["baku","Баку","Азербайджан",40.4093,49.8671],["chisinau","Кишинёв","Молдова",47.0105,28.8638],["riga","Рига","Латвия",56.9496,24.1052],["tallinn","Таллин","Эстония",59.437,24.7536],["vilnius","Вильнюс","Литва",54.6872,25.2797],["helsinki","Хельсинки","Финляндия",60.1699,24.9384],["warsaw","Варшава","Польша",52.2297,21.0122],["berlin","Берлин","Германия",52.52,13.405],["prague","Прага","Чехия",50.0755,14.4378],["vienna","Вена","Австрия",48.2082,16.3738],["london","Лондон","Великобритания",51.5072,-0.1276],["paris","Париж","Франция",48.8566,2.3522],["telaviv","Тель-Авив","Израиль",32.0853,34.7818],["istanbul","Стамбул","Турция",41.0082,28.9784],["newyork","Нью-Йорк","США",40.7128,-74.006],["losangeles","Лос-Анджелес","США",34.0522,-118.2437],["toronto","Торонто","Канада",43.6532,-79.3832],["taipei","Тайбэй","Тайвань",25.033,121.5654],["seoul","Сеул","Южная Корея",37.5665,126.978],["tokyo","Токио","Япония",35.6762,139.6503],["singapore","Сингапур","Сингапур",1.3521,103.8198],["sydney","Сидней","Австралия",-33.8688,151.2093],["saopaulo","Сан-Паулу","Бразилия",-23.5505,-46.6333],["capetown","Кейптаун","ЮАР",-33.9249,18.4241],["saki","Саки","Крым",45.134243,33.599965]].map(([id,name,country,lat,lon]) => ({id,name,country,lat,lon}));
   const CITY_BY_ID = new Map(LOCALITIES.map(c => [c.id,c]));
+  const validCityId=id=>typeof id==="string"&&(CITY_BY_ID.has(id)||/^geo_[1-9][0-9]{0,9}$/.test(id));
+  const localityName=s=>String(s||"").normalize("NFKC").toLowerCase().replace(/ё/g,"е").trim();
+  const lookupCache=new Map();
+  function normalizePlace(row){
+    if(!row||!Number.isSafeInteger(row.id)||row.id<=0||!/^PPL/.test(row.feature_code||""))return null;
+    const name=String(row.name||"").slice(0,120),lat=Number(row.latitude),lon=Number(row.longitude);
+    if(!name||!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return null;
+    const legacy=LOCALITIES.find(c=>Math.hypot(c.lat-lat,(c.lon-lon)*Math.cos(lat*Math.PI/180))<.075&&
+      (localityName(c.name)===localityName(name)||c.id==="saki"&&/^(саки|saky|saki)$/i.test(name)));
+    if(legacy)return legacy;
+    const region=String(row.admin1||"").slice(0,120),district=String(row.admin2||"").slice(0,120),country=String(row.country||"").slice(0,120);
+    const city={id:"geo_"+row.id,name,lat,lon,region,district,country};
+    CITY_BY_ID.set(city.id,city);return city;
+  }
+  async function geoFetch(path,params){
+    const u=new URL("https://geocoding-api.open-meteo.com/v1/"+path);
+    for(const [k,val] of Object.entries(params))u.searchParams.set(k,val);
+    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),10000);
+    try{const response=await fetch(u,{signal:ctl.signal,credentials:"omit",referrerPolicy:"no-referrer"});if(!response.ok)throw Error("Geocoding "+response.status);return await response.json();}
+    finally{clearTimeout(timer);}
+  }
+  async function resolveCity(id){
+    if(CITY_BY_ID.has(id))return CITY_BY_ID.get(id);
+    if(!validCityId(id))return null;
+    if(!lookupCache.has(id)){
+      const promise=geoFetch("get",{id:id.slice(4),language:"ru"}).then(normalizePlace).catch(()=>null);
+      lookupCache.set(id,promise);
+      promise.then(city=>{if(!city)lookupCache.delete(id);else CITY_BY_ID.set(id,city);});
+    }
+    return lookupCache.get(id);
+  }
+  function registerAggregatePlace(row){
+    if(CITY_BY_ID.has(row?.id)||!validCityId(row?.id)||!row.name||!Number.isFinite(row.lat)||!Number.isFinite(row.lon)||Math.abs(row.lat)>90||Math.abs(row.lon)>180)return;
+    CITY_BY_ID.set(row.id,{id:row.id,name:String(row.name).slice(0,120),country:String(row.country||"").slice(0,120),region:String(row.region||"").slice(0,120),lat:row.lat,lon:row.lon});
+  }
+  function placeLabel(c){return [...new Set([c.name,c.district,c.region,c.country].filter(Boolean))].join(" · ");}
   const D = Math.PI / 180, TAU = Math.PI * 2;
   const vec = (la, lo) => { const c = Math.cos(la * D); return [c * Math.sin(lo * D), Math.sin(la * D), c * Math.cos(lo * D)]; };
   const nrm = (v) => { const m = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / m, v[1] / m, v[2] / m]; };
@@ -142,6 +178,11 @@
 .gmodal .glocaledit{padding:10px;border:1px solid #34405e;border-radius:12px;background:#141a35}
 .gmodal .glocaledit select{width:100%;margin:8px 0;padding:9px;color:#eef0fa;background:#202944;border:1px solid #465373;border-radius:8px;font:inherit}
 .gmodal .glocaledit .gacts{flex-wrap:wrap}
+.gmodal .glocaledit .gsearch input{width:0;min-width:0;flex:1}
+.gmodal .glocaledit select{min-height:44px}
+.gmodal .glocaledit .gnotice{margin:5px 0;font-size:.79rem;color:#c5cde8}
+.gmodal .glocaledit{max-height:45vh;overflow:auto}
+.gmodal .glocaledit .gsearch input[type=search]{font-size:16px;-webkit-user-select:auto;user-select:auto}
 .gmodal .gprivacy{display:flex;align-items:center;gap:8px;font-size:.86rem;color:#dce1f4;cursor:pointer;margin:8px 0}
 .gmodal .gprivacy input{flex:none;width:18px;height:18px;accent-color:#e8a65a;margin:0}
 .gmodal .gline[hidden]{display:none}
@@ -269,6 +310,7 @@
 
   function localityRows() {
     return (localityState.cities || []).map(row => {
+      registerAggregatePlace(row);
       const city = CITY_BY_ID.get(row.id);
       return city && {...city,band:row.band};
     }).filter(Boolean);
@@ -522,7 +564,8 @@
       mid.append(el("div", "gname", p.rel === "me" ? (p.name || "Вы") + " (вы)" : (p.name || "Читатель")));
       if(p.rel!=="me"&&opts?.onPublicLocality){
         const line=el("div","gline");line.hidden=true;mid.append(line);
-        publicCityUnsub=opts.onPublicLocality(p.id,id=>{if(!line.isConnected)return;const city=CITY_BY_ID.get(id);line.hidden=!city;line.textContent=city?"Местность: "+city.name:"";});
+        let rev=0;
+        publicCityUnsub=opts.onPublicLocality(p.id,async id=>{const token=++rev;line.hidden=true;line.textContent="";const city=await resolveCity(id);if(token!==rev||!line.isConnected)return;line.hidden=!city;line.textContent=city?"Местность: "+city.name:"";});
       }
       (p.refs || []).forEach((r) => mid.append(el("div", "gline", r)));
       if (p.plan) mid.append(el("div", "gline", p.plan));
@@ -659,21 +702,62 @@
     tools.hidden=true;tools.append(choose,all);
     const edit=el("div","glocaledit");edit.hidden=true;
     edit.append(el("p","gmuted","Город скрыт от других по умолчанию. На карте — только общая статистика местностей от трёх читающих, без имён. Выбор добровольный, его можно удалить."));
-    const select=el("select");select.setAttribute("aria-label","Выберите город");
-    const empty=el("option",null,"Выберите город");empty.value="";select.append(empty);
-    LOCALITIES.slice().sort((a,b)=>a.name.localeCompare(b.name,"ru")).forEach(c=>{const op=el("option",null,c.name+" · "+c.country);op.value=c.id;select.append(op);});
+    const search=el("div","gsearch"), query=el("input"), find=btn("Найти");
+    query.type="search";query.placeholder="Город, посёлок, деревня";query.maxLength=100;query.setAttribute("aria-label","Поиск населённого пункта");
+    search.append(query,find);
+    const notice=el("p","gnotice"), status=el("p","gnotice"), credit=el("p","gnotice","Поиск: Open-Meteo / GeoNames. В поиск передаётся только введённое название, без имени и аккаунта.");
+    const select=el("select");select.setAttribute("aria-label","Выберите населённый пункт");
+    function options(cities,chosen=""){
+      select.replaceChildren();const empty=el("option",null,"Выберите населённый пункт");empty.value="";select.append(empty);
+      const unique=new Map(cities.map(c=>[c.id,c]));
+      const current=CITY_BY_ID.get(chosen);if(current&&!unique.has(chosen))unique.set(chosen,current);
+      for(const c of unique.values()){const op=el("option",null,placeLabel(c));op.value=c.id;select.append(op);}
+      select.value=chosen;
+    }
+    const popular=LOCALITIES.slice().sort((a,b)=>a.name.localeCompare(b.name,"ru"));
+    options(popular);
+    let searchRev=0;
+    function localMatches(term){const q=localityName(term.split(",")[0]);return popular.filter(c=>localityName(c.name).includes(q));}
+    query.addEventListener("input",()=>{searchRev++;find.disabled=false;const q=query.value.trim();options(q?localMatches(q):popular);notice.textContent=q?"Нажмите «Найти» для поиска по всему миру.":"";});
+    async function searchPlaces(){
+      const term=query.value.trim(),rev=++searchRev;
+      if(term.length<2){notice.textContent="Введите не менее двух букв.";return;}
+      const local=localMatches(term);
+      find.disabled=true;notice.textContent="Ищу населённые пункты…";
+      try{
+        const result=await geoFetch("search",{name:term,count:40,language:"ru"});
+        if(rev!==searchRev||!edit.isConnected)return;
+        const remote=(result.results||[]).map(normalizePlace).filter(Boolean);
+        const cities=[...new Map([...local,...remote].map(c=>[c.id,c])).values()];
+        options(cities,cities.length===1?cities[0].id:"");
+        notice.textContent=cities.length?"Найдено: "+cities.length+". Выберите нужное место по области или району.":"Не найдено. Попробуйте другое написание или укажите область через запятую.";
+      }catch(e){if(rev===searchRev){options(local,local.length===1?local[0].id:"");notice.textContent="Поиск сейчас недоступен. Можно выбрать место из встроенного списка."}}
+      finally{if(rev===searchRev)find.disabled=false;}
+    }
+    find.addEventListener("click",searchPlaces);query.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchPlaces();}});
     const save=btn("Сохранить","main"), remove=btn("Убрать местность"), actions=el("div","gacts");
     const privacy=el("label","gprivacy"), share=el("input");
     share.type="checkbox";share.checked=false;
     privacy.append(share,el("span",null,"Показывать мою местность другим читателям"));
-    actions.append(save,remove);edit.append(select,privacy,actions);
-    const syncTools=()=>{
-      const city=CITY_BY_ID.get(localityState.ownCity);
-      choose.textContent=city?"Моя местность: "+city.name:"Моя местность";
-      choose.disabled=!!(localityState.settingsLoading||localityState.settingsError);
-      remove.disabled=!city;
+    actions.append(save,remove);edit.append(search,notice,select,privacy,status,actions,credit);
+    let toolRev=0;
+    const syncTools=async()=>{
+      const rev=++toolRev,id=localityState.ownCity;
+      choose.disabled=false;
+      status.textContent=localityState.draft?"Выбор сохранён только на этом устройстве. После подключения Firebase нажмите «Сохранить» ещё раз.":localityState.settingsError?"Облачное сохранение пока недоступно. Можно выбрать местность и сохранить приватный черновик.":"";
+      remove.disabled=!id;
+      const city=await resolveCity(id);
+      if(rev!==toolRev||!choose.isConnected)return;
+      choose.textContent=city?"Моя местность: "+city.name+(localityState.draft?" · черновик":""):"Моя местность";
     };
-    choose.addEventListener("click",()=>{edit.hidden=!edit.hidden;select.value=localityState.ownCity||"";share.checked=localityState.ownCityPublic===true;});
+    choose.addEventListener("click",async()=>{
+      edit.hidden=!edit.hidden;if(edit.hidden)return;
+      searchRev++;query.value="";find.disabled=false;notice.textContent="";
+      const id=localityState.ownCity||"";share.checked=localityState.ownCityPublic===true&&!localityState.draft;
+      options(popular,id);
+      const city=await resolveCity(id);
+      if(city&&!edit.hidden&&!query.value)options(popular,id);
+    });
     const submit=async (id,show=false)=>{
       if(!opts?.onSaveLocality||save.disabled)return;
       if(id&&show&&!window.confirm("Показывать ваш город рядом с вашим именем другим читателям?"))return;
@@ -681,7 +765,7 @@
       try{if(await opts.onSaveLocality(id,show))edit.hidden=true;}
       finally{save.disabled=false;syncTools();}
     };
-    save.addEventListener("click",()=>{if(select.value)submit(select.value,share.checked);});
+    save.addEventListener("click",()=>{if(select.value)submit(select.value,share.checked);else notice.textContent="Сначала выберите населённый пункт.";});
     remove.addEventListener("click",()=>submit(""));
     all.addEventListener("click",()=>{
       const cd=root.querySelector(".gcard");selectedCity=null;card();
@@ -1042,5 +1126,5 @@
     };
   }
 
-  window.OgonekGlobe = { open, close, setPeople, setVisible, setLocalities, hasLocality: id => CITY_BY_ID.has(id), bookIndex, schedulePosition, mountReading, isOpen: () => !!root };
+  window.OgonekGlobe = { open, close, setPeople, setVisible, setLocalities, hasLocality: validCityId, resolveLocality: resolveCity, bookIndex, schedulePosition, mountReading, isOpen: () => !!root };
 })();

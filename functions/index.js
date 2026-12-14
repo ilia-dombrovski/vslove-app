@@ -80,7 +80,25 @@ export const getLocalityCounts = onCall({maxInstances:3,timeoutSeconds:45}, asyn
         const settings=await db.getAll(...refs);
         for(const s of settings)if(s.exists)rows.push({uid:s.id,city:s.data().city});
       }
-      return {cities:localityBands(rows)};
+      const bands=localityBands(rows);
+      // Resolve only aggregated GeoNames IDs, never send a reader's UID or a small locality to the provider.
+      const result=[];
+      for(let offset=0;offset<bands.length;offset+=8){
+        const part=await Promise.all(bands.slice(offset,offset+8).map(async row=>{
+          if(!row.id.startsWith("geo_"))return row;
+          try{
+            const u=new URL("https://geocoding-api.open-meteo.com/v1/get");
+            u.searchParams.set("id",row.id.slice(4));u.searchParams.set("language","ru");
+            const response=await fetch(u,{signal:AbortSignal.timeout(6000)});
+            if(!response.ok)return null;
+            const p=await response.json();
+            if("geo_"+p.id!==row.id||!/^PPL/.test(p.feature_code||"")||!p.name||!Number.isFinite(p.latitude)||!Number.isFinite(p.longitude)||Math.abs(p.latitude)>90||Math.abs(p.longitude)>180)return null;
+            return {...row,name:String(p.name).slice(0,120),country:String(p.country||"").slice(0,120),region:String(p.admin1||"").slice(0,120),lat:p.latitude,lon:p.longitude};
+          }catch(e){return null;}
+        }));
+        result.push(...part.filter(Boolean));
+      }
+      return {cities:result};
     })();
     entry={expires:Date.now()+60000,promise};localityCache.set(day,entry);
   }
