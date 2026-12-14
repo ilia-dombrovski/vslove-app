@@ -30,11 +30,34 @@
     { n: "Австралия", sec: "Общие послания и Откровение", nt: true, a: 58, b: 66, p: [AU, NG] }
   ];
 
-  const LOCALITIES = [["moscow","Москва","Россия",55.7558,37.6173],["spb","Санкт-Петербург","Россия",59.9343,30.3351],["kazan","Казань","Россия",55.7961,49.1064],["ekb","Екатеринбург","Россия",56.8389,60.6057],["novosibirsk","Новосибирск","Россия",55.0084,82.9357],["nnov","Нижний Новгород","Россия",56.3269,44.0059],["samara","Самара","Россия",53.1959,50.1002],["rostov","Ростов-на-Дону","Россия",47.2357,39.7015],["krasnodar","Краснодар","Россия",45.0355,38.9753],["voronezh","Воронеж","Россия",51.672,39.1843],["perm","Пермь","Россия",58.0105,56.2502],["ufa","Уфа","Россия",54.7388,55.9721],["chelyabinsk","Челябинск","Россия",55.1644,61.4368],["omsk","Омск","Россия",54.9885,73.3242],["krasnoyarsk","Красноярск","Россия",56.0153,92.8932],["irkutsk","Иркутск","Россия",52.2869,104.305],["vladivostok","Владивосток","Россия",43.1155,131.8855],["khabarovsk","Хабаровск","Россия",48.4802,135.0719],["tyumen","Тюмень","Россия",57.153,65.5343],["tver","Тверь","Россия",56.8587,35.9176],["tula","Тула","Россия",54.193,37.6175],["kaliningrad","Калининград","Россия",54.7104,20.4522],["minsk","Минск","Беларусь",53.9006,27.559],["gomel","Гомель","Беларусь",52.4345,30.9754],["brest","Брест","Беларусь",52.0976,23.7341],["kyiv","Киев","Украина",50.4501,30.5234],["lviv","Львов","Украина",49.8397,24.0297],["odesa","Одесса","Украина",46.4825,30.7233],["kharkiv","Харьков","Украина",49.9935,36.2304],["dnipro","Днепр","Украина",48.4647,35.0462],["almaty","Алматы","Казахстан",43.222,76.8512],["astana","Астана","Казахстан",51.1694,71.4491],["bishkek","Бишкек","Кыргызстан",42.8746,74.5698],["tashkent","Ташкент","Узбекистан",41.2995,69.2401],["tbilisi","Тбилиси","Грузия",41.7151,44.8271],["yerevan","Ереван","Армения",40.1872,44.5152],["baku","Баку","Азербайджан",40.4093,49.8671],["chisinau","Кишинёв","Молдова",47.0105,28.8638],["riga","Рига","Латвия",56.9496,24.1052],["tallinn","Таллин","Эстония",59.437,24.7536],["vilnius","Вильнюс","Литва",54.6872,25.2797],["helsinki","Хельсинки","Финляндия",60.1699,24.9384],["warsaw","Варшава","Польша",52.2297,21.0122],["berlin","Берлин","Германия",52.52,13.405],["prague","Прага","Чехия",50.0755,14.4378],["vienna","Вена","Австрия",48.2082,16.3738],["london","Лондон","Великобритания",51.5072,-0.1276],["paris","Париж","Франция",48.8566,2.3522],["telaviv","Тель-Авив","Израиль",32.0853,34.7818],["istanbul","Стамбул","Турция",41.0082,28.9784],["newyork","Нью-Йорк","США",40.7128,-74.006],["losangeles","Лос-Анджелес","США",34.0522,-118.2437],["toronto","Торонто","Канада",43.6532,-79.3832],["taipei","Тайбэй","Тайвань",25.033,121.5654],["seoul","Сеул","Южная Корея",37.5665,126.978],["tokyo","Токио","Япония",35.6762,139.6503],["singapore","Сингапур","Сингапур",1.3521,103.8198],["sydney","Сидней","Австралия",-33.8688,151.2093],["saopaulo","Сан-Паулу","Бразилия",-23.5505,-46.6333],["capetown","Кейптаун","ЮАР",-33.9249,18.4241],["saki","Саки","Крым",45.134243,33.599965]].map(([id,name,country,lat,lon]) => ({id,name,country,lat,lon}));
+  const LOCALITIES = [["moscow","Москва","Россия",55.7558,37.6173],["spb","Санкт-Петербург","Россия",59.9343,30.3351],["kazan","Казань","Россия",55.7961,49.1064],["ekb","Екатеринбург","Россия",56.8389,60.6057],["novosibirsk","Новосибирск","Россия",55.0084,82.9357],["nnov","Нижний Новгород","Россия",56.3269,44.0059],["samara","Самара","Россия",53.1959,50.1002],["rostov","Ростов-на-Дону","Россия",47.2357,39.7015],["krasnodar","Краснодар","Россия",45.0355,38.9753],["voronezh","Воронеж","Россия",51.672,39.1843],["perm","Пермь","Россия",58.0105,56.2502],["ufa","Уфа","Россия",54.7388,55.9721],["chelyabinsk","Челябинск","Россия",55.1644,61.4368],["omsk","Омск","Россия",54.9885,73.3242],["krasnoyarsk","Красноярск","Россия",56.0153,92.8932],["irkutsk","Иркутск","Россия",52.2869,104.305],["vladivostok","Владивосток","Россия",43.1155,131.8855],["khabarovsk","Хабаровск","Россия",48.4802,135.0719],["tyumen","Тюмень","Россия",57.153,65.5343],["tver","Тверь","Россия",56.8587,35.9176],["tula","Тула","Россия",54.193,37.6175],["kaliningrad","Калининград","Россия",54.7104,20.4522],["minsk","Минск","Беларусь",53.9006,27.559],["gomel","Гомель","Беларусь",52.4345,30.9754],["brest","Брест","Беларусь",52.0976,23.7341],["kyiv","Киев","Украина",50.4501,30.5234],["lviv","Львов","Украина",49.8397,24.0297],["odesa","Одесса","Украина",46.4825,30.7233],["kharkiv","Харьков","Украина",49.9935,36.2304],["dnipro","Днепр","Украина",48.4647,35.0462],["almaty","Алматы","Казахстан",43.222,76.8512],["astana","Астана","Казахстан",51.1694,71.4491],["bishkek","Бишкек","Кыргызстан",42.8746,74.5698],["tashkent","Ташкент","Узбекистан",41.2995,69.2401],["tbilisi","Тбилиси","Грузия",41.7151,44.8271],["yerevan","Ереван","Армения",40.1872,44.5152],["baku","Баку","Азербайджан",40.4093,49.8671],["chisinau","Кишинёв","Молдова",47.0105,28.8638],["riga","Рига","Латвия",56.9496,24.1052],["tallinn","Таллин","Эстония",59.437,24.7536],["vilnius","Вильнюс","Литва",54.6872,25.2797],["helsinki","Хельсинки","Финляндия",60.1699,24.9384],["warsaw","Варшава","Польша",52.2297,21.0122],["berlin","Берлин","Германия",52.52,13.405],["prague","Прага","Чехия",50.0755,14.4378],["vienna","Вена","Австрия",48.2082,16.3738],["london","Лондон","Великобритания",51.5072,-0.1276],["paris","Париж","Франция",48.8566,2.3522],["telaviv","Тель-Авив","Израиль",32.0853,34.7818],["istanbul","Стамбул","Турция",41.0082,28.9784],["newyork","Нью-Йорк","США",40.7128,-74.006],["losangeles","Лос-Анджелес","США",34.0522,-118.2437],["toronto","Торонто","Канада",43.6532,-79.3832],["taipei","Тайбэй","Тайвань",25.033,121.5654],["seoul","Сеул","Южная Корея",37.5665,126.978],["tokyo","Токио","Япония",35.6762,139.6503],["singapore","Сингапур","Сингапур",1.3521,103.8198],["sydney","Сидней","Австралия",-33.8688,151.2093],["saopaulo","Сан-Паулу","Бразилия",-23.5505,-46.6333],["capetown","Кейптаун","ЮАР",-33.9249,18.4241],["saki","Саки","Крым",45.134243,33.599965]].map(([id,name,country,lat,lon]) => ({id,name,country,lat,lon,...(id==="saki"?{region:"Крым",aliases:["Саки","Saky","Saki"]}:{})}));
   const CITY_BY_ID = new Map(LOCALITIES.map(c => [c.id,c]));
   const validCityId=id=>typeof id==="string"&&(CITY_BY_ID.has(id)||/^geo_[1-9][0-9]{0,9}$/.test(id));
   const localityName=s=>String(s||"").normalize("NFKC").toLowerCase().replace(/ё/g,"е").trim();
   const lookupCache=new Map();
+  const priorityCountries=["RU","UA","KZ","BY","KG","UZ","MD","AM","GE","AZ","TJ","TM"];
+  const priorityNames=["россия","российская федерация","украина","казахстан","беларусь","белоруссия","кыргызстан","киргизия","узбекистан","молдова","армения","грузия","азербайджан","таджикистан","туркменистан","крым","russia","ukraine","kazakhstan","belarus","crimea"];
+  function preferredPlace(c){
+    return priorityCountries.includes(String(c.countryCode||"").toUpperCase())||priorityNames.includes(localityName(c.country))||/крым|crimea|крим/.test(localityName(c.region));
+  }
+  function searchParts(term){
+    const parts=String(term||"").split(",").map(s=>s.trim());
+    let name=parts.shift()||"",region=parts.filter(Boolean).join(" ");
+    if(!region&&/^саки\s+(?:крым|крим)$/i.test(name)){region=name.slice(5);name="Саки";}
+    return {name,region};
+  }
+  function placeSearchRank(c,term){
+    const {name,region}=searchParts(term),q=localityName(name),area=localityName(region);
+    const titles=[c.name,...(c.aliases||[])].map(localityName);
+    const location=localityName([c.region,c.district,c.country].filter(Boolean).join(" "));
+    const exact=titles.includes(q),prefix=titles.some(t=>t.startsWith(q)),partial=titles.some(t=>t.includes(q));
+    const areaMatch=!!area&&location.includes(area);
+    return (areaMatch?10000:0)+(exact?1000:prefix?300:partial?100:0)+(preferredPlace(c)?500:0)+(c.id==="saki"&&exact?100:0);
+  }
+  function rankLocalitySuggestions(cities,term){
+    return [...new Map(cities.map(c=>[c.id,c])).values()].map((c,i)=>({c,i,score:placeSearchRank(c,term)}))
+      .sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,12).map(x=>x.c);
+  }
   function normalizePlace(row){
     if(!row||!Number.isSafeInteger(row.id)||row.id<=0||!/^PPL/.test(row.feature_code||""))return null;
     const name=String(row.name||"").slice(0,120),lat=Number(row.latitude),lon=Number(row.longitude);
@@ -832,24 +855,14 @@
     const popular=LOCALITIES.slice().sort((a,b)=>a.name.localeCompare(b.name,"ru"));
     let searchRev=0,searchTimer=null,toolRev=0,saving=false,editing=false,currentSuggestions=[];
     function invalidateSearch(){searchRev++;clearTimeout(searchTimer);searchTimer=null;}
-    function subtitle(c,ambiguous){return ambiguous?[...new Set([c.region,c.district].filter(s=>s&&s!==c.name))].join(" · "):"";}
-    function searchParts(term){const parts=term.split(",").map(s=>s.trim());return {name:parts.shift()||"",region:parts.filter(Boolean).join(" ")};}
-    function rankPlaces(cities,term){
-      const {name,region}=searchParts(term),q=localityName(name),area=localityName(region);
-      const scored=Array.from(new Map(cities.map(c=>[c.id,c])).values()).map((c,i)=>{
-        const title=localityName(c.name),location=localityName([c.region,c.district,c.country].filter(Boolean).join(" "));
-        const score=(title===q?100:title.startsWith(q)?60:title.includes(q)?30:0)+(area&&location.includes(area)?200:0);
-        return {c,score,i};
-      });
-      return scored.sort((a,b)=>b.score-a.score||a.i-b.i).map(x=>x.c).slice(0,12);
-    }
-    function localMatches(term){const q=localityName(searchParts(term).name);return q?popular.filter(c=>localityName(c.name).includes(q)):[];}
+    function subtitle(c){return [...new Set([c.region,c.district].filter(s=>s&&s!==c.name))].join(" · ");}
+    const rankPlaces=rankLocalitySuggestions;
+    function localMatches(term){const q=localityName(searchParts(term).name);return q?popular.filter(c=>[c.name,...(c.aliases||[])].some(n=>localityName(n).includes(q))):[];}
     function showResults(cities){
       currentSuggestions=cities;results.replaceChildren();
       for(const c of cities){
         const row=btn("","gcityrow");row.append(el("span",null,placeLabel(c)));
-        const ambiguous=cities.filter(other=>localityName(other.name)===localityName(c.name)).length>1||!!searchParts(query.value).region;
-        const sub=subtitle(c,ambiguous);if(sub)row.append(el("small",null,sub));
+        const sub=subtitle(c);if(sub)row.append(el("small",null,sub));
         row.addEventListener("click",()=>selectCity(c));results.append(row);
       }
     }
@@ -858,11 +871,28 @@
       const local=localMatches(term),{name}=searchParts(term);
       if(name.length<2)return;
       try{
-        const result=await geoFetch("search",{name,count:100,language:"ru"});
-        if(rev!==searchRev||!edit.isConnected||edit.hidden)return;
-        const remote=(result.results||[]).map(normalizePlace).filter(Boolean);
-        const cities=rankPlaces([...local,...remote],term);
-        showResults(cities);notice.textContent=cities.length?"":"Не найдено. Проверьте название.";
+        const isCurrent=()=>rev===searchRev&&edit.isConnected&&!edit.hidden;
+        const collected=[...local];
+        const request=async(countryCode)=>{
+          const params={name,count:countryCode?60:100,language:"ru"};
+          if(countryCode)params.countryCode=countryCode;
+          try{
+            const response=await geoFetch("search",params);
+            if(!isCurrent())return false;
+            collected.push(...(response.results||[]).map(normalizePlace).filter(Boolean));
+            showResults(rankPlaces(collected,term));notice.textContent=collected.length?"":"Ищем…";return true;
+          }catch(e){return false;}
+        };
+        // Query the main readership's countries separately: global population ranking
+        // alone can omit smaller towns and villages.
+        const outcomes=await Promise.all([request("RU"),request("UA"),request("KZ"),request("BY"),request("")]);
+        if(!isCurrent())return;
+        const regional=collected.filter(preferredPlace);
+        if(!regional.some(c=>localityName(c.name)===localityName(name))){
+          const extra=await Promise.all(["KG","UZ","MD","AM","GE","AZ","TJ","TM"].map(request));outcomes.push(...extra);
+        }
+        if(!isCurrent())return;
+        showResults(rankPlaces(collected,term));notice.textContent=collected.length?"":outcomes.some(Boolean)?"Не найдено. Проверьте название.":"Поиск недоступен. Попробуйте ещё раз.";
       }catch(e){if(rev===searchRev&&edit.isConnected&&!edit.hidden){showResults(rankPlaces(local,term));notice.textContent=local.length?"":"Поиск недоступен. Попробуйте ещё раз."}}
     }
     function scheduleSearch(){
