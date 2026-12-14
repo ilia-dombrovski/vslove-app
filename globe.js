@@ -412,8 +412,31 @@
  while(i<bytes.length){let n=read(),x=0,y=0;const pts=[];if(n<3||n>5000)throw Error("ring length "+n);while(n--){x+=read();y+=read();if(Math.abs(x)>3600||Math.abs(y)>1800)throw Error("invalid coordinate");pts.push([x/20,y/20]);}rings.push(pts);}
  return rings;
 }
+  // Round the physical shoreline once, before projection. Preserve vertices on
+  // the 45° × 30° tile grid so adjacent land tiles still meet without gaps.
+  // Limit the cut to a fraction of each edge and 0.45° to retain small islands,
+  // narrow peninsulas and the original geographic city coordinates.
+  function roundPhysicalCoast(points){
+    const out=[],grid=(v,step)=>Math.abs(v/step-Math.round(v/step))<1e-8;
+    for(let i=0;i<points.length;i++){
+      const a=points[(i+points.length-1)%points.length],b=points[i],c=points[(i+1)%points.length];
+      if(grid(b[0],45)||grid(b[1],30)){out.push(b.slice());continue;}
+      const u=[a[0]-b[0],a[1]-b[1]],w=[c[0]-b[0],c[1]-b[1]];
+      const l1=Math.hypot(...u),l2=Math.hypot(...w);
+      if(l1<1e-8||l2<1e-8){out.push(b.slice());continue;}
+      const angle=Math.acos(Math.max(-1,Math.min(1,(u[0]*w[0]+u[1]*w[1])/(l1*l2))));
+      if(angle>Math.PI*.94){out.push(b.slice());continue;}
+      const cut=Math.min(l1*.30,l2*.30,.45);
+      const p=[b[0]+u[0]*cut/l1,b[1]+u[1]*cut/l1],q=[b[0]+w[0]*cut/l2,b[1]+w[1]*cut/l2];
+      for(let j=0;j<=5;j++){
+        const t=j/5,s=1-t;
+        out.push([s*s*p[0]+2*s*t*b[0]+t*t*q[0],s*s*p[1]+2*s*t*b[1]+t*t*q[1]]);
+      }
+    }
+    return out;
+  }
   function landRings(){
-    if(!physicalLand)physicalLand=decodeLand(LAND_DATA).map(p=>dens(p));
+    if(!physicalLand)physicalLand=decodeLand(LAND_DATA).map(p=>dens(roundPhysicalCoast(p)));
     return physicalLand;
   }
   const referenceCities=LOCALITIES.concat([
