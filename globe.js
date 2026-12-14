@@ -175,16 +175,18 @@
 .gmodal .glocaltools{display:flex;gap:6px;align-items:center}
 .gmodal .glocaltools[hidden],.gmodal .gchips[hidden],.gmodal .gisl[hidden],.gmodal .glocaledit[hidden]{display:none}
 .gmodal .glocaltools .gbtn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.gmodal .glocaledit{padding:10px;border:1px solid #34405e;border-radius:12px;background:#141a35}
-.gmodal .glocaledit select{width:100%;margin:8px 0;padding:9px;color:#eef0fa;background:#202944;border:1px solid #465373;border-radius:8px;font:inherit}
-.gmodal .glocaledit .gacts{flex-wrap:wrap}
-.gmodal .glocaledit .gsearch input{width:0;min-width:0;flex:1}
-.gmodal .glocaledit select{min-height:44px}
-.gmodal .glocaledit .gnotice{margin:5px 0;font-size:.79rem;color:#c5cde8}
-.gmodal .glocaledit{max-height:45vh;overflow:auto}
-.gmodal .glocaledit .gsearch input[type=search]{font-size:16px;-webkit-user-select:auto;user-select:auto}
-.gmodal .gprivacy{display:flex;align-items:center;gap:8px;font-size:.86rem;color:#dce1f4;cursor:pointer;margin:8px 0}
-.gmodal .gprivacy input{flex:none;width:18px;height:18px;accent-color:#e8a65a;margin:0}
+.gmodal .glocaledit{box-sizing:border-box;flex:0 1 auto;min-height:0;padding:10px;border:1px solid #34405e;border-radius:12px;background:#141a35;max-height:48vh;overflow:auto}
+.gmodal .glocaledit .gcityinput{display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;height:44px;margin:0;padding:10px 12px;flex:none;font-size:16px;-webkit-user-select:text;user-select:text;appearance:none;-webkit-appearance:none}
+.gmodal .glocaledit .gcityinput::placeholder{color:#aab2d1;opacity:1}
+.gmodal .gcityresults{max-height:190px;overflow:auto;margin-top:5px;overscroll-behavior:contain}
+.gmodal .gcityresults:empty,.gmodal .gnotice:empty,.gmodal .gcityprefs[hidden]{display:none}
+.gmodal .gcityresults .gcityrow{box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;width:100%;min-height:44px;height:auto;margin:0;padding:8px 9px;border:0;border-bottom:1px solid #293252;border-radius:0;background:transparent;color:#eef0fa;text-align:left;white-space:normal;line-height:1.25;font:inherit;cursor:pointer}
+.gmodal .gcityresults .gcityrow:last-child{border-bottom:0}
+.gmodal .gcityrow small{font-size:.77rem;color:#aab2d1;font-weight:400}
+.gmodal .glocaledit .gnotice{margin:5px 0 0;font-size:.75rem;color:#aab2d1}
+.gmodal .gprivacy{display:flex;align-items:center;gap:7px;font-size:.79rem;color:#dce1f4;cursor:pointer;margin:8px 0 0}
+.gmodal .gprivacy input{flex:none;width:17px;height:17px;padding:0;accent-color:#e8a65a;margin:0}
+.gmodal .gcityprefs .gremove{display:block;width:auto;min-height:0;margin:6px 0 0 auto;padding:2px 0;border:0;background:transparent;color:#aab2d1;font-size:.75rem;font-weight:400}
 .gmodal .gline[hidden]{display:none}
 .gmodal .gsearch{display:flex;gap:8px}
 .gmodal input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#eef0fa;font:inherit}
@@ -701,72 +703,106 @@
     const tools=el("div","glocaltools"), choose=btn("Моя местность"), all=btn("Местности на карте");
     tools.hidden=true;tools.append(choose,all);
     const edit=el("div","glocaledit");edit.hidden=true;
-    edit.append(el("p","gmuted","Город скрыт от других по умолчанию. На карте — только общая статистика местностей от трёх читающих, без имён. Выбор добровольный, его можно удалить."));
-    const search=el("div","gsearch"), query=el("input"), find=btn("Найти");
-    query.type="search";query.placeholder="Город, посёлок, деревня";query.maxLength=100;query.setAttribute("aria-label","Поиск населённого пункта");
-    search.append(query,find);
-    const notice=el("p","gnotice"), status=el("p","gnotice"), credit=el("p","gnotice","Поиск: Open-Meteo / GeoNames. В поиск передаётся только введённое название, без имени и аккаунта.");
-    const select=el("select");select.setAttribute("aria-label","Выберите населённый пункт");
-    function options(cities,chosen=""){
-      select.replaceChildren();const empty=el("option",null,"Выберите населённый пункт");empty.value="";select.append(empty);
-      const unique=new Map(cities.map(c=>[c.id,c]));
-      const current=CITY_BY_ID.get(chosen);if(current&&!unique.has(chosen))unique.set(chosen,current);
-      for(const c of unique.values()){const op=el("option",null,placeLabel(c));op.value=c.id;select.append(op);}
-      select.value=chosen;
-    }
+    const query=el("input","gcityinput"),results=el("div","gcityresults"),notice=el("p","gnotice"),status=el("p","gnotice");
+    query.type="search";query.placeholder="Введите город";query.maxLength=100;query.autocomplete="off";query.setAttribute("aria-label","Выберите населённый пункт");
+    results.setAttribute("aria-label","Подсказки населённых пунктов");notice.setAttribute("aria-live","polite");status.setAttribute("aria-live","polite");
+    const prefs=el("div","gcityprefs"),privacy=el("label","gprivacy"),share=el("input"),remove=btn("Убрать местность","gremove");
+    prefs.hidden=true;share.type="checkbox";share.checked=false;
+    privacy.append(share,el("span",null,"Показывать мою местность другим"));
+    prefs.append(privacy,remove);edit.append(query,results,notice,prefs,status);
     const popular=LOCALITIES.slice().sort((a,b)=>a.name.localeCompare(b.name,"ru"));
-    options(popular);
-    let searchRev=0;
-    function localMatches(term){const q=localityName(term.split(",")[0]);return popular.filter(c=>localityName(c.name).includes(q));}
-    query.addEventListener("input",()=>{searchRev++;find.disabled=false;const q=query.value.trim();options(q?localMatches(q):popular);notice.textContent=q?"Нажмите «Найти» для поиска по всему миру.":"";});
-    async function searchPlaces(){
-      const term=query.value.trim(),rev=++searchRev;
-      if(term.length<2){notice.textContent="Введите не менее двух букв.";return;}
-      const local=localMatches(term);
-      find.disabled=true;notice.textContent="Ищу населённые пункты…";
-      try{
-        const result=await geoFetch("search",{name:term,count:40,language:"ru"});
-        if(rev!==searchRev||!edit.isConnected)return;
-        const remote=(result.results||[]).map(normalizePlace).filter(Boolean);
-        const cities=[...new Map([...local,...remote].map(c=>[c.id,c])).values()];
-        options(cities,cities.length===1?cities[0].id:"");
-        notice.textContent=cities.length?"Найдено: "+cities.length+". Выберите нужное место по области или району.":"Не найдено. Попробуйте другое написание или укажите область через запятую.";
-      }catch(e){if(rev===searchRev){options(local,local.length===1?local[0].id:"");notice.textContent="Поиск сейчас недоступен. Можно выбрать место из встроенного списка."}}
-      finally{if(rev===searchRev)find.disabled=false;}
+    let searchRev=0,searchTimer=null,toolRev=0,saving=false,editing=false,currentSuggestions=[];
+    function invalidateSearch(){searchRev++;clearTimeout(searchTimer);searchTimer=null;}
+    function subtitle(c){return [...new Set([c.region,c.district,c.country].filter(s=>s&&s!==c.name))].join(" · ");}
+    function searchParts(term){const parts=term.split(",").map(s=>s.trim());return {name:parts.shift()||"",region:parts.filter(Boolean).join(" ")};}
+    function rankPlaces(cities,term){
+      const {name,region}=searchParts(term),q=localityName(name),area=localityName(region);
+      const scored=Array.from(new Map(cities.map(c=>[c.id,c])).values()).map((c,i)=>{
+        const title=localityName(c.name),location=localityName([c.region,c.district,c.country].filter(Boolean).join(" "));
+        const score=(title===q?100:title.startsWith(q)?60:title.includes(q)?30:0)+(area&&location.includes(area)?200:0);
+        return {c,score,i};
+      });
+      return scored.sort((a,b)=>b.score-a.score||a.i-b.i).map(x=>x.c).slice(0,12);
     }
-    find.addEventListener("click",searchPlaces);query.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchPlaces();}});
-    const save=btn("Сохранить","main"), remove=btn("Убрать местность"), actions=el("div","gacts");
-    const privacy=el("label","gprivacy"), share=el("input");
-    share.type="checkbox";share.checked=false;
-    privacy.append(share,el("span",null,"Показывать мою местность другим читателям"));
-    actions.append(save,remove);edit.append(search,notice,select,privacy,status,actions,credit);
-    let toolRev=0;
+    function localMatches(term){const q=localityName(searchParts(term).name);return q?popular.filter(c=>localityName(c.name).includes(q)):[];}
+    function showResults(cities){
+      currentSuggestions=cities;results.replaceChildren();
+      for(const c of cities){
+        const row=btn("","gcityrow");row.append(el("span",null,c.name));
+        const sub=subtitle(c);if(sub)row.append(el("small",null,sub));
+        row.addEventListener("click",()=>selectCity(c));results.append(row);
+      }
+    }
+    async function searchPlaces(term,rev){
+      if(rev!==searchRev||!edit.isConnected||edit.hidden)return;
+      const local=localMatches(term),{name}=searchParts(term);
+      if(name.length<2)return;
+      try{
+        const result=await geoFetch("search",{name,count:100,language:"ru"});
+        if(rev!==searchRev||!edit.isConnected||edit.hidden)return;
+        const remote=(result.results||[]).map(normalizePlace).filter(Boolean);
+        const cities=rankPlaces([...local,...remote],term);
+        showResults(cities);notice.textContent=cities.length?"":"Не найдено. Проверьте название.";
+      }catch(e){if(rev===searchRev&&edit.isConnected&&!edit.hidden){showResults(rankPlaces(local,term));notice.textContent=local.length?"":"Поиск недоступен. Попробуйте ещё раз."}}
+    }
+    function scheduleSearch(){
+      invalidateSearch();editing=true;prefs.hidden=true;status.textContent="";
+      const term=query.value.trim(),rev=searchRev,{name}=searchParts(term);
+      showResults(rankPlaces(localMatches(term),term));
+      notice.textContent=name.length>=2?"Ищем…":"";
+      if(name.length>=2)searchTimer=setTimeout(()=>searchPlaces(term,rev),350);
+    }
+    query.addEventListener("input",scheduleSearch);
+    query.addEventListener("keydown",e=>{
+      if(e.key==="Enter"){e.preventDefault();if(currentSuggestions.length===1)selectCity(currentSuggestions[0]);else {clearTimeout(searchTimer);searchPlaces(query.value.trim(),searchRev);}}
+    });
+    function updateStatus(){
+      status.textContent=editing?"":localityState.draft?"Сохранено на этом устройстве.":localityState.settingsError?"Облачное сохранение пока недоступно.":"";
+    }
     const syncTools=async()=>{
       const rev=++toolRev,id=localityState.ownCity;
-      choose.disabled=false;
-      status.textContent=localityState.draft?"Выбор сохранён только на этом устройстве. После подключения Firebase нажмите «Сохранить» ещё раз.":localityState.settingsError?"Облачное сохранение пока недоступно. Можно выбрать местность и сохранить приватный черновик.":"";
-      remove.disabled=!id;
+      choose.disabled=false;updateStatus();
       const city=await resolveCity(id);
       if(rev!==toolRev||!choose.isConnected)return;
-      choose.textContent=city?"Моя местность: "+city.name+(localityState.draft?" · черновик":""):"Моя местность";
+      choose.textContent=city?"Моя местность: "+city.name:"Выбрать местность";
+      if(!editing&&!saving&&!edit.hidden){
+        query.value=city?city.name:"";prefs.hidden=!city;
+        share.checked=localityState.ownCityPublic===true&&!localityState.draft;share.disabled=false;
+      }
     };
-    choose.addEventListener("click",async()=>{
-      edit.hidden=!edit.hidden;if(edit.hidden)return;
-      searchRev++;query.value="";find.disabled=false;notice.textContent="";
-      const id=localityState.ownCity||"";share.checked=localityState.ownCityPublic===true&&!localityState.draft;
-      options(popular,id);
-      const city=await resolveCity(id);
-      if(city&&!edit.hidden&&!query.value)options(popular,id);
+    choose.textContent="Выбрать местность";
+    choose.addEventListener("click",()=>{
+      edit.hidden=!edit.hidden;invalidateSearch();editing=false;showResults([]);notice.textContent="";
+      if(edit.hidden){query.blur();return;}
+      query.value=CITY_BY_ID.get(localityState.ownCity)?.name||"";
+      prefs.hidden=!localityState.ownCity;share.checked=localityState.ownCityPublic===true&&!localityState.draft;
+      syncTools();query.focus();query.select();
     });
-    const submit=async (id,show=false)=>{
-      if(!opts?.onSaveLocality||save.disabled)return;
-      if(id&&show&&!window.confirm("Показывать ваш город рядом с вашим именем другим читателям?"))return;
-      save.disabled=remove.disabled=true;
-      try{if(await opts.onSaveLocality(id,show))edit.hidden=true;}
-      finally{save.disabled=false;syncTools();}
-    };
-    save.addEventListener("click",()=>{if(select.value)submit(select.value,share.checked);else notice.textContent="Сначала выберите населённый пункт.";});
-    remove.addEventListener("click",()=>submit(""));
+    async function submit(id,show=false){
+      if(saving||!opts?.onSaveLocality)return false;
+      saving=true;query.disabled=true;share.disabled=true;remove.disabled=true;
+      try{return !!await opts.onSaveLocality(id,show);}
+      finally{saving=false;query.disabled=false;share.disabled=false;remove.disabled=false;syncTools();}
+    }
+    async function selectCity(city){
+      if(saving)return;
+      invalidateSearch();showResults([]);query.value=city.name;query.blur();notice.textContent="Сохраняем…";
+      // Changing the city never carries public consent over to a new locality.
+      const show=city.id===localityState.ownCity&&localityState.ownCityPublic===true&&!localityState.draft;
+      if(await submit(city.id,show)){
+        editing=false;notice.textContent="";prefs.hidden=false;share.checked=show&& !localityState.draft;updateStatus();
+        if(globeMode==="localities")goTo(-city.lon*D,city.lat*D,1,650);
+      }else{notice.textContent="Не удалось сохранить. Попробуйте снова.";showResults([city]);}
+    }
+    share.addEventListener("change",async()=>{
+      const id=localityState.ownCity,wanted=share.checked;
+      if(!id||saving){share.checked=localityState.ownCityPublic===true;return;}
+      if(wanted&&!window.confirm("Показывать вашу местность другим читателям?")){share.checked=false;return;}
+      if(!await submit(id,wanted))share.checked=localityState.ownCityPublic===true&&!localityState.draft;
+    });
+    remove.addEventListener("click",async()=>{
+      if(await submit("")){editing=false;invalidateSearch();query.value="";showResults([]);notice.textContent="";prefs.hidden=true;updateStatus();}
+    });
     all.addEventListener("click",()=>{
       const cd=root.querySelector(".gcard");selectedCity=null;card();
       cd.hidden=false;cd.append(el("div","gname","Сегодня читают"));
@@ -781,7 +817,7 @@
       if(mode==="localities") savedReaderView={yaw,pitch,zoom};
       globeMode=mode;const isLocal=mode==="localities";
       readers.setAttribute("aria-pressed",String(!isLocal));localities.setAttribute("aria-pressed",String(isLocal));
-      chips.hidden=isLocal;tools.hidden=!isLocal;edit.hidden=true;ic.hidden=isLocal;
+      chips.hidden=isLocal;tools.hidden=!isLocal;edit.hidden=true;invalidateSearch();editing=false;query.blur();ic.hidden=isLocal;
       sel=selB=null;selectedCity=null;localityHits=[];
       stage.querySelector(".ghint").textContent=isLocal?"Крутите глобус · нажмите на местность":"Крутите в любую сторону · нажмите на человека";
       root.setAttribute("aria-label",isLocal?"Глобус местностей":"Глобус читателей");
