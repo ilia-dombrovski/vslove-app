@@ -1446,7 +1446,7 @@ async function main() {
     if(!me||!G?.isOpen())return;
     if(localityDay && localityDay!==O().today()){localityRows=[];localityLoading=true;}
     G.setLocalities({ownCity:ownLocality,ownCityPublic,settingsLoading:localityOwnLoading,settingsError:localityOwnError,draft:localityDraft,
-      loading:localityLoading,error:localityError,cities:localityRows});
+      loading:localityLoading,error:localityError,cities:localityRows,ownLit:globeDoc(O().summary()).lit||""});
   }
   async function fetchLocalityCounts(){
     const uid=me?.uid, session=localitySession;

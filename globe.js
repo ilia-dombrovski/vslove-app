@@ -310,12 +310,28 @@
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   }
 
-  function localityRows() {
-    return (localityState.cities || []).map(row => {
+  function localityRows(includeOwn=false) {
+    const rows=(localityState.cities || []).map(row => {
       registerAggregatePlace(row);
       const city = CITY_BY_ID.get(row.id);
       return city && {...city,band:row.band};
     }).filter(Boolean);
+    if(includeOwn){
+      const own=CITY_BY_ID.get(localityState.ownCity);
+      if(own){
+        const index=rows.findIndex(c=>c.id===own.id);
+        const marker={...own,own:true,fire:localityState.ownLit===today(),band:index>=0?rows[index].band:null};
+        if(index>=0)rows[index]=marker;else rows.push(marker);
+      }
+    }
+    return rows;
+  }
+  async function focusOwnLocality(){
+    const currentRoot=root,id=localityState.ownCity;
+    if(!currentRoot||!id||globeMode!=="localities")return false;
+    const city=await resolveCity(id);
+    if(root!==currentRoot||globeMode!=="localities"||localityState.ownCity!==id||!city)return false;
+    selectedCity=id;card();stat();goTo(-city.lon*D,city.lat*D,Math.max(1.25,Math.min(zoom,2)),650);return true;
   }
   function drawLocalities(cx,cy,R) {
     ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,R,0,TAU); ctx.clip();
@@ -330,7 +346,7 @@
     ctx.restore();
     ctx.strokeStyle="rgba(140,190,255,.55)";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(cx,cy,R,0,TAU);ctx.stroke();
     localityHits=[];
-    const rows=localityRows();
+    const rows=localityRows(true);
     for(const city of rows){
       const p=rot(vec(city.lat,city.lon)); if(p[2]<=.06)continue;
       const x=cx+p[0]*R,y=cy-p[1]*R;
@@ -338,18 +354,25 @@
       localityHits.push({...city,x,y,z:p[2]});
     }
     const labels=[];
-    localityHits.slice().sort((a,b)=>(b.id===selectedCity)-(a.id===selectedCity)||b.z-a.z).forEach(city=>{
+    localityHits.slice().sort((a,b)=>(b.id===selectedCity)-(a.id===selectedCity)||Number(b.own===true)-Number(a.own===true)||b.z-a.z).forEach(city=>{
       const {x,y,z}=city;
       ctx.globalAlpha=Math.min(1,z*4);
-      const glow=ctx.createRadialGradient(x,y,0,x,y,15);
-      glow.addColorStop(0,"rgba(255,182,76,.8)");glow.addColorStop(1,"rgba(255,153,49,0)");
-      ctx.fillStyle=glow;ctx.beginPath();ctx.arc(x,y,15,0,TAU);ctx.fill();
-      ctx.fillStyle="#ffdda0";ctx.beginPath();ctx.arc(x,y,3,0,TAU);ctx.fill();
-      if(city.id===selectedCity){ctx.strokeStyle="#fff0ca";ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(x,y,8,0,TAU);ctx.stroke();}
+      if(city.band||city.fire){
+        const radius=city.own&&city.fire?23:15,glow=ctx.createRadialGradient(x,y,0,x,y,radius);
+        glow.addColorStop(0,"rgba(255,182,76,.8)");glow.addColorStop(1,"rgba(255,153,49,0)");
+        ctx.fillStyle=glow;ctx.beginPath();ctx.arc(x,y,radius,0,TAU);ctx.fill();
+      }
+      if(city.own){
+        ctx.strokeStyle=city.fire?"#ffcd80":"#9dcbff";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,7,0,TAU);ctx.stroke();
+        if(city.fire)drawReaderFlame(ctx,x,y,0.78,t,0);
+        else {ctx.fillStyle="#9dcbff";ctx.beginPath();ctx.arc(x,y,3,0,TAU);ctx.fill();}
+      }else{ctx.fillStyle="#ffdda0";ctx.beginPath();ctx.arc(x,y,3,0,TAU);ctx.fill();}
+      if(city.id===selectedCity&&!city.own){ctx.strokeStyle="#fff0ca";ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(x,y,8,0,TAU);ctx.stroke();}
       ctx.font="600 11px system-ui,sans-serif";ctx.textAlign="center";
-      const w=ctx.measureText(city.name).width+8, b=[x-w/2,y+7,x+w/2,y+23];
+      const label=city.own?city.name+" · Я":city.name;
+      const w=ctx.measureText(label).width+8, b=[x-w/2,y+7,x+w/2,y+23];
       if(!labels.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1])){
-        labels.push(b);ctx.strokeStyle="#0a1427";ctx.lineWidth=3;ctx.strokeText(city.name,x,y+18);ctx.fillStyle="#f5e4c9";ctx.fillText(city.name,x,y+18);
+        labels.push(b);ctx.strokeStyle="#0a1427";ctx.lineWidth=3;ctx.strokeText(label,x,y+18);ctx.fillStyle="#f5e4c9";ctx.fillText(label,x,y+18);
       }
       ctx.globalAlpha=1;
     });
@@ -362,7 +385,7 @@
       yaw = anim.y0 + (anim.y1 - anim.y0) * e; pitch = anim.p0 + (anim.p1 - anim.p0) * e; zoom = Math.exp(Math.log(anim.z0) + (Math.log(anim.z1) - Math.log(anim.z0)) * e);
       ty = yaw; tp = pitch; tz = zoom; if (k >= 1) { anim = null; idleT = performance.now(); }
     } else {
-    if (!drag) { ty += vx; tp += vy; vx *= 0.95; vy *= 0.95; if (!fly && !sel && !selB && ts - idleT > 2500) ty += 0.0011; }
+    if (!drag) { ty += vx; tp += vy; vx *= 0.95; vy *= 0.95; if (globeMode==="readers" && !fly && !sel && !selB && ts - idleT > 2500) ty += 0.0011; }
     tp = Math.max(-1.45, Math.min(1.45, tp));
     const k = fly ? 0.1 : 0.28; yaw += (ty - yaw) * k; pitch += (tp - pitch) * k; zoom += (tz - zoom) * 0.18;
     }
@@ -555,10 +578,14 @@
   function card0() {
     const cd = root.querySelector(".gcard"); cd.textContent = ""; cd.hidden = false;
     if(globeMode==='localities'){
-      const city=localityRows().find(c=>c.id===selectedCity);
+      const city=localityRows(true).find(c=>c.id===selectedCity);
       if(!city){cd.hidden=true;return;}
-      cd.append(el("div","gname",city.name),el("p","gmuted",city.country));
-      cd.append(el("p","gline","Сегодня прочитали: "+city.band),el("p","gmuted","Общая статистика без имён."));
+      cd.append(el("div","gname",city.name),el("p","gmuted",[...new Set([city.region,city.country].filter(Boolean))].join(" · ")));
+      if(city.own){
+        const line=el("div","gline");line.style.display="flex";line.style.alignItems="center";line.style.gap="6px";line.append(stkEl(city.fire?"flame":"flameOff",19),el("span",null,city.fire?"Сегодня прочитано":"Сегодня ещё не прочитано"));cd.append(line);
+        cd.append(el("p","gmuted",localityState.ownCityPublic?"Ваше пламя видно только вам.":"Ваша местность и личное пламя видны только вам."));
+      }
+      if(city.band)cd.append(el("p","gline","Сегодня прочитали: "+city.band),el("p","gmuted","Общая статистика без имён."));
       return;
     }
     if (sel) {
@@ -644,7 +671,8 @@
     const s = root.querySelector(".gstat"), ids = new Set(), lit = new Set(), t0 = today();
     if(globeMode==='localities'){
       const rows=localityRows();
-      s.textContent=localityState.error?"Местности пока недоступны":localityState.loading||opts?.loading?"Загружаю местности…":rows.length?"Местностей, где читают сегодня: "+rows.length:"Сегодня пока нет отметок по местностям";
+      const own=CITY_BY_ID.get(localityState.ownCity);
+      s.textContent=own?(localityState.ownLit===today()?"Моя местность · сегодня прочитано":"Моя местность")+(rows.length?" · местностей: "+rows.length:""):localityState.error?"Общая статистика пока недоступна":localityState.loading?"Загружаю местности…":rows.length?"Местностей, где читают сегодня: "+rows.length:"Сегодня пока нет общих отметок по местностям";
       return;
     }
     // считаем всех читателей, даже тех, кого пока некуда поставить на карте (иначе число «прыгало» по мере загрузки)
@@ -696,7 +724,9 @@
     const zm = el("div", "gzoom"), zi = el("button", null, "+"), zo = el("button", null, "−");
     zi.type = zo.type = "button"; zi.setAttribute("aria-label", "Приблизить"); zo.setAttribute("aria-label", "Отдалить");
     zi.addEventListener("click", () => { goTo(yaw, pitch, zoom * 1.5, 450); }); zo.addEventListener("click", () => { goTo(yaw, pitch, zoom / 1.5, 450); });
-    zm.append(zi, zo); stage.append(zm, el("div", "gstat"), el("div", "ghint", "Крутите в любую сторону · нажмите на человека"));
+    const locate=el("button",null,"⌖");locate.type="button";locate.hidden=true;locate.title="Моя местность";locate.setAttribute("aria-label","Показать мою местность");
+    locate.addEventListener("click",()=>focusOwnLocality());
+    zm.append(zi, zo, locate); stage.append(zm, el("div", "gstat"), el("div", "ghint", "Крутите в любую сторону · нажмите на человека"));
     const modes=el("div","gmodes"), readers=btn("Читатели"), localities=btn("Местности");
     readers.setAttribute("aria-pressed","true");localities.setAttribute("aria-pressed","false");
     modes.append(readers,localities);
@@ -761,7 +791,7 @@
     }
     const syncTools=async()=>{
       const rev=++toolRev,id=localityState.ownCity;
-      choose.disabled=false;updateStatus();
+      choose.disabled=false;locate.hidden=globeMode!=="localities"||!id;updateStatus();
       const city=await resolveCity(id);
       if(rev!==toolRev||!choose.isConnected)return;
       choose.textContent=city?"Моя местность: "+city.name:"Выбрать местность";
@@ -791,7 +821,7 @@
       const show=city.id===localityState.ownCity&&localityState.ownCityPublic===true&&!localityState.draft;
       if(await submit(city.id,show)){
         editing=false;notice.textContent="";prefs.hidden=false;share.checked=show&& !localityState.draft;updateStatus();
-        if(globeMode==="localities")goTo(-city.lon*D,city.lat*D,1,650);
+        if(globeMode==="localities"){edit.hidden=true;focusOwnLocality();}
       }else{notice.textContent="Не удалось сохранить. Попробуйте снова.";showResults([city]);}
     }
     share.addEventListener("change",async()=>{
@@ -821,7 +851,7 @@
       sel=selB=null;selectedCity=null;localityHits=[];
       stage.querySelector(".ghint").textContent=isLocal?"Крутите глобус · нажмите на местность":"Крутите в любую сторону · нажмите на человека";
       root.setAttribute("aria-label",isLocal?"Глобус местностей":"Глобус читателей");
-      if(isLocal){const city=CITY_BY_ID.get(localityState.ownCity);goTo(-(city?.lon??30)*D,(city?.lat??45)*D,1,650);}
+      if(isLocal){if(localityState.ownCity)focusOwnLocality();else goTo(-30*D,45*D,1,650);}
       else if(savedReaderView)goTo(savedReaderView.yaw,savedReaderView.pitch,savedReaderView.zoom,650);
       opts?.onLocalityMode?.(isLocal);syncTools();stat();card();size();
     }
@@ -879,8 +909,11 @@
   }
   function setLocalities(state) {
     if(!root)return;
-    localityState=state||{};root.dispatchEvent(new Event('localitieschange'));
-    if(globeMode==='localities'){stat();if(selectedCity)card();}
+    const previous=localityState.ownCity;localityState=state||{};root.dispatchEvent(new Event('localitieschange'));
+    if(globeMode==='localities'){
+      stat();if(selectedCity)card();
+      if(localityState.ownCity&&previous!==localityState.ownCity)focusOwnLocality();
+    }
   }
   function setVisible(v) { if (opts) { opts.visible = !!v; if (root && sel && sel.rel === "me") card(); } }
 
