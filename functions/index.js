@@ -2,6 +2,8 @@ import { initializeApp } from "firebase-admin/app";
 import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
+import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { localityBands } from "./locality-counts.js";
 import { friendPush } from "./friend-push.js";
 
 initializeApp();
@@ -55,4 +57,33 @@ export const notifyFriend = onDocumentCreated("cheers/{recipient}/inbox/{message
       tx.update(ref, patch);
     });
   }
+});
+
+/* Private city selections are read only by this trusted server for aggregation.
+   No UID, individual city, or exact small group count is sent to clients. */
+const localityCache = new Map();
+export const getLocalityCounts = onCall({maxInstances:3,timeoutSeconds:45}, async request => {
+  if (!request.auth) throw new HttpsError("unauthenticated","Sign in first.");
+  const day=request.data?.day;
+  const now=new Date(), utc=Date.parse(now.toISOString().slice(0,10)+"T00:00:00Z");
+  const parsed=typeof day==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(day)?Date.parse(day+"T00:00:00Z"):NaN;
+  if (!Number.isFinite(parsed)||new Date(parsed).toISOString().slice(0,10)!==day||Math.abs(parsed-utc)>86400000)
+    throw new HttpsError("invalid-argument","Invalid reading day.");
+  for(const [key,entry] of localityCache) if(entry.expires<=Date.now()) localityCache.delete(key);
+  let entry=localityCache.get(day);
+  if(!entry){
+    const promise=(async()=>{
+      const db=getFirestore(), active=await db.collection("globe").where("lit","==",day).select().get();
+      const rows=[];
+      for(let offset=0;offset<active.docs.length;offset+=200){
+        const refs=active.docs.slice(offset,offset+200).map(d=>db.collection("globeLocalities").doc(d.id));
+        const settings=await db.getAll(...refs);
+        for(const s of settings)if(s.exists)rows.push({uid:s.id,city:s.data().city});
+      }
+      return {cities:localityBands(rows)};
+    })();
+    entry={expires:Date.now()+60000,promise};localityCache.set(day,entry);
+  }
+  try{return await entry.promise;}
+  catch(e){if(localityCache.get(day)===entry)localityCache.delete(day);throw e;}
 });

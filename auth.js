@@ -1436,41 +1436,71 @@ async function main() {
   // Profile summaries are only a fallback for friends using an older version.
   let globeList = null, globeDocs = [], globeUnsub = null;
   let globeReadCache = Object.create(null);
-  // Separate, opt-in city selection. No group, profile or reading schema changes.
-  let localityUnsub=null, localityOwnUnsub=null, localityRows=[], ownLocality="", localityLoading=true, localityError=false;
+  // Private city settings. Clients never list or join individual city records.
+  let localityOwnUnsub=null, localityRows=[], ownLocality="", ownCityPublic=false;
+  let localityLoading=true, localityError=false, localityOwnLoading=true, localityOwnError=false;
+  let localityTimer=null, localitySession=0, localityMode=false, localityBusy=false, localityDay="";
   function refreshLocalities(){
     const G=window.OgonekGlobe;
     if(!me||!G?.isOpen())return;
-    const day=O().today(), active=new Set(globeDocs.filter(p=>p.lit===day).map(p=>p.id));
-    if(!globeHide&&globeDoc(O().summary()).lit===day)active.add(me.uid);
-    const counts=new Map();
-    const rows=new Map(localityRows.map(row=>[row.id,row.city]));
-    rows.delete(me.uid);if(ownLocality)rows.set(me.uid,ownLocality);
-    rows.forEach((city,id)=>{if(active.has(id)&&G.hasLocality(city))counts.set(city,(counts.get(city)||0)+1);});
-    G.setLocalities({ownCity:ownLocality,loading:localityLoading,error:localityError,cities:[...counts].map(([id,count])=>({id,count}))});
+    if(localityDay && localityDay!==O().today()){localityRows=[];localityLoading=true;}
+    G.setLocalities({ownCity:ownLocality,ownCityPublic,settingsLoading:localityOwnLoading,settingsError:localityOwnError,
+      loading:localityLoading,error:localityError,cities:localityRows});
   }
-  async function saveLocality(city){
+  async function fetchLocalityCounts(){
+    const uid=me?.uid, session=localitySession;
+    if(!uid||!localityMode||localityBusy)return;
+    localityBusy=true;
+    const day=O().today();
+    if(localityDay!==day){localityRows=[];localityLoading=true;localityDay=day;refreshLocalities();}
+    try{
+      const M=await import(SDK+"firebase-functions.js");
+      const res=await M.httpsCallable(M.getFunctions(app),"getLocalityCounts",{timeout:45000})({day});
+      if(me?.uid!==uid||session!==localitySession)return;
+      const allowed=new Set(["3–9","10–19","20–49","50–99","100+"]);
+      localityRows=(Array.isArray(res.data?.cities)?res.data.cities:[]).filter(row=>row&&window.OgonekGlobe?.hasLocality(row.id)&&allowed.has(row.band)).map(({id,band})=>({id,band}));
+      localityError=false;
+    }catch(e){if(me?.uid!==uid||session!==localitySession)return;localityRows=[];localityError=true;console.warn("Anonymous locality statistics unavailable",e);}
+    finally{if(me?.uid===uid&&session===localitySession){localityBusy=false;localityLoading=false;refreshLocalities();}}
+  }
+  function setLocalityMode(active){
+    localityMode=!!active;
+    if(localityTimer){clearInterval(localityTimer);localityTimer=null;}
+    if(localityMode){fetchLocalityCounts();localityTimer=setInterval(()=>{if(!document.hidden)fetchLocalityCounts();},60000);}
+  }
+  async function saveLocality(city,show=false){
     const uid=me?.uid;
     if(!uid||!db||city&&!window.OgonekGlobe?.hasLocality(city))return false;
     try{
       const ref=F.doc(db,"globeLocalities",uid);
-      if(city)await F.setDoc(ref,{city});else await F.deleteDoc(ref);
+      if(city)await F.setDoc(ref,{city,show:show===true});else await F.deleteDoc(ref);
       if(me?.uid!==uid)return false;
-      ownLocality=city;refreshLocalities();O().toast(city?"Местность сохранена":"Местность удалена");return true;
+      ownLocality=city;ownCityPublic=!!city&&show===true;
+      refreshLocalities();O().toast(city?"Местность сохранена":"Местность удалена");return true;
     }catch(e){console.warn("Locality selection failed",e);O().toast("Не удалось сохранить местность. Проверьте подключение и настройки Firebase.");return false;}
   }
+  function watchPublicLocality(uid,update){
+    const current=me?.uid;
+    if(!current||!uid)return ()=>{};
+    return F.onSnapshot(F.doc(db,"globeLocalities",uid),{includeMetadataChanges:true},snap=>{
+      if(me?.uid!==current||snap.metadata.fromCache){update("");return;}
+      const value=snap.exists()?snap.data():null;
+      update(value?.show===true&&window.OgonekGlobe?.hasLocality(value.city)?value.city:"");
+    },()=>update(""));
+  }
   function startLocalities(){
-    const uid=me.uid;
-    const fail=e=>{if(me?.uid!==uid)return;console.warn("Localities unavailable",e);localityLoading=false;localityError=true;refreshLocalities();};
-    localityOwnUnsub=F.onSnapshot(F.doc(db,"globeLocalities",uid),snap=>{
-      if(me?.uid!==uid)return;
-      ownLocality=snap.exists()?String(snap.data().city||""):"";refreshLocalities();
-    },fail);
-    localityUnsub=F.onSnapshot(F.query(F.collection(db,"globeLocalities"),F.limit(1000)),snap=>{
-      if(me?.uid!==uid)return;
-      localityRows=snap.docs.map(d=>({id:d.id,city:String(d.data().city||"")}));
-      localityLoading=false;refreshLocalities();
-    },fail);
+    const uid=me.uid, session=localitySession;
+    localityOwnUnsub=F.onSnapshot(F.doc(db,"globeLocalities",uid),{includeMetadataChanges:true},snap=>{
+      if(me?.uid!==uid||session!==localitySession||snap.metadata.fromCache)return;
+      const value=snap.exists()?snap.data():null;
+      ownLocality=window.OgonekGlobe?.hasLocality(value?.city)?value.city:"";
+      ownCityPublic=!!ownLocality&&value?.show===true;
+      localityOwnLoading=false;localityOwnError=false;refreshLocalities();
+    },e=>{
+      if(me?.uid!==uid||session!==localitySession)return;
+      console.warn("Private locality settings unavailable",e);
+      localityOwnLoading=false;localityOwnError=true;refreshLocalities();
+    });
   }
   function profileReadToday(profile, uid, day) {
     const live = globeDocs.find((p) => p.id === uid) || globeReadCache[uid];
@@ -1478,9 +1508,10 @@ async function main() {
   }
   function stopGlobeLive() {
     if (globeUnsub) { globeUnsub(); globeUnsub = null; }
-    if(localityUnsub){localityUnsub();localityUnsub=null;}
+    setLocalityMode(false);localitySession++;
     if(localityOwnUnsub){localityOwnUnsub();localityOwnUnsub=null;}
-    localityRows=[];ownLocality="";localityLoading=true;localityError=false;
+    localityRows=[];ownLocality="";ownCityPublic=false;localityLoading=true;localityError=false;
+    localityOwnLoading=true;localityOwnError=false;localityBusy=false;localityDay="";
     globeDocs = []; globeList = null;
   }
   function refreshGlobeList() {
@@ -1534,7 +1565,7 @@ async function main() {
     globeList = [mine];
     G.open({
       people: [mine], visible: !globeHide, loading: true, onClose: stopGlobeLive,
-      onSaveLocality: saveLocality,
+      onSaveLocality: saveLocality, onLocalityMode: setLocalityMode, onPublicLocality: watchPublicLocality,
       onAdd: async (id) => { const ok = await addFriendUid(id); if (!ok) return false; return myFollowers.includes(id) ? "friend" : "pending"; },
       onProfile: (id) => openProfile(id === me.uid ? "me" : id),
       onToggle: async () => {

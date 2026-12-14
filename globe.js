@@ -142,6 +142,9 @@
 .gmodal .glocaledit{padding:10px;border:1px solid #34405e;border-radius:12px;background:#141a35}
 .gmodal .glocaledit select{width:100%;margin:8px 0;padding:9px;color:#eef0fa;background:#202944;border:1px solid #465373;border-radius:8px;font:inherit}
 .gmodal .glocaledit .gacts{flex-wrap:wrap}
+.gmodal .gprivacy{display:flex;align-items:center;gap:8px;font-size:.86rem;color:#dce1f4;cursor:pointer;margin:8px 0}
+.gmodal .gprivacy input{flex:none;width:18px;height:18px;accent-color:#e8a65a;margin:0}
+.gmodal .gline[hidden]{display:none}
 .gmodal .gsearch{display:flex;gap:8px}
 .gmodal input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#eef0fa;font:inherit}
 .gmodal .gbtn{padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#eef0fa;font:inherit;font-size:.9rem;font-weight:600;cursor:pointer;white-space:nowrap}
@@ -196,7 +199,7 @@
   let opts = null, people = [], root = null, cv = null, ctx = null, raf = 0, W = 0, H = 0, dpr = 1, ro = null;
   let anim = null, OS = 0, yaw = 0, pitch = 0, ty = 0, tp = 0, zoom = 1, tz = 1, vx = 0, vy = 0, fly = false, sel = null, selB = null, filt = "all", t = 0, drag = false, lastT = 0, idleT = 0;
   let clusters = [];
-  let globeMode = 'readers', localityState = {}, localityHits = [], selectedCity = null, savedReaderView = null;
+  let globeMode = 'readers', localityState = {}, localityHits = [], selectedCity = null, savedReaderView = null, publicCityUnsub = null;
   let cyw = 1, syw = 0, cp = 1, sp = 0, newIdx = -1;
   const L = nrm([-0.55, 0.45, 0.7]), ZMAX = 10; // можно приблизить к самой земле
   const sh = (a) => ((a + Math.PI) % TAU + TAU) % TAU - Math.PI;
@@ -267,7 +270,7 @@
   function localityRows() {
     return (localityState.cities || []).map(row => {
       const city = CITY_BY_ID.get(row.id);
-      return city && {...city,count:row.count};
+      return city && {...city,band:row.band};
     }).filter(Boolean);
   }
   function drawLocalities(cx,cy,R) {
@@ -498,6 +501,7 @@
   }
   // карточка внизу: крестик в правом верхнем углу закрывает её
   function card() {
+    if(publicCityUnsub){publicCityUnsub();publicCityUnsub=null;}
     card0();
     const cd = root && root.querySelector(".gcard"); if (!cd || cd.hidden) return;
     const x = el("button", "gcx", "✕"); x.type = "button"; x.setAttribute("aria-label", "Закрыть карточку");
@@ -510,12 +514,16 @@
       const city=localityRows().find(c=>c.id===selectedCity);
       if(!city){cd.hidden=true;return;}
       cd.append(el("div","gname",city.name),el("p","gmuted",city.country));
-      cd.append(el("p","gline",city.count<3?"Сегодня здесь читают Слово.":"Сегодня прочитали: "+city.count));
+      cd.append(el("p","gline","Сегодня прочитали: "+city.band),el("p","gmuted","Общая статистика без имён."));
       return;
     }
     if (sel) {
       const p = sel, row = el("div", "gperson"), mid = el("div"); mid.style.minWidth = "0";
       mid.append(el("div", "gname", p.rel === "me" ? (p.name || "Вы") + " (вы)" : (p.name || "Читатель")));
+      if(p.rel!=="me"&&opts?.onPublicLocality){
+        const line=el("div","gline");line.hidden=true;mid.append(line);
+        publicCityUnsub=opts.onPublicLocality(p.id,id=>{if(!line.isConnected)return;const city=CITY_BY_ID.get(id);line.hidden=!city;line.textContent=city?"Местность: "+city.name:"";});
+      }
       (p.refs || []).forEach((r) => mid.append(el("div", "gline", r)));
       if (p.plan) mid.append(el("div", "gline", p.plan));
       let vbox = null;
@@ -608,6 +616,7 @@
     const onClose = opts && opts.onClose;
     cancelAnimationFrame(raf); raf = 0; if (ro) { ro.disconnect(); ro = null; }
     window.removeEventListener("resize", size); document.removeEventListener("keydown", esc);
+    if(publicCityUnsub){publicCityUnsub();publicCityUnsub=null;}
     root.remove(); root = cv = ctx = null; sel = selB = null;
     if (typeof onClose === "function") { try { onClose(); } catch (e) { console.warn(e); } }
   }
@@ -649,27 +658,30 @@
     const tools=el("div","glocaltools"), choose=btn("Моя местность"), all=btn("Местности на карте");
     tools.hidden=true;tools.append(choose,all);
     const edit=el("div","glocaledit");edit.hidden=true;
-    edit.append(el("p","gmuted","Выбор добровольный. Город будет доступен вошедшим участникам приложения; на глобусе видны только общие отметки, без имён. Выбор можно удалить."));
+    edit.append(el("p","gmuted","Город скрыт от других по умолчанию. На карте — только общая статистика местностей от трёх читающих, без имён. Выбор добровольный, его можно удалить."));
     const select=el("select");select.setAttribute("aria-label","Выберите город");
     const empty=el("option",null,"Выберите город");empty.value="";select.append(empty);
     LOCALITIES.slice().sort((a,b)=>a.name.localeCompare(b.name,"ru")).forEach(c=>{const op=el("option",null,c.name+" · "+c.country);op.value=c.id;select.append(op);});
     const save=btn("Сохранить","main"), remove=btn("Убрать местность"), actions=el("div","gacts");
-    actions.append(save,remove);edit.append(select,actions);
+    const privacy=el("label","gprivacy"), share=el("input");
+    share.type="checkbox";share.checked=false;
+    privacy.append(share,el("span",null,"Показывать мою местность другим читателям"));
+    actions.append(save,remove);edit.append(select,privacy,actions);
     const syncTools=()=>{
       const city=CITY_BY_ID.get(localityState.ownCity);
       choose.textContent=city?"Моя местность: "+city.name:"Моя местность";
-      choose.disabled=!!(localityState.loading||localityState.error);
+      choose.disabled=!!(localityState.settingsLoading||localityState.settingsError);
       remove.disabled=!city;
     };
-    choose.addEventListener("click",()=>{edit.hidden=!edit.hidden;select.value=localityState.ownCity||"";});
-    const submit=async id=>{
+    choose.addEventListener("click",()=>{edit.hidden=!edit.hidden;select.value=localityState.ownCity||"";share.checked=localityState.ownCityPublic===true;});
+    const submit=async (id,show=false)=>{
       if(!opts?.onSaveLocality||save.disabled)return;
-      if(id&&!window.confirm("Показать выбранный город участникам приложения?"))return;
+      if(id&&show&&!window.confirm("Показывать ваш город рядом с вашим именем другим читателям?"))return;
       save.disabled=remove.disabled=true;
-      try{if(await opts.onSaveLocality(id))edit.hidden=true;}
+      try{if(await opts.onSaveLocality(id,show))edit.hidden=true;}
       finally{save.disabled=false;syncTools();}
     };
-    save.addEventListener("click",()=>{if(select.value)submit(select.value);});
+    save.addEventListener("click",()=>{if(select.value)submit(select.value,share.checked);});
     remove.addEventListener("click",()=>submit(""));
     all.addEventListener("click",()=>{
       const cd=root.querySelector(".gcard");selectedCity=null;card();
@@ -677,7 +689,7 @@
       const rows=localityRows().sort((a,b)=>a.name.localeCompare(b.name,"ru"));
       if(!rows.length)cd.append(el("p","gmuted","Пока нет местностей с отметками чтения."));
       const list=el("div","gppl");
-      rows.forEach(city=>{const b=btn(city.name+(city.count>=3?" · "+city.count:""));b.addEventListener("click",()=>{selectedCity=city.id;card();goTo(-city.lon*D,city.lat*D,Math.max(zoom,1.7));});list.append(b);});
+      rows.forEach(city=>{const b=btn(city.name+" · "+city.band);b.addEventListener("click",()=>{selectedCity=city.id;card();goTo(-city.lon*D,city.lat*D,Math.max(zoom,1.7));});list.append(b);});
       cd.append(list);
     });
     function switchMode(mode){
@@ -691,7 +703,7 @@
       root.setAttribute("aria-label",isLocal?"Глобус местностей":"Глобус читателей");
       if(isLocal){const city=CITY_BY_ID.get(localityState.ownCity);goTo(-(city?.lon??30)*D,(city?.lat??45)*D,1,650);}
       else if(savedReaderView)goTo(savedReaderView.yaw,savedReaderView.pitch,savedReaderView.zoom,650);
-      syncTools();stat();card();size();
+      opts?.onLocalityMode?.(isLocal);syncTools();stat();card();size();
     }
     readers.addEventListener("click",()=>switchMode("readers"));localities.addEventListener("click",()=>switchMode("localities"));
     root.append(topb,modes,chips,tools,edit,stage,el("div", "gcard"));

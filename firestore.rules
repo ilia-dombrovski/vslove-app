@@ -114,12 +114,18 @@ service cloud.firestore {
     }
 
     // глобус читателей: имя, фото, книга, огонёк и серия. Видят все вошедшие (не больше 1000 за раз); пишет и удаляет только сам человек
-    // Optional city chosen explicitly by the account owner. Separate from reading progress.
+    // City is private unless the owner explicitly opts in to displaying it.
+    // Aggregation is server-side; even public city records cannot be listed.
     match /globeLocalities/{uid} {
-      allow get: if request.auth != null;
-      allow list: if request.auth != null && request.query.limit <= 1000;
+      allow get: if request.auth != null && (request.auth.uid == uid
+        || (resource.data.get('show', false) == true
+          && exists(/databases/$(database)/documents/globe/$(uid))
+          && exists(/databases/$(database)/documents/profiles/$(uid))
+          && get(/databases/$(database)/documents/profiles/$(uid)).data.get('globeHide', false) == false));
+      allow list: if false;
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['city'])
+        && request.resource.data.keys().hasOnly(['city', 'show'])
+        && request.resource.data.get('show', false) is bool
         && request.resource.data.city in ['moscow', 'spb', 'kazan', 'ekb', 'novosibirsk', 'nnov', 'samara', 'rostov', 'krasnodar', 'voronezh', 'perm', 'ufa', 'chelyabinsk', 'omsk', 'krasnoyarsk', 'irkutsk', 'vladivostok', 'khabarovsk', 'tyumen', 'tver', 'tula', 'kaliningrad', 'minsk', 'gomel', 'brest', 'kyiv', 'lviv', 'odesa', 'kharkiv', 'dnipro', 'almaty', 'astana', 'bishkek', 'tashkent', 'tbilisi', 'yerevan', 'baku', 'chisinau', 'riga', 'tallinn', 'vilnius', 'helsinki', 'warsaw', 'berlin', 'prague', 'vienna', 'london', 'paris', 'telaviv', 'istanbul', 'newyork', 'losangeles', 'toronto', 'taipei', 'seoul', 'tokyo', 'singapore', 'sydney', 'saopaulo', 'capetown'];
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
