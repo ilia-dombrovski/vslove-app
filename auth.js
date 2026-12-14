@@ -825,7 +825,7 @@ async function main() {
   }
   function escClose(e) { if (e.key === "Escape") closeProfile(); }
 
-  async function openProfile(id, edit, skipRefresh, preview) {
+  async function openProfile(id, edit, skipRefresh, preview, localityFocus=false) {
     if(window.VSloveReaderMode?.isClassic()&&id!=="me"&&id!==me?.uid)return;
     if (!me) return;
     const viewerUid = me.uid;
@@ -1079,7 +1079,14 @@ async function main() {
     track.append(fill);
     shelfBtn.append(shelfLine, track);
     shelfBtn.addEventListener("click", () => O().openBooks(isMe ? null : bl, isMe ? null : (d.name || "").split(" ")[0], isMe ? null : d.ministryBooks));
-    sheet.append(head, stats, shelfBtn, reading);
+    sheet.append(head);
+    let localityEditor=null;
+    if(isMe&&!window.VSloveReaderMode?.isClassic()&&window.OgonekGlobe?.createLocalityEditor){
+      startLocalities();
+      localityEditor=window.OgonekGlobe.createLocalityEditor({getState:localitySettings,onSave:saveLocality});
+      sheet.append(localityEditor);
+    }
+    sheet.append(stats, shelfBtn, reading);
     const act = !isMe && myFriends.includes(id) && friendAction(id, d);
     if (act) sheet.append(act);
     else if (!isMe && myFriends.includes(id) && !litToday(d) && !litToday(O().summary())) sheet.append(el("p", "hint", "Прочитайте сегодняшний отрывок — и сможете воодушевить друга."));
@@ -1134,7 +1141,7 @@ async function main() {
       sheet.append(rm);
     }
     mountProfile();
-    if (isMe && edit) { const ta = sheet.querySelector("textarea"); if (ta) { ta.scrollIntoView({ block: "center" }); if (!ta.value) ta.focus(); } }
+    if(localityEditor&&localityEditor.isConnected){localityEditor.dispatchEvent(new Event("localitysettings"));if(localityFocus)localityEditor.openLocalityEditor();}
   }
 
   let allOpen = false, allTab = "friends", inlineTab = "friends";
@@ -1437,16 +1444,19 @@ async function main() {
   let globeList = null, globeDocs = [], globeUnsub = null;
   let globeReadCache = Object.create(null);
   // Private city settings. Clients never list or join individual city records.
-  let localityOwnUnsub=null, localityRows=[], ownLocality="", ownCityPublic=false, localityDraft=false;
+  let localityOwnUnsub=null, localityOwnerUid="", localityRows=[], ownLocality="", ownCityPublic=false, localityDraft=false;
   const localityDraftKey=uid=>"vslove-private-locality-draft-"+uid;
   let localityLoading=true, localityError=false, localityOwnLoading=true, localityOwnError=false;
   let localityTimer=null, localitySession=0, localityMode=false, localityBusy=false, localityDay="";
+  function localitySettings(){return {ownCity:ownLocality,ownCityPublic,settingsLoading:localityOwnLoading,settingsError:localityOwnError,draft:localityDraft};}
   function refreshLocalities(){
     const G=window.OgonekGlobe;
-    if(!me||!G?.isOpen())return;
+    if(!me)return;
+    top.classList.toggle("locality-new",!ownLocality&&!window.VSloveReaderMode?.isClassic());
+    document.querySelectorAll(".locality-profile").forEach(host=>host.dispatchEvent(new Event("localitysettings")));
+    if(!G?.isOpen())return;
     if(localityDay && localityDay!==O().today()){localityRows=[];localityLoading=true;}
-    G.setLocalities({ownCity:ownLocality,ownCityPublic,settingsLoading:localityOwnLoading,settingsError:localityOwnError,draft:localityDraft,
-      loading:localityLoading,error:localityError,cities:localityRows,ownLit:globeDoc(O().summary()).lit||""});
+    G.setLocalities({...localitySettings(),loading:localityLoading,error:localityError,cities:localityRows,ownLit:globeDoc(O().summary()).lit||""});
   }
   async function fetchLocalityCounts(){
     const uid=me?.uid, session=localitySession;
@@ -1500,11 +1510,14 @@ async function main() {
     },()=>update(""));
   }
   function startLocalities(){
-    const uid=me.uid, session=localitySession;
+    const uid=me?.uid;
+    if(!uid||localityOwnerUid===uid)return;
+    if(localityOwnUnsub)localityOwnUnsub();
+    localityOwnerUid=uid;
     const draft=lsGet(localityDraftKey(uid));
     if(window.OgonekGlobe?.hasLocality(draft)){localityDraft=true;ownLocality=draft;ownCityPublic=false;refreshLocalities();}
     localityOwnUnsub=F.onSnapshot(F.doc(db,"globeLocalities",uid),{includeMetadataChanges:true},snap=>{
-      if(me?.uid!==uid||session!==localitySession||snap.metadata.fromCache)return;
+      if(me?.uid!==uid||localityOwnerUid!==uid||snap.metadata.fromCache)return;
       const value=snap.exists()?snap.data():null;
       if(!localityDraft){
         ownLocality=window.OgonekGlobe?.hasLocality(value?.city)?value.city:"";
@@ -1512,7 +1525,7 @@ async function main() {
       }
       localityOwnLoading=false;localityOwnError=false;refreshLocalities();
     },e=>{
-      if(me?.uid!==uid||session!==localitySession)return;
+      if(me?.uid!==uid||localityOwnerUid!==uid)return;
       console.warn("Private locality settings unavailable",e);
       localityOwnLoading=false;localityOwnError=true;refreshLocalities();
     });
@@ -1524,10 +1537,13 @@ async function main() {
   function stopGlobeLive() {
     if (globeUnsub) { globeUnsub(); globeUnsub = null; }
     setLocalityMode(false);localitySession++;
-    if(localityOwnUnsub){localityOwnUnsub();localityOwnUnsub=null;}
-    localityRows=[];ownLocality="";ownCityPublic=false;localityDraft=false;localityLoading=true;localityError=false;
-    localityOwnLoading=true;localityOwnError=false;localityBusy=false;localityDay="";
+    localityRows=[];localityLoading=true;localityError=false;localityBusy=false;localityDay="";
     globeDocs = []; globeList = null;
+  }
+  function resetOwnLocality(){
+    if(localityOwnUnsub){localityOwnUnsub();localityOwnUnsub=null;}
+    localityOwnerUid="";ownLocality="";ownCityPublic=false;localityDraft=false;localityOwnLoading=true;localityOwnError=false;
+    top.classList.remove("locality-new");
   }
   function refreshGlobeList() {
     const G = window.OgonekGlobe;
@@ -1580,7 +1596,7 @@ async function main() {
     globeList = [mine];
     G.open({
       people: [mine], visible: !globeHide, loading: true, onClose: stopGlobeLive,
-      onSaveLocality: saveLocality, onLocalityMode: setLocalityMode, onPublicLocality: watchPublicLocality,
+      onLocalityMode: setLocalityMode, onPublicLocality: watchPublicLocality,
       onAdd: async (id) => { const ok = await addFriendUid(id); if (!ok) return false; return myFollowers.includes(id) ? "friend" : "pending"; },
       onProfile: (id) => openProfile(id === me.uid ? "me" : id),
       onToggle: async () => {
@@ -1594,7 +1610,7 @@ async function main() {
         return !globeHide;
       }
     });
-    startLocalities();
+    startLocalities();refreshLocalities();
     sectionCounts.globe();
     refreshPathCount();
     // The previous getDocs call returned a one-time snapshot; live updates
@@ -2078,7 +2094,13 @@ async function main() {
     const mode=item(" reader-mode-menu",window.VSloveReaderMode?.isClassic()?"readerClassic":"flame","Режим приложения");
     mode.querySelector(".umt").append(el("small","reader-mode-menu-sub",window.VSloveReaderMode?.isClassic()?"Классический":"Продвинутый"));
     mode.onclick=()=>{closeUserMenu();openReaderMode(false)};
-    m.append(who,about,mode,bell,statistics);if(!window.VSloveReaderMode?.isClassic())m.append(awards);m.append(out);
+    m.append(who,about);
+    if(!window.VSloveReaderMode?.isClassic()){
+      const loc=item(ownLocality?"":" locality-menu-new","globe",ownLocality?"Моя местность":"Выбрать местность");
+      if(!ownLocality)loc.append(el("span","newbadge","Новое"));
+      loc.addEventListener("click",()=>{closeUserMenu();openProfile("me",true,false,null,true);});m.append(loc);
+    }
+    m.append(mode,bell,statistics);if(!window.VSloveReaderMode?.isClassic())m.append(awards);m.append(out);
     const r = top.getBoundingClientRect();
     m.style.top = (r.bottom + window.scrollY + 6) + "px";
     m.style.right = Math.max(8, document.documentElement.clientWidth - r.right) + "px";
@@ -2241,6 +2263,7 @@ async function main() {
   async function loadAccount(user) {
     sectionCounts.setSignedIn(!!user, document.body.dataset.page || "home");
     refreshPathCount();
+    window.OgonekGlobe?.close();resetOwnLocality();
     friendUpdates.clear(); closeAll(); closeProfile(); stopReaders(true); fsReaders = null; fsReadersAt = 0;
     friendsLoaded = false; lastPathPeople = ""; lastFof = ""; friendPreviews = Object.create(null); friendUnavailable.clear();
     clearTimeout(friendLoadTimer); friendLoadExpired = false; friendOrder = []; ownProgressSettled = false;
@@ -2277,6 +2300,7 @@ async function main() {
     progressVerified = false; profileReady = false;
     progressRecoveryBusy = false; profileRecoveryBusy = false;
     me = user; readerMode()?.apply(lsGet("vslove-reader-mode-"+user.uid)); O().setMyPhoto(user.photoURL);
+    startLocalities();refreshLocalities();
     top.setAttribute("aria-haspopup", "menu"); top.setAttribute("aria-expanded", "false");
     openAccount = toggleUserMenu;
     $("storage").textContent = "Прогресс сохраняется в вашем аккаунте";

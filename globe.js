@@ -179,21 +179,34 @@
 .gmodal .gmodes{display:flex;gap:4px;padding:3px;background:#141a35;border:1px solid #293252;border-radius:12px}
 .gmodal .gmodes button{flex:1;background:transparent;border:0;border-radius:9px;color:#aab2d1;padding:9px 5px;font:inherit;font-weight:600;cursor:pointer}
 .gmodal .gmodes button[aria-pressed=true]{background:#293451;color:#ffdcaa}
-.gmodal .glocaltools{display:flex;gap:6px;align-items:center}
-.gmodal .glocaltools[hidden],.gmodal .gchips[hidden],.gmodal .gisl[hidden],.gmodal .glocaledit[hidden]{display:none}
-.gmodal .glocaltools .gbtn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.gmodal .glocaledit{box-sizing:border-box;flex:0 1 auto;min-height:0;padding:10px;border:1px solid #34405e;border-radius:12px;background:#141a35;max-height:48vh;overflow:auto}
-.gmodal .glocaledit .gcityinput{display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;height:44px;margin:0;padding:10px 12px;flex:none;font-size:16px;-webkit-user-select:text;user-select:text;appearance:none;-webkit-appearance:none}
-.gmodal .glocaledit .gcityinput::placeholder{color:#aab2d1;opacity:1}
-.gmodal .gcityresults{max-height:190px;overflow:auto;margin-top:5px;overscroll-behavior:contain}
-.gmodal .gcityresults:empty,.gmodal .gnotice:empty,.gmodal .gcityprefs[hidden]{display:none}
-.gmodal .gcityresults .gcityrow{box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;width:100%;min-height:44px;height:auto;margin:0;padding:8px 9px;border:0;border-bottom:1px solid #293252;border-radius:0;background:transparent;color:#eef0fa;text-align:left;white-space:normal;line-height:1.25;font:inherit;cursor:pointer}
-.gmodal .gcityresults .gcityrow:last-child{border-bottom:0}
-.gmodal .gcityrow small{font-size:.77rem;color:#aab2d1;font-weight:400}
-.gmodal .glocaledit .gnotice{margin:5px 0 0;font-size:.75rem;color:#aab2d1}
-.gmodal .gprivacy{display:flex;align-items:center;gap:7px;font-size:.79rem;color:#dce1f4;cursor:pointer;margin:8px 0 0}
-.gmodal .gprivacy input{flex:none;width:17px;height:17px;padding:0;accent-color:#e8a65a;margin:0}
-.gmodal .gcityprefs .gremove{display:block;width:auto;min-height:0;margin:6px 0 0 auto;padding:2px 0;border:0;background:transparent;color:#aab2d1;font-size:.75rem;font-weight:400}
+.gmodal .gchips[hidden],.gmodal .gisl[hidden]{display:none}
+.locality-profile{margin:8px 0 12px;min-width:0}
+.locality-profile-button{display:flex;align-items:center;gap:8px;box-sizing:border-box;width:100%;min-height:48px;padding:10px 12px;border:1px solid #465373;border-radius:12px;background:#202944;color:#eef0fa;font:inherit;text-align:left;cursor:pointer}
+.locality-unset .locality-profile-button{border-color:#e8a65a;background:#342b34;box-shadow:0 0 0 2px rgba(232,166,90,.13)}
+.locality-profile-title{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
+.locality-profile-pin{flex:none;color:#e8a65a;width:22px;height:22px}
+.locality-profile-pin svg{width:100%;height:100%}
+.locality-profile-new{flex:none;font-size:.7rem;font-weight:700;color:#ffdcaa}
+.locality-profile-new[hidden],.locality-profile .glocaledit[hidden]{display:none}
+.locality-profile-chevron{font-size:1.35rem;color:#aab2d1;flex:none}
+.locality-profile .glocaledit{margin-top:5px;color:#eef0fa}
+.locality-profile .glocaledit input{background:#202944;color:#eef0fa;border:1px solid #465373;border-radius:10px;font:inherit}
+.locality-profile button:disabled{opacity:.6}
+#loginTop.locality-new{box-shadow:0 0 0 1px #e8a65a,0 0 8px rgba(232,166,90,.22)}
+.usermenu .umitem.locality-menu-new{background:rgba(232,166,90,.12);color:var(--text,#eef0fa);border:1px solid rgba(232,166,90,.6);border-radius:10px}
+.locality-profile .glocaledit{box-sizing:border-box;flex:0 1 auto;min-height:0;padding:10px;border:1px solid #34405e;border-radius:12px;background:#141a35;max-height:48vh;overflow:auto}
+.locality-profile .glocaledit .gcityinput{display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;height:44px;margin:0;padding:10px 12px;flex:none;font-size:16px;-webkit-user-select:text;user-select:text;appearance:none;-webkit-appearance:none}
+.locality-profile .glocaledit .gcityinput::placeholder{color:#aab2d1;opacity:1}
+.locality-profile .gcityresults{max-height:190px;overflow:auto;margin-top:5px;overscroll-behavior:contain}
+.locality-profile .gcityresults:empty,.locality-profile .gnotice:empty,.locality-profile .gcityprefs[hidden]{display:none}
+.locality-profile .gcityresults .gcityrow{box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;width:100%;min-height:44px;height:auto;margin:0;padding:8px 9px;border:0;border-bottom:1px solid #293252;border-radius:0;background:transparent;color:#eef0fa;text-align:left;white-space:normal;line-height:1.25;font:inherit;cursor:pointer}
+.locality-profile .gcityresults .gcityrow:last-child{border-bottom:0}
+.locality-profile .gcityrow small{font-size:.77rem;color:#aab2d1;font-weight:400}
+.locality-profile .glocaledit .gnotice{margin:5px 0 0;font-size:.75rem;color:#aab2d1}
+.locality-profile .gprivacy{display:flex;align-items:center;gap:7px;font-size:.79rem;color:#dce1f4;cursor:pointer;margin:8px 0 0}
+.locality-profile .gprivacy input{flex:none;width:17px;height:17px;padding:0;accent-color:#e8a65a;margin:0}
+.locality-profile .gcityprefs .gremove{display:block;width:auto;min-height:0;margin:6px 0 0 auto;padding:2px 0;border:0;background:transparent;color:#aab2d1;font-size:.75rem;font-weight:400}
+
 .gmodal .gline[hidden]{display:none}
 .gmodal .gsearch{display:flex;gap:8px}
 .gmodal input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#eef0fa;font:inherit}
@@ -731,15 +744,84 @@
     const zm = el("div", "gzoom"), zi = el("button", null, "+"), zo = el("button", null, "−");
     zi.type = zo.type = "button"; zi.setAttribute("aria-label", "Приблизить"); zo.setAttribute("aria-label", "Отдалить");
     zi.addEventListener("click", () => { goTo(yaw, pitch, zoom * 1.5, 450); }); zo.addEventListener("click", () => { goTo(yaw, pitch, zoom / 1.5, 450); });
-    const locate=el("button",null,"⌖");locate.type="button";locate.hidden=true;locate.title="Моя местность";locate.setAttribute("aria-label","Показать мою местность");
-    locate.addEventListener("click",()=>focusOwnLocality());
-    zm.append(zi, zo, locate); stage.append(zm, el("div", "gstat"), el("div", "ghint", "Крутите в любую сторону · нажмите на человека"));
+    zm.append(zi, zo); stage.append(zm, el("div", "gstat"), el("div", "ghint", "Крутите в любую сторону · нажмите на человека"));
     const modes=el("div","gmodes"), readers=btn("Читатели"), localities=btn("Местности");
     readers.setAttribute("aria-pressed","true");localities.setAttribute("aria-pressed","false");
     modes.append(readers,localities);
-    const tools=el("div","glocaltools"), choose=btn("Моя местность"), all=btn("Местности на карте");
-    tools.hidden=true;tools.append(choose,all);
-    const edit=el("div","glocaledit");edit.hidden=true;
+    function switchMode(mode){
+      if(mode===globeMode)return;
+      if(mode==="localities") savedReaderView={yaw,pitch,zoom};
+      globeMode=mode;const isLocal=mode==="localities";
+      readers.setAttribute("aria-pressed",String(!isLocal));localities.setAttribute("aria-pressed",String(isLocal));
+      chips.hidden=isLocal;ic.hidden=isLocal;
+      sel=selB=null;selectedCity=null;localityHits=[];
+      stage.querySelector(".ghint").textContent=isLocal?"Крутите глобус · нажмите на местность":"Крутите в любую сторону · нажмите на человека";
+      root.setAttribute("aria-label",isLocal?"Глобус местностей":"Глобус читателей");
+      if(isLocal){if(localityState.ownCity)focusOwnLocality();else goTo(-30*D,45*D,1,650);}
+      else if(savedReaderView)goTo(savedReaderView.yaw,savedReaderView.pitch,savedReaderView.zoom,650);
+      opts?.onLocalityMode?.(isLocal);stat();card();size();
+    }
+    readers.addEventListener("click",()=>switchMode("readers"));localities.addEventListener("click",()=>switchMode("localities"));
+    root.append(topb,modes,chips,stage,el("div", "gcard"));
+    document.body.append(root);
+    ctx = cv.getContext("2d");
+    // без увеличения страницы двойным нажатием (iPhone) и щипком
+    let lastTouch = 0;
+    root.addEventListener("touchend", (e) => { const n = Date.now(); if (n - lastTouch < 350) { e.preventDefault(); const b = e.target.closest && e.target.closest("button"); if (b && !b.disabled) b.click(); } lastTouch = n; }, { passive: false });
+    root.addEventListener("dblclick", (e) => e.preventDefault());
+    root.addEventListener("gesturestart", (e) => e.preventDefault());
+
+    // «Стихи»: по очереди люди, которых затронул стих сегодня или вчера
+    let verseIdx = -1;
+    function nextVerse() {
+      const list = people.filter((p) => p.o && !p.twin && hasVerse(p)).sort((a, b) => (b.nd || "").localeCompare(a.nd || ""));
+      if (!list.length) { sel = selB = null; const cd = root.querySelector(".gcard"); cd.textContent = ""; cd.hidden = false; cd.append(el("p", "gmuted", "Сегодня ещё никто не отметил стих. Отметьте свой после чтения — он появится здесь.")); return; }
+      verseIdx = (verseIdx + 1) % list.length; pick(list[verseIdx], 2.2);
+    }
+    // «Найти новых»: по очереди те, кто не в друзьях; сначала те, у кого ещё нет друзей
+    function nextNew() {
+      const list = people.filter((p) => p.o && !p.twin && (p.rel === "" || p.rel === "req")).sort((a, b) => ((a.fc || 0) > 0) - ((b.fc || 0) > 0));
+      if (!list.length) { const cd = root.querySelector(".gcard"); cd.textContent = ""; cd.hidden = false; cd.append(el("p", "gmuted", "Сейчас на глобусе нет новых людей. Загляните позже.")); return; }
+      newIdx = (newIdx + 1) % list.length; pick(list[newIdx]);
+    }
+
+    placePeople();
+    const me = people.find((p) => p.rel === "me" && p.o), start = me || { lat: 0.5, lon: books[39].lon };
+    yaw = -start.lon + 0.6; pitch = start.lat - 0.2; ty = -start.lon + 0.3; tp = start.lat - 0.3; zoom = tz = 1; vx = vy = 0; fly = false; anim = null; OS = 0;
+    bindCanvas(); size();
+    if (window.ResizeObserver) { ro = new ResizeObserver(size); ro.observe(stage); } else window.addEventListener("resize", size);
+    document.addEventListener("keydown", esc);
+    stat(); card();
+    raf = requestAnimationFrame(frame);
+  }
+
+  // человек, читающий оба завета, стоит на обеих книгах — на каждой свой огонёк
+  function expand(list) {
+    const out = [];
+    (list || []).forEach((p) => {
+      const sp = Array.isArray(p.spots) && p.spots.length ? p.spots.filter((x) => x && typeof x.b === "number" && x.b >= 0 && x.b < 66) : null;
+      if (!sp || !sp.length) { out.push(p); return; }
+      sp.forEach((x, i) => out.push(Object.assign({}, p, { b: x.b, spotLit: !!x.l, twin: i > 0 })));
+    });
+    return out;
+  }
+  function setPeople(list) {
+    if (!root) return;
+    const keep = sel && sel.id; if (opts) opts.loading = false;
+    people = expand(list); placePeople();
+    sel = keep ? people.find((p) => p.id === keep) || null : null;
+    stat(); card();
+  }
+  function createLocalityEditor(config){
+    addCss();
+    const host=el("section","locality-profile"), choose=el("button","locality-profile-button"), edit=el("div","glocaledit");
+    choose.type="button";edit.hidden=true;
+    const label=el("span","locality-profile-title","Выбрать местность"), badge=el("span","locality-profile-new","Новое");
+    const pin=el("span","locality-profile-pin");pin.setAttribute("aria-hidden","true");pin.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+    choose.append(pin,label,badge,el("span","locality-profile-chevron","›"));
+    choose.setAttribute("aria-expanded","false");
+    host.append(choose,edit);
+    const getState=()=>config.getState()||{};
     const query=el("input","gcityinput"),results=el("div","gcityresults"),notice=el("p","gnotice"),status=el("p","gnotice");
     query.type="search";query.placeholder="Введите город";query.maxLength=100;query.autocomplete="off";query.setAttribute("aria-label","Выберите населённый пункт");
     results.setAttribute("aria-label","Подсказки населённых пунктов");notice.setAttribute("aria-live","polite");status.setAttribute("aria-live","polite");
@@ -795,129 +877,59 @@
       if(e.key==="Enter"){e.preventDefault();if(currentSuggestions.length===1)selectCity(currentSuggestions[0]);else {clearTimeout(searchTimer);searchPlaces(query.value.trim(),searchRev);}}
     });
     function updateStatus(){
-      status.textContent=editing?"":localityState.draft?"Сохранено на этом устройстве.":localityState.settingsError?"Облачное сохранение пока недоступно.":"";
+      status.textContent=editing?"":getState().draft?"Сохранено на этом устройстве.":getState().settingsError?"Облачное сохранение пока недоступно.":"";
     }
     const syncTools=async()=>{
-      const rev=++toolRev,id=localityState.ownCity;
-      choose.disabled=false;locate.hidden=globeMode!=="localities"||!id;updateStatus();
+      const rev=++toolRev,id=getState().ownCity;
+      choose.disabled=false;updateStatus();badge.hidden=!!id;host.classList.toggle("locality-unset",!id);
       const city=await resolveCity(id);
       if(rev!==toolRev||!choose.isConnected)return;
-      choose.textContent=city?"Моя местность: "+placeLabel(city):"Выбрать местность";
+      label.textContent=city?"Моя местность: "+placeLabel(city):"Выбрать местность";
       if(!editing&&!saving&&!edit.hidden){
         query.value=city?placeLabel(city):"";prefs.hidden=!city;
-        share.checked=localityState.ownCityPublic===true&&!localityState.draft;share.disabled=false;
+        share.checked=getState().ownCityPublic===true&&!getState().draft;share.disabled=false;
       }
     };
-    choose.textContent="Выбрать местность";
-    choose.addEventListener("click",()=>{
-      edit.hidden=!edit.hidden;invalidateSearch();editing=false;showResults([]);notice.textContent="";
+    function toggleEditor(){
+      edit.hidden=!edit.hidden;choose.setAttribute("aria-expanded",String(!edit.hidden));invalidateSearch();editing=false;showResults([]);notice.textContent="";
       if(edit.hidden){query.blur();return;}
-      const existingCity=CITY_BY_ID.get(localityState.ownCity);query.value=existingCity?placeLabel(existingCity):"";
-      prefs.hidden=!localityState.ownCity;share.checked=localityState.ownCityPublic===true&&!localityState.draft;
+      const existingCity=CITY_BY_ID.get(getState().ownCity);query.value=existingCity?placeLabel(existingCity):"";
+      prefs.hidden=!getState().ownCity;share.checked=getState().ownCityPublic===true&&!getState().draft;
       syncTools();query.focus();query.select();
-    });
+    }
+    choose.addEventListener("click",toggleEditor);
     async function submit(id,show=false){
-      if(saving||!opts?.onSaveLocality)return false;
+      if(saving||!config.onSave)return false;
       saving=true;query.disabled=true;share.disabled=true;remove.disabled=true;
-      try{return !!await opts.onSaveLocality(id,show);}
+      try{return !!await config.onSave(id,show);}
       finally{saving=false;query.disabled=false;share.disabled=false;remove.disabled=false;syncTools();}
     }
     async function selectCity(city){
       if(saving)return;
       invalidateSearch();showResults([]);query.value=placeLabel(city);query.blur();notice.textContent="Сохраняем…";
       // Changing the city never carries public consent over to a new locality.
-      const show=city.id===localityState.ownCity&&localityState.ownCityPublic===true&&!localityState.draft;
+      const show=city.id===getState().ownCity&&getState().ownCityPublic===true&&!getState().draft;
       if(await submit(city.id,show)){
-        editing=false;notice.textContent="";prefs.hidden=false;share.checked=show&& !localityState.draft;updateStatus();
-        if(globeMode==="localities"){edit.hidden=true;focusOwnLocality();}
+        editing=false;notice.textContent="";prefs.hidden=false;share.checked=show&& !getState().draft;updateStatus();
+        // Stay in the profile so privacy can be changed immediately.
       }else{notice.textContent="Не удалось сохранить. Попробуйте снова.";showResults([city]);}
     }
     share.addEventListener("change",async()=>{
-      const id=localityState.ownCity,wanted=share.checked;
-      if(!id||saving){share.checked=localityState.ownCityPublic===true;return;}
+      const id=getState().ownCity,wanted=share.checked;
+      if(!id||saving){share.checked=getState().ownCityPublic===true;return;}
       if(wanted&&!window.confirm("Показывать вашу местность другим читателям?")){share.checked=false;return;}
-      if(!await submit(id,wanted))share.checked=localityState.ownCityPublic===true&&!localityState.draft;
+      if(!await submit(id,wanted))share.checked=getState().ownCityPublic===true&&!getState().draft;
     });
     remove.addEventListener("click",async()=>{
       if(await submit("")){editing=false;invalidateSearch();query.value="";showResults([]);notice.textContent="";prefs.hidden=true;updateStatus();}
     });
-    all.addEventListener("click",()=>{
-      const cd=root.querySelector(".gcard");selectedCity=null;card();
-      cd.hidden=false;cd.append(el("div","gname","Сегодня читают"));
-      const rows=localityRows().sort((a,b)=>a.name.localeCompare(b.name,"ru"));
-      if(!rows.length)cd.append(el("p","gmuted","Пока нет местностей с отметками чтения."));
-      const list=el("div","gppl");
-      rows.forEach(city=>{const b=btn(placeLabel(city)+" · "+city.band);b.addEventListener("click",()=>{selectedCity=city.id;card();goTo(-city.lon*D,city.lat*D,Math.max(zoom,1.7));});list.append(b);});
-      cd.append(list);
-    });
-    function switchMode(mode){
-      if(mode===globeMode)return;
-      if(mode==="localities") savedReaderView={yaw,pitch,zoom};
-      globeMode=mode;const isLocal=mode==="localities";
-      readers.setAttribute("aria-pressed",String(!isLocal));localities.setAttribute("aria-pressed",String(isLocal));
-      chips.hidden=isLocal;tools.hidden=!isLocal;edit.hidden=true;invalidateSearch();editing=false;query.blur();ic.hidden=isLocal;
-      sel=selB=null;selectedCity=null;localityHits=[];
-      stage.querySelector(".ghint").textContent=isLocal?"Крутите глобус · нажмите на местность":"Крутите в любую сторону · нажмите на человека";
-      root.setAttribute("aria-label",isLocal?"Глобус местностей":"Глобус читателей");
-      if(isLocal){if(localityState.ownCity)focusOwnLocality();else goTo(-30*D,45*D,1,650);}
-      else if(savedReaderView)goTo(savedReaderView.yaw,savedReaderView.pitch,savedReaderView.zoom,650);
-      opts?.onLocalityMode?.(isLocal);syncTools();stat();card();size();
-    }
-    readers.addEventListener("click",()=>switchMode("readers"));localities.addEventListener("click",()=>switchMode("localities"));
-    root.append(topb,modes,chips,tools,edit,stage,el("div", "gcard"));
-    root.addEventListener("localitieschange",syncTools);
-    document.body.append(root);
-    ctx = cv.getContext("2d");
-    // без увеличения страницы двойным нажатием (iPhone) и щипком
-    let lastTouch = 0;
-    root.addEventListener("touchend", (e) => { const n = Date.now(); if (n - lastTouch < 350) { e.preventDefault(); const b = e.target.closest && e.target.closest("button"); if (b && !b.disabled) b.click(); } lastTouch = n; }, { passive: false });
-    root.addEventListener("dblclick", (e) => e.preventDefault());
-    root.addEventListener("gesturestart", (e) => e.preventDefault());
-
-    // «Стихи»: по очереди люди, которых затронул стих сегодня или вчера
-    let verseIdx = -1;
-    function nextVerse() {
-      const list = people.filter((p) => p.o && !p.twin && hasVerse(p)).sort((a, b) => (b.nd || "").localeCompare(a.nd || ""));
-      if (!list.length) { sel = selB = null; const cd = root.querySelector(".gcard"); cd.textContent = ""; cd.hidden = false; cd.append(el("p", "gmuted", "Сегодня ещё никто не отметил стих. Отметьте свой после чтения — он появится здесь.")); return; }
-      verseIdx = (verseIdx + 1) % list.length; pick(list[verseIdx], 2.2);
-    }
-    // «Найти новых»: по очереди те, кто не в друзьях; сначала те, у кого ещё нет друзей
-    function nextNew() {
-      const list = people.filter((p) => p.o && !p.twin && (p.rel === "" || p.rel === "req")).sort((a, b) => ((a.fc || 0) > 0) - ((b.fc || 0) > 0));
-      if (!list.length) { const cd = root.querySelector(".gcard"); cd.textContent = ""; cd.hidden = false; cd.append(el("p", "gmuted", "Сейчас на глобусе нет новых людей. Загляните позже.")); return; }
-      newIdx = (newIdx + 1) % list.length; pick(list[newIdx]);
-    }
-
-    placePeople();
-    const me = people.find((p) => p.rel === "me" && p.o), start = me || { lat: 0.5, lon: books[39].lon };
-    yaw = -start.lon + 0.6; pitch = start.lat - 0.2; ty = -start.lon + 0.3; tp = start.lat - 0.3; zoom = tz = 1; vx = vy = 0; fly = false; anim = null; OS = 0;
-    bindCanvas(); size();
-    if (window.ResizeObserver) { ro = new ResizeObserver(size); ro.observe(stage); } else window.addEventListener("resize", size);
-    document.addEventListener("keydown", esc);
-    stat(); card();
-    raf = requestAnimationFrame(frame);
-  }
-
-  // человек, читающий оба завета, стоит на обеих книгах — на каждой свой огонёк
-  function expand(list) {
-    const out = [];
-    (list || []).forEach((p) => {
-      const sp = Array.isArray(p.spots) && p.spots.length ? p.spots.filter((x) => x && typeof x.b === "number" && x.b >= 0 && x.b < 66) : null;
-      if (!sp || !sp.length) { out.push(p); return; }
-      sp.forEach((x, i) => out.push(Object.assign({}, p, { b: x.b, spotLit: !!x.l, twin: i > 0 })));
-    });
-    return out;
-  }
-  function setPeople(list) {
-    if (!root) return;
-    const keep = sel && sel.id; if (opts) opts.loading = false;
-    people = expand(list); placePeople();
-    sel = keep ? people.find((p) => p.id === keep) || null : null;
-    stat(); card();
+    host.addEventListener("localitysettings",syncTools);
+    host.openLocalityEditor=()=>{if(edit.hidden)toggleEditor();};
+    return host;
   }
   function setLocalities(state) {
     if(!root)return;
-    const previous=localityState.ownCity;localityState=state||{};root.dispatchEvent(new Event('localitieschange'));
+    const previous=localityState.ownCity;localityState=state||{};
     if(globeMode==='localities'){
       stat();if(selectedCity)card();
       if(localityState.ownCity&&previous!==localityState.ownCity)focusOwnLocality();
@@ -1203,5 +1215,5 @@
     };
   }
 
-  window.OgonekGlobe = { open, close, setPeople, setVisible, setLocalities, hasLocality: validCityId, resolveLocality: resolveCity, bookIndex, schedulePosition, mountReading, isOpen: () => !!root };
+  window.OgonekGlobe = { open, close, setPeople, setVisible, setLocalities, hasLocality: validCityId, resolveLocality: resolveCity, createLocalityEditor, bookIndex, schedulePosition, mountReading, isOpen: () => !!root };
 })();
