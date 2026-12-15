@@ -302,13 +302,13 @@
 <script src="src/important-verses.js?v=20261214-complete-1185"></script>
 <link rel="stylesheet" href="styles/reading-statistics.css?v=20261205-statistics">
 <script src="src/reading-statistics.js?v=20261205-statistics"></script>
-<script src="src/app.js?v=20261212-book-recover"></script>
+<script src="src/app.js?v=20261215-right-reading"></script>
 <script src="src/reading-groups.js?v=20261211-group-delete"></script>
 <script src="globe.js?v=20261214-smooth-coast"></script>
 <script type="module" src="auth.js?v=20261214-locality-confirm" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261215093500";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261215093501";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
@@ -343,15 +343,16 @@ body[data-page="home"] #groupCard .rgbookln,body[data-page="home"] #groupCard .r
 @media(max-width:480px){body[data-page="home"] .app{gap:10px}body[data-page="home"] .app>section.card.reading-hero-shell{padding:4px 2px;gap:4px}}
 @media(max-width:350px){body[data-page="home"] .reading-book-spread>.reading-book-leaf{padding-inline:11px}}
 
-/* Highlight the actual next unread passage, not the decorative future preview.
-   The reading engine advances the left page on every successful mark. */
-body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(>.tbtn.done)) .reading-book-spread>.reading-book-active::after{
+/* The active outline follows the button: left before the first mark, right after it. */
+body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(>.tbtn.done)):not(.reading-two-buttons) .reading-book-spread>.reading-book-active::after,body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(>.tbtn.done)).reading-two-buttons .reading-book-spread>.reading-book-preview:not(.reading-book-end)::after{
   content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
-  background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M6%205%20Q46%201%2098%2026%20V92%20Q49%2071%206%2080%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23286bbd%22%20stroke-opacity%3D%22.25%22%20stroke-width%3D%227%22%20stroke-linejoin%3D%22round%22%20vector-effect%3D%22non-scaling-stroke%22%2F%3E%3Cpath%20d%3D%22M6%205%20Q46%201%2098%2026%20V92%20Q49%2071%206%2080%20Z%22%20fill%3D%22none%22%20stroke%3D%22%236aaaff%22%20stroke-width%3D%222.5%22%20stroke-linejoin%3D%22round%22%20vector-effect%3D%22non-scaling-stroke%22%2F%3E%3C%2Fsvg%3E") center/100% 100% no-repeat;
+  background:var(--active-leaf-outline) center/100% 100% no-repeat;
   filter:drop-shadow(0 0 3px #69a8ff80);
 }
-body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(>.tbtn.done)) .reading-book-spread>.reading-book-active:active::after{filter:drop-shadow(0 0 5px #69a8ff);}
-body[data-page="home"] .reading-book-page:not(.reading-page-turn) .reading-book-spread>.reading-book-preview:focus-visible{outline:2px solid #6aaaff;outline-offset:-3px}
+body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(>.tbtn.done)):not(.reading-two-buttons) .reading-book-spread>.reading-book-active{--active-leaf-outline:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cg%3E%3Cpath%20d%3D%22M6%205%20Q46%201%2098%2026%20V92%20Q49%2071%206%2080%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23286bbd%22%20stroke-opacity%3D%22.25%22%20stroke-width%3D%227%22%20stroke-linejoin%3D%22round%22%20vector-effect%3D%22non-scaling-stroke%22%2F%3E%3Cpath%20d%3D%22M6%205%20Q46%201%2098%2026%20V92%20Q49%2071%206%2080%20Z%22%20fill%3D%22none%22%20stroke%3D%22%236aaaff%22%20stroke-width%3D%222.5%22%20stroke-linejoin%3D%22round%22%20vector-effect%3D%22non-scaling-stroke%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
+body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(>.tbtn.done)).reading-two-buttons .reading-book-spread>.reading-book-preview:not(.reading-book-end){--active-leaf-outline:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cg%20transform%3D%22translate(100%200)%20scale(-1%201)%22%3E%3Cpath%20d%3D%22M6%205%20Q46%201%2098%2026%20V92%20Q49%2071%206%2080%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23286bbd%22%20stroke-opacity%3D%22.25%22%20stroke-width%3D%227%22%20stroke-linejoin%3D%22round%22%20vector-effect%3D%22non-scaling-stroke%22%2F%3E%3Cpath%20d%3D%22M6%205%20Q46%201%2098%2026%20V92%20Q49%2071%206%2080%20Z%22%20fill%3D%22none%22%20stroke%3D%22%236aaaff%22%20stroke-width%3D%222.5%22%20stroke-linejoin%3D%22round%22%20vector-effect%3D%22non-scaling-stroke%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
+body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(>.tbtn.done)):not(.reading-two-buttons) .reading-book-spread>.reading-book-active:active::after,body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(>.tbtn.done)).reading-two-buttons .reading-book-spread>.reading-book-preview:not(.reading-book-end):active::after{filter:drop-shadow(0 0 5px #69a8ff)}
+body[data-page="home"] .reading-book-spread>.reading-book-leaf:focus-visible{outline:2px solid #6aaaff;outline-offset:-3px}
 </style>
 </body>
 </html>
