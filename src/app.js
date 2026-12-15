@@ -121,7 +121,7 @@ function markReadingPageTurn(id,k,from){
   if(!old||Number(old.dataset.shown)!==from)return;
   const left=old.querySelector(".reading-book-active"),right=old.querySelector(".reading-book-preview");
   if(!left||!right||Number(old.dataset.preview)<0)return;
-  readingPageTurns.set(key,{from,next:Number(old.dataset.preview),left:left.cloneNode(true),right:right.cloneNode(true)});
+  readingPageTurns.set(key,{from,next:Number(old.dataset.preview),hadCompleted:old.classList.contains("reading-two-buttons"),left:left.cloneNode(true),right:right.cloneNode(true)});
 }
 function markReadingPageReverse(id,k){
   if(reduceMotion())return;
@@ -139,10 +139,12 @@ function readingPage(id,k,view){
   page.dataset.bookKind=def?.ms?(msBook(def.ms)?.k==="ls"?"life-study":"ministry"):"bible";
   return page;
 }
-function mountReadingSpread(page,view,active,preview,next,button){
+function mountReadingSpread(page,view,active,preview,next,button,completed){
   const key=page.dataset.readingKey,snapshot=readingPageTurns.get(key);readingPageTurns.delete(key);
   page.dataset.preview=String(next);
   const spread=el("div","reading-book-spread");
+  // After the first mark, the left leaf shows the last completed passage; the right leaf is the actual next unread one.
+  if(completed&&view.doneToday&&!view.finished){preview=active;active=completed;preview.classList.remove("tlink");preview.classList.add("nextlink");const label=preview.querySelector(".label");if(label)label.textContent="Следующий";}
   active.classList.add("reading-book-active");
   if(view.doneToday){
     const check=el("span","reading-page-check","✓");check.setAttribute("role","img");check.setAttribute("aria-label","Чтение сегодня выполнено");active.append(check);
@@ -153,6 +155,8 @@ function mountReadingSpread(page,view,active,preview,next,button){
   spread.append(active,preview);page.append(spread,button);
   if(!snapshot||reduceMotion())return;
   const reverse=!!snapshot.reverse;
+  // The first mark leaves the same spread visible; only the active side changes.
+  if(!reverse&&!snapshot.hadCompleted)return;
   if(reverse?view.shown>=snapshot.from:(view.finished||view.shown!==snapshot.next||view.shown<=snapshot.from))return;
   const overlay=(node,cls)=>{
     node.classList.remove("reading-book-active","reading-book-preview");node.classList.add("reading-turn-overlay",cls);
@@ -190,7 +194,7 @@ function mountCompactReadingUndo(page,view,lastRef,undo){
     status.setAttribute("aria-label","Чтение сегодня выполнено");
     page.classList.add("reading-two-buttons");page.append(status);
     const action=page.querySelector(".tbtn");
-    if(action){const ref=page.querySelector(".reading-book-active .name")?.textContent||"";action.setAttribute("aria-label",readLabel()+" — "+ref)}
+    if(action){const ref=page.querySelector(".reading-book-preview .name")?.textContent||"";action.setAttribute("aria-label",readLabel()+" — "+ref)}
   }
   page.append(b);
 }
@@ -234,7 +238,9 @@ function renderTestament(k){
   let preview=null;
   if(next>=0){const y=part(k,next);preview=readingLeaf(y,"nextlink later reading-book-leaf");
     preview.append(el("span","label",planDate(next)===add(t,1)?"Завтра":"Следующий"),...leafRefs(y),el("span","sub",dayLabel(next)))}
-  mountReadingSpread(page,view,a,preview,next,btn);card.append(page);
+  let completed=null;
+  if(view.doneToday&&!view.finished){const last=part(k,view.last);completed=readingLeaf(last,"tlink reading-book-leaf");completed.append(el("span","label","Прочитано сегодня"),...leafRefs(last),el("span","sub",dayLabel(view.last)));}
+  mountReadingSpread(page,view,a,preview,next,btn,completed);card.append(page);
   mountCompactReadingUndo(page,view,view.doneToday?refStr(part(k,view.last)):"",()=>undoMark(k,view.last));
   if(!SCHED.ms&&!view.finished&&view.doneToday)mountReadingAheadHint(page);
   return card;
@@ -2403,7 +2409,10 @@ function renderExtras(){
         else{preview=readingLeaf(y,"nextlink later reading-book-leaf");
           preview.append(el("span","label",nextLabel),...(y.segments?leafRefs(y):xCardRef(y,S)),...(!S.ms&&y.title?[el("span","mst",y.title)]:[]),el("span","sub",xDate(S,next)))}
       }
-      mountReadingSpread(page,view,a,preview,next,btn);tcd.append(page);
+      let completed=null;
+      if(view.doneToday&&!view.finished){const last=part2(S,k,view.last);completed=S.ms?xMsCardLink(id,k,S,view.last,last,"Прочитано сегодня","tlink reading-book-leaf"):null;
+        if(!completed){completed=readingLeaf(last,"tlink reading-book-leaf");completed.append(el("span","label","Прочитано сегодня"),...(last.segments?leafRefs(last):xCardRef(last,S)),...(!S.ms&&last.title?[el("span","mst",last.title)]:[]),el("span","sub",xDate(S,view.last)));}}
+      mountReadingSpread(page,view,a,preview,next,btn,completed);tcd.append(page);
       if(!view.finished&&!done&&shown<xCut(id,S)&&id!=="spb"&&S.ms){const n=xLateUnits(id,k);if(n>1){const j=el("button","linkbtn xjump","Пропустить "+n+" и читать по расписанию");j.type="button";confirmTap(j,"Нажмите ещё раз",()=>xJump(id,k));page.append(j)}}
       const previous=view.doneToday?part2(S,k,view.last):null;
       mountCompactReadingUndo(page,view,previous?refStr(previous):"",()=>xUndo(id,k));
