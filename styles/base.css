@@ -1593,3 +1593,19 @@ body[data-reader-mode="classic"] .reading-turn-overlay{display:none!important}
 .gem-knowledge-result{padding:3px 1px;border:0;color:var(--ink);flex-wrap:wrap}
 .gmodal .gem-knowledge-sheet .gem-match-verse{flex-direction:column;align-items:flex-start;justify-content:center}
 .gem-knowledge-correction{display:block;color:var(--ok);font-weight:700;margin-top:3px;font-size:.8rem}
+
+/* Three-stage verse memorization: compact cards, generous writing space. */
+.knowledge-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0 10px}
+.knowledge-steps span{font-size:.68rem;text-align:center;padding:7px 3px;border-radius:10px;border:1px solid var(--ice);opacity:.55}
+.knowledge-steps .current{opacity:1;color:var(--ink);font-weight:750;background:color-mix(in srgb,var(--ice) 14%,transparent)}
+.knowledge-steps .complete{opacity:1;color:var(--ok);border-color:var(--ok)}
+.knowledge-answer-form{display:flex;flex-direction:column;gap:12px}
+.knowledge-answer-card{padding:12px;border:1px solid color-mix(in srgb,var(--ice) 60%,transparent);border-radius:14px;background:var(--bg)}
+.knowledge-answer-number{font-size:.75rem;font-weight:700;opacity:.7;margin-bottom:6px}
+.knowledge-answer-prompt{font-size:.94rem;line-height:1.55;margin-bottom:10px;white-space:normal;overflow-wrap:anywhere}
+.knowledge-answer-input{box-sizing:border-box;width:100%;min-height:44px;border:1px solid var(--ice);border-radius:10px;padding:10px 12px;font:inherit;background:var(--bg);color:var(--ink)}
+.knowledge-answer-input:focus{outline:2px solid var(--ice);outline-offset:1px}
+.knowledge-answer-input.knowledge-answer-wrong{border-color:#d64545}
+.knowledge-answer-input.knowledge-answer-right{border-color:var(--ok)}
+.knowledge-answer-result{font-size:.85rem;margin:0}
+.gem-knowledge-input-sheet{max-height:calc(100dvh - var(--navh,70px) - 24px);overflow-y:auto}
