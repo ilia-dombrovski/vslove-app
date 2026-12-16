@@ -1783,3 +1783,15 @@ body[data-reader-mode="classic"] .reading-turn-overlay{display:none!important}
 
 /* Keep the last earned reward illuminated after completing a test. */
 .gem-menu-sheet .gem-diamond-section .gem-completed-reward{border:1.5px solid rgba(124,211,255,.92)!important;background:rgba(38,91,142,.3)!important;box-shadow:0 0 14px rgba(78,180,255,.22),inset 0 0 12px rgba(78,180,255,.08)!important}
+
+/* Two gemstones orbit each other in the main header, with separate stable totals. */
+#gemChip .home-gem-orbit{position:relative;display:inline-block;flex:none;width:36px;height:29px;perspective:100px;vertical-align:middle}
+#gemChip .home-gem-orbit-item{position:absolute;left:8px;top:4px;width:20px;height:20px;display:grid;place-items:center;animation:home-gem-orbit 4.8s linear infinite}
+#gemChip .home-gem-ruby{animation-delay:-2.4s}
+#gemChip .home-gem-orbit-item .gemicon,#gemChip .home-gem-orbit-item .knowledge-reward-icon{display:inline-block;position:relative;width:20px;height:20px;min-width:0;margin:0;animation:none!important;transform:none!important}
+#gemChip .home-gem-orbit-item .knowledge-reward-icon::after{inset:4px 5px}
+#gemChip .home-gem-counts{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;font-size:.72rem;line-height:1.05;font-variant-numeric:tabular-nums}
+#gemChip #gemChipText{color:#69c9f8}
+#gemChip #rubyChipText{color:#f785a7}
+@keyframes home-gem-orbit{0%,100%{transform:translate(-9px,0) scale(.8) rotateY(-22deg);z-index:1;opacity:.85}25%{transform:translate(0,-5px) scale(.65) rotateY(25deg);z-index:0;opacity:.65}50%{transform:translate(9px,0) scale(.8) rotateY(22deg);z-index:1;opacity:.85}75%{transform:translate(0,5px) scale(1.05) rotateY(-25deg);z-index:2;opacity:1}}
+@media(prefers-reduced-motion:reduce){#gemChip .home-gem-orbit-item{animation:none;transform:translateX(-8px) scale(.85)}#gemChip .home-gem-ruby{transform:translateX(8px) scale(.85)}}
