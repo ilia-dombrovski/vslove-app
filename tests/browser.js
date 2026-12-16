@@ -54,6 +54,60 @@
     equal(element("#loginTop").hidden, true);
   });
 
+  await run("Свой аватар открывает отдельные действия просмотра и изменения фото", async () => {
+    const {createProfilePhotoActions} = await import("/src/profile-photo.js?v=20261216-photo-actions");
+    const host = document.createElement("div"), head = document.createElement("div"), avatar = document.createElement("button");
+    head.className = "fhead"; avatar.className = "favatar"; avatar.textContent = "А"; head.append(avatar);
+    let viewed = 0, picked = 0, changed = null, custom = false, restored = 0;
+    const panel = createProfilePhotoActions(avatar, {
+      view: () => { viewed++; app.photoZoom("", "Анна", "", "А"); },
+      change: async file => { changed = file.name; custom = true; },
+      restore: async () => { restored++; custom = false; },
+      canRestore: () => custom
+    });
+    host.append(head, panel); document.body.append(host);
+    const [show, edit, reset, input] = panel.children;
+    input.addEventListener("click", e => { e.preventDefault(); picked++; });
+    try {
+      equal(panel.hidden, true);
+      avatar.click();
+      equal(panel.hidden, false);
+      equal(avatar.getAttribute("aria-expanded"), "true");
+      equal(document.querySelector(".phz"), null);
+      equal([show.textContent, edit.textContent], ["Фото", "Изменить фото"]);
+      equal(reset.hidden, true);
+      show.click();
+      equal(viewed, 1);
+      equal(panel.hidden, true);
+      equal(!!document.querySelector(".phz"), true);
+      document.querySelector(".phzx").click();
+      document.querySelector(".phz").remove();
+      avatar.click();
+      edit.click();
+      equal(picked, 1);
+      const files = new DataTransfer();
+      files.items.add(new File(["test"], "new-photo.jpg", {type:"image/jpeg"}));
+      input.files = files.files; input.dispatchEvent(new Event("change"));
+      await Promise.resolve();
+      equal(changed, "new-photo.jpg");
+      equal(input.value, "");
+      equal(reset.hidden, false);
+      equal(edit.disabled, false);
+      reset.click();
+      await Promise.resolve();
+      equal(restored, 1);
+      equal(reset.hidden, true);
+      avatar.click();
+      equal(panel.hidden, true);
+      // Other readers still open their photo directly, not the owner's actions.
+      const other = document.createElement("div"); other.className = "favatar"; other.textContent = "Б"; head.append(other);
+      other.click();
+      equal(!!document.querySelector(".phz"), true);
+      document.querySelector(".phzx").click();
+      document.querySelector(".phz").remove();
+    } finally { host.remove(); }
+  });
+
   await run("Заставка ждёт облачный прогресс после подтверждения входа", async () => {
     const frame = document.createElement("iframe");
     frame.hidden = true;

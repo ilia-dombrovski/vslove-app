@@ -4073,6 +4073,7 @@ function photoZoom(src,name,bg,letter){
 }
 document.addEventListener("click",e=>{
   const a=e.target.closest&&e.target.closest(".fhead .favatar,.gmodal .gav");if(!a)return;
+  if(a.classList.contains("profile-avatar-action"))return;
   e.stopPropagation();e.preventDefault();
   const img=a.querySelector("img"),host=a.closest(".fhead")||a.parentElement;
   const nm=((host&&host.querySelector("h2,b"))||{}).textContent||"";
