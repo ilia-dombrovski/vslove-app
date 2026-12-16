@@ -1098,7 +1098,9 @@ function knowledgeInput(sheet,r,it){
     card.append(el("div","knowledge-answer-number","Стих "+(i+1)+" из "+verses.length));
     card.append(el("div","knowledge-answer-prompt",stage===2?v.text:v.book+" "+v.cv));
     const input=el("input","knowledge-answer-input");input.type="text";input.autocomplete="off";input.spellcheck=false;input.placeholder=stage===2?"Например: Ин. 3:16":"Любые 5 слов в любом порядке";input.required=true;
-    input.setAttribute("aria-label",stage===2?"Ссылка на стих "+(i+1):"Слова стиха "+(i+1));inputs.push(input);card.append(input);
+    input.setAttribute("aria-label",stage===2?"Ссылка на стих "+(i+1):"Слова стиха "+(i+1));inputs.push(input);
+    const answerRow=stage===2?el("div","knowledge-reference-row"):null;
+    if(answerRow)answerRow.append(input);else card.append(input);
     if(stage===2){
       const status=el("div","knowledge-single-status");status.setAttribute("role","status");
       const verify=gemButton("Проверить стих",()=>checkSingle(),"knowledge-single-check");
@@ -1129,11 +1131,14 @@ function knowledgeInput(sheet,r,it){
         }
         delete progress.refAttempts[key];
         knowledgeAdvance([v],2);input.disabled=true;verify.disabled=true;
-        verify.textContent="✓ Проверено";status.textContent="Верно! Стих перешёл на третий этап.";
-        status.classList.add("is-correct");vibrate([30]);renderGems();
+        verify.textContent="✓ Верно";status.textContent="Верно! Стих перешёл на третий этап.";
+        status.classList.add("is-correct");card.classList.add("knowledge-card-correct");
+        vibrate([60,35,90]);
+        const rect=card.getBoundingClientRect();burst(rect.left+rect.width/2,rect.top+rect.height/2,28);
+        renderGems();
       }
       input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();checkSingle()}});
-      card.append(verify,status);
+      answerRow.append(verify);card.append(answerRow,status);
     }
     if(stage===3){
       const counter=el("div","knowledge-word-counter","0/5");
