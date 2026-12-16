@@ -1209,7 +1209,7 @@ function renderGems(){
   if(!box)return;
   const helpOpen=!!box.querySelector(".gem-help[open]");
   box.textContent="";box.className="gemsbody";
-  $("gemCount").textContent=g.n;
+  const menuCount=$("gemCount");if(menuCount)menuCount.textContent=g.n;
   const read=gemReadCoverage(),ch=chaptersDone(read),pool=gemPool(read),groups=gemComposition(pool),ready=gemReady(groups),sum=$("gemSum"),pending=gemPending();
   if(sum)sum.textContent=g.active?"тест начат":ch<GEM_UNLOCK?ch+" из "+GEM_UNLOCK+" глав":ready?"тест готов":"";
   const diamondSection=el("section","gem-reward-section gem-diamond-section");
