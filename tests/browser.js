@@ -474,6 +474,39 @@
     equal(element("#gemChipText").textContent,"19");
   });
 
+  await run("Сокровища в нижней навигации открываются с любой страницы и не конфликтуют с глобусом", async () => {
+    window.ogSetPage("awards");
+    const nav=element("#gemNav");
+    equal(nav.getAttribute("aria-label"),"Сокровища");
+    equal(!!nav.querySelector(".gemicon"),true);
+    equal(!!nav.querySelector(".knowledge-reward-icon"),true);
+    nav.click();
+    try{
+      equal(!!document.querySelector(".gem-menu-modal"),true);
+      await Promise.resolve();
+      equal(nav.getAttribute("aria-current"),"page");
+      equal(nav.getAttribute("aria-expanded"),"true");
+      equal(element(".bnglobe").classList.contains("on"),false);
+      nav.click();
+      equal(document.querySelector(".gem-menu-modal"),null);
+      window.OgonekGlobe.open({people:[]});
+      nav.click();
+      equal(window.OgonekGlobe.isOpen(),false);
+      equal(!!document.querySelector(".gem-menu-modal"),true);
+      element('[data-nav-page="plan"]').click();
+      equal(document.querySelector(".gem-menu-modal"),null);
+      equal(document.body.dataset.page,"plan");
+      element("#gemNav").click();
+      document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));
+      equal(document.querySelector(".gem-menu-modal"),null);
+      equal(document.activeElement.id,"gemNav");
+    }finally{
+      if(document.querySelector(".gem-menu-modal"))element(".gem-menu-modal .fclose").click();
+      if(window.OgonekGlobe.isOpen())window.OgonekGlobe.close();
+      window.ogSetPage("home");
+    }
+  });
+
   await run("Знание прочитанных стихов награждает рубинами после трёх этапов, не алмазами", () => {
     const saved=app.fresh();saved.gems.n=18;
     const plan=window.OgonekBibleSchedule.buildSched({id:"spb"});

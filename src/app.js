@@ -1303,7 +1303,9 @@ function renderGems(){
   // Подробности — только при раскрытии.
   footer.append(help);box.append(footer);
 }
-function openGemMenu(){if(window.VSloveReaderMode?.isClassic())return;
+function openGemMenu(opener){if(window.VSloveReaderMode?.isClassic())return;
+  if(opener instanceof HTMLElement)gemOpener=opener;
+  const G=window.OgonekGlobe;if(G?.isOpen?.())G.close();
   closeGem();
   const modal=el("div","fmodal gmodal gem-menu-modal"),sheet=el("div","fsheet gems gem-menu-sheet");
   sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");sheet.setAttribute("aria-labelledby","gemMenuTitle");
@@ -1317,18 +1319,17 @@ function openGemMenu(){if(window.VSloveReaderMode?.isClassic())return;
   orbit.append(diamond,ruby);title.prepend(orbit);
   const sum=el("span","gemsum"),count=el("span","gemcount"),box=el("div","gemsbody");
   sum.id="gemSum";count.id="gemCount";box.id="gemsBody";
-  const close=gemButton("×",()=>{closeGem();$("gemChip")?.focus()},"fclose");
+  const close=gemButton("×",()=>{closeGem();focusGemOpener()},"fclose");
   close.setAttribute("aria-label","Закрыть");
   head.append(title,close);sheet.append(head,box);modal.append(sheet);
-  modal.addEventListener("click",e=>{if(e.target===modal){closeGem();$("gemChip")?.focus()}});
+  modal.addEventListener("click",e=>{if(e.target===modal){closeGem();focusGemOpener()}});
   document.body.append(modal);document.addEventListener("keydown",gemEsc);
-  // Switching main sections should dismiss the Diamonds menu without an extra tap on ×.
-  document.getElementById("botNav")?.addEventListener("click",closeGem,{once:true});
   renderGems();close.focus();
 }
-let gemRun=null,gemMatchCleanup=null,gemFeedbackTimer=null;
-function closeGem(){clearTimeout(gemFeedbackTimer);gemFeedbackTimer=null;if(gemMatchCleanup){gemMatchCleanup();gemMatchCleanup=null;}const m=document.querySelector(".gmodal");if(m)m.remove();document.removeEventListener("keydown",gemEsc);gemRun=null}
-function gemEsc(e){if(e.key==="Escape"){const menu=document.querySelector(".gem-menu-modal");closeGem();if(menu)$("gemChip")?.focus()}}
+let gemRun=null,gemMatchCleanup=null,gemFeedbackTimer=null,gemOpener=null;
+function focusGemOpener(){const opener=gemOpener?.isConnected&&gemOpener.getClientRects().length?gemOpener:$("gemNav")||$("gemChip");opener?.focus()}
+function closeGem(){clearTimeout(gemFeedbackTimer);gemFeedbackTimer=null;if(gemMatchCleanup){gemMatchCleanup();gemMatchCleanup=null;}const m=document.querySelector(".fmodal.gmodal");if(m)m.remove();document.removeEventListener("keydown",gemEsc);gemRun=null}
+function gemEsc(e){if(e.key==="Escape"){const menu=document.querySelector(".gem-menu-modal");closeGem();if(menu)focusGemOpener()}}
 function openGem(run){if(window.VSloveReaderMode?.isClassic())return;closeGem();gemRun=run;const modal=el("div","fmodal gmodal"+(run.knowledge?" gem-knowledge-modal":"")),sheet=el("div","fsheet gtest");sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");modal.append(sheet);document.body.append(modal);document.addEventListener("keydown",gemEsc);drawGemQ()}
 function startGemTest(){
   const g=state.gems;if(g.active){
@@ -1617,7 +1618,7 @@ if(state.gems.open&&!state.gems.active){delete state.gems.open}
   },{passive:false});
   box.addEventListener("dblclick",e=>e.preventDefault());
 })();
-$("gemChip").addEventListener("click",openGemMenu);
+$("gemChip").addEventListener("click",()=>openGemMenu($("gemChip")));
 
 /* ---------- установка на экран телефона ---------- */
 (function(){
@@ -4484,10 +4485,15 @@ function applyPage(){
   const nav=$("botNav");if(!nav)return;nav.textContent="";
   list.forEach(([p,icon,label,short])=>{const b=el("button","bn");b.type="button";b.dataset.navPage=p;b.setAttribute("aria-label",label);
     const ii=icoEl(icon);ii.classList.add("bni");b.append(ii,el("span","bnl",short||label));
-    b.addEventListener("click",()=>{const G=window.OgonekGlobe;if(G&&G.isOpen&&G.isOpen())G.close();setPage(p)});nav.append(b);
+    b.addEventListener("click",()=>{const G=window.OgonekGlobe;if(G&&G.isOpen&&G.isOpen())G.close();closeGem();setPage(p)});nav.append(b);
     // глобус читателей — в центре нижней панели, открывается поверх любой страницы
     if(p==="friends"){const gb=el("button","bn bnglobe");gb.type="button";gb.setAttribute("aria-label","Глобус читателей");const gi=icoEl("globe");gi.classList.add("bni");gb.append(gi,el("span","bnl","Глобус"));
-      gb.addEventListener("click",()=>{const G=window.OgonekGlobe;if(G&&G.isOpen&&G.isOpen())return;if(window.ogonekOpenGlobe)window.ogonekOpenGlobe();else toast("Глобус читателей откроется после входа через Google")});nav.append(gb)}});
+      gb.addEventListener("click",()=>{const G=window.OgonekGlobe;if(G&&G.isOpen&&G.isOpen())return;closeGem();if(window.ogonekOpenGlobe)window.ogonekOpenGlobe();else toast("Глобус читателей откроется после входа через Google")});nav.append(gb)}
+    if(p==="awards"&&!window.VSloveReaderMode?.isClassic()){
+      const gb=el("button","bn bntreasures");gb.id="gemNav";gb.type="button";gb.setAttribute("aria-label","Сокровища");gb.setAttribute("aria-haspopup","dialog");
+      const icon=el("span","bni treasure-nav-icon");icon.setAttribute("aria-hidden","true");icon.append(el("span","gemicon"),knowledgeRewardIcon());gb.append(icon,el("span","bnl","Сокровища"));
+      gb.addEventListener("click",()=>{if(document.querySelector(".gem-menu-modal")){closeGem();gb.focus()}else openGemMenu(gb)});nav.append(gb);
+    }});
   globeWatch();
   try{applyNoPlan()}catch(e){}
   // iPhone: принудительная перерисовка иконок панели после смены вкладки
@@ -4714,13 +4720,15 @@ function noteBadge(g,pp,x,y){
 
 // пока открыт глобус: нижняя панель видна, кнопка-глобус подсвечена, остальные — нет
 function syncGlobeNav(){
+  const gemsOpen=!!document.querySelector(".fmodal.gmodal");
   const open=!!document.querySelector(".gmodal");
   document.body.classList.toggle("globe-open",open);
   const nav=$("botNav");
   if(!nav)return;
   document.documentElement.style.setProperty("--navh",nav.offsetHeight+"px");
   nav.querySelectorAll(".bn").forEach(button=>{
-    const active=open?button.classList.contains("bnglobe"):button.dataset.navPage===curPage;
+    const active=open?button.classList.contains(gemsOpen?"bntreasures":"bnglobe"):button.dataset.navPage===curPage;
+    if(button.classList.contains("bntreasures"))button.setAttribute("aria-expanded",String(gemsOpen));
     button.classList.toggle("on",active);
     if(active)button.setAttribute("aria-current","page");
     else button.removeAttribute("aria-current");
