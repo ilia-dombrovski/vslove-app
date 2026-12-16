@@ -388,8 +388,15 @@
   });
 
   await run("После отметки открывается следующий отрывок без отдельной награды", () => {
+    const first = element("#testaments .reading-book-active .name").textContent;
+    const next = element("#testaments .reading-book-preview .name").textContent;
     mark(1);
-    equal(element("#testaments .reading-book-active .label").textContent,"Завтра");
+    equal(element("#testaments .reading-book-active .label").textContent,"Прочитано сегодня");
+    equal(element("#testaments .reading-book-active .name").textContent,first);
+    equal(element("#testaments .reading-book-preview .name").textContent,next);
+    equal(element("#testaments .reading-book-preview .label").textContent,"Следующий");
+    equal(getComputedStyle(element("#testaments .reading-book-preview"),"::after").content,'""');
+    equal(getComputedStyle(element("#testaments .reading-book-active"),"::after").content,"none");
     equal(element("#testaments .reading-book-page>.reading-ahead-hint").textContent,"+1 день");
     equal(document.querySelector("#testaments .reading-book-spread .reading-ahead-hint"),null);
     equal(getComputedStyle(element("#testaments .reading-book-page>.reading-ahead-hint")).gridColumnStart,"2");
@@ -436,9 +443,14 @@
     equal(parseFloat(getComputedStyle(active.querySelector(".sub")).fontSize)>12,true);
     equal(document.querySelector("#testaments .reading-book-page .reading-ahead-hint"),null);
     mark(1);
+    const firstSpread=element("#testaments .tcard:first-of-type .reading-book-page");
+    equal(firstSpread.querySelector(".reading-book-active .name").textContent,oldRef);
+    equal(firstSpread.classList.contains("reading-page-turn"),false);
+    const secondRef=firstSpread.querySelector(".reading-book-preview .name").textContent;
+    mark(1);
     const page=element("#testaments .tcard:first-of-type .reading-book-page");
     const next=page.querySelector(".reading-book-active");
-    equal(next.querySelector(".name").textContent===oldRef,false);
+    equal(next.querySelector(".name").textContent,secondRef);
     equal(getComputedStyle(next).opacity,"1");
     const old=page.querySelector(".reading-turn-old-left");
     if(old){
@@ -476,14 +488,14 @@
   await run("Отмена перелистывает книгу назад; +1 день появляется после первого отрывка", async () => {
     const card=()=>element("#testaments .tcard:first-of-type");
     const page=()=>card().querySelector(".reading-book-page");
-    const ref=()=>page().querySelector(".reading-book-active .name").textContent;
+    const ref=()=>page().querySelector(page().classList.contains("reading-two-buttons")?".reading-book-preview .name":".reading-book-active .name").textContent;
     const initial=ref();
     equal(page().querySelector(".reading-ahead-hint"),null);
     mark(1);
     equal(ref()===initial,false);
     equal(page().querySelector(".reading-ahead-hint").textContent,"+1 день");
     await new Promise(resolve=>setTimeout(resolve,1150));
-    const previous=ref();
+    const previous=page().querySelector(".reading-book-active .name").textContent;
     page().querySelector(".undolink").click();
     equal(ref(),initial);
     equal(page().querySelector(".reading-ahead-hint"),null);
