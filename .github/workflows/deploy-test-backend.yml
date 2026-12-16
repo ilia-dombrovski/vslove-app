@@ -4,6 +4,7 @@ on:
     branches: [dev]
     paths:
       - '.github/workflows/deploy-test-backend.yml'
+      - 'firestore.rules'
   workflow_dispatch:
 permissions:
   contents: read

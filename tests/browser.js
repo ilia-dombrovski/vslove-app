@@ -189,7 +189,7 @@
     } finally { host.remove(); }
   });
 
-  await run("Глобус местностей: соседние участки суши не расходятся на стыках", async () => {
+  await run("Геометрия суши: соседние участки не расходятся на стыках", async () => {
     const source=await (await fetch("/globe.js")).text(),encoded=/const LAND_DATA="([^"]+)"/.exec(source)?.[1];
     if(!encoded)throw Error("Геометрия суши не найдена");
     const bytes=atob(encoded);let i=0;
@@ -228,6 +228,29 @@
     ])for(const offset of [-.025,.025]){
       equal(landAt(lon+(axis===0?offset:0),lat+(axis===1?offset:0)),expected);
     }
+  });
+
+  await run("Только глобус читателей и город в профиле друга", async () => {
+    const globe=window.OgonekGlobe;
+    globe.open({people:[]});
+    try{
+      equal(element('.gmodal[aria-label="Глобус читателей"]').querySelector(".gmodes"),null);
+      equal(!!document.querySelector(".gmodal .gchips"),true);
+    }finally{globe.close();}
+    const city=globe.createFriendLocalityLabel();
+    document.body.append(city.element);
+    try{
+      equal(city.element.hidden,true);
+      await city.update("minsk");
+      equal(city.element.textContent,"Минск");
+      equal(city.element.hidden,false);
+      equal(city.element.querySelector("button"),null);
+      await city.update("");
+      equal(city.element.hidden,true);
+      equal(city.element.textContent,"");
+      const pending=city.update("spb");city.dispose();await pending;
+      equal(city.element.hidden,true);
+    }finally{city.dispose();city.element.remove();}
   });
 
   await run("Местность в профиле — компактная ссылка с названием города", async () => {
