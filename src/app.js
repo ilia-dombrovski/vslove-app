@@ -1028,6 +1028,10 @@ function gemPending(){const g=state.gems;return Object.keys(g.review||{}).filter
 function gemButton(label,fn,cls="btn-gem"){const b=el("button",cls,label);b.type="button";b.addEventListener("click",fn);return b}
 const verseKnowledge=window.OgonekVerseKnowledge;
 function knowledgeCount(){return verseKnowledge.count(GEM_MATCH_VERSES,state.verseKnowledge.mastered)}
+function knowledgeAvailableVerses(){
+  const read=gemReadCoverage();
+  return verseKnowledge.bank(GEM_MATCH_VERSES).filter(v=>read(v.book,v.cv)||knowledgeLevel(v)>1);
+}
 function knowledgeRewardIcon(){const icon=el("span","knowledge-reward-icon");icon.setAttribute("aria-hidden","true");return icon}
 function knowledgeLevel(v){
   const k=verseKnowledge.key(v),p=state.verseKnowledge;
@@ -1047,7 +1051,7 @@ function knowledgeAdvance(verses,stage){
   save();return gain;
 }
 function knowledgeOpenStage(stage){
-  const all=verseKnowledge.bank(GEM_MATCH_VERSES),pool=all.filter(v=>knowledgeLevel(v)===stage);
+  const all=knowledgeAvailableVerses(),pool=all.filter(v=>knowledgeLevel(v)===stage);
   if(!pool.length){toast(stage===1?"Все стихи уже распределены по следующим этапам":"Пока нет стихов для этого этапа");return}
   if(stage===1){
     const width=Math.min(520,window.innerWidth),height=window.visualViewport?.height||window.innerHeight;
@@ -1240,7 +1244,7 @@ function renderGems(){
   const rubyHeading=el("div","gem-section-heading");const rubyCopy=el("div","gem-section-copy");rubyCopy.append(el("h3",null,"Рубины"),el("p",null,"Три шага к запоминанию стихов"));rubyHeading.append(knowledgeRewardIcon(),rubyCopy);
   rubySection.append(rubyHeading);
   const levels=el("div","knowledge-stage-menu");
-  const allVerses=verseKnowledge.bank(GEM_MATCH_VERSES);
+  const allVerses=knowledgeAvailableVerses();
   ["Соедини стих и ссылку","Напиши ссылку","Вспомни слова"].forEach((label,i)=>{
     const stage=i+1,count=allVerses.filter(v=>knowledgeLevel(v)===stage).length;
     const button=gemButton("",()=>knowledgeOpenStage(stage),"knowledge-stage-button knowledge-stage-tile");
@@ -1302,7 +1306,7 @@ function openGemMenu(){if(window.VSloveReaderMode?.isClassic())return;
   sum.id="gemSum";count.id="gemCount";box.id="gemsBody";
   const close=gemButton("×",()=>{closeGem();$("gemChip")?.focus()},"fclose");
   close.setAttribute("aria-label","Закрыть");
-  head.append(title,sum,count,close);sheet.append(head,box);modal.append(sheet);
+  head.append(title,close);sheet.append(head,box);modal.append(sheet);
   modal.addEventListener("click",e=>{if(e.target===modal){closeGem();$("gemChip")?.focus()}});
   document.body.append(modal);document.addEventListener("keydown",gemEsc);
   // Switching main sections should dismiss the Diamonds menu without an extra tap on ×.
