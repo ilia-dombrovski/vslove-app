@@ -1625,3 +1625,8 @@ body[data-reader-mode="classic"] .reading-turn-overlay{display:none!important}
 .knowledge-word-counter{display:inline-flex;align-items:center;justify-content:center;align-self:flex-end;margin-top:8px;min-width:52px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);font-size:.92rem;font-weight:800;font-variant-numeric:tabular-nums;color:var(--muted);background:var(--surface)}
 .knowledge-word-counter.has-words{color:var(--ok);border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--surface))}
 .knowledge-word-counter.complete{color:white;background:var(--ok);border-color:var(--ok)}
+
+.knowledge-single-check{display:block;width:100%;margin-top:9px;min-height:40px;padding:8px 12px;border:1px solid var(--ice);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.knowledge-single-check:disabled{color:var(--ok);border-color:var(--ok);cursor:default}
+.knowledge-single-status{font-size:.82rem;margin-top:6px;line-height:1.35;color:#d64545}
+.knowledge-single-status.is-correct{color:var(--ok)}
