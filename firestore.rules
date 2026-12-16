@@ -114,20 +114,24 @@ service cloud.firestore {
     }
 
     // глобус читателей: имя, фото, книга, огонёк и серия. Видят все вошедшие (не больше 1000 за раз); пишет и удаляет только сам человек
-    // City is private unless the owner explicitly opts in to displaying it.
-    // Aggregation is server-side; even public city records cannot be listed.
+    // City documents contain only a locality ID and opt-in flag; no coordinates or address.
+    // City sharing belongs to the profile, independent of the reader globe.
+    // Only the owner and mutually confirmed friends can read an opted-in city.
     match /globeLocalities/{uid} {
       allow get: if request.auth != null && (request.auth.uid == uid
         || (resource.data.get('show', false) == true
-          && exists(/databases/$(database)/documents/globe/$(uid))
           && exists(/databases/$(database)/documents/profiles/$(uid))
-          && get(/databases/$(database)/documents/profiles/$(uid)).data.get('globeHide', false) == false));
+          && request.auth.uid in get(/databases/$(database)/documents/profiles/$(uid)).data.get('friends', [])
+          && exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+          && uid in get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.get('friends', [])));
       allow list: if false;
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['city', 'show'])
-        && request.resource.data.get('show', false) is bool
-        && request.resource.data.city is string
-        && (request.resource.data.city in ['moscow', 'spb', 'kazan', 'ekb', 'novosibirsk', 'nnov', 'samara', 'rostov', 'krasnodar', 'voronezh', 'perm', 'ufa', 'chelyabinsk', 'omsk', 'krasnoyarsk', 'irkutsk', 'vladivostok', 'khabarovsk', 'tyumen', 'tver', 'tula', 'kaliningrad', 'minsk', 'gomel', 'brest', 'kyiv', 'lviv', 'odesa', 'kharkiv', 'dnipro', 'almaty', 'astana', 'bishkek', 'tashkent', 'tbilisi', 'yerevan', 'baku', 'chisinau', 'riga', 'tallinn', 'vilnius', 'helsinki', 'warsaw', 'berlin', 'prague', 'vienna', 'london', 'paris', 'telaviv', 'istanbul', 'newyork', 'losangeles', 'toronto', 'taipei', 'seoul', 'tokyo', 'singapore', 'sydney', 'saopaulo', 'capetown', 'saki'] || request.resource.data.city.matches('^geo_[1-9][0-9]{0,9}$'));
+      function validLocality(data) {
+        return data.keys().hasOnly(['city', 'show']) && data.keys().hasAll(['city'])
+          && data.get('show', false) is bool
+          && data.city is string && data.city.size() <= 20
+          && (data.city in ['moscow', 'spb', 'kazan', 'ekb', 'novosibirsk', 'nnov', 'samara', 'rostov', 'krasnodar', 'voronezh', 'perm', 'ufa', 'chelyabinsk', 'omsk', 'krasnoyarsk', 'irkutsk', 'vladivostok', 'khabarovsk', 'tyumen', 'tver', 'tula', 'kaliningrad', 'minsk', 'gomel', 'brest', 'kyiv', 'lviv', 'odesa', 'kharkiv', 'dnipro', 'almaty', 'astana', 'bishkek', 'tashkent', 'tbilisi', 'yerevan', 'baku', 'chisinau', 'riga', 'tallinn', 'vilnius', 'helsinki', 'warsaw', 'berlin', 'prague', 'vienna', 'london', 'paris', 'telaviv', 'istanbul', 'newyork', 'losangeles', 'toronto', 'taipei', 'seoul', 'tokyo', 'singapore', 'sydney', 'saopaulo', 'capetown', 'saki'] || data.city.matches('^geo_[1-9][0-9]{0,9}$'));
+      }
+      allow create, update: if request.auth != null && request.auth.uid == uid && validLocality(request.resource.data);
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
     match /globe/{uid} {

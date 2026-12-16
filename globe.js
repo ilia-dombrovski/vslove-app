@@ -222,6 +222,8 @@
 .locality-profile{margin:0;min-width:0}
 .locality-profile-button{display:inline-flex;align-items:center;box-sizing:border-box;width:auto;max-width:100%;min-height:36px;padding:4px 0;border:0;border-radius:0;background:transparent;color:var(--profile-gold);font:inherit;font-size:1.1rem;text-align:left;cursor:pointer}
 .locality-profile-title{min-width:0;overflow-wrap:anywhere;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.friend-locality{margin:0;color:var(--profile-gold);font:inherit;font-size:1.1rem;font-weight:600;overflow-wrap:anywhere}
+.friend-locality[hidden]{display:none}
 .locality-profile-button:focus-visible{outline:2px solid var(--profile-gold);outline-offset:3px}
 .locality-profile .glocaledit[hidden]{display:none}
 .locality-profile .glocaledit{display:grid;gap:8px;min-width:0;margin-top:8px;padding:0;color:var(--ink);font-family:var(--body)}
@@ -712,11 +714,6 @@
     if (sel) {
       const p = sel, row = el("div", "gperson"), mid = el("div"); mid.style.minWidth = "0";
       mid.append(el("div", "gname", p.rel === "me" ? (p.name || "Вы") + " (вы)" : (p.name || "Читатель")));
-      if(p.rel!=="me"&&opts?.onPublicLocality){
-        const line=el("div","gline");line.hidden=true;mid.append(line);
-        let rev=0;
-        publicCityUnsub=opts.onPublicLocality(p.id,async id=>{const token=++rev;line.hidden=true;line.textContent="";const city=await resolveCity(id);if(token!==rev||!line.isConnected)return;line.hidden=!city;line.textContent=city?"Местность: "+placeLabel(city):"";});
-      }
       (p.refs || []).forEach((r) => mid.append(el("div", "gline", r)));
       if (p.plan) mid.append(el("div", "gline", p.plan));
       let vbox = null;
@@ -846,24 +843,7 @@
     zi.type = zo.type = "button"; zi.setAttribute("aria-label", "Приблизить"); zo.setAttribute("aria-label", "Отдалить");
     zi.addEventListener("click", () => { goTo(yaw, pitch, zoom * 1.5, 450); }); zo.addEventListener("click", () => { goTo(yaw, pitch, zoom / 1.5, 450); });
     zm.append(zi, zo); stage.append(zm, el("div", "gstat"), el("div", "ghint", "Крутите в любую сторону · нажмите на человека"));
-    const modes=el("div","gmodes"), readers=btn("Читатели"), localities=btn("Местности");
-    readers.setAttribute("aria-pressed","true");localities.setAttribute("aria-pressed","false");
-    modes.append(readers,localities);
-    function switchMode(mode){
-      if(mode===globeMode)return;
-      if(mode==="localities") savedReaderView={yaw,pitch,zoom};
-      globeMode=mode;const isLocal=mode==="localities";
-      readers.setAttribute("aria-pressed",String(!isLocal));localities.setAttribute("aria-pressed",String(isLocal));
-      chips.hidden=isLocal;ic.hidden=isLocal;
-      sel=selB=null;selectedCity=null;localityHits=[];
-      stage.querySelector(".ghint").textContent=isLocal?"Крутите и приближайте · огоньки — чтение":"Крутите в любую сторону · нажмите на человека";
-      root.setAttribute("aria-label",isLocal?"Глобус местностей":"Глобус читателей");
-      if(isLocal){if(localityState.ownCity)focusOwnLocality();else goTo(-30*D,45*D,1,650);}
-      else if(savedReaderView)goTo(savedReaderView.yaw,savedReaderView.pitch,savedReaderView.zoom,650);
-      opts?.onLocalityMode?.(isLocal);stat();card();size();
-    }
-    readers.addEventListener("click",()=>switchMode("readers"));localities.addEventListener("click",()=>switchMode("localities"));
-    root.append(topb,modes,chips,stage,el("div", "gcard"));
+    root.append(topb,chips,stage,el("div", "gcard"));
     document.body.append(root);
     ctx = cv.getContext("2d");
     // без увеличения страницы двойным нажатием (iPhone) и щипком
@@ -913,6 +893,21 @@
     sel = keep ? people.find((p) => p.id === keep) || null : null;
     stat(); card();
   }
+  // Only a city name is shown in a friend's profile. Ignore late lookups after a change or close.
+  function createFriendLocalityLabel(){
+    addCss();
+    const label=el("div","friend-locality");label.hidden=true;
+    let revision=0;
+    async function update(id){
+      const token=++revision;label.hidden=true;label.textContent="";
+      const city=await resolveCity(id);
+      if(token!==revision||!label.isConnected)return;
+      const name=city?placeLabel(city):"";
+      label.textContent=name;label.hidden=!name;
+    }
+    function dispose(){revision++;label.hidden=true;label.textContent="";}
+    return {element:label,update,dispose};
+  }
   function createLocalityEditor(config){
     addCss();
     const host=el("section","locality-profile"), choose=el("button","locality-profile-button"), edit=el("div","glocaledit");
@@ -926,7 +921,7 @@
     const query=el("input","gcityinput"),results=el("div","gcityresults"),notice=el("p","gnotice"),status=el("p","gnotice");
     query.type="search";query.placeholder="Введите город";query.maxLength=100;query.autocomplete="off";query.setAttribute("aria-label","Выберите населённый пункт");
     results.setAttribute("aria-label","Подсказки населённых пунктов");notice.setAttribute("aria-live","polite");status.setAttribute("aria-live","polite");
-    const save=el("button","btn btn-xp gcitysave","Сохранить"),hint=el("p","gcityhint","После сохранения город будет виден другим. Чтобы скрыть его, очистите поле и сохраните.");
+    const save=el("button","btn btn-xp gcitysave","Сохранить"),hint=el("p","gcityhint","После сохранения город будет виден друзьям в вашем профиле. Чтобы скрыть его, очистите поле и сохраните.");
     save.type="button";save.disabled=true;
     edit.append(query,results,notice,hint,save,status);
     const popular=LOCALITIES.slice().sort((a,b)=>a.name.localeCompare(b.name,"ru"));
@@ -1322,5 +1317,5 @@
     };
   }
 
-  window.OgonekGlobe = { open, close, setPeople, setVisible, setLocalities, hasLocality: validCityId, resolveLocality: resolveCity, createLocalityEditor, bookIndex, schedulePosition, mountReading, isOpen: () => !!root };
+  window.OgonekGlobe = { open, close, setPeople, setVisible, setLocalities, hasLocality: validCityId, resolveLocality: resolveCity, createLocalityEditor, createFriendLocalityLabel, bookIndex, schedulePosition, mountReading, isOpen: () => !!root };
 })();

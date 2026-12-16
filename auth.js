@@ -821,7 +821,10 @@ async function main() {
     saved.modal.removeAttribute("aria-hidden"); saved.modal.inert = false;
     if (saved.sheet) saved.sheet.scrollTop = saved.scrollTop;
   }
+  let profileLocalityCleanup=null;
+  function stopProfileLocality(){if(profileLocalityCleanup){profileLocalityCleanup();profileLocalityCleanup=null;}}
   function closeProfile() {
+    stopProfileLocality();
     profileNavigation.cancel();
     const m = document.querySelector(".fmodal:not(.fall)");
     if (m) m.remove();
@@ -925,11 +928,17 @@ async function main() {
     }
     const t = O().today(), readToday = profileReadToday(d, isMe ? me.uid : id, t);
     const modal = el("div", "fmodal profile-view"), sheet = el("div", "fsheet");
+    let friendLocality=null;
     const mountProfile = () => {
       if(!current())return;
+      stopProfileLocality();
       modal.append(sheet);
       if(previousModal && previousModal.isConnected) previousModal.replaceWith(modal);
       else document.body.append(modal);
+      if(friendLocality){
+        const unsubscribe=watchFriendLocality(id, city=>friendLocality.update(current()&&myFriends.includes(id)?city:""));
+        profileLocalityCleanup=()=>{unsubscribe();friendLocality.dispose();};
+      }
       x.focus({preventScroll:true});
     };
     modal.dataset.readToday = String(readToday);
@@ -1154,10 +1163,13 @@ async function main() {
     sheet.append(head);
     if (nameEditor) sheet.append(nameEditor);
     let localityEditor=null;
-    if(isMe&&!window.VSloveReaderMode?.isClassic()&&window.OgonekGlobe?.createLocalityEditor){
+    if(isMe&&window.OgonekGlobe?.createLocalityEditor){
       startLocalities();
       localityEditor=window.OgonekGlobe.createLocalityEditor({getState:localitySettings,onSave:saveLocality});
       sheet.append(localityEditor);
+    }else if(!isMe&&myFriends.includes(id)&&window.OgonekGlobe?.createFriendLocalityLabel){
+      friendLocality=window.OgonekGlobe.createFriendLocalityLabel();
+      sheet.append(friendLocality.element);
     }
     sheet.append(stats, shelfBtn);
     // Собственное расписание уже показано на главной и в разделе расписаний.
@@ -1519,41 +1531,15 @@ async function main() {
   // Profile summaries are only a fallback for friends using an older version.
   let globeList = null, globeDocs = [], globeUnsub = null;
   let globeReadCache = Object.create(null);
-  // Private city settings. Clients never list or join individual city records.
-  let localityOwnUnsub=null, localityOwnerUid="", localityRows=[], ownLocality="", ownCityPublic=false, localityDraft=false;
+  // City settings are separate from reader globe data; only friends can read opted-in cities.
+  let localityOwnUnsub=null, localityOwnerUid="", ownLocality="", ownCityPublic=false, localityDraft=false;
   const localityDraftKey=uid=>"vslove-private-locality-draft-"+uid;
-  let localityLoading=true, localityError=false, localityOwnLoading=true, localityOwnError=false;
-  let localityTimer=null, localitySession=0, localityMode=false, localityBusy=false, localityDay="";
+  let localityOwnLoading=true, localityOwnError=false;
   function localitySettings(){return {ownCity:ownLocality,ownCityPublic,settingsLoading:localityOwnLoading,settingsError:localityOwnError,draft:localityDraft};}
   function refreshLocalities(){
-    const G=window.OgonekGlobe;
     if(!me)return;
     top.classList.toggle("locality-new",!ownLocality&&!window.VSloveReaderMode?.isClassic());
     document.querySelectorAll(".locality-profile").forEach(host=>host.dispatchEvent(new Event("localitysettings")));
-    if(!G?.isOpen())return;
-    if(localityDay && localityDay!==O().today()){localityRows=[];localityLoading=true;}
-    G.setLocalities({...localitySettings(),loading:localityLoading,error:localityError,cities:localityRows,ownLit:globeDoc(O().summary()).lit||""});
-  }
-  async function fetchLocalityCounts(){
-    const uid=me?.uid, session=localitySession;
-    if(!uid||!localityMode||localityBusy)return;
-    localityBusy=true;
-    const day=O().today();
-    if(localityDay!==day){localityRows=[];localityLoading=true;localityDay=day;refreshLocalities();}
-    try{
-      const M=await import(SDK+"firebase-functions.js");
-      const res=await M.httpsCallable(M.getFunctions(app),"getLocalityCounts",{timeout:45000})({day});
-      if(me?.uid!==uid||session!==localitySession)return;
-      const allowed=new Set(["3–9","10–19","20–49","50–99","100+"]);
-      localityRows=(Array.isArray(res.data?.cities)?res.data.cities:[]).filter(row=>row&&window.OgonekGlobe?.hasLocality(row.id)&&allowed.has(row.band)).map(({id,band,name,country,region,lat,lon})=>({id,band,name,country,region,lat,lon}));
-      localityError=false;
-    }catch(e){if(me?.uid!==uid||session!==localitySession)return;localityRows=[];localityError=true;console.warn("Anonymous locality statistics unavailable",e);}
-    finally{if(me?.uid===uid&&session===localitySession){localityBusy=false;localityLoading=false;refreshLocalities();}}
-  }
-  function setLocalityMode(active){
-    localityMode=!!active;
-    if(localityTimer){clearInterval(localityTimer);localityTimer=null;}
-    if(localityMode){fetchLocalityCounts();localityTimer=setInterval(()=>{if(!document.hidden)fetchLocalityCounts();},60000);}
   }
   async function saveLocality(city){
     const uid=me?.uid;
@@ -1565,7 +1551,7 @@ async function main() {
       if(me?.uid!==uid)return false;
       lsSet(localityDraftKey(uid),null);localityDraft=false;
       ownLocality=city;ownCityPublic=!!city;
-      refreshLocalities();fetchLocalityCounts();
+      refreshLocalities();
       O().toast(city?"Город сохранён":"Город удалён");return true;
     }catch(e){
       console.warn("Locality selection failed",e);
@@ -1573,9 +1559,9 @@ async function main() {
       O().toast("Не удалось сохранить город. Попробуйте снова.");return false;
     }
   }
-  function watchPublicLocality(uid,update){
+  function watchFriendLocality(uid,update){
     const current=me?.uid;
-    if(!current||!uid)return ()=>{};
+    if(!current||!uid||!myFriends.includes(uid))return ()=>{};
     return F.onSnapshot(F.doc(db,"globeLocalities",uid),{includeMetadataChanges:true},snap=>{
       if(me?.uid!==current||snap.metadata.fromCache){update("");return;}
       const value=snap.exists()?snap.data():null;
@@ -1609,8 +1595,6 @@ async function main() {
   }
   function stopGlobeLive() {
     if (globeUnsub) { globeUnsub(); globeUnsub = null; }
-    setLocalityMode(false);localitySession++;
-    localityRows=[];localityLoading=true;localityError=false;localityBusy=false;localityDay="";
     globeDocs = []; globeList = null;
   }
   function resetOwnLocality(){
@@ -1669,7 +1653,6 @@ async function main() {
     globeList = [mine];
     G.open({
       people: [mine], visible: !globeHide, loading: true, onClose: stopGlobeLive,
-      onLocalityMode: setLocalityMode, onPublicLocality: watchPublicLocality,
       onAdd: async (id) => { const ok = await addFriendUid(id); if (!ok) return false; return myFollowers.includes(id) ? "friend" : "pending"; },
       onProfile: (id) => openProfile(id === me.uid ? "me" : id),
       onToggle: async () => {
