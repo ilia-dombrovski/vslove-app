@@ -1454,7 +1454,9 @@ body.globe-open .fmodal .fsheet.lib-compact{
 .gem-home-chip .gemicon{width:16px;height:16px}
 .gem-home-arrow{font-size:1.3em;line-height:.8;color:var(--ice);margin-left:auto}
 .gem-home-chip:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
-.gem-menu-modal{place-items:center;padding:12px}
+/* Keep the main bottom navigation tappable while the Diamonds menu is open. */
+.gem-menu-modal{place-items:center;padding:12px;bottom:var(--navh,70px)}
+.gem-menu-modal .gem-menu-sheet{max-height:calc(100dvh - var(--navh,70px) - 24px)}
 .gem-menu-modal .gem-menu-sheet{width:100%;max-height:min(86vh,86dvh);border:1px solid #37b6e8;border-radius:20px;padding:14px;gap:12px}
 .gem-menu-head{gap:8px;align-items:center;flex-wrap:wrap}
 .gem-menu-head h2{display:flex;align-items:center;font-size:1.35rem;margin:0;white-space:nowrap}
