@@ -1065,6 +1065,24 @@ function knowledgeStage(stage,verses){
   state.verseKnowledge.progress={stage,verses};save();
   openGem({knowledge:true,stage,verses,qs:[{kind:stage===1?"match":"knowledge-input",id:"knowledge-"+stage,verses}],res:[],review:false});
 }
+function knowledgeVerseCard(v){
+  const card=el("article","knowledge-learned-verse");
+  card.append(el("b","knowledge-learned-ref",v.book+" "+v.cv),el("p","knowledge-learned-text",v.text));
+  return card;
+}
+function showLearnedVerses(){
+  const known=new Set(state.verseKnowledge.mastered||[]);
+  const verses=verseKnowledge.bank(GEM_MATCH_VERSES).filter(v=>known.has(verseKnowledge.key(v)));
+  closeGem();
+  const modal=el("div","fmodal gmodal gem-knowledge-modal"),sheet=el("div","fsheet gems gem-learned-sheet");
+  sheet.setAttribute("role","dialog");sheet.setAttribute("aria-label","Мои стихи");
+  const head=el("div","fhead"),title=el("h2",null,"Мои стихи · "+verses.length);
+  head.append(title,gemButton("×",openGemMenu,"fclose"));sheet.append(head);
+  if(!verses.length)sheet.append(el("p","hint","Здесь появятся стихи, которые вы прошли на всех трёх этапах."));
+  else verses.forEach(v=>sheet.append(knowledgeVerseCard(v)));
+  sheet.append(gemButton("К этапам",openGemMenu,"btn-main"));
+  modal.append(sheet);document.body.append(modal);document.addEventListener("keydown",gemEsc);
+}
 function knowledgeInput(sheet,r,it){
   const stage=r.stage,verses=it.verses;
   sheet.classList.add("gem-knowledge-sheet","gem-knowledge-input-sheet");
@@ -1104,7 +1122,12 @@ function knowledgeInput(sheet,r,it){
     sheet.append(knowledgeRewardIcon(),el("h2",null,stage===2?"Ссылки запомнены!":"Стихи запомнены!"),
       el("p","hint",stage===2?"Правильные стихи перешли на третий этап.":"Вы завершили третий этап."),
       el("div","gain",stage===3?"+"+gain+" "+plural(gain,"рубин","рубина","рубинов"):correct.length+" стихов → этап 3"));
-    sheet.append(gemButton(stage===2?"Перейти к этапу 3":"Продолжить третий этап",()=>knowledgeOpenStage(stage===2?3:3),"btn-main"),gemButton("Все этапы",openGemMenu,"linkbtn"));
+    if(stage===3){
+      const heading=el("h3","knowledge-learned-heading",correct.length===1?"Выученный стих":"Выученные стихи");
+      sheet.append(heading);
+      correct.forEach(v=>sheet.append(knowledgeVerseCard(v)));
+    }
+    sheet.append(gemButton(stage===2?"Перейти к этапу 3":"Продолжить третий этап",()=>knowledgeOpenStage(3),"btn-main"),gemButton("Мои стихи",showLearnedVerses,"linkbtn"),gemButton("Все этапы",openGemMenu,"linkbtn"));
     renderGems();if(gain){const rect=sheet.getBoundingClientRect();burst(rect.left+rect.width/2,rect.top+70,48)}
   });
   form.append(result,submit);sheet.append(form);
@@ -1166,6 +1189,7 @@ function renderGems(){
     button.disabled=count===0;levels.append(button);
   });
   box.append(levels);
+  box.append(gemButton("Мои стихи · "+knowledgeCount(),showLearnedVerses,"knowledge-stage-button"));
   const footer=el("div","gem-footer");
   const help=el("details","gem-help");help.open=helpOpen;
   const title=el("summary",null,"Как это работает");title.append(el("span","gem-help-arrow","⌄"));
