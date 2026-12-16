@@ -1455,17 +1455,17 @@ body.globe-open .fmodal .fsheet.lib-compact{
 .gem-home-arrow{font-size:1.3em;line-height:.8;color:var(--ice);margin-left:auto}
 .gem-home-chip:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
 /* Keep the main bottom navigation tappable while the Diamonds menu is open. */
-.gem-menu-modal{place-items:center;padding:12px;bottom:var(--navh,70px)}
+.gem-menu-modal{place-items:stretch center;grid-template-rows:minmax(0,1fr);padding:max(12px,env(safe-area-inset-top,0px)) 12px 0;bottom:var(--navh,70px)}
 /* Only the Diamonds card receives touches; the backdrop must not block bottom tabs. */
 .gem-menu-modal{pointer-events:none}
 .gem-menu-modal .gem-menu-sheet{pointer-events:auto}
-.gem-menu-modal .gem-menu-sheet{max-height:calc(100dvh - var(--navh,70px) - 24px)}
-.gem-menu-modal .gem-menu-sheet{width:100%;max-height:min(86vh,86dvh);border:1px solid #37b6e8;border-radius:20px;padding:14px;gap:12px}
-.gem-menu-head{gap:8px;align-items:center;flex-wrap:wrap}
-.gem-menu-head h2{display:flex;align-items:center;font-size:1.35rem;margin:0;white-space:nowrap}
+.gem-menu-modal .gem-menu-sheet,body.globe-open .gem-menu-modal .gem-menu-sheet{width:100%;height:100%;min-height:0;max-height:none;overflow-y:auto;border:1px solid #37b6e8;border-radius:20px;padding:14px;gap:12px}
+.gem-menu-sheet > *{flex-shrink:0}
+.gem-menu-head{gap:8px;align-items:center;flex-wrap:nowrap}
+.gem-menu-head h2{display:flex;align-items:center;gap:7px;flex:1;min-width:0;font-size:clamp(1.05rem,5.2vw,1.35rem);line-height:1.15;margin:0;white-space:normal}
 .gem-menu-head .gemsum{flex:1;min-width:0;white-space:normal;font-size:.75rem}
 .gem-menu-head .gemcount{flex:none}
-.gem-menu-head .fclose{margin-left:0;align-self:center;width:34px;height:34px}
+.gem-menu-head .fclose{margin-left:auto;align-self:center;width:34px;height:34px}
 .gem-menu-sheet .gemsbody{min-width:0}
 @media(max-width:350px){.herochips #gemChip{font-size:.72rem;padding:4px 6px;gap:3px}.gem-menu-head{gap:5px}.gem-menu-head h2{font-size:1.2rem}}
 
@@ -1801,3 +1801,12 @@ body[data-reader-mode="classic"] .reading-turn-overlay{display:none!important}
 .gmodal.gem-knowledge-modal:has(.gem-match-board){padding-inline:8px!important}
 .gmodal .gem-knowledge-sheet .gem-match-board{grid-template-columns:minmax(62px,.82fr) minmax(0,3.15fr);column-gap:30px!important}
 @media(max-width:350px){.gmodal .gem-knowledge-sheet .gem-match-board{column-gap:24px!important}}
+
+/* Use the home header's two gemstone orbit in the reward menu. */
+#gemMenuTitle .home-gem-orbit{position:relative;display:inline-block;flex:none;width:36px;height:29px;perspective:100px;vertical-align:middle}
+#gemMenuTitle .home-gem-orbit-item{position:absolute;left:8px;top:4px;width:20px;height:20px;display:grid;place-items:center;animation:home-gem-orbit 4.8s linear infinite}
+#gemMenuTitle .home-gem-ruby{animation-delay:-2.4s}
+#gemMenuTitle .home-gem-orbit-item .gemicon,#gemMenuTitle .home-gem-orbit-item .knowledge-reward-icon{display:inline-block;position:relative;width:20px;height:20px;min-width:0;margin:0;transform:none}
+#gemMenuTitle .home-gem-orbit-item .gemicon{background-image:url('gem-header-3d.svg?v=20261211-simple-gem');background-repeat:no-repeat;background-size:4900% 100%;background-position:0 50%;animation:headerGemTurn 5.2s steps(48,end) infinite}
+#gemMenuTitle .home-gem-orbit-item .knowledge-reward-icon::after{inset:4px 5px}
+@media(prefers-reduced-motion:reduce){#gemMenuTitle .home-gem-orbit-item{animation:none;transform:translateX(-8px) scale(.85)}#gemMenuTitle .home-gem-ruby{transform:translateX(8px) scale(.85)}#gemMenuTitle .home-gem-orbit-item .gemicon{animation:none}}

@@ -417,6 +417,22 @@
     try{
       equal(element(".gem-menu-sheet").getAttribute("role"),"dialog");
       equal(element("#gemMenuTitle").textContent,"Драгоценные камни");
+      const orbit=element("#gemMenuTitle .home-gem-orbit");
+      equal(orbit.getAttribute("aria-hidden"),"true");
+      equal(orbit.querySelectorAll(".home-gem-orbit-item").length,2);
+      equal(!!orbit.querySelector(".home-gem-diamond .gemicon"),true);
+      equal(!!orbit.querySelector(".home-gem-ruby .knowledge-reward-icon"),true);
+      if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
+        for(const item of orbit.querySelectorAll(".home-gem-orbit-item"))equal(getComputedStyle(item).animationName,"home-gem-orbit");
+      }
+      const sheet=element(".gem-menu-sheet"),modal=element(".gem-menu-modal");
+      const wasGlobeOpen=document.body.classList.contains("globe-open");
+      document.body.classList.add("globe-open");
+      sheet.style.animation="none"; // measure final layout, not entrance animation
+      try{
+        equal(getComputedStyle(sheet).maxHeight,"none");
+        equal(Math.abs(sheet.getBoundingClientRect().bottom-modal.getBoundingClientRect().bottom)<=1,true);
+      }finally{sheet.style.removeProperty("animation");document.body.classList.toggle("globe-open",wasGlobeOpen)}
       equal(element("#gemChipText").textContent,"18");
       equal(element("#gemsBody").textContent.includes("Как это работает"),true);
       equal(element("#gemsBody .gem-four").children.length,4);
