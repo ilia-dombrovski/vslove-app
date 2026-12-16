@@ -440,6 +440,7 @@
     try{
       equal(element(".gem-menu-sheet").getAttribute("role"),"dialog");
       equal(element("#gemMenuTitle").textContent,"Драгоценные камни");
+      equal(document.querySelector(".gem-menu-modal .fclose"),null);
       const orbit=element("#gemMenuTitle .home-gem-orbit");
       equal(orbit.getAttribute("aria-hidden"),"true");
       equal(orbit.querySelectorAll(".home-gem-orbit-item").length,2);
@@ -461,7 +462,7 @@
       equal(element("#gemsBody .gem-four").children.length,4);
       app.setState({...app.getState(),gems:{...app.getState().gems,n:19}});
       equal(element("#gemChipText").textContent,"19");
-    }finally{element(".gem-menu-modal .fclose").click();}
+    }finally{document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));}
     equal(document.querySelector(".gem-menu-modal"),null);
     window.ogSetPage("awards");
     equal(chip.getBoundingClientRect().width,0);
@@ -501,7 +502,7 @@
       equal(document.querySelector(".gem-menu-modal"),null);
       equal(document.activeElement.id,"gemNav");
     }finally{
-      if(document.querySelector(".gem-menu-modal"))element(".gem-menu-modal .fclose").click();
+      if(document.querySelector(".gem-menu-modal"))element("#gemNav").click();
       if(window.OgonekGlobe.isOpen())window.OgonekGlobe.close();
       window.ogSetPage("home");
     }

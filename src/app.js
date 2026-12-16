@@ -1334,12 +1334,11 @@ function openGemMenu(opener){if(window.VSloveReaderMode?.isClassic())return;
   orbit.append(diamond,ruby);title.prepend(orbit);
   const sum=el("span","gemsum"),count=el("span","gemcount"),box=el("div","gemsbody");
   sum.id="gemSum";count.id="gemCount";box.id="gemsBody";
-  const close=gemButton("×",()=>{closeGem();focusGemOpener()},"fclose");
-  close.setAttribute("aria-label","Закрыть");
-  head.append(title,close);sheet.append(head,box);modal.append(sheet);
+  title.tabIndex=-1;
+  head.append(title);sheet.append(head,box);modal.append(sheet);
   modal.addEventListener("click",e=>{if(e.target===modal){closeGem();focusGemOpener()}});
   document.body.append(modal);document.addEventListener("keydown",gemEsc);
-  renderGems();close.focus();
+  renderGems();title.focus({preventScroll:true});
 }
 let gemRun=null,gemMatchCleanup=null,gemFeedbackTimer=null,gemOpener=null;
 function focusGemOpener(){const opener=gemOpener?.isConnected&&gemOpener.getClientRects().length?gemOpener:$("gemNav")||$("gemChip");opener?.focus()}
