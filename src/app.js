@@ -1104,10 +1104,30 @@ function knowledgeInput(sheet,r,it){
       const verify=gemButton("Проверить стих",()=>checkSingle(),"knowledge-single-check");
       function checkSingle(){
         if(input.disabled)return;
+        const key=verseKnowledge.key(v),progress=state.verseKnowledge;
+        progress.refAttempts=progress.refAttempts||{};
         const ok=knowledgeRef(input.value)===knowledgeRef(v.book+" "+v.cv);
         input.classList.toggle("knowledge-answer-wrong",!ok);
         input.classList.toggle("knowledge-answer-right",ok);
-        if(!ok){status.textContent="Ссылка пока неверная. Попробуйте ещё раз.";vibrate([120]);return}
+        if(!ok){
+          const attempts=(progress.refAttempts[key]||0)+1;
+          if(attempts>=2){
+            delete progress.refAttempts[key];
+            progress.levels=progress.levels||{};
+            progress.levels[key]=1;
+            input.disabled=true;verify.disabled=true;
+            verify.textContent="↩ Этап 1";
+            status.textContent="Две ошибки. Этот стих возвращён на первый этап — сопоставление стиха и ссылки.";
+            status.classList.add("is-returned");
+            save();renderGems();
+          }else{
+            progress.refAttempts[key]=attempts;
+            status.textContent="Неверная ссылка. Осталась одна попытка.";
+            save();
+          }
+          vibrate([120]);return;
+        }
+        delete progress.refAttempts[key];
         knowledgeAdvance([v],2);input.disabled=true;verify.disabled=true;
         verify.textContent="✓ Проверено";status.textContent="Верно! Стих перешёл на третий этап.";
         status.classList.add("is-correct");vibrate([30]);renderGems();
