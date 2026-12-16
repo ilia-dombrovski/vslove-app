@@ -1091,14 +1091,27 @@ function knowledgeInput(sheet,r,it){
     const step=el("span",i+1===stage?"current":i+1<stage?"complete":"",String(i+1)+" · "+name);
     progress.append(step);
   });sheet.append(progress);
-  sheet.append(el("p","hint",stage===2?"Посмотрите на стих и напишите его место в Библии.":"По ссылке напишите любые 5–6 слов из стиха в любом порядке."));
+  sheet.append(el("p","hint",stage===2?"Посмотрите на стих и напишите его место в Библии.":"Напишите любые 5 слов из стиха в любом порядке. Лишние слова не учитываются — следите за зелёным счётчиком."));
   const form=el("form","knowledge-answer-form"),inputs=[];
   verses.forEach((v,i)=>{
     const card=el("div","knowledge-answer-card");
     card.append(el("div","knowledge-answer-number","Стих "+(i+1)+" из "+verses.length));
     card.append(el("div","knowledge-answer-prompt",stage===2?v.text:v.book+" "+v.cv));
-    const input=el("input","knowledge-answer-input");input.type="text";input.autocomplete="off";input.spellcheck=false;input.placeholder=stage===2?"Например: Ин. 3:16":"Любые 5–6 слов в любом порядке";input.required=true;
-    input.setAttribute("aria-label",stage===2?"Ссылка на стих "+(i+1):"Слова стиха "+(i+1));inputs.push(input);card.append(input);form.append(card);
+    const input=el("input","knowledge-answer-input");input.type="text";input.autocomplete="off";input.spellcheck=false;input.placeholder=stage===2?"Например: Ин. 3:16":"Любые 5 слов в любом порядке";input.required=true;
+    input.setAttribute("aria-label",stage===2?"Ссылка на стих "+(i+1):"Слова стиха "+(i+1));inputs.push(input);card.append(input);
+    if(stage===3){
+      const counter=el("div","knowledge-word-counter","0/5");
+      counter.setAttribute("role","status");counter.setAttribute("aria-label","Правильных слов: 0 из 5");
+      input.addEventListener("input",()=>{
+        const n=verseKnowledge.wordProgress(v.text,input.value).correct;
+        counter.textContent=n+"/5";counter.classList.toggle("has-words",n>0);counter.classList.toggle("complete",n===5);
+        counter.setAttribute("aria-label","Правильных слов: "+n+" из 5");
+        input.classList.toggle("knowledge-answer-right",n===5);
+        input.classList.remove("knowledge-answer-wrong");
+      });
+      card.append(counter);
+    }
+    form.append(card);
   });
   const result=el("p","knowledge-answer-result");result.setAttribute("role","status");
   const submit=gemButton("Проверить ответы",()=>{},"btn-main");submit.type="submit";
