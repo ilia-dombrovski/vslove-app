@@ -1103,7 +1103,7 @@ function knowledgeInput(sheet,r,it){
     if(answerRow)answerRow.append(input);else card.append(input);
     if(stage===2){
       const status=el("div","knowledge-single-status");status.setAttribute("role","status");
-      const verify=gemButton("Проверить стих",()=>checkSingle(),"knowledge-single-check");
+      const verify=gemButton("Проверить",()=>checkSingle(),"knowledge-single-check");
       function checkSingle(){
         if(input.disabled)return;
         const key=verseKnowledge.key(v),progress=state.verseKnowledge;
