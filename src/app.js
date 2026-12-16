@@ -121,7 +121,7 @@ function markReadingPageTurn(id,k,from){
   if(!old||Number(old.dataset.shown)!==from)return;
   const left=old.querySelector(".reading-book-active"),right=old.querySelector(".reading-book-preview");
   if(!left||!right||Number(old.dataset.preview)<0)return;
-  readingPageTurns.set(key,{from,next:Number(old.dataset.preview),left:left.cloneNode(true),right:right.cloneNode(true)});
+  readingPageTurns.set(key,{from,next:Number(old.dataset.preview),height:old.querySelector(".reading-book-spread")?.offsetHeight||0,left:left.cloneNode(true),right:right.cloneNode(true)});
 }
 function markReadingPageReverse(id,k){
   if(reduceMotion())return;
@@ -130,7 +130,7 @@ function markReadingPageReverse(id,k){
   if(!old)return;
   const left=old.querySelector(".reading-book-active"),right=old.querySelector(".reading-book-preview");
   if(!left||!right)return;
-  readingPageTurns.set(key,{reverse:true,from:Number(old.dataset.shown),left:left.cloneNode(true),right:right.cloneNode(true)});
+  readingPageTurns.set(key,{reverse:true,from:Number(old.dataset.shown),height:old.querySelector(".reading-book-spread")?.offsetHeight||0,left:left.cloneNode(true),right:right.cloneNode(true)});
 }
 function readingPage(id,k,view){
   const page=el("div","reading-book-page");
@@ -152,6 +152,13 @@ function mountReadingSpread(page,view,active,preview,next,button,completed){
   }
   if(!preview){preview=el("div","reading-book-leaf reading-book-end");preview.append(el("span","label","Далее"),el("span","name","Конец расписания"))}
   preview.classList.add("reading-book-preview");
+  // Keep the content in a common safe band of the curved paper. Preserve the
+  // two-line status slot in snapshots so the old leaves do not jump on a turn.
+  for(const leaf of [active,preview]){
+    if(view.doneToday&&!view.finished)leaf.classList.add("reading-two-line-label");
+    const content=el("div","reading-book-content");
+    content.append(...leaf.childNodes);leaf.append(content);
+  }
   spread.append(active,preview);page.append(spread,button);
   if(!snapshot||reduceMotion())return;
   const reverse=!!snapshot.reverse;
@@ -165,6 +172,7 @@ function mountReadingSpread(page,view,active,preview,next,button,completed){
     spread.append(node);
   };
   overlay(snapshot.left,"reading-turn-old-left");overlay(snapshot.right,"reading-turn-old-right");
+  if(snapshot.height)spread.style.minHeight=snapshot.height+"px";
   page.classList.add("reading-page-turn");
   if(reverse)page.classList.add("reading-page-reverse");
   button.setAttribute("aria-disabled","true");
@@ -172,6 +180,7 @@ function mountReadingSpread(page,view,active,preview,next,button,completed){
   const finish=()=>{
     if(finished)return;finished=true;
     spread.querySelectorAll(".reading-turn-overlay").forEach(n=>n.remove());
+    spread.style.removeProperty("min-height");
     page.classList.remove("reading-page-turn","reading-page-reverse");button.removeAttribute("aria-disabled");
   };
   const turning=reverse?preview:active;
