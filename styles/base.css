@@ -1456,6 +1456,7 @@ body.globe-open .fmodal .fsheet.lib-compact{
 .gem-home-chip:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
 /* Keep the main bottom navigation tappable while the Diamonds menu is open. */
 .gem-menu-modal{place-items:stretch center;grid-template-rows:minmax(0,1fr);padding:max(12px,env(safe-area-inset-top,0px)) 12px 0;bottom:var(--navh,70px)}
+body.globe-open .gmodal.gem-menu-modal{padding-bottom:0!important}
 /* Only the Diamonds card receives touches; the backdrop must not block bottom tabs. */
 .gem-menu-modal{pointer-events:none}
 .gem-menu-modal .gem-menu-sheet{pointer-events:auto}
