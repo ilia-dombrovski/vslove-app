@@ -1138,6 +1138,8 @@ function openGemMenu(){if(window.VSloveReaderMode?.isClassic())return;
   head.append(title,sum,count,close);sheet.append(head,box);modal.append(sheet);
   modal.addEventListener("click",e=>{if(e.target===modal){closeGem();$("gemChip")?.focus()}});
   document.body.append(modal);document.addEventListener("keydown",gemEsc);
+  // Switching main sections should dismiss the Diamonds menu without an extra tap on ×.
+  document.getElementById("botNav")?.addEventListener("click",closeGem,{once:true});
   renderGems();close.focus();
 }
 let gemRun=null,gemMatchCleanup=null,gemFeedbackTimer=null;
