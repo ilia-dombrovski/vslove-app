@@ -5,7 +5,7 @@ import { createEncouragementService } from "./src/encouragement-service.js?v=gen
 import { createFriendActions, pendingFriendRequests, createCoalescedUpdate, buildFriendPreviews, friendListPhase, createProfileNavigation } from "./src/friend-actions.js?v=20261127-profile-open";
 import { createEncouragementConfig } from "./src/encouragement-config.js?v=flame-words-1";
 import { createFriendLookup } from "./src/friend-lookup.js?v=refactor10";
-import { shrinkPhoto } from "./src/profile-photo.js?v=refactor9";
+import { shrinkPhoto, createProfilePhotoActions } from "./src/profile-photo.js?v=20261216-photo-actions";
 import { fKeys,fLabel,fShort,fDone,fRef,fUrl,fLit,fGlobeReadToday,fProfileReadToday,fScheduleReadToday,fLiveAhead } from "./src/friend-progress.js?v=live-pace-1";
 
 import { markGoogleRedirect, restoreGoogleSession, googleSignInMode } from "./src/auth-startup.js?v=20261203-single-login";
@@ -786,13 +786,19 @@ async function main() {
   // фото с телефона: квадрат size×size JPEG, не длиннее maxLen знаков
   async function saveMyPhoto(ph) {
     ph = ph || { thumb: "", big: "", small: "" };
+    const user = me;
+    const photo = ph.thumb || user.photoURL || "";
+    await F.setDoc(myRef, { photoX: ph.thumb, photoHQ: ph.big, photoS: ph.small, photo }, { merge: true });
+    if (me?.uid !== user.uid) return false;
     myProfile = Object.assign({}, myProfile, { photoX: ph.thumb, photoHQ: ph.big, photoS: ph.small });
-    await F.setDoc(myRef, { photoX: ph.thumb, photoHQ: ph.big, photoS: ph.small, photo: myPhoto() }, { merge: true });
-    await F.setDoc(F.doc(db, "cards", me.uid), { name: myName(), photo: myPhoto() }).catch((e) => console.warn(e));
+    await F.setDoc(F.doc(db, "cards", user.uid), { name: myName(), photo }).catch((e) => console.warn(e));
+    if (me?.uid !== user.uid) return false;
     O().setMyPhoto(myPhoto()); publishSummary(); renderFriends();
+    return true;
   }
-  function avatarEl(name, photo, size, hq) {
-    const av = el("div", "favatar");
+  function avatarEl(name, photo, size, hq, tag = "div") {
+    const av = el(tag, "favatar");
+    if (tag === "button") av.type = "button";
     if (photo) { const img = document.createElement("img"); img.loading = "lazy"; img.decoding = "async"; img.src = photo; img.alt = ""; img.referrerPolicy = "no-referrer"; img.width = size; img.height = size; if (hq) img.dataset.hq = hq; av.append(img); }
     else av.textContent = (name || "?").trim().charAt(0).toUpperCase();
     return av;
@@ -934,7 +940,37 @@ async function main() {
     const head = el("div", "fhead"), ht = el("div");
     ht.append(el("h2", null, isMe ? (d.name || "Вы") + " (вы)" : (d.name || "Читатель")));
      const x = el("button", "fclose", "×"); x.type = "button"; x.setAttribute("aria-label", "Закрыть"); x.addEventListener("click", closeProfile);
-    head.append(avatarEl(d.name, d.photo, 64, isMe ? myPhotoHQ() : (d.photoHQ || "")), ht, x);
+    const avatar = avatarEl(d.name, d.photo, 64, isMe ? myPhotoHQ() : (d.photoHQ || ""), isMe ? "button" : "div");
+    head.append(avatar, ht, x);
+    let photoActions = null;
+    if (isMe) {
+      const refreshAvatar = () => {
+        const fresh = avatarEl(myName(), myPhoto(), 64, myPhotoHQ());
+        avatar.replaceChildren(...fresh.childNodes);
+      };
+      photoActions = createProfilePhotoActions(avatar, {
+        view: () => O().photoZoom(myPhotoHQ() || myPhoto(), myName(), getComputedStyle(avatar).backgroundColor, avatar.textContent),
+        change: async file => {
+          try {
+            const photo = await shrinkPhoto(file);
+            if (!me || me.uid !== viewerUid) return;
+            if (await saveMyPhoto(photo)) {
+              refreshAvatar();
+              O().toast("Фото обновлено — его увидят друзья");
+            }
+          } catch (e) { console.warn(e); O().toast("Не удалось загрузить фото. Попробуйте другое."); }
+        },
+        restore: async () => {
+          try {
+            if (me?.uid === viewerUid && await saveMyPhoto(null)) {
+              refreshAvatar();
+              O().toast("Вернули фото Google");
+            }
+          } catch (e) { console.warn(e); O().toast("Не удалось вернуть фото Google. Попробуйте позже."); }
+        },
+        canRestore: () => !!(me?.uid === viewerUid && myProfile.photoX && me.photoURL)
+      });
+    }
 
     const stats = el("div", "fstats");
     const streak = d.streak || 0;
@@ -1003,23 +1039,7 @@ async function main() {
       nameIn.value = myName(); nameIn.placeholder = "Как вас называть, например: Илья"; nameIn.setAttribute("aria-label", "Имя");
       const nameLbl = el("span", "label", "Имя (его видят друзья)");
       aboutBox.querySelector(".label").textContent = "О себе";
-      // фото профиля: загрузить с телефона / вернуть фото Google
-      const phRow = el("div", "phrow"), phAv = avatarEl(myName(), myPhoto(), 64);
-      const fin = document.createElement("input"); fin.type = "file"; fin.accept = "image/*"; fin.hidden = true;
-      const phBtn = el("button", "btn phbtn"); phBtn.append(O().ico("camera"), el("span", null, "Сменить фото")); phBtn.type = "button"; phBtn.addEventListener("click", () => fin.click());
-      const phBack = el("button", "linkbtn phback", "Вернуть фото Google"); phBack.type = "button"; phBack.hidden = !(myProfile && myProfile.photoX) || !me.photoURL;
-      let phAvRef = phAv;
-      const updHead = () => { const h = document.querySelector(".fsheet .fhead .favatar"); if (h) h.replaceWith(avatarEl(myName(), myPhoto(), 64, myPhotoHQ())); };
-      fin.addEventListener("change", async () => {
-        const f = fin.files && fin.files[0]; fin.value = ""; if (!f) return;
-        phBtn.disabled = true; phBtn.lastChild.textContent = "Загружаю…";
-        try { const d = await shrinkPhoto(f); await saveMyPhoto(d); phAvRef.replaceWith(phAvRef = avatarEl(myName(), myPhoto(), 64)); updHead(); phBack.hidden = !me.photoURL; O().toast("Фото обновлено — его увидят друзья"); }
-        catch (e) { console.warn(e); O().toast("Не удалось загрузить фото. Попробуйте другое."); }
-        phBtn.disabled = false; phBtn.lastChild.textContent = "Сменить фото";
-      });
-      phBack.addEventListener("click", async () => { try { await saveMyPhoto(null); phAvRef.replaceWith(phAvRef = avatarEl(myName(), myPhoto(), 64)); updHead(); phBack.hidden = true; O().toast("Вернули фото Google"); } catch (e) { console.warn(e); } });
-      const phCol = el("div", "phcol"); phCol.append(phBtn, phBack); phRow.append(phAv, phCol, fin);
-      aboutBox.prepend(el("span", "label", "Фото"), phRow, nameLbl, nameIn);
+      aboutBox.prepend(nameLbl, nameIn);
       const ta = document.createElement("textarea"); ta.maxLength = 300; ta.value = d.about || ""; ta.placeholder = "Пара слов о себе: церковь, город, любимая книга Библии…"; ta.style.minHeight = "160px"; ta.rows = 6;
       const save = el("button", "btn btn-xp aboutsave", "Сохранить"); save.type = "button";
       const count = el("small", "hint", ta.value.length + " / 300"); count.style.margin = "0";
@@ -1080,13 +1100,17 @@ async function main() {
     shelfBtn.append(shelfLine, track);
     shelfBtn.addEventListener("click", () => O().openBooks(isMe ? null : bl, isMe ? null : (d.name || "").split(" ")[0], isMe ? null : d.ministryBooks));
     sheet.append(head);
+    if (photoActions) sheet.append(photoActions);
     let localityEditor=null;
     if(isMe&&!window.VSloveReaderMode?.isClassic()&&window.OgonekGlobe?.createLocalityEditor){
       startLocalities();
       localityEditor=window.OgonekGlobe.createLocalityEditor({getState:localitySettings,onSave:saveLocality});
       sheet.append(localityEditor);
     }
-    sheet.append(stats, shelfBtn, reading);
+    sheet.append(stats, shelfBtn);
+    // Собственное расписание уже показано на главной и в разделе расписаний.
+    // В чужом профиле оставляем отрывки, чтобы друзья видели прогресс.
+    if (!isMe) sheet.append(reading);
     const act = !isMe && myFriends.includes(id) && friendAction(id, d);
     if (act) sheet.append(act);
     else if (!isMe && myFriends.includes(id) && !litToday(d) && !litToday(O().summary())) sheet.append(el("p", "hint", "Прочитайте сегодняшний отрывок — и сможете воодушевить друга."));

@@ -21,6 +21,8 @@ export const getFirestore = () => ({});
 export const doc = (_db, ...path) => path.join("/");
 export const setDoc = async () => {};
 export const increment = value => value;
+// Locality settings subscribe independently of the reading-state request.
+export const onSnapshot = () => () => {};
 export function getDocFromServer(ref) {
   if (ref === "users/startup-reader") {
     return new Promise(resolve => {

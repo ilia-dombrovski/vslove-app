@@ -54,6 +54,60 @@
     equal(element("#loginTop").hidden, true);
   });
 
+  await run("Свой аватар открывает отдельные действия просмотра и изменения фото", async () => {
+    const {createProfilePhotoActions} = await import("/src/profile-photo.js?v=20261216-photo-actions");
+    const host = document.createElement("div"), head = document.createElement("div"), avatar = document.createElement("button");
+    head.className = "fhead"; avatar.className = "favatar"; avatar.textContent = "А"; head.append(avatar);
+    let viewed = 0, picked = 0, changed = null, custom = false, restored = 0;
+    const panel = createProfilePhotoActions(avatar, {
+      view: () => { viewed++; app.photoZoom("", "Анна", "", "А"); },
+      change: async file => { changed = file.name; custom = true; },
+      restore: async () => { restored++; custom = false; },
+      canRestore: () => custom
+    });
+    host.append(head, panel); document.body.append(host);
+    const [show, edit, reset, input] = panel.children;
+    input.addEventListener("click", e => { e.preventDefault(); picked++; });
+    try {
+      equal(panel.hidden, true);
+      avatar.click();
+      equal(panel.hidden, false);
+      equal(avatar.getAttribute("aria-expanded"), "true");
+      equal(document.querySelector(".phz"), null);
+      equal([show.textContent, edit.textContent], ["Фото", "Изменить фото"]);
+      equal(reset.hidden, true);
+      show.click();
+      equal(viewed, 1);
+      equal(panel.hidden, true);
+      equal(!!document.querySelector(".phz"), true);
+      document.querySelector(".phzx").click();
+      document.querySelector(".phz").remove();
+      avatar.click();
+      edit.click();
+      equal(picked, 1);
+      const files = new DataTransfer();
+      files.items.add(new File(["test"], "new-photo.jpg", {type:"image/jpeg"}));
+      input.files = files.files; input.dispatchEvent(new Event("change"));
+      await Promise.resolve();
+      equal(changed, "new-photo.jpg");
+      equal(input.value, "");
+      equal(reset.hidden, false);
+      equal(edit.disabled, false);
+      reset.click();
+      await Promise.resolve();
+      equal(restored, 1);
+      equal(reset.hidden, true);
+      avatar.click();
+      equal(panel.hidden, true);
+      // Other readers still open their photo directly, not the owner's actions.
+      const other = document.createElement("div"); other.className = "favatar"; other.textContent = "Б"; head.append(other);
+      other.click();
+      equal(!!document.querySelector(".phz"), true);
+      document.querySelector(".phzx").click();
+      document.querySelector(".phz").remove();
+    } finally { host.remove(); }
+  });
+
   await run("Заставка ждёт облачный прогресс после подтверждения входа", async () => {
     const frame = document.createElement("iframe");
     frame.hidden = true;
@@ -334,8 +388,15 @@
   });
 
   await run("После отметки открывается следующий отрывок без отдельной награды", () => {
+    const first = element("#testaments .reading-book-active .name").textContent;
+    const next = element("#testaments .reading-book-preview .name").textContent;
     mark(1);
-    equal(element("#testaments .reading-book-active .label").textContent,"Завтра");
+    equal(element("#testaments .reading-book-active .label").textContent,"Прочитано сегодня");
+    equal(element("#testaments .reading-book-active .name").textContent,first);
+    equal(element("#testaments .reading-book-preview .name").textContent,next);
+    equal(element("#testaments .reading-book-preview .label").textContent,"Следующий");
+    equal(getComputedStyle(element("#testaments .reading-book-preview"),"::after").content,'""');
+    equal(getComputedStyle(element("#testaments .reading-book-active"),"::after").content,"none");
     equal(element("#testaments .reading-book-page>.reading-ahead-hint").textContent,"+1 день");
     equal(document.querySelector("#testaments .reading-book-spread .reading-ahead-hint"),null);
     equal(getComputedStyle(element("#testaments .reading-book-page>.reading-ahead-hint")).gridColumnStart,"2");
@@ -359,14 +420,14 @@
   await run("Компактная главная сохраняет размер книги и доступные кнопки", () => {
     const hero=element(".reading-hero-shell"),appBox=element(".app");
     const page=element("#testaments .reading-book-page"),leaf=page.querySelector(".reading-book-active");
-    equal(getComputedStyle(leaf).minHeight,"145px");
+    equal(getComputedStyle(leaf).minHeight,"126px");
     equal(parseFloat(getComputedStyle(page.querySelector(".tbtn")).minHeight)>=44,true);
     if(innerWidth<=480){
-      equal(getComputedStyle(appBox).rowGap,"8px");
-      equal(getComputedStyle(hero).paddingTop,"2px");
+      equal(getComputedStyle(appBox).rowGap,"10px");
+      equal(getComputedStyle(hero).paddingTop,"4px");
       equal(getComputedStyle(hero.querySelector(".pacepills")).rowGap,"3px");
       equal(getComputedStyle(element("#heroSub")).display,"none");
-      equal(getComputedStyle(element("#testaments")).rowGap,"8px");
+      equal(getComputedStyle(element("#testaments")).rowGap,"13px");
     }
   });
 
@@ -375,16 +436,21 @@
     const oldRef=active.querySelector(".name").textContent;
     equal(getComputedStyle(active).opacity,"1");
     equal(getComputedStyle(active).backgroundImage.includes("data:image/svg+xml"),true);
-    equal(getComputedStyle(active).backgroundImage.includes("%22.80%22"),true);
+    equal(getComputedStyle(active).backgroundImage.includes("%23e7d8b8"),true);
     equal(getComputedStyle(active).borderTopWidth,"0px");
-    equal(getComputedStyle(active).minHeight,"145px");
+    equal(getComputedStyle(active).minHeight,"126px");
     equal(parseFloat(getComputedStyle(active.querySelector(".name")).fontSize)>=17,true);
     equal(parseFloat(getComputedStyle(active.querySelector(".sub")).fontSize)>12,true);
     equal(document.querySelector("#testaments .reading-book-page .reading-ahead-hint"),null);
     mark(1);
+    const firstSpread=element("#testaments .tcard:first-of-type .reading-book-page");
+    equal(firstSpread.querySelector(".reading-book-active .name").textContent,oldRef);
+    equal(firstSpread.classList.contains("reading-page-turn"),false);
+    const secondRef=firstSpread.querySelector(".reading-book-preview .name").textContent;
+    mark(1);
     const page=element("#testaments .tcard:first-of-type .reading-book-page");
     const next=page.querySelector(".reading-book-active");
-    equal(next.querySelector(".name").textContent===oldRef,false);
+    equal(next.querySelector(".name").textContent,secondRef);
     equal(getComputedStyle(next).opacity,"1");
     const old=page.querySelector(".reading-turn-old-left");
     if(old){
@@ -422,14 +488,14 @@
   await run("Отмена перелистывает книгу назад; +1 день появляется после первого отрывка", async () => {
     const card=()=>element("#testaments .tcard:first-of-type");
     const page=()=>card().querySelector(".reading-book-page");
-    const ref=()=>page().querySelector(".reading-book-active .name").textContent;
+    const ref=()=>page().querySelector(page().classList.contains("reading-two-buttons")?".reading-book-preview .name":".reading-book-active .name").textContent;
     const initial=ref();
     equal(page().querySelector(".reading-ahead-hint"),null);
     mark(1);
     equal(ref()===initial,false);
     equal(page().querySelector(".reading-ahead-hint").textContent,"+1 день");
     await new Promise(resolve=>setTimeout(resolve,1150));
-    const previous=ref();
+    const previous=page().querySelector(".reading-book-active .name").textContent;
     page().querySelector(".undolink").click();
     equal(ref(),initial);
     equal(page().querySelector(".reading-ahead-hint"),null);
@@ -465,15 +531,15 @@
     const paper=(p)=>getComputedStyle(p.querySelector(".reading-book-active")).backgroundImage;
     const bible=element("#testaments .reading-book-page");
     equal(bible.dataset.bookKind,"bible");
-    equal(paper(bible).includes("%23f8dfae"),true);
+    equal(paper(bible).includes("%23e7d8b8"),true);
     equal(page("test-color-ls").dataset.bookKind,"life-study");
-    equal(paper(page("test-color-ls")).includes("%23dbe8cb"),true);
+    equal(paper(page("test-color-ls")).includes("%23dce6cd"),true);
     equal(page("test-color-book").dataset.bookKind,"ministry");
-    equal(paper(page("test-color-book")).includes("%23dce6f2"),true);
+    equal(paper(page("test-color-book")).includes("%23dce5ef"),true);
     for(const id of ["test-color-ls","test-color-book"]){
       const p=page(id);
       const left=p.querySelector(".reading-book-active"),right=p.querySelector(".reading-book-preview");
-      equal(getComputedStyle(left).minHeight,"145px");
+      equal(getComputedStyle(left).minHeight,"126px");
       equal(getComputedStyle(left).opacity,"1");
       equal(getComputedStyle(right).opacity,"1");
       const original=paper(p);
@@ -481,10 +547,8 @@
       const after=page(id);
       if(after.classList.contains("reading-page-turn")){
         const opaque=paper(after);
-        equal(opaque.includes("%22.80%22"),false);
-        equal(opaque.includes("%23f8dfae"),false);
-        equal(opaque.includes("%23f7e4bd"),false);
-        equal(opaque.includes("%23cab694"),false);
+        equal(opaque,original);
+        equal(getComputedStyle(after.querySelector(".reading-book-active")).opacity,"1");
         await new Promise(resolve=>setTimeout(resolve,1150));
       }
       equal(paper(page(id)),original);
@@ -683,8 +747,8 @@
     equal(!!head.querySelector(".reading-schedule-icon svg"),true);
     equal(getComputedStyle(primary).borderTopWidth,"0px");
     equal(getComputedStyle(element("#testaments>.tcard:nth-of-type(2)")).borderTopWidth,"0px");
-    equal(getComputedStyle(element("#testaments")).rowGap,getComputedStyle(element("#xCards")).rowGap);
-    equal(getComputedStyle(element("#testaments")).rowGap,getComputedStyle(element(".app")).rowGap);
+    equal(getComputedStyle(element("#testaments")).rowGap,getComputedStyle(element("#xCards .single-bible-card .reading-schedule-grid")).rowGap);
+    equal(getComputedStyle(element("#testaments")).rowGap,"13px");
     equal(head.querySelector(".vbtn").parentElement===head.querySelector(".xmapbtn").parentElement,true);
     element("#testaments .tcard .xmapbtn").click();
     equal(!!document.querySelector("#testaments .tcard .single-track-map"),true);
