@@ -435,9 +435,11 @@
     equal(element("#gemChipText").textContent,"19");
   });
 
-  await run("Знание стихов доступно сразу и награждает рубинами, не алмазами", () => {
+  await run("Знание прочитанных стихов награждает рубинами после трёх этапов, не алмазами", () => {
     const saved=app.fresh();saved.gems.n=18;
-    app.setState({...saved,planChosen:true});
+    const plan=window.OgonekBibleSchedule.buildSched({id:"spb"});
+    const progress={read:plan.plan.map((_,i)=>i),log:[]};
+    app.setState({...saved,planChosen:true,nt:progress,ot:progress});
     const chip=element("#gemChip");
     chip.click();
     try{
