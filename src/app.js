@@ -1461,7 +1461,7 @@ function drawGemQ(){
       if(!board.isConnected)return;
       overlay.textContent="";
       const links=Object.entries(pairs).filter(([k,j])=>refNodes[k]&&verseNodes[j]).sort((a,b)=>refNodes[a[0]].getBoundingClientRect().top-refNodes[b[0]].getBoundingClientRect().top);
-      links.forEach(([k,j],i)=>line(point(refNodes[k],"left",verseNodes[j]),point(verseNodes[j],"right",refNodes[k]),false,answered?(+k===j?"var(--ok)":"#d64545"):"#37b6e8",.12+.76*(i+.5)/links.length));
+      links.forEach(([k,j],i)=>line(point(refNodes[k],"left",verseNodes[j]),point(verseNodes[j],"right"),false,answered?(+k===j?"var(--ok)":"#d64545"):"#37b6e8",.12+.76*(i+.5)/links.length));
       if(drag&&drag.moved){const b=board.getBoundingClientRect();line(point(refNodes[drag.j],"left"),{x:drag.x-b.left,y:drag.y-b.top},true)}
     }
     function refresh(){
