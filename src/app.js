@@ -1459,8 +1459,9 @@ function drawGemQ(){
       const p=document.createElementNS(ns,"path"),edge=a.edge??a.x;
       const y=a.y+(a.dy||0)*6;
       const lead=a.dy?`M${a.x} ${a.y} C${a.x} ${a.y+a.dy*4} ${a.x+3} ${y} ${a.x+7} ${y} L${edge} ${y}`:`M${a.x} ${a.y}`;
-      const dx=b.x-edge, laneX=edge+dx*lane;
-      const d=lead+` C${laneX} ${y} ${laneX} ${y+(b.y-y)*.25} ${laneX} ${(y+b.y)/2} S${laneX} ${b.y} ${b.x} ${b.y}`;
+      const dx=b.x-edge, laneX=edge+dx*(.18+.64*lane);
+      const midY=(y+b.y)/2;
+      const d=lead+` C${laneX} ${y} ${laneX} ${y+(midY-y)*.5} ${laneX} ${midY} C${laneX} ${midY+(b.y-midY)*.5} ${laneX} ${b.y} ${b.x} ${b.y}`;
       p.setAttribute("d",d);
       if(!temp){const halo=document.createElementNS(ns,"path");halo.setAttribute("d",d);halo.setAttribute("fill","none");halo.setAttribute("stroke","var(--bg,#080b1c)");halo.setAttribute("stroke-width","5");halo.setAttribute("stroke-linecap","round");overlay.append(halo);}
       p.setAttribute("fill","none");p.setAttribute("stroke",color);p.setAttribute("stroke-width",temp?"1.5":"1.7");p.setAttribute("stroke-linecap","round");
