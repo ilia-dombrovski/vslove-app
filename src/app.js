@@ -1029,14 +1029,36 @@ function gemButton(label,fn,cls="btn-gem"){const b=el("button",cls,label);b.type
 const verseKnowledge=window.OgonekVerseKnowledge;
 function knowledgeCount(){return verseKnowledge.count(GEM_MATCH_VERSES,state.verseKnowledge.mastered)}
 function knowledgeRewardIcon(){const icon=el("span","knowledge-reward-icon");icon.setAttribute("aria-hidden","true");return icon}
-function startVerseKnowledge(){
-  const width=Math.min(520,window.innerWidth),height=(window.visualViewport?.height||window.innerHeight)-(document.body.classList.contains("globe-open")?85:0);
-  const maxChars=Math.max(410,Math.min(600,Math.round(520*(width/390)*(height/730))));
-  const vv=verseKnowledge.round(GEM_MATCH_VERSES,state.verseKnowledge.mastered,Math.random,{maxChars});
-  if(vv.length!==verseKnowledge.SIZE){toast("Недостаточно стихов для задания");return}
-  state.verseKnowledge.progress={stage:1,verses:vv};save();
-  openGem({knowledge:true,stage:1,qs:[{kind:"match",id:"verse-knowledge",verses:vv}],res:[],review:false});
+function knowledgeLevel(v){
+  const k=verseKnowledge.key(v),p=state.verseKnowledge;
+  if((p.mastered||[]).includes(k))return 4;
+  return (p.levels||{})[k]||1;
 }
+function knowledgeAdvance(verses,stage){
+  const p=state.verseKnowledge;p.levels=p.levels||{};
+  let gain=0;
+  verses.forEach(v=>{
+    const k=verseKnowledge.key(v);
+    if(stage===3){
+      if(!(p.mastered||[]).includes(k)){p.mastered=p.mastered||[];p.mastered.push(k);gain++}
+      delete p.levels[k];
+    }else if(knowledgeLevel(v)===stage)p.levels[k]=stage+1;
+  });
+  save();return gain;
+}
+function knowledgeOpenStage(stage){
+  const all=verseKnowledge.bank(GEM_MATCH_VERSES),pool=all.filter(v=>knowledgeLevel(v)===stage);
+  if(!pool.length){toast(stage===1?"Все стихи уже распределены по следующим этапам":"Пока нет стихов для этого этапа");return}
+  if(stage===1){
+    const width=Math.min(520,window.innerWidth),height=window.visualViewport?.height||window.innerHeight;
+    const maxChars=Math.max(410,Math.min(600,Math.round(520*(width/390)*(height/730))));
+    const vv=verseKnowledge.round(pool,[],Math.random,{maxChars});
+    if(vv.length!==verseKnowledge.SIZE){toast("Для сопоставления нужно 5 стихов. Сейчас доступно: "+pool.length);return}
+    knowledgeStage(1,vv);return;
+  }
+  knowledgeStage(stage,pool.slice(0,5));
+}
+function startVerseKnowledge(){knowledgeOpenStage(1)}
 function knowledgeNormalize(s){return String(s||"").toLocaleLowerCase("ru").replace(/ё/g,"е").replace(/[.,;:!?«»"“”'()]/g," ").replace(/\\s+/g," ").trim()}
 function knowledgeRef(s){return knowledgeNormalize(s).replace(/[.\\s]/g,"").replace(/[–—]/g,"-")}
 function knowledgeStage(stage,verses){
@@ -1064,30 +1086,35 @@ function knowledgeInput(sheet,r,it){
   const submit=gemButton("Проверить ответы",()=>{},"btn-main");submit.type="submit";
   form.addEventListener("submit",e=>{
     e.preventDefault();
-    let correct=0;const failures=[];
+    const correct=[],failures=[];
     verses.forEach((v,i)=>{
       const answer=inputs[i].value;
       const ok=stage===2?knowledgeRef(answer)===knowledgeRef(v.book+" "+v.cv):verseKnowledge.wordsMatch(v.text,answer);
       inputs[i].classList.toggle("knowledge-answer-wrong",!ok);inputs[i].classList.toggle("knowledge-answer-right",ok);
-      if(ok)correct++;else failures.push(i+1);
+      inputs[i].disabled=ok;if(ok)correct.push(v);else failures.push(i+1);
     });
-    if(correct!==verses.length){result.textContent="Верно "+correct+" из "+verses.length+". Исправьте ответы: "+failures.join(", ")+".";
-      vibrate([120]);return}
-    vibrate([30]);if(stage===2){knowledgeStage(3,verses);return}
-    const known=new Set(state.verseKnowledge.mastered||[]);let gain=0;
-    verses.forEach(v=>{const key=verseKnowledge.key(v);if(!known.has(key)){known.add(key);gain++}});
-    state.verseKnowledge.mastered=[...known];delete state.verseKnowledge.progress;save();
-    sheet.textContent="";sheet.append(knowledgeRewardIcon(),el("h2",null,"Три этапа пройдены!"),el("p","hint","Вы сопоставили стихи, вспомнили ссылки и слова из Библии."),el("div","gain","+"+gain+" "+plural(gain,"рубин","рубина","рубинов")));
-    sheet.append(gemButton("Следующие 5 стихов",startVerseKnowledge,"btn-main"),gemButton("К алмазам",openGemMenu,"linkbtn"));
+    const gain=knowledgeAdvance(correct,stage);
+    vibrate(correct.length?[30]:[120]);
+    if(failures.length){
+      result.textContent="Перешли дальше: "+correct.length+". Исправьте оставшиеся: "+failures.join(", ")+".";
+      if(correct.length){verses=verses.filter((v,i)=>!inputs[i].disabled)}
+      return;
+    }
+    sheet.textContent="";
+    sheet.append(knowledgeRewardIcon(),el("h2",null,stage===2?"Ссылки запомнены!":"Стихи запомнены!"),
+      el("p","hint",stage===2?"Правильные стихи перешли на третий этап.":"Вы завершили третий этап."),
+      el("div","gain",stage===3?"+"+gain+" "+plural(gain,"рубин","рубина","рубинов"):correct.length+" стихов → этап 3"));
+    sheet.append(gemButton(stage===2?"Перейти к этапу 3":"Продолжить третий этап",()=>knowledgeOpenStage(stage===2?3:3),"btn-main"),gemButton("Все этапы",openGemMenu,"linkbtn"));
     renderGems();if(gain){const rect=sheet.getBoundingClientRect();burst(rect.left+rect.width/2,rect.top+70,48)}
   });
   form.append(result,submit);sheet.append(form);
 }
 function answerVerseKnowledge(r,it,pairs){
   if(gemRun!==r||r.feedback)return;
-  const ids=it.verses.map((_,i)=>i),right=ids.filter(i=>pairs[i]===i).length;
-  r.feedback={ok:right===verseKnowledge.SIZE,right,gain:0};
-  drawGemQ();vibrate(right===verseKnowledge.SIZE?[30]:[160]);
+  const ids=it.verses.map((_,i)=>i),correct=ids.filter(i=>pairs[i]===i).map(i=>it.verses[i]);
+  knowledgeAdvance(correct,1);
+  r.feedback={ok:correct.length===verseKnowledge.SIZE,right:correct.length,gain:0};
+  drawGemQ();vibrate(correct.length?[30]:[160]);
 }
 function renderGems(){
   const g=state.gems,chip=$("gemChipText"),box=$("gemsBody");
@@ -1131,6 +1158,14 @@ function renderGems(){
   knowledge.append(knowledgeLabel,rubyCount);
   knowledge.setAttribute("aria-label","Знание стихов. Рубины: "+knowledgeCount()+" из "+verseKnowledge.bank(GEM_MATCH_VERSES).length);
   box.append(knowledge);
+  const levels=el("div","knowledge-stage-menu");
+  const allVerses=verseKnowledge.bank(GEM_MATCH_VERSES);
+  ["Соедини стих и ссылку","Напиши ссылку","Вспомни слова"].forEach((label,i)=>{
+    const stage=i+1,count=allVerses.filter(v=>knowledgeLevel(v)===stage).length;
+    const button=gemButton((stage)+" · "+label+" ("+count+")",()=>knowledgeOpenStage(stage),"knowledge-stage-button");
+    button.disabled=count===0;levels.append(button);
+  });
+  box.append(levels);
   const footer=el("div","gem-footer");
   const help=el("details","gem-help");help.open=helpOpen;
   const title=el("summary",null,"Как это работает");title.append(el("span","gem-help-arrow","⌄"));
@@ -1380,7 +1415,7 @@ function drawGemQ(){
       b.classList.add("gem-match-verse");b.style.gridRow=String(row+1);if(r.knowledge&&answered&&pairs[j]!==j){b.append(el("small","gem-knowledge-correction",vv[j].book+" "+vv[j].cv))}
       verseNodes[j]=b;right.append(b);
     });
-    sheet.append(board);if(!answered)sheet.append(check);else if(r.knowledge)sheet.append(gemButton(r.feedback.ok?"Этап 2 · Вспомнить ссылки":"Попробовать ещё раз",()=>r.feedback.ok?knowledgeStage(2,it.verses):knowledgeStage(1,it.verses),"btn-main"));refresh();if(!answered)persist();
+    sheet.append(board);if(!answered)sheet.append(check);else if(r.knowledge)sheet.append(gemButton("К этапам",openGemMenu,"btn-main"));refresh();if(!answered)persist();
     function fitKnowledge(){
       if(r.knowledge&&sheet.isConnected){
         // Prefer normal readable size; compact just enough for the viewport.
