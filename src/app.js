@@ -1212,7 +1212,7 @@ function renderGems(){
   const menuCount=$("gemCount");if(menuCount)menuCount.textContent=g.n;
   const read=gemReadCoverage(),ch=chaptersDone(read),pool=gemPool(read),groups=gemComposition(pool),ready=gemReady(groups),sum=$("gemSum"),pending=gemPending();
   if(sum)sum.textContent=g.active?"тест начат":ch<GEM_UNLOCK?ch+" из "+GEM_UNLOCK+" глав":ready?"тест готов":"";
-  const diamondSection=el("section","gem-reward-section gem-diamond-section");
+  const diamondSection=el("section","gem-reward-section gem-diamond-section gem-unified-section");
   const diamondHeading=el("div","gem-section-heading");const diamondCopy=el("div","gem-section-copy");diamondCopy.append(el("h3",null,"Алмазы"),el("p",null,"Проверь знание прочитанного"));diamondHeading.append(el("span","gemicon big"),diamondCopy);
   diamondSection.append(diamondHeading);
   const tiles=el("div","ladder gem-four");
@@ -1240,24 +1240,24 @@ function renderGems(){
     diamondSection.append(actions);
   }
   box.append(diamondSection);
-  const rubySection=el("section","gem-reward-section gem-ruby-section");
-  const rubyHeading=el("div","gem-section-heading");const rubyCopy=el("div","gem-section-copy");rubyCopy.append(el("h3",null,"Рубины"),el("p",null,"Три шага к запоминанию стихов"));rubyHeading.append(knowledgeRewardIcon(),rubyCopy);
+  const rubySection=el("section","gem-reward-section gem-ruby-section gem-unified-section");
+  const rubyHeading=el("div","gem-section-heading");const rubyCopy=el("div","gem-section-copy");rubyCopy.append(el("h3",null,"Рубины"),el("p",null,"Выбери этап, чтобы начать упражнение"));rubyHeading.append(knowledgeRewardIcon(),rubyCopy);
   rubySection.append(rubyHeading);
   const levels=el("div","knowledge-stage-menu");
   const allVerses=knowledgeAvailableVerses();
   ["Соедини стих и ссылку","Напиши ссылку","Вспомни слова"].forEach((label,i)=>{
     const stage=i+1,count=allVerses.filter(v=>knowledgeLevel(v)===stage).length;
-    const button=gemButton("",()=>knowledgeOpenStage(stage),"knowledge-stage-button knowledge-stage-tile");
+    const button=gemButton("",()=>knowledgeOpenStage(stage),"knowledge-stage-button knowledge-stage-tile gem-tappable-row");
     const rock=el("span","ruby-stage-art ruby-stage-art-"+stage);rock.setAttribute("aria-hidden","true");rock.append(el("span","ruby-stage-gem"),el("span","ruby-stage-facets"),el("span","ruby-stage-glint"));
     const copy=el("span","knowledge-stage-copy");
     copy.append(el("b",null,label),el("small",null,["Найди стих по ссылке","Вспомни место Писания","Заверши огранку рубина"][i]));
-    button.append(rock,copy,el("span","knowledge-stage-amount",String(count)));
+    const tail=el("span","ruby-stage-tail");tail.append(el("span","knowledge-stage-amount",String(count)),el("span","ruby-stage-chevron","›"));button.append(rock,copy,tail);
     button.setAttribute("aria-label",label+". Доступно стихов: "+count);levels.append(button);
     if(stage<3){const arrow=el("span","ruby-stage-flow");arrow.setAttribute("aria-hidden","true");arrow.append(el("span",null,""));button.append(arrow)}
   });
   rubySection.append(levels);
-  const learned=gemButton("",showLearnedVerses,"knowledge-stage-button knowledge-learned-link");
-  learned.append(el("span","knowledge-learned-book","▤"),el("span",null,"Мои стихи"),el("b",null,String(knowledgeCount())));
+  const learned=gemButton("",showLearnedVerses,"knowledge-stage-button knowledge-learned-link gem-tappable-row");
+  learned.append(el("span","knowledge-learned-book","▤"),el("span",null,"Мои стихи"),el("span","ruby-stage-tail",String(knowledgeCount())+"  ›"));
   rubySection.append(learned);box.append(rubySection);
   const footer=el("div","gem-footer");
   const help=el("details","gem-help");help.open=helpOpen;
