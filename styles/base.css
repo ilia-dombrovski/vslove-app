@@ -1795,3 +1795,9 @@ body[data-reader-mode="classic"] .reading-turn-overlay{display:none!important}
 #gemChip #rubyChipText{color:#f785a7}
 @keyframes home-gem-orbit{0%,100%{transform:translate(-9px,0) scale(.8) rotateY(-22deg);z-index:1;opacity:.85}25%{transform:translate(0,-5px) scale(.65) rotateY(25deg);z-index:0;opacity:.65}50%{transform:translate(9px,0) scale(.8) rotateY(22deg);z-index:1;opacity:.85}75%{transform:translate(0,5px) scale(1.05) rotateY(-25deg);z-index:2;opacity:1}}
 @media(prefers-reduced-motion:reduce){#gemChip .home-gem-orbit-item{animation:none;transform:translateX(-8px) scale(.85)}#gemChip .home-gem-ruby{transform:translateX(8px) scale(.85)}}
+
+/* Full-width borderless verse matching with a wider connection corridor. */
+.gmodal .gem-knowledge-sheet:has(.gem-match-board){background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;width:100%!important;max-width:560px;padding:8px 2px 10px!important}
+.gmodal.gem-knowledge-modal:has(.gem-match-board){padding-inline:8px!important}
+.gmodal .gem-knowledge-sheet .gem-match-board{grid-template-columns:minmax(62px,.82fr) minmax(0,3.15fr);column-gap:30px!important}
+@media(max-width:350px){.gmodal .gem-knowledge-sheet .gem-match-board{column-gap:24px!important}}
