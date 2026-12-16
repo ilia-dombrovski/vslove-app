@@ -1401,7 +1401,7 @@ function drawGemQ(){
   const i=r.knowledge?0:(r.feedback?r.res.length-1:r.res.length),it=r.qs[i];
   if(!it){finishGem();return}
   const head=el("div","fhead"),ht=el("div"),title=el("h2","gem-question-title",r.knowledge?"Знание стихов":r.review?"Повторение ":"Вопрос ");if(!r.knowledge)title.append(el("span","gem-question-current",String(i+1)),document.createTextNode(" из "),el("span","gem-question-total",String(r.review?r.qs.length:GEM_N)));ht.append(title);
-  const x=gemButton("×",r.knowledge?openGemMenu:closeGem,"fclose");x.setAttribute("aria-label",r.knowledge?"Вернуться к Алмазам":"Закрыть и продолжить позже");head.append(ht,x);sheet.append(head);
+  const x=gemButton("×",r.knowledge?openGemMenu:closeGem,"fclose");x.setAttribute("aria-label",r.knowledge?"Вернуться к драгоценным камням":"Закрыть и продолжить позже");head.append(ht,x);sheet.append(head);
   if(!r.knowledge&&(!r.review||r.qs.length<=20)){const prog=el("div","gprog");for(let j=0;j<r.qs.length;j++)prog.append(el("i",j<r.res.length?(r.res[j]?"ok":"no"):j===i?"now":null));sheet.append(prog);}
   const answered=!!r.feedback;
   if(r.knowledge&&it.kind==="knowledge-input"){knowledgeInput(sheet,r,it);return}
