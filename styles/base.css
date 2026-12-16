@@ -1638,3 +1638,30 @@ body[data-reader-mode="classic"] .reading-turn-overlay{display:none!important}
 .knowledge-answer-card.knowledge-card-correct{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 11%,var(--surface));transition:background .3s,border-color .3s}
 .knowledge-card-correct .knowledge-answer-input{border-color:var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 7%,var(--surface))}
 .knowledge-card-correct .knowledge-single-check{background:var(--ok);color:#fff;border-color:var(--ok)}
+
+/* Distinct jewel collections: cool diamond and warm ruby. */
+.gem-menu-sheet .gemsbody{display:flex;flex-direction:column;gap:15px}
+.gem-reward-section{display:flex;flex-direction:column;gap:11px;border:1px solid;border-radius:20px;padding:15px 13px 14px;min-width:0}
+.gem-diamond-section{border-color:rgba(78,187,247,.47);background:linear-gradient(145deg,rgba(43,142,209,.13),rgba(17,34,65,.06) 58%,transparent)}
+.gem-ruby-section{border-color:rgba(244,92,128,.48);background:linear-gradient(145deg,rgba(193,43,86,.15),rgba(93,26,63,.07) 58%,transparent)}
+.gem-section-heading{display:flex;align-items:center;gap:11px;padding:2px 3px 4px;min-width:0}
+.gem-section-heading>.gemicon.big{width:32px;height:32px;flex-shrink:0}
+.gem-section-heading>.knowledge-reward-icon{width:34px;height:34px;flex-shrink:0}
+.gem-section-copy{display:grid;gap:2px;min-width:0}
+.gem-section-copy h3{margin:0;font-size:1.06rem;font-weight:800;letter-spacing:.01em;color:var(--ink)}
+.gem-section-copy p{margin:0;font-size:.76rem;line-height:1.3;color:var(--muted)}
+.gem-ruby-section .gem-knowledge-card{border-color:rgba(236,104,144,.3);background:rgba(218,74,115,.07);padding:11px 12px}
+.gem-ruby-section .gem-knowledge-label b{font-size:.92rem}
+.gem-ruby-section .knowledge-stage-menu{display:grid;grid-template-columns:1fr;gap:8px;margin:0}
+.gem-ruby-section .knowledge-stage-tile{display:grid;grid-template-columns:34px minmax(0,1fr) auto 12px;gap:10px;align-items:center;padding:11px 10px;text-align:left;border:1px solid rgba(242,125,155,.35);background:var(--surface);border-radius:13px;min-height:66px}
+.knowledge-stage-index{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:linear-gradient(145deg,#fa8da4,#bc315d);color:white;font-size:1.03rem;font-weight:850;box-shadow:0 3px 10px rgba(193,43,86,.22)}
+.knowledge-stage-copy{display:grid;gap:3px;min-width:0}
+.knowledge-stage-copy b{font-size:.91rem;line-height:1.25;font-weight:750}
+.knowledge-stage-copy small{font-size:.71rem;color:var(--muted);font-weight:450;line-height:1.3}
+.knowledge-stage-amount{display:grid;place-items:center;min-width:31px;height:29px;padding:0 6px;border-radius:9px;background:rgba(235,93,131,.13);color:#f18ca9;font-weight:800;font-variant-numeric:tabular-nums;font-size:.88rem}
+.knowledge-stage-chevron{font-size:1.35rem;font-weight:450;opacity:.7}
+.gem-ruby-section .knowledge-stage-tile:disabled{opacity:.5}
+.gem-ruby-section .knowledge-learned-link{display:flex;align-items:center;gap:10px;min-height:48px;border-color:rgba(242,125,155,.35);background:rgba(225,85,124,.08);font-size:.9rem}
+.knowledge-learned-link b{margin-left:auto;color:#f18ca9;font-size:1rem}
+.knowledge-learned-book{font-size:1.25rem;color:#f18ca9}
+@media(max-width:370px){.gem-reward-section{padding:12px 10px}.gem-ruby-section .knowledge-stage-tile{gap:7px;grid-template-columns:30px minmax(0,1fr) auto 10px;padding:9px 7px}.knowledge-stage-index{width:30px;height:30px}.knowledge-stage-copy b{font-size:.84rem}}
