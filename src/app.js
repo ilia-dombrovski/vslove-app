@@ -1249,7 +1249,7 @@ function renderGems(){
     copy.append(el("b",null,label),el("small",null,["Найди стих по ссылке","Вспомни место Писания","Заверши огранку рубина"][i]));
     button.append(rock,copy,el("span","knowledge-stage-amount",String(count)));
     button.setAttribute("aria-label",label+". Доступно стихов: "+count);levels.append(button);
-    if(stage<3){const arrow=el("div","ruby-stage-flow");arrow.setAttribute("aria-hidden","true");arrow.append(el("span",null,""));levels.append(arrow)}
+    if(stage<3){const arrow=el("span","ruby-stage-flow");arrow.setAttribute("aria-hidden","true");arrow.append(el("span",null,""));button.append(arrow)}
   });
   rubySection.append(levels);
   const learned=gemButton("",showLearnedVerses,"knowledge-stage-button knowledge-learned-link");
