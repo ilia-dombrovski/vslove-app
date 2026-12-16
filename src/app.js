@@ -1099,6 +1099,22 @@ function knowledgeInput(sheet,r,it){
     card.append(el("div","knowledge-answer-prompt",stage===2?v.text:v.book+" "+v.cv));
     const input=el("input","knowledge-answer-input");input.type="text";input.autocomplete="off";input.spellcheck=false;input.placeholder=stage===2?"Например: Ин. 3:16":"Любые 5 слов в любом порядке";input.required=true;
     input.setAttribute("aria-label",stage===2?"Ссылка на стих "+(i+1):"Слова стиха "+(i+1));inputs.push(input);card.append(input);
+    if(stage===2){
+      const status=el("div","knowledge-single-status");status.setAttribute("role","status");
+      const verify=gemButton("Проверить стих",()=>checkSingle(),"knowledge-single-check");
+      function checkSingle(){
+        if(input.disabled)return;
+        const ok=knowledgeRef(input.value)===knowledgeRef(v.book+" "+v.cv);
+        input.classList.toggle("knowledge-answer-wrong",!ok);
+        input.classList.toggle("knowledge-answer-right",ok);
+        if(!ok){status.textContent="Ссылка пока неверная. Попробуйте ещё раз.";vibrate([120]);return}
+        knowledgeAdvance([v],2);input.disabled=true;verify.disabled=true;
+        verify.textContent="✓ Проверено";status.textContent="Верно! Стих перешёл на третий этап.";
+        status.classList.add("is-correct");vibrate([30]);renderGems();
+      }
+      input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();checkSingle()}});
+      card.append(verify,status);
+    }
     if(stage===3){
       const counter=el("div","knowledge-word-counter","0/5");
       counter.setAttribute("role","status");counter.setAttribute("aria-label","Правильных слов: 0 из 5");
@@ -1113,6 +1129,11 @@ function knowledgeInput(sheet,r,it){
     }
     form.append(card);
   });
+  if(stage===2){
+    sheet.append(form);
+    sheet.append(gemButton("Перейти к этапу 3",()=>knowledgeOpenStage(3),"btn-main"),gemButton("Все этапы",openGemMenu,"linkbtn"));
+    return;
+  }
   const result=el("p","knowledge-answer-result");result.setAttribute("role","status");
   const submit=gemButton("Проверить ответы",()=>{},"btn-main");submit.type="submit";
   form.addEventListener("submit",e=>{
