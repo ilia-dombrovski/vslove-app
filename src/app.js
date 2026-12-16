@@ -4111,17 +4111,27 @@ function openNotify(opts){
 
 /* ---------- фото человека крупно: нажатие на аватар в профиле или в карточке глобуса ---------- */
 function bigPhoto(src){return String(src||"").replace(/=s\d+(-c)?$/,"=s640-c").replace(/\/s\d+(-c)?\//,"/s640-c/")}
-function photoZoom(src,name,bg,letter){
-  const old=document.querySelector(".phz");if(old)old.remove();
+function photoZoom(src,name,bg,letter,actions=null){
+  const old=document.querySelector(".phz");if(old){old.querySelector(".phzx")?.click();old.remove()}
+  const prior=document.activeElement;
   const ov=el("div","phz");ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label",name?"Фото: "+name:"Фото");
   const box=el("div","phzbox");
-  if(src){const img=document.createElement("img");img.alt=name||"";img.referrerPolicy="no-referrer";img.src=bigPhoto(src);img.onerror=()=>{if(img.src!==src)img.src=src};box.append(img)}
-  else{const l=el("div","phzl",(letter||name||"?").trim().charAt(0).toUpperCase());if(bg)l.style.background=bg;box.append(l)}
+  let photo=null;
+  function setPhoto(src,bg,letter){
+    let next;
+    if(src){const img=document.createElement("img");img.alt=name||"";img.referrerPolicy="no-referrer";img.src=bigPhoto(src);img.onerror=()=>{if(img.src!==src)img.src=src};next=img}
+    else{next=el("div","phzl",(letter||name||"?").trim().charAt(0).toUpperCase());if(bg)next.style.background=bg}
+    if(photo)photo.replaceWith(next);else box.prepend(next);
+    photo=next;
+  }
+  setPhoto(src,bg,letter);
   if(name)box.append(el("div","phzn",name));
+  if(actions){ov.classList.add("phz-editable");box.append(actions)}
   const x=el("button","phzx","×");x.type="button";x.setAttribute("aria-label","Закрыть");
-  const close=()=>{ov.classList.add("out");setTimeout(()=>ov.remove(),180);document.removeEventListener("keydown",esc,true)};
+  const close=()=>{if(ov.classList.contains("out"))return;ov.classList.add("out");setTimeout(()=>ov.remove(),180);document.removeEventListener("keydown",esc,true);if(prior?.isConnected)prior.focus({preventScroll:true})};
   const esc=e=>{if(e.key==="Escape"){e.stopPropagation();close()}};document.addEventListener("keydown",esc,true);
-  ov.addEventListener("click",close);ov.append(box,x);document.body.append(ov);x.focus();
+  ov.addEventListener("click",e=>{if(!actions||!actions.contains(e.target))close()});ov.append(box,x);document.body.append(ov);x.focus();
+  return (src,bg,letter)=>{if(ov.isConnected&&!ov.classList.contains("out"))setPhoto(src,bg,letter)};
 }
 document.addEventListener("click",e=>{
   const a=e.target.closest&&e.target.closest(".fhead .favatar,.gmodal .gav");if(!a)return;
