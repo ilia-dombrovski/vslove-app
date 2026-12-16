@@ -1222,7 +1222,14 @@ function renderGems(){
     tile.append(reward,el("span",null,score+" из 10"));tiles.append(tile);
   });diamondSection.append(tiles);
   if(g.active){
-    diamondSection.append(gemButton(gemFailed(g.active)?"Результат теста":"Продолжить тест · "+g.active.res.length+"/10",startGemTest));
+    const currentTest=gemButton("",startGemTest,"gem-current-test");
+    const testProgress=el("span","gem-current-test-progress",String(g.active.res.length)+"/10");
+    const testLabel=el("span","gem-current-test-label",gemFailed(g.active)?"Результат теста":"Тест · вопрос "+Math.min(10,g.active.res.length+1));
+    const testHint=el("span","gem-current-test-hint",gemFailed(g.active)?"Нажми, чтобы посмотреть результат":"Нажми, чтобы вернуться к тесту");
+    const testText=el("span","gem-current-test-text");testText.append(testLabel,testHint);
+    currentTest.append(el("span","gem-current-test-dot"),testText,testProgress,el("span","gem-current-test-chevron","›"));
+    currentTest.setAttribute("aria-label",gemFailed(g.active)?"Открыть результат теста":"Вернуться к тесту, отвечено "+g.active.res.length+" из 10");
+    diamondSection.append(currentTest);
     if(!gemIsCurrentTest(g.active)){
       diamondSection.append(gemButton("Начать новый тест",()=>{
         if(g.active&&g.active.res.length&&!confirm("Завершить старый тест без награды? Уже отвеченные вопросы останутся использованными."))return;
