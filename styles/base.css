@@ -8,16 +8,16 @@
   --display:"Alegreya",Georgia,"Times New Roman",serif;
   --body:"Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --r:16px;
-  --s-nt:#6b4fd8; --s-ot:#e8650a; --link:#1d6fd6; --link-soft:#e6f0fc; --trail:#e7dcc8;
+  --s-nt:#6b4fd8; --s-ot:#e8650a; --link:#1d6fd6; --link-soft:#e6f0fc; --trail:#e7dcc8; --profile-gold:#946515;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#10142a; --surface:#1a1f3a; --ink:#eef0fa; --muted:#a2a8c4; --line:#2c3356;
   --flame:#ff8a33; --flame2:#ffcf5c; --flame-soft:#3a2614; --xp:#a08cff; --xp-soft:#2a2550;
-  --ice:#5cbcf0; --ice-soft:#16324a; --ok:#3fcf8a; --off:#3a4166; --s-nt:#8a72f0; --s-ot:#e06a12; --link:#6aa8ff; --link-soft:#1a2b4a; --trail:#3a3550; color-scheme:dark}}
+  --ice:#5cbcf0; --ice-soft:#16324a; --ok:#3fcf8a; --off:#3a4166; --s-nt:#8a72f0; --s-ot:#e06a12; --link:#6aa8ff; --link-soft:#1a2b4a; --trail:#3a3550; --profile-gold:#e8b65b; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#10142a; --surface:#1a1f3a; --ink:#eef0fa; --muted:#a2a8c4; --line:#2c3356;
   --flame:#ff8a33; --flame2:#ffcf5c; --flame-soft:#3a2614; --xp:#a08cff; --xp-soft:#2a2550;
-  --ice:#5cbcf0; --ice-soft:#16324a; --ok:#3fcf8a; --off:#3a4166; --s-nt:#8a72f0; --s-ot:#e06a12; --link:#6aa8ff; --link-soft:#1a2b4a; --trail:#3a3550; color-scheme:dark}
+  --ice:#5cbcf0; --ice-soft:#16324a; --ok:#3fcf8a; --off:#3a4166; --s-nt:#8a72f0; --s-ot:#e06a12; --link:#6aa8ff; --link-soft:#1a2b4a; --trail:#3a3550; --profile-gold:#e8b65b; color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{background:var(--bg);color:var(--ink)}
@@ -592,7 +592,7 @@ textarea{width:100%;min-height:90px;font:inherit;padding:12px;border:1px solid v
 @media (min-width:560px){.fsheet{border-radius:20px}}
 .fhead{display:flex;align-items:center;gap:14px}
 .fhead .favatar{width:64px;height:64px;font-size:1.6rem;flex:none}
-.fhead button.profile-avatar-action{padding:0;cursor:pointer}
+.fhead button.profile-avatar-action{width:84px;height:84px;font-size:2rem;padding:0;cursor:pointer}
 .profile-photo-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .profile-photo-actions .btn{min-width:0;padding:10px 8px}
 .profile-photo-reset{grid-column:1/-1;justify-self:center}

@@ -69,6 +69,8 @@
     const [show, edit, reset, input] = panel.children;
     input.addEventListener("click", e => { e.preventDefault(); picked++; });
     try {
+      equal(getComputedStyle(avatar).width,"84px");
+      equal(getComputedStyle(avatar).height,"84px");
       equal(panel.hidden, true);
       avatar.click();
       equal(panel.hidden, false);
@@ -130,6 +132,17 @@
       equal(getComputedStyle(link).borderTopWidth,"0px");
       equal(getComputedStyle(link).backgroundColor,"rgba(0, 0, 0, 0)");
       equal(getComputedStyle(label).textDecorationLine,"underline");
+      equal(parseFloat(getComputedStyle(link).fontSize)>=17,true);
+      const theme = document.documentElement.getAttribute("data-theme");
+      try {
+        document.documentElement.setAttribute("data-theme","light");
+        equal(getComputedStyle(link).color,"rgb(148, 101, 21)");
+        document.documentElement.setAttribute("data-theme","dark");
+        equal(getComputedStyle(link).color,"rgb(232, 182, 91)");
+      } finally {
+        if (theme === null) document.documentElement.removeAttribute("data-theme");
+        else document.documentElement.setAttribute("data-theme",theme);
+      }
       equal(link.getBoundingClientRect().width < host.getBoundingClientRect().width,true);
       equal(edit.hidden,true);
       link.click();

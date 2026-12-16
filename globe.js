@@ -220,9 +220,9 @@
 .gmodal .gmodes button[aria-pressed=true]{background:#293451;color:#ffdcaa}
 .gmodal .gchips[hidden],.gmodal .gisl[hidden]{display:none}
 .locality-profile{margin:0;min-width:0}
-.locality-profile-button{display:inline-flex;align-items:center;box-sizing:border-box;width:auto;max-width:100%;min-height:32px;padding:4px 0;border:0;border-radius:0;background:transparent;color:var(--link);font:inherit;font-size:.92rem;text-align:left;cursor:pointer}
-.locality-profile-title{min-width:0;overflow-wrap:anywhere;font-weight:500;text-decoration:underline;text-underline-offset:3px}
-.locality-profile-button:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+.locality-profile-button{display:inline-flex;align-items:center;box-sizing:border-box;width:auto;max-width:100%;min-height:36px;padding:4px 0;border:0;border-radius:0;background:transparent;color:var(--profile-gold);font:inherit;font-size:1.1rem;text-align:left;cursor:pointer}
+.locality-profile-title{min-width:0;overflow-wrap:anywhere;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.locality-profile-button:focus-visible{outline:2px solid var(--profile-gold);outline-offset:3px}
 .locality-profile .glocaledit[hidden]{display:none}
 .locality-profile .glocaledit{margin-top:5px;color:#eef0fa}
 .locality-profile .glocaledit input{background:#202944;color:#eef0fa;border:1px solid #465373;border-radius:10px;font:inherit}
