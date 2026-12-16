@@ -1700,3 +1700,14 @@ body[data-reader-mode="classic"] .reading-turn-overlay{display:none!important}
 .ruby-excavation-1 .ruby-crystal{left:28px;top:15px;width:17px;height:22px}
 .ruby-excavation-2 .ruby-crystal{left:19px;top:7px;width:33px;height:43px}
 .ruby-excavation-3 .ruby-crystal{left:8px;top:1px;width:50px;height:62px;filter:drop-shadow(0 0 8px rgba(255,65,123,.6)) drop-shadow(0 5px 6px rgba(0,0,0,.25))}
+
+/* Ruby section: borderless steps, consistent gemstone and visible progression. */
+.gem-menu-sheet .gem-ruby-section{border:0!important;box-shadow:none!important;background:transparent!important;padding:5px 2px 8px!important;gap:12px}
+.gem-menu-sheet .gem-ruby-section .knowledge-stage-menu{gap:0;margin:0}
+.gem-menu-sheet .gem-ruby-section .knowledge-stage-tile{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:13px;align-items:center;min-height:72px;padding:10px 8px;border:0!important;border-radius:12px;background:transparent!important;box-shadow:none!important;opacity:1!important}
+.gem-menu-sheet .gem-ruby-section .knowledge-stage-tile:active{background:rgba(233,70,120,.1)!important}
+.gem-ruby-section .ruby-stage-icon{display:inline-block;width:39px;height:44px;min-width:39px;min-height:44px;filter:drop-shadow(0 3px 7px rgba(238,46,99,.25))}
+.gem-ruby-section .ruby-stage-flow{display:flex;align-items:center;justify-content:flex-start;padding-left:17px;height:30px;color:#ff789e}
+.gem-ruby-section .ruby-stage-flow span{display:grid;place-items:center;width:22px;height:29px;font-size:26px;font-weight:650;line-height:1;text-shadow:0 0 9px rgba(246,76,125,.3)}
+.gem-menu-sheet .gem-ruby-section .knowledge-learned-link{border:0!important;background:rgba(229,78,125,.08);box-shadow:none!important}
+@media(max-width:370px){.gem-menu-sheet .gem-ruby-section .knowledge-stage-tile{grid-template-columns:40px minmax(0,1fr) auto;gap:8px;padding:9px 5px}.gem-ruby-section .ruby-stage-icon{width:35px;height:39px;min-width:35px;min-height:39px}}
