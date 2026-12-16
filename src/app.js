@@ -1074,18 +1074,35 @@ function knowledgeVerseCard(v){
   card.append(el("b","knowledge-learned-ref",v.book+" "+v.cv),el("p","knowledge-learned-text",v.text));
   return card;
 }
-function showLearnedVerses(){
+function renderLibraryVerses(){
+  const section=$("libraryVerses");if(!section)return;
+  section.querySelector(".library-verses-count").textContent=String(knowledgeCount());
+  if(!section.open)return;
   const known=new Set(state.verseKnowledge.mastered||[]);
   const verses=verseKnowledge.bank(GEM_MATCH_VERSES).filter(v=>known.has(verseKnowledge.key(v)));
-  closeGem();
-  const modal=el("div","fmodal gmodal gem-knowledge-modal"),sheet=el("div","fsheet gems gem-learned-sheet");
-  sheet.setAttribute("role","dialog");sheet.setAttribute("aria-label","Мои стихи");
-  const head=el("div","fhead"),title=el("h2",null,"Мои стихи · "+verses.length);
-  head.append(title,gemButton("×",openGemMenu,"fclose"));sheet.append(head);
-  if(!verses.length)sheet.append(el("p","hint","Здесь появятся стихи, которые вы прошли на всех трёх этапах."));
-  else verses.forEach(v=>sheet.append(knowledgeVerseCard(v)));
-  sheet.append(gemButton("К этапам",openGemMenu,"btn-main"));
-  modal.append(sheet);document.body.append(modal);document.addEventListener("keydown",gemEsc);
+  const list=section.querySelector(".library-verses-list");
+  list.replaceChildren();
+  if(!verses.length){list.append(el("p","library-verses-empty","Здесь появятся стихи, которые вы выучите на всех трёх этапах."));return}
+  let book=null;
+  for(const v of verses){
+    if(book!==v.book){book=v.book;list.append(el("h3","library-verses-book",FULL[book]||book))}
+    list.append(knowledgeVerseCard(v));
+  }
+}
+function libraryVersesSection(open=false){
+  const section=el("details","library-verses");section.id="libraryVerses";section.open=open;
+  const summary=el("summary","library-verses-summary"),art=el("span","library-verses-art");art.setAttribute("aria-hidden","true");art.append(el("span","library-verses-pages"),el("span","library-verses-bookmark"));
+  const copy=el("span","library-verses-copy");copy.append(el("b",null,"Мои стихи"),el("span",null,"Выученные места Писания"));
+  const tail=el("span","library-verses-tail");tail.append(el("span","library-verses-count",String(knowledgeCount())),el("span","library-verses-chevron"));
+  summary.append(art,copy,tail);section.append(summary,el("div","library-verses-list"));
+  section.addEventListener("toggle",()=>{if(section.open)renderLibraryVerses()});
+  return section;
+}
+function showLearnedVerses(){
+  closeGem();setPage("awards");
+  const section=$("libraryVerses");if(!section)return;
+  section.open=true;renderLibraryVerses();
+  requestAnimationFrame(()=>{if(curPage!=="awards"||!section.isConnected)return;section.querySelector("summary")?.focus({preventScroll:true});section.scrollIntoView({block:"start",behavior:"auto"})});
 }
 function knowledgeInput(sheet,r,it){
   const stage=r.stage,verses=it.verses;
@@ -1207,6 +1224,7 @@ function renderGems(){
   if(chip)chip.textContent=String(g.n);
   const rubyChip=$("rubyChipText"),rubies=knowledgeCount();if(rubyChip)rubyChip.textContent=String(rubies);
   $("gemChip")?.setAttribute("aria-label","Драгоценные камни. Алмазы: "+g.n+". Рубины: "+rubies+". Открыть меню");
+  renderLibraryVerses();
   if(!box)return;
   const helpOpen=!!box.querySelector(".gem-help[open]");
   box.textContent="";box.className="gemsbody";
@@ -1237,7 +1255,6 @@ function renderGems(){
   });diamondSection.append(tiles);
   if(g.active){
     if(gemFailed(g.active))diamondSection.append(gemButton("Посмотреть результат",startGemTest,"gem-small-action"));
-    else diamondSection.append(el("p","gem-possible-hint",g.active.res.length+"/10 · Нажми на светящееся окошко"));
   }else if(ch<GEM_UNLOCK){
     diamondSection.append(el("p","hint","До первого теста: "+ch+"/"+GEM_UNLOCK+" глав"));
     const bar=el("div","gbar"),i=el("i");i.style.width=ch/GEM_UNLOCK*100+"%";bar.append(i);diamondSection.append(bar);
@@ -1264,9 +1281,7 @@ function renderGems(){
     if(stage<3){const arrow=el("span","ruby-stage-flow");arrow.setAttribute("aria-hidden","true");arrow.append(el("span",null,""));button.append(arrow)}
   });
   rubySection.append(levels);
-  const learned=gemButton("",showLearnedVerses,"knowledge-stage-button knowledge-learned-link gem-tappable-row");
-  learned.append(el("span","knowledge-learned-book","▤"),el("span",null,"Мои стихи"),el("span","ruby-stage-tail",String(knowledgeCount())+"  ›"));
-  rubySection.append(learned);box.append(rubySection);
+  box.append(rubySection);
   const footer=el("div","gem-footer");
   const help=el("details","gem-help");help.open=helpOpen;
   const title=el("summary",null,"Как это работает");title.append(el("span","gem-help-arrow","⌄"));
@@ -2218,7 +2233,11 @@ function openBooks(list,who,ministryBooks,embedded=false){
   if(embedded){
     if(typeof window.__readingGlobeDestroy==="function")window.__readingGlobeDestroy();
     window.__readingGlobeDestroy=null;
-    const holder=$("libraryInline");if(holder)holder.replaceChildren(sheet);
+    const holder=$("libraryInline");if(holder){
+      const wasOpen=!!$("libraryVerses")?.open;
+      if(mine)sheet.append(libraryVersesSection(wasOpen));
+      holder.replaceChildren(sheet);renderLibraryVerses();
+    }
   }else{modal.append(sheet);document.body.append(modal)}
 }
 /* ---------- пройденные расписания и управление своими расписаниями ---------- */
