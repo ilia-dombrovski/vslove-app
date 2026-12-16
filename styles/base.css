@@ -1630,3 +1630,11 @@ body[data-reader-mode="classic"] .reading-turn-overlay{display:none!important}
 .knowledge-single-check:disabled{color:var(--ok);border-color:var(--ok);cursor:default}
 .knowledge-single-status{font-size:.82rem;margin-top:6px;line-height:1.35;color:#d64545}
 .knowledge-single-status.is-correct{color:var(--ok)}
+
+/* Stage two: reference entry and verification share one compact row. */
+.knowledge-reference-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(104px,.72fr);align-items:stretch;gap:8px;width:100%}
+.knowledge-reference-row .knowledge-answer-input{min-width:0;width:100%;margin:0}
+.knowledge-reference-row .knowledge-single-check{width:100%;min-width:0;margin:0;padding:7px 8px;min-height:44px;font-size:.88rem}
+.knowledge-answer-card.knowledge-card-correct{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 11%,var(--surface));transition:background .3s,border-color .3s}
+.knowledge-card-correct .knowledge-answer-input{border-color:var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 7%,var(--surface))}
+.knowledge-card-correct .knowledge-single-check{background:var(--ok);color:#fff;border-color:var(--ok)}
