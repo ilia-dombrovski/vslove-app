@@ -1237,7 +1237,7 @@ function renderGems(){
   });diamondSection.append(tiles);
   if(g.active){
     if(gemFailed(g.active))diamondSection.append(gemButton("Посмотреть результат",startGemTest,"gem-small-action"));
-    else diamondSection.append(el("p","gem-possible-hint",g.active.res.length+"/10 · Нажми на подсвеченное окошко, чтобы продолжить"));
+    else diamondSection.append(el("p","gem-possible-hint",g.active.res.length+"/10 · Нажми на светящееся окошко"));
   }else if(ch<GEM_UNLOCK){
     diamondSection.append(el("p","hint","До первого теста: "+ch+"/"+GEM_UNLOCK+" глав"));
     const bar=el("div","gbar"),i=el("i");i.style.width=ch/GEM_UNLOCK*100+"%";bar.append(i);diamondSection.append(bar);
