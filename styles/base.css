@@ -1736,3 +1736,11 @@ body[data-reader-mode="classic"] .reading-turn-overlay{display:none!important}
 .gem-menu-sheet .gem-ruby-section .ruby-stage-flow span{position:absolute;left:2px;top:0;width:17px;height:26px;border-left:1.5px solid rgba(255,255,255,.92);border-bottom:1.5px solid rgba(255,255,255,.92);border-radius:0 0 0 17px}
 .gem-menu-sheet .gem-ruby-section .ruby-stage-flow span::after{content:"";position:absolute;right:-2px;bottom:-4px;width:7px;height:7px;border-right:1.5px solid rgba(255,255,255,.92);border-bottom:1.5px solid rgba(255,255,255,.92);transform:rotate(-45deg)}
 @media(max-width:370px){.gem-menu-sheet .gem-ruby-section .knowledge-stage-menu{padding-left:15px}.gem-menu-sheet .gem-ruby-section .ruby-stage-flow{left:-16px}}
+
+/* Compact half-circle arrows at the far left of ruby steps. */
+.gem-menu-sheet .gem-ruby-section .knowledge-stage-menu{gap:2px!important;padding-left:22px!important;overflow:visible}
+.gem-menu-sheet .gem-ruby-section .knowledge-stage-tile{min-height:62px!important;padding:3px 4px!important;overflow:visible!important}
+.gem-menu-sheet .gem-ruby-section .ruby-stage-flow{position:absolute!important;left:-24px!important;top:calc(100% - 13px)!important;width:25px!important;height:28px!important;padding:0!important;pointer-events:none}
+.gem-menu-sheet .gem-ruby-section .ruby-stage-flow span{position:absolute;left:1px;top:0;width:24px;height:26px;border:1.5px solid rgba(255,255,255,.92);border-right:0;border-radius:26px 0 0 26px;background:none;transform:none}
+.gem-menu-sheet .gem-ruby-section .ruby-stage-flow span::after{content:"";position:absolute;right:-2px;bottom:-3px;width:7px;height:7px;border-right:1.5px solid rgba(255,255,255,.92);border-bottom:1.5px solid rgba(255,255,255,.92);transform:rotate(-45deg)}
+@media(max-width:370px){.gem-menu-sheet .gem-ruby-section .knowledge-stage-menu{padding-left:22px!important}.gem-menu-sheet .gem-ruby-section .ruby-stage-flow{left:-24px!important}}
