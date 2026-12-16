@@ -1216,20 +1216,23 @@ function renderGems(){
   const diamondHeading=el("div","gem-section-heading");const diamondCopy=el("div","gem-section-copy");diamondCopy.append(el("h3",null,"Алмазы"),el("p",null,"Проверь знание прочитанного"));diamondHeading.append(el("span","gemicon big"),diamondCopy);
   diamondSection.append(diamondHeading);
   const tiles=el("div","ladder gem-four");
+  const activeRun=g.active&&!gemFailed(g.active)?g.active:null;
+  const maxPossible=activeRun?10-gemWrongCount(activeRun):null;
   [[10,5],[9,4],[8,3],[7,2]].forEach(([score,n])=>{
-    const tile=el("div","lstep"),reward=el("b");
+    const isCurrent=!!activeRun&&score===maxPossible;
+    const tile=isCurrent?gemButton("",startGemTest,"lstep gem-possible-reward"):el("div","lstep");
+    const reward=el("b");
     reward.append(el("span","gemicon"),document.createTextNode(String(n)));
-    tile.append(reward,el("span",null,score+" из 10"));tiles.append(tile);
+    tile.append(reward,el("span",null,score+" из 10"));
+    if(isCurrent){
+      tile.setAttribute("aria-label","Максимально возможная награда: "+n+" алмазов за "+score+" правильных ответов. Продолжить тест, отвечено "+activeRun.res.length+" из 10");
+      tile.setAttribute("title","Продолжить тест");
+    }
+    tiles.append(tile);
   });diamondSection.append(tiles);
   if(g.active){
-    const currentTest=gemButton("",startGemTest,"gem-current-test");
-    const testProgress=el("span","gem-current-test-progress",String(g.active.res.length)+"/10");
-    const testLabel=el("span","gem-current-test-label",gemFailed(g.active)?"Результат теста":"Тест · вопрос "+Math.min(10,g.active.res.length+1));
-    const testHint=el("span","gem-current-test-hint",gemFailed(g.active)?"Нажми, чтобы посмотреть результат":"Нажми, чтобы вернуться к тесту");
-    const testText=el("span","gem-current-test-text");testText.append(testLabel,testHint);
-    currentTest.append(el("span","gem-current-test-dot"),testText,testProgress,el("span","gem-current-test-chevron","›"));
-    currentTest.setAttribute("aria-label",gemFailed(g.active)?"Открыть результат теста":"Вернуться к тесту, отвечено "+g.active.res.length+" из 10");
-    diamondSection.append(currentTest);
+    if(gemFailed(g.active))diamondSection.append(gemButton("Посмотреть результат",startGemTest,"gem-small-action"));
+    else diamondSection.append(el("p","gem-possible-hint","Сейчас можно получить до "+(maxPossible===10?5:maxPossible===9?4:maxPossible===8?3:2)+" алмазов · "+g.active.res.length+"/10. Нажми на подсвеченное окошко, чтобы продолжить."));
     if(!gemIsCurrentTest(g.active)){
       diamondSection.append(gemButton("Начать новый тест",()=>{
         if(g.active&&g.active.res.length&&!confirm("Завершить старый тест без награды? Уже отвеченные вопросы останутся использованными."))return;
