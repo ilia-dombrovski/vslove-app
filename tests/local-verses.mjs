@@ -35,9 +35,11 @@ const full=knowledge.bank(window.OgonekImportantVerses);
 if(full.length!==1185)throw Error("Not all verses are available");
 const perfect={0:0,1:1,2:2,3:3,4:4};
 let mastered=[];
-for(let i=0;i<300&&mastered.length<full.length;i++){
+for(let i=0;i<1185&&mastered.length<full.length;i++){
   const round=knowledge.round(full,mastered);
   if(round.length!==5||new Set(round.map(knowledge.key)).size!==5||new Set(round.map(v=>v.text.trim())).size!==5)throw Error("Invalid five-verse round");
+  if(round.reduce((n,v)=>n+v.text.length,0)>520)throw Error("Oversized verse round");
+  if(!round.some(v=>v.text.length<=90)||!round.some(v=>v.text.length>=145))throw Error("Short and long verses must be mixed");
   const mixed=knowledge.grade(round,{0:0,1:2,2:1,3:3,4:4},[]);
   if(mixed.right!==3||mixed.gain!==3)throw Error("Incorrect partial reward");
   const result=knowledge.grade(round,perfect,mastered);

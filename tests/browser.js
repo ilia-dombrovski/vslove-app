@@ -435,7 +435,7 @@
     equal(element("#gemChipText").textContent,"19");
   });
 
-  await run("Знание стихов доступно сразу и награждает жемчужинами, не алмазами", () => {
+  await run("Знание стихов доступно сразу и награждает рубинами, не алмазами", () => {
     const saved=app.fresh();saved.gems.n=18;
     app.setState({...saved,planChosen:true});
     const chip=element("#gemChip");
@@ -443,6 +443,10 @@
     try{
       element(".gem-knowledge-card").click();
       const sheet=element(".gem-knowledge-sheet");
+      sheet.style.maxWidth="390px";sheet.style.maxHeight="650px";
+      window.dispatchEvent(new Event("resize"));
+      equal(getComputedStyle(sheet).borderTopWidth,"0px");
+      equal(sheet.scrollHeight<=sheet.clientHeight+1,true);
       const refs=[...sheet.querySelectorAll(".gem-match-ref")];
       const verses=[...sheet.querySelectorAll(".gem-match-verse")];
       equal(refs.length,5);equal(verses.length,5);
@@ -455,6 +459,7 @@
       equal(check.disabled,false);
       check.click();
       equal(element(".gem-knowledge-result b").textContent,"Правильно: 5/5");
+      equal(element(".gem-knowledge-gain").textContent.includes("5 рубинов"),true);
       equal(app.getState().verseKnowledge.mastered.length,5);
       equal(app.getState().gems.n,18);
       element(".gem-knowledge-sheet .fclose").click();

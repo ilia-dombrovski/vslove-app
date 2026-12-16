@@ -13,18 +13,32 @@ function shuffle(items,random=Math.random){
   for(let i=out.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}
   return out;
 }
-function round(verses,mastered=[],random=Math.random){
+function round(verses,mastered=[],random=Math.random,{maxChars=520}={}){
   const pool=bank(verses),known=new Set(mastered);
-  // New verses first; after the full bank has been mastered, keep practicing.
-  const source=[...shuffle(pool.filter(v=>!known.has(key(v))),random),...shuffle(pool.filter(v=>known.has(key(v))),random)];
-  const picked=[],texts=new Set();
-  for(const v of source){
-    const t=v.text.trim().replace(/\s+/g," ");
-    if(texts.has(t))continue;
-    texts.add(t);picked.push(v);
-    if(picked.length===SIZE)return shuffle(picked,random);
+  // Start with an unseen verse whenever possible. A long verse can always be
+  // paired with short ones, including previously learned verses as needed.
+  const source=[...shuffle(pool.filter(v=>!known.has(key(v))),random),...shuffle(pool.filter(v=>known.has(key(v))),random)].map(v=>({v,txt:v.text.trim().replace(/\s+/g," "),len:v.text.length}));
+  if(source.length<SIZE)return [];
+  const sorted=source.slice().sort((a,b)=>a.len-b.len),picked=[source[0]],texts=new Set([source[0].txt]);
+  let total=source[0].len;
+  const minFill=(n,extra)=>{
+    let sum=0;const used=new Set(texts);if(extra)used.add(extra.txt);
+    for(const item of sorted){if(n===0)break;if(used.has(item.txt))continue;used.add(item.txt);sum+=item.len;n--}
+    return n===0?sum:Infinity;
+  };
+  // On the smallest screens even the shortest four partners may exceed the
+  // requested budget. Keep the text intact instead of excluding a long verse.
+  const budget=Math.max(maxChars,total+minFill(SIZE-1));
+  while(picked.length<SIZE){
+    const remaining=SIZE-picked.length-1;
+    const feasible=item=>!texts.has(item.txt)&&total+item.len+minFill(remaining,item)<=budget;
+    const short=item=>item.len<=90,long=item=>item.len>=145;
+    const want=!picked.some(long)?long:!picked.some(short)?short:null;
+    const next=(want&&source.find(item=>want(item)&&feasible(item)))||source.find(feasible);
+    if(!next)return [];
+    picked.push(next);texts.add(next.txt);total+=next.len;
   }
-  return [];
+  return shuffle(picked.map(item=>item.v),random);
 }
 function grade(verses,pairs,mastered=[]){
   const ids=verses.map((_,i)=>i),selected=Object.values(pairs);
