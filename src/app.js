@@ -1420,7 +1420,7 @@ function drawGemQ(){
       }else{
         const info=el("div","gem-knowledge-info");
         const balance=el("span","gem-knowledge-balance");balance.append(knowledgeRewardIcon(),document.createTextNode(String(knowledgeCount())));balance.setAttribute("aria-label","Рубины: "+knowledgeCount());
-        info.append(el("span",null,"Этап 1 из 3 · Соедините 5 стихов и ссылок"),balance);sheet.append(info);
+        info.append(el("span",null,"Этап 1 из 3 · Соедините 5 стихов и ссылок"));sheet.append(info);
       }
     }
     if(!r.knowledge)sheet.append(el("div","qtext","Соедините ссылки и стихи"));
@@ -1445,13 +1445,22 @@ function drawGemQ(){
     function point(btn,side,target=null){
       const b=board.getBoundingClientRect(),q=btn.getBoundingClientRect();
       const t=target?.getBoundingClientRect(),delta=t?t.top+t.height/2-q.top-q.height/2:0;
-      const vertical=Math.abs(delta)>q.height/2+12;
-      return vertical?{x:q.left+q.width/2-b.left,y:(delta>0?q.bottom:q.top)-b.top,dy:Math.sign(delta)}:{x:(side==="left"?q.right:q.left)-b.left,y:q.top+q.height/2-b.top,dy:0};
+      const dy=Math.abs(delta)>q.height/2+12?Math.sign(delta):0;
+      const edge=q.right-b.left;
+      const clear=dy&&Object.values(refNodes).every(node=>{
+        if(node===btn)return true;
+        const n=node.getBoundingClientRect();
+        const y=dy>0?q.bottom:q.top;
+        return dy>0?!(n.top<y+10&&n.bottom>y):!(n.bottom>y-10&&n.top<y);
+      });
+      return clear?{x:q.left+q.width/2-b.left,y:(dy>0?q.bottom:q.top)-b.top,dy,edge}:{x:(side==="left"?q.right:q.left)-b.left,y:q.top+q.height/2-b.top,dy:0,edge};
     }
     function line(a,b,temp=false,color="#37b6e8",lane=.5){
-      const p=document.createElementNS(ns,"path"),middle=a.x+(b.x-a.x)*lane;
-      const bend= Math.min(18,Math.abs(b.y-a.y)/3), ax=a.dy?a.x:middle, ay=a.y+(a.dy||0)*bend, bx=b.dy?b.x:middle, by=b.y+(b.dy||0)*bend;
-      p.setAttribute("d",`M${a.x} ${a.y} C${ax} ${ay} ${middle} ${ay} ${middle} ${(ay+by)/2} S${bx} ${by} ${b.x} ${b.y}`);
+      const p=document.createElementNS(ns,"path"),edge=a.edge??a.x;
+      const middle=edge+(b.x-edge)*lane;
+      const y=a.y+(a.dy||0)*6;
+      const lead=a.dy?`M${a.x} ${a.y} Q${a.x} ${y} ${a.x+5} ${y} L${edge} ${y}`:`M${a.x} ${a.y}`;
+      p.setAttribute("d",lead+` C${middle} ${y} ${middle} ${b.y} ${b.x} ${b.y}`);
       p.setAttribute("fill","none");p.setAttribute("stroke",color);p.setAttribute("stroke-width",temp?"2":"2.5");p.setAttribute("stroke-linecap","round");
       if(temp)p.setAttribute("stroke-dasharray","4 3");
       overlay.append(p);
