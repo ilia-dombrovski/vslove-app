@@ -416,6 +416,7 @@
     chip.click();
     try{
       equal(element(".gem-menu-sheet").getAttribute("role"),"dialog");
+      equal(element("#gemMenuTitle").textContent,"Драгоценные камни");
       equal(element("#gemCount").textContent,"18");
       equal(element("#gemsBody").textContent.includes("Как это работает"),true);
       equal(element("#gemsBody .gem-four").children.length,4);

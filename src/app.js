@@ -1206,7 +1206,7 @@ function renderGems(){
   const g=state.gems,chip=$("gemChipText"),box=$("gemsBody");
   if(chip)chip.textContent=String(g.n);
   const rubyChip=$("rubyChipText"),rubies=knowledgeCount();if(rubyChip)rubyChip.textContent=String(rubies);
-  $("gemChip")?.setAttribute("aria-label","Алмазы: "+g.n+". Рубины: "+rubies+". Открыть меню");
+  $("gemChip")?.setAttribute("aria-label","Драгоценные камни. Алмазы: "+g.n+". Рубины: "+rubies+". Открыть меню");
   if(!box)return;
   const helpOpen=!!box.querySelector(".gem-help[open]");
   box.textContent="";box.className="gemsbody";
@@ -1307,7 +1307,7 @@ function openGemMenu(){if(window.VSloveReaderMode?.isClassic())return;
   closeGem();
   const modal=el("div","fmodal gmodal gem-menu-modal"),sheet=el("div","fsheet gems gem-menu-sheet");
   sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");sheet.setAttribute("aria-labelledby","gemMenuTitle");
-  const head=el("div","fhead gem-menu-head"),title=el("h2",null,"Алмазы");
+  const head=el("div","fhead gem-menu-head"),title=el("h2",null,"Драгоценные камни");
   title.id="gemMenuTitle";title.prepend(el("span","gemicon big"));
   title.firstChild.setAttribute("aria-hidden","true");
   const sum=el("span","gemsum"),count=el("span","gemcount"),box=el("div","gemsbody");
