@@ -604,6 +604,44 @@
     equal(/замороз/i.test(element("#howCard").textContent),false);
   });
 
+  await run("Даты и отрывки выровнены и не пересекают изогнутый край листа", () => {
+    mark(1);
+    const original=element("#testaments .reading-book-page");
+    const host=document.createElement("div");host.style.cssText="position:absolute;left:0;top:0;visibility:hidden";
+    document.body.append(host);
+    try {
+      // Narrow mobile spreads and a longer reference that wraps to another line.
+      for(const width of [280,320,344,400]){
+        const page=original.cloneNode(true);host.style.width=width+"px";host.replaceChildren(page);
+        const left=page.querySelector(".reading-book-active"),right=page.querySelector(".reading-book-preview");
+        left.querySelector(".name").textContent="Мк. 5:21–43";
+        right.querySelector(".name").textContent="Мк. 6:1–29";
+        left.querySelector(".sub").textContent="Ср, 30 декабря";
+        right.querySelector(".sub").textContent="Чт, 31 декабря";
+        const rect=(leaf,part)=>leaf.querySelector(part).getBoundingClientRect();
+        const checkSafe=leaf=>{
+          const paper=leaf.getBoundingClientRect(),content=rect(leaf,".reading-book-content");
+          if(!(paper.height>0&&content.top>=paper.top+paper.height*.225&&content.bottom<=paper.top+paper.height*.77)){
+            throw Error("Текст вышел за бумагу: ширина "+width+", высота "+paper.height+", верх "+(content.top-paper.top)+", низ "+(content.bottom-paper.top));
+          }
+          for(const node of leaf.querySelectorAll(".label,.name,.sub")){
+            const box=node.getBoundingClientRect();
+            if(box.top<content.top-1||box.bottom>content.bottom+1)throw Error("Строка вне текстовой области: "+node.textContent);
+          }
+        };
+        checkSafe(left);checkSafe(right);
+        equal(Math.abs(rect(left,".label").top-rect(right,".label").top)<2,true);
+        equal(Math.abs(rect(left,".name").top-rect(right,".name").top)<2,true);
+        equal(Math.abs(rect(left,".sub").bottom-rect(right,".sub").bottom)<2,true);
+        const height=left.getBoundingClientRect().height;
+        left.querySelector(".name").textContent="1 Кор. 14:26–40; 15:1–11; 16:1–24";
+        checkSafe(left);checkSafe(right);
+        equal(left.getBoundingClientRect().height>=height,true);
+        equal(Math.abs(rect(left,".sub").bottom-rect(right,".sub").bottom)<2,true);
+      }
+    } finally {host.remove();}
+  });
+
   await run("Компактная главная сохраняет размер книги и доступные кнопки", () => {
     const hero=element(".reading-hero-shell"),appBox=element(".app");
     const page=element("#testaments .reading-book-page"),leaf=page.querySelector(".reading-book-active");

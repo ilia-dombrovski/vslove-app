@@ -302,13 +302,13 @@
 <script src="src/important-verses.js?v=20261214-complete-1185"></script>
 <link rel="stylesheet" href="styles/reading-statistics.css?v=20261205-statistics">
 <script src="src/reading-statistics.js?v=20261205-statistics"></script>
-<script src="src/app.js?v=20261216-first-page-turn"></script>
+<script src="src/app.js?v=20261216-aligned-book-text"></script>
 <script src="src/reading-groups.js?v=20261211-group-delete"></script>
 <script src="globe.js?v=20261216-simple-locality"></script>
 <script type="module" src="auth.js?v=20261216-simple-locality" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261216084424";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261216092140";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
@@ -328,11 +328,18 @@ body[data-page="home"] #testaments.reading-schedule-grid,body[data-page="home"] 
 body[data-page="home"] .reading-schedule-title{font-size:1.13rem;font-weight:600;line-height:1.3}
 body[data-page="home"] #testaments .thead .tht b,body[data-page="home"] .reading-extra-shell .thead .tht b{font-weight:400;color:var(--muted);font-size:.92rem}
 body[data-page="home"] .reading-actions button{font-weight:500;box-shadow:none}
-body[data-page="home"] .reading-book-spread>.reading-book-leaf{min-height:126px;padding:31px clamp(13px,4.2vw,20px) 25px;gap:3px}
+/* Curved paper occupies a safe central band: reserve proportional room
+   above and below, even when a long reference or date makes the book taller. */
+body[data-page="home"] .reading-book-spread>.reading-book-leaf{display:grid;grid-template-rows:minmax(0,24fr) minmax(max-content,51fr) minmax(0,25fr);min-height:126px;padding:0 clamp(13px,4.2vw,20px);gap:0}
+body[data-page="home"] .reading-book-content{grid-row:2;display:flex;flex-direction:column;justify-content:flex-start;gap:3px;position:relative;min-width:0}
+body[data-page="home"] .reading-book-content>*{flex-shrink:0;min-width:0}
+body[data-page="home"] .reading-book-content>.sub{margin-top:auto}
+body[data-page="home"] .reading-book-leaf.reading-two-line-label .reading-book-content>.label{min-height:2.5em}
+body[data-page="home"] .reading-book-leaf.reading-today-done .reading-book-content>.label{padding-right:22px}
 body[data-page="home"] .reading-book-spread .reading-book-leaf .name{font-family:var(--body);font-size:clamp(1.02rem,4.5vw,1.4rem);font-weight:600;line-height:1.2;text-decoration-thickness:1px;text-underline-offset:2px}
 body[data-page="home"] .reading-book-spread .reading-book-leaf .label{font-weight:500;font-size:.72rem;letter-spacing:.025em;line-height:1.25}
 body[data-page="home"] .reading-book-spread .reading-book-leaf .sub,body[data-page="home"] .reading-book-spread .reading-book-leaf .mst{font-weight:400;font-size:.79rem;line-height:1.3}
-body[data-page="home"] .reading-book-spread>.reading-book-leaf .reading-page-check{top:26px;right:13px;font-weight:600}
+body[data-page="home"] .reading-book-spread>.reading-book-leaf .reading-page-check{top:0;right:0;font-weight:600}
 body[data-page="home"] .reading-multi-leaf .reading-segment-link{font-weight:500}
 body[data-page="home"] .reading-book-page>.tbtn,body[data-page="home"] .reading-book-page.reading-two-buttons>.reading-completed-btn{font-weight:500;box-shadow:none;border-radius:12px}
 body[data-page="home"] .reading-book-page>.tbtn:not(.done):not(.armed):not(:disabled){background:#dfa45b;color:#302316}
