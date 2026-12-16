@@ -1205,7 +1205,8 @@ function answerVerseKnowledge(r,it,pairs){
 function renderGems(){
   const g=state.gems,chip=$("gemChipText"),box=$("gemsBody");
   if(chip)chip.textContent=String(g.n);
-  $("gemChip")?.setAttribute("aria-label","Алмазы: "+g.n+". Открыть меню");
+  const rubyChip=$("rubyChipText"),rubies=knowledgeCount();if(rubyChip)rubyChip.textContent=String(rubies);
+  $("gemChip")?.setAttribute("aria-label","Алмазы: "+g.n+". Рубины: "+rubies+". Открыть меню");
   if(!box)return;
   const helpOpen=!!box.querySelector(".gem-help[open]");
   box.textContent="";box.className="gemsbody";
