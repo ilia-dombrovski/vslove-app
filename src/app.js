@@ -1028,9 +1028,11 @@ function gemPending(){const g=state.gems;return Object.keys(g.review||{}).filter
 function gemButton(label,fn,cls="btn-gem"){const b=el("button",cls,label);b.type="button";b.addEventListener("click",fn);return b}
 const verseKnowledge=window.OgonekVerseKnowledge;
 function knowledgeCount(){return verseKnowledge.count(GEM_MATCH_VERSES,state.verseKnowledge.mastered)}
-function pearlIcon(){const icon=el("span","pearl-icon");icon.setAttribute("aria-hidden","true");return icon}
+function knowledgeRewardIcon(){const icon=icoEl("scroll");icon.classList.add("knowledge-reward-icon");icon.setAttribute("aria-hidden","true");return icon}
 function startVerseKnowledge(){
-  const vv=verseKnowledge.round(GEM_MATCH_VERSES,state.verseKnowledge.mastered);
+  const width=Math.min(520,window.innerWidth),height=(window.visualViewport?.height||window.innerHeight)-(document.body.classList.contains("globe-open")?85:0);
+  const maxChars=Math.max(410,Math.min(600,Math.round(520*(width/390)*(height/730))));
+  const vv=verseKnowledge.round(GEM_MATCH_VERSES,state.verseKnowledge.mastered,Math.random,{maxChars});
   if(vv.length!==verseKnowledge.SIZE){toast("Недостаточно стихов для задания");return}
   openGem({knowledge:true,qs:[{kind:"match",id:"verse-knowledge",verses:vv}],res:[],review:false});
 }
@@ -1080,11 +1082,11 @@ function renderGems(){
   }
   const knowledge=gemButton("",startVerseKnowledge,"gem-knowledge-card");
   const knowledgeLabel=el("span","gem-knowledge-label");
-  knowledgeLabel.append(el("b",null,"Знание стихов"),el("small",null,"5 стихов · 5 мест Писания"));
-  const pearlCount=el("span","gem-knowledge-count");
-  pearlCount.append(pearlIcon(),el("b",null,String(knowledgeCount())),el("small",null,"из "+verseKnowledge.bank(GEM_MATCH_VERSES).length));
-  knowledge.append(knowledgeLabel,pearlCount);
-  knowledge.setAttribute("aria-label","Знание стихов. Жемчужины: "+knowledgeCount()+" из "+verseKnowledge.bank(GEM_MATCH_VERSES).length);
+  knowledgeLabel.append(el("b",null,"Знание стихов"),el("small",null,"5 пар · свиток за новый стих"));
+  const scrollCount=el("span","gem-knowledge-count");
+  scrollCount.append(knowledgeRewardIcon(),el("b",null,String(knowledgeCount())),el("small",null,"из "+verseKnowledge.bank(GEM_MATCH_VERSES).length));
+  knowledge.append(knowledgeLabel,scrollCount);
+  knowledge.setAttribute("aria-label","Знание стихов. Свитки: "+knowledgeCount()+" из "+verseKnowledge.bank(GEM_MATCH_VERSES).length);
   box.append(knowledge);
   const footer=el("div","gem-footer");
   const help=el("details","gem-help");help.open=helpOpen;
@@ -1141,7 +1143,7 @@ function openGemMenu(){if(window.VSloveReaderMode?.isClassic())return;
 let gemRun=null,gemMatchCleanup=null,gemFeedbackTimer=null;
 function closeGem(){clearTimeout(gemFeedbackTimer);gemFeedbackTimer=null;if(gemMatchCleanup){gemMatchCleanup();gemMatchCleanup=null;}const m=document.querySelector(".gmodal");if(m)m.remove();document.removeEventListener("keydown",gemEsc);gemRun=null}
 function gemEsc(e){if(e.key==="Escape"){const menu=document.querySelector(".gem-menu-modal");closeGem();if(menu)$("gemChip")?.focus()}}
-function openGem(run){if(window.VSloveReaderMode?.isClassic())return;closeGem();gemRun=run;const modal=el("div","fmodal gmodal"),sheet=el("div","fsheet gtest");sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");modal.append(sheet);document.body.append(modal);document.addEventListener("keydown",gemEsc);drawGemQ()}
+function openGem(run){if(window.VSloveReaderMode?.isClassic())return;closeGem();gemRun=run;const modal=el("div","fmodal gmodal"+(run.knowledge?" gem-knowledge-modal":"")),sheet=el("div","fsheet gtest");sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");modal.append(sheet);document.body.append(modal);document.addEventListener("keydown",gemEsc);drawGemQ()}
 function startGemTest(){
   const g=state.gems;if(g.active){
     const run=g.active;
@@ -1228,16 +1230,16 @@ function drawGemQ(){
         const result=el("div","gem-knowledge-result");
         result.setAttribute("role","status");
         const reward=el("span","gem-knowledge-gain");
-        reward.append(pearlIcon(),document.createTextNode("+"+r.feedback.gain+" "+plural(r.feedback.gain,"жемчужина","жемчужины","жемчужин")));
+        reward.append(knowledgeRewardIcon(),document.createTextNode("+"+r.feedback.gain+" "+plural(r.feedback.gain,"свиток","свитка","свитков")));
         result.append(el("b",null,"Правильно: "+r.feedback.right+"/"+verseKnowledge.SIZE),reward);
         sheet.append(result);
       }else{
         const info=el("div","gem-knowledge-info");
-        const balance=el("span","gem-knowledge-balance");balance.append(pearlIcon(),document.createTextNode(String(knowledgeCount())));
-        info.append(el("span",null,"За каждый новый правильно сопоставленный стих — 1 жемчужина."),balance);sheet.append(info);
+        const balance=el("span","gem-knowledge-balance");balance.append(knowledgeRewardIcon(),document.createTextNode(String(knowledgeCount())));balance.setAttribute("aria-label","Свитки: "+knowledgeCount());
+        info.append(el("span",null,"Соедините 5 стихов и ссылок"),balance);sheet.append(info);
       }
     }
-    sheet.append(el("div","qtext","Соедините ссылки и стихи"));
+    if(!r.knowledge)sheet.append(el("div","qtext","Соедините ссылки и стихи"));
     const vv=it.verses,ids=vv.map((_,j)=>j),ns="http://www.w3.org/2000/svg";
     if(!r.matchDraft||r.matchDraft.id!==it.id){
       r.matchDraft={id:it.id,order:gemShuffle(ids),refOrder:gemShuffle(ids),pairs:{},selected:null};
@@ -1333,11 +1335,25 @@ function drawGemQ(){
       verseNodes[j]=b;right.append(b);
     });
     sheet.append(board);if(!answered)sheet.append(check);else if(r.knowledge)sheet.append(gemButton("Следующие 5 стихов",startVerseKnowledge,"btn-main"));refresh();if(!answered)persist();
-    window.addEventListener("resize",drawLines);
+    function fitKnowledge(){
+      if(r.knowledge&&sheet.isConnected){
+        // Prefer normal readable size; compact just enough for the viewport.
+        // Never clip or ellipsize Scripture: small/zoomed screens may scroll.
+        sheet.style.removeProperty("--knowledge-font");
+        for(let size=14;size>=12.5&&sheet.scrollHeight>sheet.clientHeight+1;size-=.5){
+          sheet.style.setProperty("--knowledge-font",size+"px");
+        }
+      }
+      drawLines();
+    }
+    const resize=r.knowledge?fitKnowledge:drawLines;
+    window.addEventListener("resize",resize);
+    if(r.knowledge)window.visualViewport?.addEventListener("resize",resize);
     const observer=typeof ResizeObserver==="function"?new ResizeObserver(drawLines):null;
     if(observer)observer.observe(board);
-    const frame=requestAnimationFrame(drawLines);
-    gemMatchCleanup=()=>{window.removeEventListener("resize",drawLines);if(observer)observer.disconnect();cancelAnimationFrame(frame)};
+    if(r.knowledge)fitKnowledge();
+    const frame=requestAnimationFrame(resize);
+    gemMatchCleanup=()=>{window.removeEventListener("resize",resize);if(r.knowledge)window.visualViewport?.removeEventListener("resize",resize);if(observer)observer.disconnect();cancelAnimationFrame(frame)};
     if(answered&&!r.knowledge)gemFeedback(sheet,r);
     return;
   }

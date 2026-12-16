@@ -1559,18 +1559,28 @@ body[data-reader-mode="classic"] .reading-turn-overlay{display:none!important}
 #heroFlame[data-reading-ignite-from="half"] .f2{fill:var(--flame);animation:none!important}
 @media(prefers-reduced-motion:reduce){.reading-spark-flight{display:none}}
 
-/* Independent verse practice and pearl reward */
-.pearl-icon{width:24px;height:24px;flex:none;display:inline-block;border-radius:50%;border:1px solid #c9b8a0;background:radial-gradient(circle at 30% 23%,#fff 0%,#fffdf9 12%,#f4e9dc 38%,#e0cfd3 66%,#b1a9c2 90%);box-shadow:inset 0 -2px 4px #93829c50,0 1px 3px #8e7c6740;vertical-align:middle}
-.gem-knowledge-card{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;gap:12px;padding:12px 13px;border:1px solid #c5aa78;border-radius:13px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+/* Independent verse practice and scroll reward */
+.knowledge-reward-icon{width:28px;height:28px;display:inline-flex;flex:none;filter:drop-shadow(0 1px 2px #8c6b3b40);vertical-align:middle}
+.knowledge-reward-icon svg{width:100%;height:100%}
+.gem-knowledge-card{width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;gap:12px;padding:12px 13px;border:1px solid var(--line);border-radius:13px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
 .gem-knowledge-label{min-width:0;display:grid;gap:3px}
 .gem-knowledge-label b{font-size:1rem}
 .gem-knowledge-label small,.gem-knowledge-count small{font-size:.77rem;color:var(--muted)}
 .gem-knowledge-count{display:grid;grid-template-columns:auto auto;align-items:center;justify-content:end;gap:2px 5px;text-align:right}
 .gem-knowledge-count small{grid-column:1/-1}
-.gem-knowledge-count .pearl-icon{width:22px;height:22px}
-.gmodal .gem-knowledge-sheet{border-color:#b9a17c}
+.gem-knowledge-count .knowledge-reward-icon{width:26px;height:26px}
+.gmodal .gem-knowledge-sheet{border:0;box-shadow:none;padding:9px 10px 11px;gap:6px;width:calc(100% - 8px);max-width:520px;--knowledge-font:14px}
+.gem-knowledge-modal{place-items:center}
+.gmodal .gem-knowledge-sheet .fhead{min-height:34px}
+.gmodal .gem-knowledge-sheet .fhead h2{font-size:1.15rem}
+.gmodal .gem-knowledge-sheet .gem-match-board{grid-template-columns:minmax(62px,.82fr) minmax(0,3.15fr);column-gap:13px;row-gap:4px}
+.gmodal .gem-knowledge-sheet .gem-match-board .gem-match-ref{font-size:.77rem;min-height:41px;padding:4px 2px}
+.gmodal .gem-knowledge-sheet .gem-match-board .gem-match-verse{min-height:41px;font-size:var(--knowledge-font);line-height:1.19;padding:5px 6px}
+.gmodal .gem-knowledge-sheet .btn-main{min-height:40px;padding:7px 10px}
+.gem-knowledge-sheet .gem-knowledge-info{min-height:24px}
+@media(min-width:560px){.gmodal .gem-knowledge-sheet{--knowledge-font:15px}}
 .gem-knowledge-info,.gem-knowledge-result{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.85rem;line-height:1.35;color:var(--muted)}
 .gem-knowledge-balance,.gem-knowledge-gain{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:var(--ink);white-space:nowrap}
-.gem-knowledge-result{padding:9px 10px;border:1px solid var(--line);border-radius:11px;color:var(--ink);flex-wrap:wrap}
+.gem-knowledge-result{padding:3px 1px;border:0;color:var(--ink);flex-wrap:wrap}
 .gmodal .gem-knowledge-sheet .gem-match-verse{flex-direction:column;align-items:flex-start;justify-content:center}
 .gem-knowledge-correction{display:block;color:var(--ok);font-weight:700;margin-top:3px;font-size:.8rem}
