@@ -1445,12 +1445,13 @@ function drawGemQ(){
     function point(btn,side,target=null){
       const b=board.getBoundingClientRect(),q=btn.getBoundingClientRect();
       const t=target?.getBoundingClientRect(),delta=t?t.top+t.height/2-q.top-q.height/2:0;
-      const offset=Math.abs(delta)>35?Math.sign(delta)*Math.max(0,q.height/2-9):0;
-      return {x:(side==="left"?q.right:q.left)-b.left,y:q.top+q.height/2+offset-b.top};
+      const vertical=Math.abs(delta)>q.height/2+12;
+      return vertical?{x:q.left+q.width/2-b.left,y:(delta>0?q.bottom:q.top)-b.top,dy:Math.sign(delta)}:{x:(side==="left"?q.right:q.left)-b.left,y:q.top+q.height/2-b.top,dy:0};
     }
     function line(a,b,temp=false,color="#37b6e8",lane=.5){
       const p=document.createElementNS(ns,"path"),middle=a.x+(b.x-a.x)*lane;
-      p.setAttribute("d","M"+a.x+" "+a.y+" C"+middle+" "+a.y+" "+middle+" "+b.y+" "+b.x+" "+b.y);
+      const bend= Math.min(18,Math.abs(b.y-a.y)/3), ax=a.dy?a.x:middle, ay=a.y+(a.dy||0)*bend, bx=b.dy?b.x:middle, by=b.y+(b.dy||0)*bend;
+      p.setAttribute("d",`M${a.x} ${a.y} C${ax} ${ay} ${middle} ${ay} ${middle} ${(ay+by)/2} S${bx} ${by} ${b.x} ${b.y}`);
       p.setAttribute("fill","none");p.setAttribute("stroke",color);p.setAttribute("stroke-width",temp?"2":"2.5");p.setAttribute("stroke-linecap","round");
       if(temp)p.setAttribute("stroke-dasharray","4 3");
       overlay.append(p);
