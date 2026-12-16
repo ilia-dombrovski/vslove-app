@@ -416,11 +416,11 @@
     chip.click();
     try{
       equal(element(".gem-menu-sheet").getAttribute("role"),"dialog");
-      equal(element("#gemCount").textContent,"18");
+      equal(element("#gemMenuTitle").textContent,"Драгоценные камни");
+      equal(element("#gemChipText").textContent,"18");
       equal(element("#gemsBody").textContent.includes("Как это работает"),true);
       equal(element("#gemsBody .gem-four").children.length,4);
       app.setState({...app.getState(),gems:{...app.getState().gems,n:19}});
-      equal(element("#gemCount").textContent,"19");
       equal(element("#gemChipText").textContent,"19");
     }finally{element(".gem-menu-modal .fclose").click();}
     equal(document.querySelector(".gem-menu-modal"),null);
@@ -435,13 +435,17 @@
     equal(element("#gemChipText").textContent,"19");
   });
 
-  await run("Знание стихов доступно сразу и награждает рубинами, не алмазами", () => {
+  await run("Знание прочитанных стихов награждает рубинами после трёх этапов, не алмазами", () => {
     const saved=app.fresh();saved.gems.n=18;
-    app.setState({...saved,planChosen:true});
+    const plan=window.OgonekBibleSchedule.buildSched({id:"spb"});
+    const progress={read:plan.plan.map((_,i)=>i),log:[]};
+    app.setState({...saved,planChosen:true,nt:progress,ot:progress});
     const chip=element("#gemChip");
     chip.click();
     try{
-      element(".gem-knowledge-card").click();
+      // Stable fixture: five verses long enough for the final five-word exercise.
+      const random=Math.random;let seed=9;
+      try{Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);element(".knowledge-stage-tile").click()}finally{Math.random=random}
       const sheet=element(".gem-knowledge-sheet");
       sheet.style.maxWidth="390px";sheet.style.maxHeight="650px";
       window.dispatchEvent(new Event("resize"));
@@ -458,14 +462,32 @@
       }
       equal(check.disabled,false);
       check.click();
-      equal(element(".gem-knowledge-result b").textContent,"Правильно: 5/5");
-      equal(element(".gem-knowledge-gain").textContent.includes("5 рубинов"),true);
+      equal(element(".gem-knowledge-result b").textContent,"Этап 1 из 3 · Верно: 5/5");
+      equal(app.getState().verseKnowledge.mastered.length,0);
+      equal(element("#rubyChipText").textContent,"0");
+      element(".gem-knowledge-sheet .fclose").click();
+      const stageTiles=()=>[...document.querySelectorAll(".knowledge-stage-tile")];
+      equal(stageTiles()[1].querySelector(".knowledge-stage-amount").textContent,"5");
+      stageTiles()[1].click();
+      const stage2=app.getState().verseKnowledge.progress.verses;
+      equal(stage2.length,5);
+      const cards=[...document.querySelectorAll(".knowledge-answer-card")];
+      cards.forEach((card,i)=>{
+        card.querySelector("input").value=stage2[i].book+" "+stage2[i].cv;
+        card.querySelector(".knowledge-single-check").click();
+      });
+      equal(app.getState().verseKnowledge.mastered.length,0);
+      element(".gem-knowledge-sheet .btn-main").click();
+      const stage3=app.getState().verseKnowledge.progress.verses;
+      equal(stage3.length,5);
+      [...document.querySelectorAll(".knowledge-answer-input")].forEach((input,i)=>{input.value=stage3[i].text});
+      element(".knowledge-answer-form .btn-main").click();
+      equal(element(".gem-knowledge-sheet .gain").textContent,"+5 рубинов");
       equal(app.getState().verseKnowledge.mastered.length,5);
       equal(app.getState().gems.n,18);
-      element(".gem-knowledge-sheet .fclose").click();
-      equal(element(".gem-knowledge-count b").textContent,"5");
+      equal(element("#rubyChipText").textContent,"5");
       app.setState(app.getState());
-      equal(element(".gem-knowledge-count b").textContent,"5");
+      equal(element("#rubyChipText").textContent,"5");
     }finally{document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))}
   });
 
@@ -479,8 +501,8 @@
     try{
       equal(!!document.querySelector(".gem-menu-modal"),true);
       equal(document.querySelector(".gmodal .gtest"),null);
-      equal(element("#gemsBody .btn-gem").textContent,"Начать тест");
-      element("#gemsBody .btn-gem").click();
+      equal(element("#gemsBody .gem-possible-reward").title,"Начать тест");
+      element("#gemsBody .gem-possible-reward").click();
       equal(document.querySelector(".gem-menu-modal"),null);
       equal(!!document.querySelector(".gmodal .gtest"),true);
       equal(app.getState().gems.active.qs.length,10);
@@ -490,8 +512,8 @@
     try{
       equal(!!document.querySelector(".gem-menu-modal"),true);
       equal(document.querySelector(".gmodal .gtest"),null);
-      equal(element("#gemsBody .btn-gem").textContent.includes("Продолжить тест"),true);
-      element("#gemsBody .btn-gem").click();
+      equal(element("#gemsBody .gem-possible-reward").title,"Продолжить тест");
+      element("#gemsBody .gem-possible-reward").click();
       equal(!!document.querySelector(".gmodal .gtest"),true);
     }finally{document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))}
   });
