@@ -182,6 +182,47 @@
     } finally { host.remove(); }
   });
 
+  await run("Глобус местностей: соседние участки суши не расходятся на стыках", async () => {
+    const source=await (await fetch("/globe.js")).text(),encoded=/const LAND_DATA="([^"]+)"/.exec(source)?.[1];
+    if(!encoded)throw Error("Геометрия суши не найдена");
+    const bytes=atob(encoded);let i=0;
+    function read(){let v=0,shift=0,b;do{b=bytes.charCodeAt(i++);v|=(b&127)<<shift;shift+=7}while(b&128);return(v>>>1)^-(v&1)}
+    const rings=[];
+    while(i<bytes.length){
+      const n=read(),ring=[];let x=0,y=0;
+      for(let j=0;j<n;j++){x+=read();y+=read();ring.push([x,y])}rings.push(ring);
+    }
+    const edgeCounts=new Map();
+    for(const ring of rings)for(let j=0;j<ring.length;j++){
+      const a=ring[j],b=ring[(j+1)%ring.length];
+      for(const [axis,step,limit] of [[0,900,3600],[1,600,1800]]){
+        if(a[axis]!==b[axis]||a[axis]%step!==0||Math.abs(a[axis])===limit||a[1-axis]===b[1-axis])continue;
+        const lo=Math.min(a[1-axis],b[1-axis]),hi=Math.max(a[1-axis],b[1-axis]);
+        const key=[axis,a[axis],lo,hi].join(":");
+        edgeCounts.set(key,(edgeCounts.get(key)||0)+Math.sign(b[1-axis]-a[1-axis]));
+      }
+    }
+    // Existing coarse coastline fragments, where the opposite side is ocean.
+    // Do not repair them by painting land across genuine water.
+    const coastalCuts=new Set(["1:1200:-3340:-3312","1:600:-1800:-1677","1:600:959:973","1:600:991:1004"]);
+    const unexpected=[...edgeCounts].filter(([key,count])=>count&&!coastalCuts.has(key));
+    equal(unexpected,[]);
+    const landAt=(lon,lat)=>rings.some(ring=>{
+      const x=lon*20,y=lat*20;let inside=false;
+      for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+        const [ax,ay]=ring[i],[bx,by]=ring[j];
+        if((ay>y)!==(by>y)&&x<(bx-ax)*(y-ay)/(by-ay)+ax)inside=!inside;
+      }
+      return inside;
+    });
+    for(const [lon,lat,axis,expected] of [
+      [0,45,0,true],[0,52,0,true],[32,60,1,true],[37,60,1,true],
+      [-65,0,1,true],[-45,-12,0,true],[0,50.3,0,false],[0,38,0,false]
+    ])for(const offset of [-.025,.025]){
+      equal(landAt(lon+(axis===0?offset:0),lat+(axis===1?offset:0)),expected);
+    }
+  });
+
   await run("Местность в профиле — компактная ссылка с названием города", async () => {
     let locality = {ownCity:"spb", ownCityPublic:false}, saved = null, failSave = false;
     const host = window.OgonekGlobe.createLocalityEditor({
