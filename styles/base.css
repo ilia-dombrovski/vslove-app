@@ -1744,3 +1744,18 @@ body[data-reader-mode="classic"] .reading-turn-overlay{display:none!important}
 .gem-menu-sheet .gem-ruby-section .ruby-stage-flow span{position:absolute;left:1px;top:0;width:24px;height:26px;border:1.5px solid rgba(255,255,255,.92);border-right:0;border-radius:26px 0 0 26px;background:none;transform:none}
 .gem-menu-sheet .gem-ruby-section .ruby-stage-flow span::after{content:"";position:absolute;right:-2px;bottom:-3px;width:7px;height:7px;border-right:1.5px solid rgba(255,255,255,.92);border-bottom:1.5px solid rgba(255,255,255,.92);transform:rotate(-45deg)}
 @media(max-width:370px){.gem-menu-sheet .gem-ruby-section .knowledge-stage-menu{padding-left:22px!important}.gem-menu-sheet .gem-ruby-section .ruby-stage-flow{left:-24px!important}}
+
+/* Unified gem menu: both reward groups share one visual language. */
+.gem-menu-sheet .gem-unified-section{border:1px solid rgba(111,145,194,.36)!important;border-radius:20px!important;background:linear-gradient(150deg,rgba(13,27,51,.84),rgba(12,17,38,.85))!important;box-shadow:none!important;padding:17px 15px!important;gap:14px!important}
+.gem-menu-sheet .gem-unified-section .gem-section-heading{margin:0 0 4px!important}
+.gem-menu-sheet .gem-ruby-section .knowledge-stage-menu{padding-left:0!important;gap:8px!important}
+.gem-menu-sheet .gem-ruby-section .knowledge-stage-tile{grid-template-columns:46px minmax(0,1fr) auto!important;gap:11px!important;min-height:74px!important;padding:7px 10px!important;border:1px solid rgba(157,133,183,.36)!important;border-radius:14px!important;background:rgba(30,34,61,.64)!important;box-shadow:none!important;transition:background .15s,border-color .15s,transform .15s}
+.gem-menu-sheet .gem-ruby-section .knowledge-stage-tile:active,.gem-menu-sheet .gem-ruby-section .knowledge-learned-link:active{background:rgba(91,53,92,.5)!important;border-color:rgba(255,136,172,.75)!important;transform:scale(.99)}
+.gem-menu-sheet .gem-ruby-section .knowledge-stage-tile:focus-visible,.gem-menu-sheet .gem-ruby-section .knowledge-learned-link:focus-visible{outline:2px solid #ff93b4;outline-offset:2px}
+.gem-ruby-section .ruby-stage-flow{display:none!important}
+.gem-ruby-section .ruby-stage-art{width:46px;height:53px;transform:scale(.9);transform-origin:center}
+.gem-ruby-section .ruby-stage-tail{display:inline-flex;align-items:center;justify-content:flex-end;gap:9px;white-space:nowrap;color:#f6a0bb;font-weight:700}
+.gem-ruby-section .ruby-stage-chevron{font-size:27px;font-weight:400;line-height:1;color:#c5b5cf}
+.gem-menu-sheet .gem-ruby-section .knowledge-learned-link{display:flex;align-items:center;gap:12px;padding:13px 12px!important;border:1px solid rgba(157,133,183,.36)!important;border-radius:14px!important;background:rgba(30,34,61,.64)!important;box-shadow:none!important}
+.gem-ruby-section .knowledge-learned-link .ruby-stage-tail{margin-left:auto}
+@media(max-width:370px){.gem-menu-sheet .gem-unified-section{padding:14px 11px!important}.gem-menu-sheet .gem-ruby-section .knowledge-stage-tile{grid-template-columns:40px minmax(0,1fr) auto!important;gap:8px!important;padding:7px!important}.gem-ruby-section .ruby-stage-art{transform:scale(.8);transform-origin:left center;width:40px}.gem-ruby-section .ruby-stage-tail{gap:5px}}
