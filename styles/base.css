@@ -1609,3 +1609,8 @@ body[data-reader-mode="classic"] .reading-turn-overlay{display:none!important}
 .knowledge-answer-input.knowledge-answer-right{border-color:var(--ok)}
 .knowledge-answer-result{font-size:.85rem;margin:0}
 .gem-knowledge-input-sheet{max-height:calc(100dvh - var(--navh,70px) - 24px);overflow-y:auto}
+
+.knowledge-stage-menu{display:grid;grid-template-columns:1fr;gap:7px;margin:9px 0}
+.knowledge-stage-button{width:100%;text-align:left;border:1px solid var(--ice);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-weight:650;padding:11px 13px;cursor:pointer}
+.knowledge-stage-button:disabled{opacity:.42;cursor:default}
+.knowledge-stage-button:not(:disabled):active{transform:scale(.99)}
