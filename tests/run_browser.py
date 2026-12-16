@@ -94,11 +94,14 @@ def main():
                     [
                         chrome, "--headless", "--disable-background-networking",
                         "--force-prefers-reduced-motion", "--no-first-run",
-                        "--virtual-time-budget=5000",
+                        # The suite now contains several intentional animation
+                        # waits and async profile/startup scenarios. Allow the
+                        # complete report to be produced, not a partial DOM.
+                        "--virtual-time-budget=25000",
                         f"--user-data-dir={profile}", "--dump-dom",
                         f"http://127.0.0.1:{server.server_port}/",
                     ],
-                    capture_output=True, encoding="utf-8", timeout=45,
+                    capture_output=True, encoding="utf-8", timeout=90,
                 )
         finally:
             server.shutdown()
