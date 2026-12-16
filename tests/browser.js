@@ -560,7 +560,23 @@
       equal(element("#rubyChipText").textContent,"5");
       app.setState(app.getState());
       equal(element("#rubyChipText").textContent,"5");
-    }finally{document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))}
+      const learnedShortcut=[...document.querySelectorAll(".gem-knowledge-sheet button")].find(b=>b.textContent==="Мои стихи");
+      equal(!!learnedShortcut,true);learnedShortcut.click();
+      equal(document.body.dataset.page,"awards");
+      equal(document.querySelector(".gmodal"),null);
+      const collection=element("#libraryVerses");
+      equal(collection.previousElementSibling.classList.contains("bcase"),true);
+      equal(collection.open,true);
+      equal(element(".library-verses-count").textContent,"5");
+      equal(collection.querySelectorAll(".knowledge-learned-verse").length,5);
+      const texts=[...collection.querySelectorAll(".knowledge-learned-text")].map(e=>e.textContent);
+      for(const v of stage3)equal(texts.includes(v.text),true);
+      collection.open=false;
+      window.ogSetPage("home");
+      chip.click();
+      equal(document.querySelector(".knowledge-learned-link"),null);
+      equal(element("#gemsBody").textContent.includes("Мои стихи"),false);
+    }finally{document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));window.ogSetPage("home")}
   });
 
   await run("Объёмный алмаз открывает меню, затем выбранный тест", () => {
@@ -585,6 +601,7 @@
       equal(!!document.querySelector(".gem-menu-modal"),true);
       equal(document.querySelector(".gmodal .gtest"),null);
       equal(element("#gemsBody .gem-possible-reward").title,"Продолжить тест");
+      equal(element("#gemsBody").textContent.includes("Нажми на светящееся"),false);
       element("#gemsBody .gem-possible-reward").click();
       equal(!!document.querySelector(".gmodal .gtest"),true);
     }finally{document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))}

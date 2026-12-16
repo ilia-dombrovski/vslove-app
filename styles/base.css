@@ -1818,3 +1818,23 @@ body[data-reader-mode="classic"] .reading-turn-overlay{display:none!important}
 .treasure-nav-icon .knowledge-reward-icon{position:absolute;right:0;bottom:2px;width:23px;height:23px}
 .treasure-nav-icon .knowledge-reward-icon::after{inset:5px 6px}
 @media(max-width:360px){.botnav:has(.bntreasures){gap:2px;padding-inline:5px}.botnav:has(.bntreasures) .bn{min-width:0;padding-inline:0!important}.botnav:has(.bntreasures) .bnglobe .bni.ico{width:40px!important;height:40px!important;margin:-3px 0}}
+
+/* Личная коллекция выученных стихов под книжной полкой. */
+.library-verses{width:100%;min-width:0;box-sizing:border-box;border:1px solid var(--line);border-radius:18px;background:var(--surface);scroll-margin-top:12px;overflow:hidden}
+.library-verses-summary{display:flex;align-items:center;gap:12px;padding:14px;cursor:pointer;list-style:none;min-width:0;text-align:left}
+.library-verses-summary::-webkit-details-marker{display:none}
+.library-verses-summary:focus-visible{outline:2px solid var(--link);outline-offset:-3px;border-radius:16px}
+.library-verses-art{width:42px;height:44px;position:relative;display:block;flex:none;border-radius:5px 8px 8px 5px;background:linear-gradient(90deg,#6e3a58 0 12%,#9f5574 15%,#bd7895 100%);box-shadow:inset 0 0 0 1px #e6aaca70,0 3px 6px #0003}
+.library-verses-pages{position:absolute;inset:auto 3px 3px 7px;height:5px;border-radius:1px 3px 3px 1px;background:repeating-linear-gradient(#eddfd3 0 1px,#c7a9a7 1px 2px)}
+.library-verses-bookmark{position:absolute;top:0;right:9px;width:9px;height:20px;clip-path:polygon(0 0,100% 0,100% 100%,50% 77%,0 100%);background:#f4c27c}
+.library-verses-copy{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+.library-verses-copy b{font:700 1.16rem/1.2 var(--display);color:var(--text)}
+.library-verses-copy>span{font-size:.82rem;color:var(--muted);line-height:1.3}
+.library-verses-tail{display:flex;align-items:center;gap:10px;flex:none}
+.library-verses-count{min-width:26px;padding:5px 8px;border-radius:9px;background:rgba(193,100,143,.16);color:var(--text);font-size:.92rem;font-weight:750;text-align:center;font-variant-numeric:tabular-nums}
+.library-verses-chevron{width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .15s}
+.library-verses[open] .library-verses-chevron{transform:rotate(225deg)}
+.library-verses-list{display:grid;gap:9px;padding:0 12px 12px}
+.library-verses-book{font-size:.88rem;color:var(--muted);margin:7px 2px 0}
+.library-verses-list .knowledge-learned-verse{background:var(--card,var(--surface));border-color:var(--line)}
+.library-verses-empty{margin:0;padding:10px 4px;color:var(--muted);font-size:.9rem;line-height:1.5}
