@@ -121,7 +121,7 @@ function markReadingPageTurn(id,k,from){
   if(!old||Number(old.dataset.shown)!==from)return;
   const left=old.querySelector(".reading-book-active"),right=old.querySelector(".reading-book-preview");
   if(!left||!right||Number(old.dataset.preview)<0)return;
-  readingPageTurns.set(key,{from,next:Number(old.dataset.preview),hadCompleted:old.classList.contains("reading-two-buttons"),left:left.cloneNode(true),right:right.cloneNode(true)});
+  readingPageTurns.set(key,{from,next:Number(old.dataset.preview),left:left.cloneNode(true),right:right.cloneNode(true)});
 }
 function markReadingPageReverse(id,k){
   if(reduceMotion())return;
@@ -155,8 +155,8 @@ function mountReadingSpread(page,view,active,preview,next,button,completed){
   spread.append(active,preview);page.append(spread,button);
   if(!snapshot||reduceMotion())return;
   const reverse=!!snapshot.reverse;
-  // The first mark leaves the same spread visible; only the active side changes.
-  if(!reverse&&!snapshot.hadCompleted)return;
+  // Even the first mark turns the leaf: the old left stays visible until the
+  // completed leaf unfolds, while the next unread passage remains on the right.
   if(reverse?view.shown>=snapshot.from:(view.finished||view.shown!==snapshot.next||view.shown<=snapshot.from))return;
   const overlay=(node,cls)=>{
     node.classList.remove("reading-book-active","reading-book-preview");node.classList.add("reading-turn-overlay",cls);

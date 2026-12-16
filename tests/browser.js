@@ -41,6 +41,78 @@
     button.click();
   }
 
+  function finishReport() {
+    const report = document.createElement("pre");
+    report.id = "browser-test-report";
+    report.dataset.result = failures ? "fail" : "pass";
+    report.textContent = results.join("\n");
+    document.body.append(report);
+  }
+
+  // The main suite runs with reduced motion. Exercise the real CSS animation
+  // separately so a removed first-page turn cannot silently pass in CI.
+  if (new URLSearchParams(location.search).has("motion")) {
+    await run("Первая отметка перелистывает страницу за секунду, затем подсвечивает правую", async () => {
+      equal(window.OgonekProgressVisual.reduceMotion(), false);
+      const page = () => element("#testaments .tcard:first-of-type .reading-book-page");
+      const ref = side => page().querySelector(".reading-book-" + side + " .name").textContent;
+      const outline = side => getComputedStyle(page().querySelector(".reading-book-" + side), "::after");
+      const first = ref("active"), next = ref("preview");
+      equal(outline("active").content, '""');
+      equal(outline("active").backgroundImage.includes("%23e1faff"), true);
+      equal(outline("preview").content, "none");
+      const initialButton = page().querySelector(".tbtn");
+      initialButton.click();
+      equal(app.getState().nt.read, []);
+      equal(page().classList.contains("reading-page-turn"), false);
+      initialButton.click();
+      const turning = page();
+      equal(turning.classList.contains("reading-page-turn"), true);
+      equal(turning.querySelectorAll(".reading-turn-overlay").length, 2);
+      equal(getComputedStyle(turning.querySelector(".reading-turn-old-right")).animationName, "readingRightFold");
+      equal(getComputedStyle(turning.querySelector(".reading-book-active")).animationName, "readingLeftUnfold");
+      equal(getComputedStyle(turning.querySelector(".reading-book-active")).animationDuration, "1s");
+      equal(getComputedStyle(turning.querySelector(".reading-turn-old-left")).visibility, "visible");
+      equal(getComputedStyle(turning.querySelector(".reading-turn-old-left")).opacity, "1");
+      const locked = turning.querySelector(".tbtn");
+      equal(locked.getAttribute("aria-disabled"), "true");
+      locked.click(); locked.click();
+      equal(app.getState().nt.read, [0]);
+      await new Promise(resolve => setTimeout(resolve, 1150));
+      equal(page().classList.contains("reading-page-turn"), false);
+      equal(page().querySelectorAll(".reading-turn-overlay").length, 0);
+      equal(ref("active"), first);
+      equal(ref("preview"), next);
+      equal(outline("active").content, "none");
+      equal(outline("preview").content, '""');
+      equal(outline("preview").backgroundImage.includes("%23e1faff"), true);
+      equal(page().querySelector(".tbtn").hasAttribute("aria-disabled"), false);
+      equal(page().querySelector(".reading-page-check").textContent, "✓");
+      mark(1);
+      equal(page().classList.contains("reading-page-turn"), true);
+      equal(ref("active"), next);
+      await new Promise(resolve => setTimeout(resolve, 1150));
+      page().querySelector(".undolink").click();
+      equal(page().classList.contains("reading-page-reverse"), true);
+      await new Promise(resolve => setTimeout(resolve, 1150));
+      equal(ref("active"), first);
+      equal(ref("preview"), next);
+    });
+    await run("Первое чтение дополнительного расписания также перелистывает книгу", async () => {
+      const id = "test-motion-extra";
+      window.ogPlanAdd({id,name:"Притчи",books:["Притч."],start:app.today(),by:"chapters",amount:1});
+      const page = () => element('[data-schedule-id="' + id + '"] .reading-book-page');
+      window.ogPlanMark(id);
+      equal(page().classList.contains("reading-page-turn"), true);
+      equal(page().querySelectorAll(".reading-turn-overlay").length, 2);
+      await new Promise(resolve => setTimeout(resolve, 1150));
+      equal(page().classList.contains("reading-page-turn"), false);
+      equal(getComputedStyle(page().querySelector(".reading-book-preview"), "::after").content, '""');
+    });
+    finishReport();
+    return;
+  }
+
   function answer(id, value) {
     const buttons = document.querySelectorAll(`#quiz .qcard[data-id="${id}"] .qopt`);
     const button = [...buttons].find(option => option.textContent === value);
@@ -560,7 +632,8 @@
     mark(1);
     const firstSpread=element("#testaments .tcard:first-of-type .reading-book-page");
     equal(firstSpread.querySelector(".reading-book-active .name").textContent,oldRef);
-    equal(firstSpread.classList.contains("reading-page-turn"),false);
+    equal(firstSpread.classList.contains("reading-page-turn"),!window.OgonekProgressVisual.reduceMotion());
+    if(firstSpread.classList.contains("reading-page-turn"))await new Promise(resolve=>setTimeout(resolve,1150));
     const secondRef=firstSpread.querySelector(".reading-book-preview .name").textContent;
     mark(1);
     const page=element("#testaments .tcard:first-of-type .reading-book-page");
@@ -1086,9 +1159,5 @@
     equal(app.getState().bkCel.k,["b@Флм.","b@2 Ин."]);
   });
 
-  const report = document.createElement("pre");
-  report.id = "browser-test-report";
-  report.dataset.result = failures ? "fail" : "pass";
-  report.textContent = results.join("\n");
-  document.body.append(report);
+  finishReport();
 })();

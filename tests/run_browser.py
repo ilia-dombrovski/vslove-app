@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class AppHandler(SimpleHTTPRequestHandler):
     def do_GET(self):
-        if self.path not in {"/", "/?restore=1", "/?startup=1"}:
+        if self.path not in {"/", "/?restore=1", "/?startup=1", "/?motion=1"}:
             return super().do_GET()
 
         html = (ROOT / "index.html").read_text(encoding="utf-8")
@@ -29,7 +29,7 @@ class AppHandler(SimpleHTTPRequestHandler):
             }
             import_map = json.dumps({"imports": imports})
             html = html.replace("</head>", f'<script type="importmap">{import_map}</script></head>', 1)
-        if self.path == "/":
+        if self.path in {"/", "/?motion=1"}:
             html = html.replace("</body>", '<script src="/tests/browser.js"></script></body>', 1)
         body = html.encode("utf-8")
         self.send_response(200)
@@ -89,30 +89,31 @@ def main():
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
-            with tempfile.TemporaryDirectory(prefix="ogonek-browser-") as profile:
-                run = subprocess.run(
-                    [
-                        chrome, "--headless", "--disable-background-networking",
-                        "--force-prefers-reduced-motion", "--no-first-run",
-                        # The suite now contains several intentional animation
-                        # waits and async profile/startup scenarios. Allow the
-                        # complete report to be produced, not a partial DOM.
-                        "--virtual-time-budget=25000",
-                        f"--user-data-dir={profile}", "--dump-dom",
-                        f"http://127.0.0.1:{server.server_port}/",
-                    ],
-                    capture_output=True, encoding="utf-8", timeout=90,
-                )
+            failed = False
+            for motion in (False, True):
+                with tempfile.TemporaryDirectory(prefix="ogonek-browser-") as profile:
+                    flags = [] if motion else ["--force-prefers-reduced-motion"]
+                    path = "/?motion=1" if motion else "/"
+                    run = subprocess.run(
+                        [
+                            chrome, "--headless", "--disable-background-networking",
+                            *flags, "--no-first-run",
+                            "--virtual-time-budget=25000",
+                            f"--user-data-dir={profile}", "--dump-dom",
+                            f"http://127.0.0.1:{server.server_port}{path}",
+                        ],
+                        capture_output=True, encoding="utf-8", timeout=90,
+                    )
+                report = TestReport()
+                report.feed(run.stdout)
+                if run.returncode or report.result is None:
+                    raise SystemExit(f"Браузер не вернул результаты ({run.returncode}).\n{run.stderr}")
+                print("".join(report.lines).strip())
+                failed = failed or report.result != "pass"
         finally:
             server.shutdown()
             thread.join()
-
-    report = TestReport()
-    report.feed(run.stdout)
-    if run.returncode or report.result is None:
-        raise SystemExit(f"Браузер не вернул результаты ({run.returncode}).\n{run.stderr}")
-    print("".join(report.lines).strip())
-    return 0 if report.result == "pass" else 1
+    return int(failed)
 
 
 if __name__ == "__main__":
