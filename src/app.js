@@ -1026,6 +1026,24 @@ function gemDiscardUnanswered(){
 }
 function gemPending(){const g=state.gems;return Object.keys(g.review||{}).filter(id=>gemLocalMatch(g.review[id])&&!(g.corrected||{})[id]);}
 function gemButton(label,fn,cls="btn-gem"){const b=el("button",cls,label);b.type="button";b.addEventListener("click",fn);return b}
+const verseKnowledge=window.OgonekVerseKnowledge;
+function knowledgeCount(){return verseKnowledge.count(GEM_MATCH_VERSES,state.verseKnowledge.mastered)}
+function pearlIcon(){const icon=el("span","pearl-icon");icon.setAttribute("aria-hidden","true");return icon}
+function startVerseKnowledge(){
+  const vv=verseKnowledge.round(GEM_MATCH_VERSES,state.verseKnowledge.mastered);
+  if(vv.length!==verseKnowledge.SIZE){toast("Недостаточно стихов для задания");return}
+  openGem({knowledge:true,qs:[{kind:"match",id:"verse-knowledge",verses:vv}],res:[],review:false});
+}
+function answerVerseKnowledge(r,it,pairs){
+  if(gemRun!==r||r.feedback)return;
+  const result=verseKnowledge.grade(it.verses,pairs,state.verseKnowledge.mastered);
+  if(!result)return;
+  state.verseKnowledge.mastered=result.mastered;
+  r.res.push(result.right===verseKnowledge.SIZE);r.feedback={ok:result.right===verseKnowledge.SIZE,...result};
+  save();drawGemQ();
+  vibrate(result.right===verseKnowledge.SIZE?[30]:[160]);
+  if(result.gain){const sheet=document.querySelector(".gmodal .fsheet");if(sheet){const rc=sheet.getBoundingClientRect();burst(rc.left+rc.width/2,rc.top+60,36)}}
+}
 function renderGems(){
   const g=state.gems,chip=$("gemChipText"),box=$("gemsBody");
   if(chip)chip.textContent=String(g.n);
@@ -1060,6 +1078,14 @@ function renderGems(){
     if(pending.length){const b=gemButton("Повторить · "+pending.length,startGemReview,"gem-small-action");b.setAttribute("aria-label","Повторить ошибки: "+pending.length);actions.append(b)}
     box.append(actions);
   }
+  const knowledge=gemButton("",startVerseKnowledge,"gem-knowledge-card");
+  const knowledgeLabel=el("span","gem-knowledge-label");
+  knowledgeLabel.append(el("b",null,"Знание стихов"),el("small",null,"5 стихов · 5 мест Писания"));
+  const pearlCount=el("span","gem-knowledge-count");
+  pearlCount.append(pearlIcon(),el("b",null,String(knowledgeCount())),el("small",null,"из "+verseKnowledge.bank(GEM_MATCH_VERSES).length));
+  knowledge.append(knowledgeLabel,pearlCount);
+  knowledge.setAttribute("aria-label","Знание стихов. Жемчужины: "+knowledgeCount()+" из "+verseKnowledge.bank(GEM_MATCH_VERSES).length);
+  box.append(knowledge);
   const footer=el("div","gem-footer");
   const help=el("details","gem-help");help.open=helpOpen;
   const title=el("summary",null,"Как это работает");title.append(el("span","gem-help-arrow","⌄"));
@@ -1184,32 +1210,49 @@ function gemAnswer(it,ok,answer,choice){
   vibrate(ok?[30]:[160]);drawGemQ()
 }
 function drawGemQ(){
-  const sheet=document.querySelector(".gmodal .fsheet");if(!sheet||!gemRun)return;if(gemMatchCleanup){gemMatchCleanup();gemMatchCleanup=null;}clearTimeout(gemFeedbackTimer);gemFeedbackTimer=null;sheet.classList.remove("gem-flash-right","gem-flash-wrong","gem-match-sheet");sheet.textContent="";sheet.scrollTop=0;
+  const sheet=document.querySelector(".gmodal .fsheet");if(!sheet||!gemRun)return;if(gemMatchCleanup){gemMatchCleanup();gemMatchCleanup=null;}clearTimeout(gemFeedbackTimer);gemFeedbackTimer=null;sheet.classList.remove("gem-flash-right","gem-flash-wrong","gem-match-sheet","gem-knowledge-sheet");sheet.textContent="";sheet.scrollTop=0;
   const r=gemRun,g=state.gems;
   if(gemFailed(r)&&!r.feedback){finishGem();return}
   const i=r.feedback?r.res.length-1:r.res.length,it=r.qs[i];
   if(!it){finishGem();return}
-  const head=el("div","fhead"),ht=el("div"),title=el("h2","gem-question-title",r.review?"Повторение ":"Вопрос ");title.append(el("span","gem-question-current",String(i+1)),document.createTextNode(" из "),el("span","gem-question-total",String(r.review?r.qs.length:GEM_N)));ht.append(title);
-  const x=gemButton("×",closeGem,"fclose");x.setAttribute("aria-label","Закрыть и продолжить позже");head.append(ht,x);sheet.append(head);
-  if(!r.review||r.qs.length<=20){const prog=el("div","gprog");for(let j=0;j<r.qs.length;j++)prog.append(el("i",j<r.res.length?(r.res[j]?"ok":"no"):j===i?"now":null));sheet.append(prog);}
+  const head=el("div","fhead"),ht=el("div"),title=el("h2","gem-question-title",r.knowledge?"Знание стихов":r.review?"Повторение ":"Вопрос ");if(!r.knowledge)title.append(el("span","gem-question-current",String(i+1)),document.createTextNode(" из "),el("span","gem-question-total",String(r.review?r.qs.length:GEM_N)));ht.append(title);
+  const x=gemButton("×",r.knowledge?openGemMenu:closeGem,"fclose");x.setAttribute("aria-label",r.knowledge?"Вернуться к Алмазам":"Закрыть и продолжить позже");head.append(ht,x);sheet.append(head);
+  if(!r.knowledge&&(!r.review||r.qs.length<=20)){const prog=el("div","gprog");for(let j=0;j<r.qs.length;j++)prog.append(el("i",j<r.res.length?(r.res[j]?"ok":"no"):j===i?"now":null));sheet.append(prog);}
   const answered=!!r.feedback;
   if(it.kind==="match"){
     sheet.classList.add("gem-match-sheet");
+    if(r.knowledge){
+      sheet.classList.add("gem-knowledge-sheet");
+      title.id="gemKnowledgeTitle";sheet.setAttribute("aria-labelledby",title.id);
+      if(answered){
+        const result=el("div","gem-knowledge-result");
+        result.setAttribute("role","status");
+        const reward=el("span","gem-knowledge-gain");
+        reward.append(pearlIcon(),document.createTextNode("+"+r.feedback.gain+" "+plural(r.feedback.gain,"жемчужина","жемчужины","жемчужин")));
+        result.append(el("b",null,"Правильно: "+r.feedback.right+"/"+verseKnowledge.SIZE),reward);
+        sheet.append(result);
+      }else{
+        const info=el("div","gem-knowledge-info");
+        const balance=el("span","gem-knowledge-balance");balance.append(pearlIcon(),document.createTextNode(String(knowledgeCount())));
+        info.append(el("span",null,"За каждый новый правильно сопоставленный стих — 1 жемчужина."),balance);sheet.append(info);
+      }
+    }
     sheet.append(el("div","qtext","Соедините ссылки и стихи"));
-    const vv=it.verses,ids=[0,1,2],ns="http://www.w3.org/2000/svg";
+    const vv=it.verses,ids=vv.map((_,j)=>j),ns="http://www.w3.org/2000/svg";
     if(!r.matchDraft||r.matchDraft.id!==it.id){
       r.matchDraft={id:it.id,order:gemShuffle(ids),refOrder:gemShuffle(ids),pairs:{},selected:null};
       // Исключаем совпадение всех трёх по горизонтали.
       if(r.matchDraft.order.every((j,n)=>j===r.matchDraft.refOrder[n]))r.matchDraft.order.push(r.matchDraft.order.shift());
     }
     const draft=r.matchDraft,pairs=draft.pairs;
-    const persist=()=>{if(!r.review&&g.active===r)save()};
+    const persist=()=>{if(!r.knowledge&&!r.review&&g.active===r)save()};
     const board=el("div","gem-match-board"),left=el("div","gem-match-column"),right=el("div","gem-match-column"),overlay=document.createElementNS(ns,"svg");
     overlay.style.cssText="position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:2";
-    overlay.setAttribute("aria-hidden","true");board.append(left,right,overlay);
+    overlay.setAttribute("aria-hidden","true");board.style.gridTemplateRows="repeat("+ids.length+",auto)";board.append(left,right,overlay);
     const refNodes={},verseNodes={};
     const check=gemButton("Проверить",()=>{
-      if(Object.keys(pairs).length!==3)return;
+      if(Object.keys(pairs).length!==ids.length)return;
+      if(r.knowledge){answerVerseKnowledge(r,it,pairs);return}
       const ok=ids.every(j=>pairs[j]===j);
       gemAnswer(it,ok,null);
     },"btn-main");
@@ -1239,7 +1282,7 @@ function drawGemQ(){
         verseNodes[j].style.borderColor=used?"#37b6e8":"";
         if(answered){refNodes[j].disabled=true;verseNodes[j].disabled=true;refNodes[j].style.opacity="1";verseNodes[j].style.opacity="1";if(Object.prototype.hasOwnProperty.call(pairs,j))refNodes[j].style.borderColor=pairs[j]===j?"var(--ok)":"#d64545";const from=Object.keys(pairs).find(k=>pairs[k]===j);if(from!==undefined)verseNodes[j].style.borderColor=+from===j?"var(--ok)":"#d64545";}
       }
-      check.disabled=Object.keys(pairs).length!==3;
+      check.disabled=Object.keys(pairs).length!==ids.length;
       drawLines();
     }
     function connect(from,to){
@@ -1252,7 +1295,7 @@ function drawGemQ(){
         if(skipClick){skipClick=false;return}
         draft.selected=draft.selected===j?null:j;persist();refresh()
       },"qopt");
-      b.classList.add("gem-match-ref");b.style.gridRow=String(row+1);
+      b.classList.add("gem-match-ref");b.style.gridRow=String(row+1);if(r.knowledge)b.dataset.knowledgeRef=String(j);
       b.addEventListener("pointerdown",e=>{
         if(answered||e.button!==0||drag)return;
         skipClick=false;drag={j,id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,moved:false};
@@ -1286,16 +1329,16 @@ function drawGemQ(){
         connect(draft.selected,j)
       },"qopt");
       b.dataset.gemVerse=String(j);
-      b.classList.add("gem-match-verse");b.style.gridRow=String(row+1);
+      b.classList.add("gem-match-verse");b.style.gridRow=String(row+1);if(r.knowledge&&answered&&pairs[j]!==j){b.append(el("small","gem-knowledge-correction",vv[j].book+" "+vv[j].cv))}
       verseNodes[j]=b;right.append(b);
     });
-    sheet.append(board);if(!answered)sheet.append(check);refresh();if(!answered)persist();
+    sheet.append(board);if(!answered)sheet.append(check);else if(r.knowledge)sheet.append(gemButton("Следующие 5 стихов",startVerseKnowledge,"btn-main"));refresh();if(!answered)persist();
     window.addEventListener("resize",drawLines);
     const observer=typeof ResizeObserver==="function"?new ResizeObserver(drawLines):null;
     if(observer)observer.observe(board);
     const frame=requestAnimationFrame(drawLines);
     gemMatchCleanup=()=>{window.removeEventListener("resize",drawLines);if(observer)observer.disconnect();cancelAnimationFrame(frame)};
-    if(answered)gemFeedback(sheet,r);
+    if(answered&&!r.knowledge)gemFeedback(sheet,r);
     return;
   }
   sheet.append(el("div","qref",it.chap?"Номер главы":"Знание текста · Восстановительный перевод"),el("div","qtext",it.q[0]));
