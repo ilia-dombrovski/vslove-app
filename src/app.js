@@ -1457,14 +1457,13 @@ function drawGemQ(){
     }
     function line(a,b,temp=false,color="#37b6e8",lane=.5){
       const p=document.createElementNS(ns,"path"),edge=a.edge??a.x;
-      const middle=edge+(b.x-edge)*lane;
       const y=a.y+(a.dy||0)*6;
-      const lead=a.dy?`M${a.x} ${a.y} C${a.x} ${a.y+(a.dy||0)*4} ${a.x+2} ${y} ${a.x+7} ${y} L${edge} ${y}`:`M${a.x} ${a.y}`;
-      const dx=b.x-edge, r=Math.min(Math.abs(dx)*.45,12);
-      const c1=edge+Math.max(0,Math.min(dx,middle-edge+r*.3));
-      const c2=edge+Math.max(0,Math.min(dx,middle-edge-r*.3));
-      p.setAttribute("d",lead+` C${c1} ${y} ${c2} ${b.y} ${b.x} ${b.y}`);
-      p.setAttribute("fill","none");p.setAttribute("stroke",color);p.setAttribute("stroke-width",temp?"2":"2.5");p.setAttribute("stroke-linecap","round");
+      const lead=a.dy?`M${a.x} ${a.y} C${a.x} ${a.y+a.dy*4} ${a.x+3} ${y} ${a.x+7} ${y} L${edge} ${y}`:`M${a.x} ${a.y}`;
+      const dx=b.x-edge, laneX=edge+dx*lane;
+      const d=lead+` C${laneX} ${y} ${laneX} ${y+(b.y-y)*.25} ${laneX} ${(y+b.y)/2} S${laneX} ${b.y} ${b.x} ${b.y}`;
+      p.setAttribute("d",d);
+      if(!temp){const halo=document.createElementNS(ns,"path");halo.setAttribute("d",d);halo.setAttribute("fill","none");halo.setAttribute("stroke","var(--bg,#080b1c)");halo.setAttribute("stroke-width","5");halo.setAttribute("stroke-linecap","round");overlay.append(halo);}
+      p.setAttribute("fill","none");p.setAttribute("stroke",color);p.setAttribute("stroke-width",temp?"1.5":"1.7");p.setAttribute("stroke-linecap","round");
       if(temp)p.setAttribute("stroke-dasharray","4 3");
       overlay.append(p);
     }
