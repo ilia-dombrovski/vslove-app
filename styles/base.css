@@ -1772,3 +1772,11 @@ body[data-reader-mode="classic"] .reading-turn-overlay{display:none!important}
 .gem-current-test:active{background:rgba(40,100,147,.52);animation:none}
 @keyframes gem-current-test-pulse{0%,100%{border-color:rgba(89,180,244,.4);box-shadow:0 0 0 0 rgba(71,168,242,0)}50%{border-color:rgba(120,207,255,.95);box-shadow:0 0 0 4px rgba(71,168,242,.12),0 0 17px rgba(71,168,242,.13)}}
 @media(prefers-reduced-motion:reduce){.gem-menu-sheet .gem-diamond-section .gem-current-test{animation:none;border-color:rgba(120,207,255,.8)}}
+
+/* Highlight only the maximum reward still attainable in the unfinished test. */
+.gem-menu-sheet .gem-diamond-section .gem-possible-reward{appearance:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;width:100%;font:inherit;color:inherit;text-align:center;cursor:pointer;border:1.5px solid rgba(112,202,255,.9)!important;background:rgba(38,91,142,.3)!important;box-shadow:0 0 0 0 rgba(78,180,255,0);animation:gem-reward-breathe 2.2s ease-in-out infinite}
+.gem-menu-sheet .gem-diamond-section .gem-possible-reward:focus-visible{outline:2px solid #91d7ff;outline-offset:3px}
+.gem-menu-sheet .gem-diamond-section .gem-possible-reward:active{animation:none;background:rgba(49,121,178,.48)!important}
+.gem-possible-hint{margin:2px 0 0;color:#a8bedb;font-size:12px;line-height:1.45;text-align:center}
+@keyframes gem-reward-breathe{0%,100%{border-color:rgba(112,202,255,.45);box-shadow:0 0 0 0 rgba(78,180,255,0)}50%{border-color:rgba(145,218,255,1);box-shadow:0 0 0 4px rgba(78,180,255,.16),0 0 15px rgba(78,180,255,.22)}}
+@media(prefers-reduced-motion:reduce){.gem-menu-sheet .gem-diamond-section .gem-possible-reward{animation:none;border-color:#91d7ff!important}}
