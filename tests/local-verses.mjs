@@ -27,3 +27,26 @@ assert(!app.includes("gemBibleQuizCrop")&&!app.includes("openGemBibleGallery")&&
 assert(!read("index.html").includes("bible-crop-measured"));
 assert(!read("styles/base.css").includes("gem-bible-gallery"));
 console.log("Restored local verse bank and saved-question compatibility");
+
+vm.runInContext(read("src/verse-knowledge.js"),ctx);
+vm.runInContext(`
+const knowledge=window.OgonekVerseKnowledge;
+const full=knowledge.bank(window.OgonekImportantVerses);
+if(full.length!==1185)throw Error("Not all verses are available");
+const perfect={0:0,1:1,2:2,3:3,4:4};
+let mastered=[];
+for(let i=0;i<300&&mastered.length<full.length;i++){
+  const round=knowledge.round(full,mastered);
+  if(round.length!==5||new Set(round.map(knowledge.key)).size!==5||new Set(round.map(v=>v.text.trim())).size!==5)throw Error("Invalid five-verse round");
+  const mixed=knowledge.grade(round,{0:0,1:2,2:1,3:3,4:4},[]);
+  if(mixed.right!==3||mixed.gain!==3)throw Error("Incorrect partial reward");
+  const result=knowledge.grade(round,perfect,mastered);
+  if(result.right!==5||result.gain<1)throw Error("No new verse mastered");
+  if(knowledge.grade(round,perfect,result.mastered).gain!==0)throw Error("Repeated reward");
+  if(knowledge.grade(round,{0:0},mastered)!==null)throw Error("Incomplete submission accepted");
+  mastered=result.mastered;
+}
+if(knowledge.count(full,mastered)!==1185)throw Error("Some verses cannot be mastered");
+if(knowledge.round(full,mastered).length!==5)throw Error("Practice unavailable after completion");
+`,ctx);
+console.log("Verse knowledge: all 1185 verses, five unique pairs, partial credit, no repeat rewards");

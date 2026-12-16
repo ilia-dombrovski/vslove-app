@@ -428,6 +428,35 @@
     equal(element("#gemChipText").textContent,"19");
   });
 
+  await run("Знание стихов доступно сразу и награждает жемчужинами, не алмазами", () => {
+    const saved=app.fresh();saved.gems.n=18;
+    app.setState({...saved,planChosen:true});
+    const chip=element("#gemChip");
+    chip.click();
+    try{
+      element(".gem-knowledge-card").click();
+      const sheet=element(".gem-knowledge-sheet");
+      const refs=[...sheet.querySelectorAll(".gem-match-ref")];
+      const verses=[...sheet.querySelectorAll(".gem-match-verse")];
+      equal(refs.length,5);equal(verses.length,5);
+      const check=element(".gem-knowledge-sheet .btn-main");
+      equal(check.disabled,true);
+      for(const ref of refs){
+        ref.click();
+        sheet.querySelector('[data-gem-verse="'+ref.dataset.knowledgeRef+'"]').click();
+      }
+      equal(check.disabled,false);
+      check.click();
+      equal(element(".gem-knowledge-result b").textContent,"Правильно: 5/5");
+      equal(app.getState().verseKnowledge.mastered.length,5);
+      equal(app.getState().gems.n,18);
+      element(".gem-knowledge-sheet .fclose").click();
+      equal(element(".gem-knowledge-count b").textContent,"5");
+      app.setState(app.getState());
+      equal(element(".gem-knowledge-count b").textContent,"5");
+    }finally{document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))}
+  });
+
   await run("Объёмный алмаз открывает меню, затем выбранный тест", () => {
     const plan=window.OgonekBibleSchedule.buildSched({id:"spb"});
     const progress={read:plan.plan.map((_,i)=>i),log:[]};
