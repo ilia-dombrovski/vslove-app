@@ -52,20 +52,18 @@ function count(verses,mastered=[]){
   const known=new Set(mastered);
   return bank(verses).filter(v=>known.has(key(v))).length;
 }
-function wordsMatch(verse,answer){
-  // Five or six distinct word occurrences from the verse, in any order.
-  // Count occurrences so repeating one word cannot satisfy multiple positions.
+function wordProgress(verse,answer){
+  // Ignore extra or incorrect words. Count only available occurrences of verse words.
   const words=s=>String(s||"").toLocaleLowerCase("ru").replace(/ё/g,"е").replace(/[^\p{L}\p{N}]+/gu," ").trim().split(/\s+/).filter(Boolean);
-  const target=words(verse),given=words(answer);
-  if(given.length<5||given.length>6)return false;
   const counts=new Map();
-  target.forEach(w=>counts.set(w,(counts.get(w)||0)+1));
-  return given.every(w=>{
-    const n=counts.get(w)||0;
-    if(!n)return false;
-    counts.set(w,n-1);
-    return true;
+  words(verse).forEach(w=>counts.set(w,(counts.get(w)||0)+1));
+  let correct=0;
+  words(answer).forEach(w=>{
+    const available=counts.get(w)||0;
+    if(available>0){correct++;counts.set(w,available-1)}
   });
+  return {correct:Math.min(correct,5),complete:correct>=5};
 }
-return {SIZE,key,bank,round,grade,count,wordsMatch};
+function wordsMatch(verse,answer){return wordProgress(verse,answer).complete}
+return {SIZE,key,bank,round,grade,count,wordsMatch,wordProgress};
 })();
