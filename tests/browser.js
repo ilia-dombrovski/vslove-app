@@ -108,6 +108,49 @@
     } finally { host.remove(); }
   });
 
+  await run("Местность в профиле — компактная ссылка с названием города", async () => {
+    let locality = {ownCity:"spb", ownCityPublic:false}, saved = null;
+    const host = window.OgonekGlobe.createLocalityEditor({
+      getState: () => locality,
+      onSave: async (id, show) => {
+        saved = {id, show};
+        locality = {ownCity:id, ownCityPublic:show};
+        return true;
+      }
+    });
+    document.body.append(host);
+    try {
+      host.dispatchEvent(new Event("localitysettings"));
+      await Promise.resolve();
+      const link = host.querySelector(".locality-profile-button");
+      const label = link.querySelector(".locality-profile-title");
+      const edit = host.querySelector(".glocaledit");
+      const input = edit.querySelector("input[type=search]");
+      equal(link.textContent,"Санкт-Петербург");
+      equal(getComputedStyle(link).borderTopWidth,"0px");
+      equal(getComputedStyle(link).backgroundColor,"rgba(0, 0, 0, 0)");
+      equal(getComputedStyle(label).textDecorationLine,"underline");
+      equal(link.getBoundingClientRect().width < host.getBoundingClientRect().width,true);
+      equal(edit.hidden,true);
+      link.click();
+      equal(edit.hidden,false);
+      equal(input.value,"Санкт-Петербург");
+      equal(edit.querySelector("input[type=checkbox]").checked,false);
+      input.value = "Минск"; input.dispatchEvent(new Event("input"));
+      const city = [...edit.querySelectorAll(".gcityrow")].find(b => b.querySelector("span")?.textContent === "Минск");
+      if (!city) throw Error("Город не найден в подсказках");
+      city.click(); edit.querySelector(".gcitysave").click();
+      for (let i=0;i<8;i++) await Promise.resolve();
+      equal(saved,{id:"minsk",show:false});
+      equal(edit.hidden,true);
+      equal(link.textContent,"Минск");
+      locality = {ownCity:"",ownCityPublic:false};
+      host.dispatchEvent(new Event("localitysettings"));
+      await Promise.resolve();
+      equal(link.textContent,"Выбрать местность");
+    } finally { host.remove(); }
+  });
+
   await run("Заставка ждёт облачный прогресс после подтверждения входа", async () => {
     const frame = document.createElement("iframe");
     frame.hidden = true;

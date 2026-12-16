@@ -219,15 +219,11 @@
 .gmodal .gmodes button{flex:1;background:transparent;border:0;border-radius:9px;color:#aab2d1;padding:9px 5px;font:inherit;font-weight:600;cursor:pointer}
 .gmodal .gmodes button[aria-pressed=true]{background:#293451;color:#ffdcaa}
 .gmodal .gchips[hidden],.gmodal .gisl[hidden]{display:none}
-.locality-profile{margin:8px 0 12px;min-width:0}
-.locality-profile-button{display:flex;align-items:center;gap:8px;box-sizing:border-box;width:100%;min-height:48px;padding:10px 12px;border:1px solid #465373;border-radius:12px;background:#202944;color:#eef0fa;font:inherit;text-align:left;cursor:pointer}
-.locality-unset .locality-profile-button{border-color:#e8a65a;background:#342b34;box-shadow:0 0 0 2px rgba(232,166,90,.13)}
-.locality-profile-title{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
-.locality-profile-pin{flex:none;color:#e8a65a;width:22px;height:22px}
-.locality-profile-pin svg{width:100%;height:100%}
-.locality-profile-new{flex:none;font-size:.7rem;font-weight:700;color:#ffdcaa}
-.locality-profile-new[hidden],.locality-profile .glocaledit[hidden]{display:none}
-.locality-profile-chevron{font-size:1.35rem;color:#aab2d1;flex:none}
+.locality-profile{margin:0;min-width:0}
+.locality-profile-button{display:inline-flex;align-items:center;box-sizing:border-box;width:auto;max-width:100%;min-height:32px;padding:4px 0;border:0;border-radius:0;background:transparent;color:var(--link);font:inherit;font-size:.92rem;text-align:left;cursor:pointer}
+.locality-profile-title{min-width:0;overflow-wrap:anywhere;font-weight:500;text-decoration:underline;text-underline-offset:3px}
+.locality-profile-button:focus-visible{outline:2px solid var(--link);outline-offset:3px}
+.locality-profile .glocaledit[hidden]{display:none}
 .locality-profile .glocaledit{margin-top:5px;color:#eef0fa}
 .locality-profile .glocaledit input{background:#202944;color:#eef0fa;border:1px solid #465373;border-radius:10px;font:inherit}
 .locality-profile button:disabled{opacity:.6}
@@ -925,9 +921,9 @@
     addCss();
     const host=el("section","locality-profile"), choose=el("button","locality-profile-button"), edit=el("div","glocaledit");
     choose.type="button";edit.hidden=true;
-    const label=el("span","locality-profile-title","Выбрать местность"), badge=el("span","locality-profile-new","Новое");
-    const pin=el("span","locality-profile-pin");pin.setAttribute("aria-hidden","true");pin.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>';
-    choose.append(pin,label,badge,el("span","locality-profile-chevron","›"));
+    const label=el("span","locality-profile-title","Выбрать местность");
+    choose.append(label);
+    choose.setAttribute("aria-label","Выбрать местность");
     choose.setAttribute("aria-expanded","false");
     host.append(choose,edit);
     const getState=()=>config.getState()||{};
@@ -997,10 +993,11 @@
     }
     const syncTools=async()=>{
       const rev=++toolRev,id=getState().ownCity;
-      choose.disabled=saving;updateStatus();badge.hidden=!!id;host.classList.toggle("locality-unset",!id);
+      choose.disabled=saving;updateStatus();
       const city=await resolveCity(id);
       if(rev!==toolRev||!choose.isConnected)return;
-      label.textContent=city?"Моя местность: "+placeLabel(city):"Выбрать местность";
+      label.textContent=city?placeLabel(city):"Выбрать местность";
+      choose.setAttribute("aria-label",city?"Изменить местность: "+placeLabel(city):"Выбрать местность");
       if(!editing&&!saving&&!edit.hidden){
         pendingCity=city;query.value=city?placeLabel(city):"";prefs.hidden=!city;
         selected.textContent=city?"Выбрано: "+placeLabel(city):"";remove.hidden=!getState().ownCity;
