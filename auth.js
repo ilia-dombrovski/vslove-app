@@ -5,7 +5,7 @@ import { createEncouragementService } from "./src/encouragement-service.js?v=gen
 import { createFriendActions, pendingFriendRequests, createCoalescedUpdate, buildFriendPreviews, friendListPhase, createProfileNavigation } from "./src/friend-actions.js?v=20261127-profile-open";
 import { createEncouragementConfig } from "./src/encouragement-config.js?v=flame-words-1";
 import { createFriendLookup } from "./src/friend-lookup.js?v=refactor10";
-import { shrinkPhoto, createProfilePhotoActions } from "./src/profile-photo.js?v=20261216-photo-actions";
+import { shrinkPhoto, createProfilePhotoActions } from "./src/profile-photo.js?v=20261216-direct-photo";
 import { fKeys,fLabel,fShort,fDone,fRef,fUrl,fLit,fGlobeReadToday,fProfileReadToday,fScheduleReadToday,fLiveAhead } from "./src/friend-progress.js?v=live-pace-1";
 
 import { markGoogleRedirect, restoreGoogleSession, googleSignInMode } from "./src/auth-startup.js?v=20261203-single-login";
@@ -943,7 +943,7 @@ async function main() {
      const x = el("button", "fclose", "×"); x.type = "button"; x.setAttribute("aria-label", "Закрыть"); x.addEventListener("click", closeProfile);
     const avatar = avatarEl(d.name, d.photo, 64, isMe ? myPhotoHQ() : (d.photoHQ || ""), isMe ? "button" : "div");
     head.append(avatar, ht, x);
-    let photoActions = null, nameEditor = null;
+    let nameEditor = null;
     if (isMe) {
       const nameAction = el("button", "profile-name-action", d.name || "Читатель");
       nameAction.type = "button";
@@ -955,8 +955,11 @@ async function main() {
         const fresh = avatarEl(myName(), myPhoto(), 64, myPhotoHQ());
         avatar.replaceChildren(...fresh.childNodes);
       };
-      photoActions = createProfilePhotoActions(avatar, {
-        view: () => O().photoZoom(myPhotoHQ() || myPhoto(), myName(), getComputedStyle(avatar).backgroundColor, avatar.textContent),
+      createProfilePhotoActions(avatar, {
+        view: actions => {
+          const update = O().photoZoom(myPhotoHQ() || myPhoto(), myName(), getComputedStyle(avatar).backgroundColor, avatar.textContent, actions);
+          return () => update(myPhotoHQ() || myPhoto(), getComputedStyle(avatar).backgroundColor, avatar.textContent);
+        },
         change: async file => {
           try {
             const photo = await shrinkPhoto(file);
@@ -1150,7 +1153,6 @@ async function main() {
     shelfBtn.addEventListener("click", () => O().openBooks(isMe ? null : bl, isMe ? null : (d.name || "").split(" ")[0], isMe ? null : d.ministryBooks));
     sheet.append(head);
     if (nameEditor) sheet.append(nameEditor);
-    if (photoActions) sheet.append(photoActions);
     let localityEditor=null;
     if(isMe&&!window.VSloveReaderMode?.isClassic()&&window.OgonekGlobe?.createLocalityEditor){
       startLocalities();
