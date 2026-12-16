@@ -1041,7 +1041,7 @@ function knowledgeNormalize(s){return String(s||"").toLocaleLowerCase("ru").repl
 function knowledgeRef(s){return knowledgeNormalize(s).replace(/[.\\s]/g,"").replace(/[–—]/g,"-")}
 function knowledgeStage(stage,verses){
   state.verseKnowledge.progress={stage,verses};save();
-  openGem({knowledge:true,stage,verses,qs:[{kind:"knowledge-input",id:"knowledge-"+stage,verses}],res:[],review:false});
+  openGem({knowledge:true,stage,verses,qs:[{kind:stage===1?"match":"knowledge-input",id:"knowledge-"+stage,verses}],res:[],review:false});
 }
 function knowledgeInput(sheet,r,it){
   const stage=r.stage,verses=it.verses;
