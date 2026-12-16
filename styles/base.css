@@ -1685,3 +1685,7 @@ body[data-reader-mode="classic"] .reading-turn-overlay{display:none!important}
 .gem-ruby-section .knowledge-stage-tile:disabled .ruby-excavation{filter:saturate(.6)}
 .gem-ruby-section .knowledge-stage-tile:not(:disabled):active .ruby-excavation{transform:scale(1.07)}
 @media(max-width:370px){.gem-ruby-section .knowledge-stage-tile{grid-template-columns:58px minmax(0,1fr) auto;gap:7px;padding:9px 7px}.ruby-excavation{transform:scale(.88);transform-origin:left center;width:58px}}
+
+/* Jewel menu: remove the enclosing frame, retain distinct diamond/ruby panels. */
+.gem-menu-modal .gem-menu-sheet{border:0!important;box-shadow:none!important;background:transparent!important;border-radius:0!important;padding:10px 12px!important}
+.gem-menu-modal .gem-menu-head{padding:0 2px 6px}
