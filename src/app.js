@@ -1444,27 +1444,17 @@ function drawGemQ(){
     },"btn-main");
     function point(btn,side,target=null){
       const b=board.getBoundingClientRect(),q=btn.getBoundingClientRect();
-      const t=target?.getBoundingClientRect(),delta=t?t.top+t.height/2-q.top-q.height/2:0;
-      const dy=Math.abs(delta)>q.height/2+12?Math.sign(delta):0;
-      const edge=q.right-b.left;
-      const clear=dy&&Object.values(refNodes).every(node=>{
-        if(node===btn)return true;
-        const n=node.getBoundingClientRect();
-        const y=dy>0?q.bottom:q.top;
-        return dy>0?!(n.top<y+10&&n.bottom>y):!(n.bottom>y-10&&n.top<y);
-      });
-      return clear?{x:q.left+q.width/2-b.left,y:(dy>0?q.bottom:q.top)-b.top,dy,edge}:{x:(side==="left"?q.right:q.left)-b.left,y:q.top+q.height/2-b.top,dy:0,edge};
+      return {x:(side==="left"?q.right:q.left)-b.left,y:q.top+q.height/2-b.top};
     }
     function line(a,b,temp=false,color="#37b6e8",lane=.5){
-      const p=document.createElementNS(ns,"path"),edge=a.edge??a.x;
-      const y=a.y+(a.dy||0)*6;
-      const lead=a.dy?`M${a.x} ${a.y} C${a.x} ${a.y+a.dy*4} ${a.x+3} ${y} ${a.x+7} ${y} L${edge} ${y}`:`M${a.x} ${a.y}`;
-      const dx=b.x-edge, laneX=edge+dx*(.18+.64*lane);
-      const midY=(y+b.y)/2;
-      const d=lead+` C${laneX} ${y} ${laneX} ${y+(midY-y)*.5} ${laneX} ${midY} C${laneX} ${midY+(b.y-midY)*.5} ${laneX} ${b.y} ${b.x} ${b.y}`;
+      const p=document.createElementNS(ns,"path");
+      const dx=b.x-a.x,dy=b.y-a.y;
+      const bend=Math.max(.24,Math.min(.76,lane));
+      const d=`M${a.x} ${a.y} C${a.x+dx*bend} ${a.y} ${a.x+dx*bend} ${b.y} ${b.x} ${b.y}`;
       p.setAttribute("d",d);
-      if(!temp){const halo=document.createElementNS(ns,"path");halo.setAttribute("d",d);halo.setAttribute("fill","none");halo.setAttribute("stroke","var(--bg,#080b1c)");halo.setAttribute("stroke-width","5");halo.setAttribute("stroke-linecap","round");overlay.append(halo);}
-      p.setAttribute("fill","none");p.setAttribute("stroke",color);p.setAttribute("stroke-width",temp?"1.5":"1.7");p.setAttribute("stroke-linecap","round");
+      p.setAttribute("fill","none");p.setAttribute("stroke",color);
+      p.setAttribute("stroke-width",temp?"1.5":"1.8");
+      p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-linejoin","round");
       if(temp)p.setAttribute("stroke-dasharray","4 3");
       overlay.append(p);
     }
