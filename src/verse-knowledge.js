@@ -52,5 +52,11 @@ function count(verses,mastered=[]){
   const known=new Set(mastered);
   return bank(verses).filter(v=>known.has(key(v))).length;
 }
-return {SIZE,key,bank,round,grade,count};
+function wordsMatch(verse,answer){
+  const words=s=>String(s||"").toLocaleLowerCase("ru").replace(/ё/g,"е").replace(/[^\\p{L}\\p{N}]+/gu," ").trim().split(/\\s+/).filter(Boolean);
+  const target=words(verse),given=words(answer);
+  if(given.length<5||given.length>6)return false;
+  return target.some((_,i)=>given.every((w,j)=>target[i+j]===w));
+}
+return {SIZE,key,bank,round,grade,count,wordsMatch};
 })();
