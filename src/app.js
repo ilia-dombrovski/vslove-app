@@ -1250,7 +1250,7 @@ function renderGems(){
     const copy=el("span","knowledge-stage-copy");
     copy.append(el("b",null,label),el("small",null,["Найди стих по ссылке","Вспомни место Писания","Освободи рубин полностью"][i]));
     button.append(rock,copy,el("span","knowledge-stage-amount",String(count)));
-    button.disabled=count===0;levels.append(button);
+    button.setAttribute("aria-label",label+". Доступно стихов: "+count);levels.append(button);
   });
   rubySection.append(levels);
   const learned=gemButton("",showLearnedVerses,"knowledge-stage-button knowledge-learned-link");
