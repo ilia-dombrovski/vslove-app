@@ -1244,9 +1244,9 @@ function renderGems(){
   ["Соедини стих и ссылку","Напиши ссылку","Вспомни слова"].forEach((label,i)=>{
     const stage=i+1,count=allVerses.filter(v=>knowledgeLevel(v)===stage).length;
     const button=gemButton("",()=>knowledgeOpenStage(stage),"knowledge-stage-button knowledge-stage-tile");
-    const rock=el("span","ruby-stage-art ruby-stage-art-"+stage);rock.setAttribute("aria-hidden","true");rock.append(el("span","ruby-stage-gem"),el("span","ruby-stage-soil"),el("span","ruby-stage-glint"));
+    const rock=el("span","ruby-stage-art ruby-stage-art-"+stage);rock.setAttribute("aria-hidden","true");rock.append(el("span","ruby-stage-gem"),el("span","ruby-stage-facets"),el("span","ruby-stage-glint"));
     const copy=el("span","knowledge-stage-copy");
-    copy.append(el("b",null,label),el("small",null,["Найди стих по ссылке","Вспомни место Писания","Освободи рубин полностью"][i]));
+    copy.append(el("b",null,label),el("small",null,["Найди стих по ссылке","Вспомни место Писания","Заверши огранку рубина"][i]));
     button.append(rock,copy,el("span","knowledge-stage-amount",String(count)));
     button.setAttribute("aria-label",label+". Доступно стихов: "+count);levels.append(button);
     if(stage<3){const arrow=el("div","ruby-stage-flow");arrow.setAttribute("aria-hidden","true");arrow.append(el("span",null,""));levels.append(arrow)}
