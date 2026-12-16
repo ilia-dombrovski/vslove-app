@@ -1239,14 +1239,6 @@ function renderGems(){
   const rubySection=el("section","gem-reward-section gem-ruby-section");
   const rubyHeading=el("div","gem-section-heading");const rubyCopy=el("div","gem-section-copy");rubyCopy.append(el("h3",null,"Рубины"),el("p",null,"Три шага к запоминанию стихов"));rubyHeading.append(knowledgeRewardIcon(),rubyCopy);
   rubySection.append(rubyHeading);
-  const knowledge=gemButton("",()=>knowledgeOpenStage(1),"gem-knowledge-card");
-  const knowledgeLabel=el("span","gem-knowledge-label");
-  knowledgeLabel.append(el("b",null,"Знание стихов"),el("small",null,"3 этапа · рубины за полное прохождение"));
-  const rubyCount=el("span","gem-knowledge-count");
-  rubyCount.append(knowledgeRewardIcon(),el("b",null,String(knowledgeCount())),el("small",null,"из "+verseKnowledge.bank(GEM_MATCH_VERSES).length));
-  knowledge.append(knowledgeLabel,rubyCount);
-  knowledge.setAttribute("aria-label","Знание стихов. Рубины: "+knowledgeCount()+" из "+verseKnowledge.bank(GEM_MATCH_VERSES).length);
-  rubySection.append(knowledge);
   const levels=el("div","knowledge-stage-menu");
   const allVerses=verseKnowledge.bank(GEM_MATCH_VERSES);
   ["Соедини стих и ссылку","Напиши ссылку","Вспомни слова"].forEach((label,i)=>{
