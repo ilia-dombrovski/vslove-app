@@ -19,39 +19,37 @@
     } finally { URL.revokeObjectURL(url); }
   }
 
-// The photo picker lives next to the avatar, not in the profile form.
+// Own avatar opens the photo viewer; its picker lives inside that viewer.
 function createProfilePhotoActions(avatar, {view, change, restore, canRestore}) {
   const panel = document.createElement("div");
   panel.className = "profile-photo-actions";
-  panel.id = "profile-photo-actions";
-  panel.hidden = true;
   const button = (label, cls = "btn") => {
     const b = document.createElement("button");
     b.type = "button"; b.className = cls; b.textContent = label;
     return b;
   };
-  const show = button("Фото"), edit = button("Изменить фото");
+  const edit = button("Изменить фото");
   const reset = button("Вернуть фото Google", "linkbtn profile-photo-reset");
   const input = document.createElement("input");
   input.type = "file"; input.accept = "image/*"; input.hidden = true;
   avatar.classList.add("profile-avatar-action");
-  avatar.setAttribute("aria-label", "Действия с фото профиля");
-  avatar.setAttribute("aria-controls", panel.id);
-  avatar.setAttribute("aria-expanded", "false");
-  const setOpen = open => {
-    panel.hidden = !open;
-    avatar.setAttribute("aria-expanded", String(open));
+  avatar.setAttribute("aria-label", "Открыть фото профиля");
+  avatar.setAttribute("aria-haspopup", "dialog");
+  let refreshView = null;
+  avatar.addEventListener("click", () => {
     reset.hidden = !canRestore();
-  };
-  avatar.addEventListener("click", () => setOpen(panel.hidden));
-  show.addEventListener("click", () => { setOpen(false); avatar.focus(); view(); });
+    refreshView = view(panel);
+  });
   edit.addEventListener("click", () => input.click());
   let busy = false;
   const perform = async job => {
     if (busy) return;
     busy = true; edit.disabled = reset.disabled = true;
     edit.textContent = "Загружаю…";
-    try { await job(); }
+    try {
+      await job();
+      if (panel.isConnected && typeof refreshView === "function") refreshView();
+    }
     finally {
       busy = false; edit.disabled = reset.disabled = false;
       edit.textContent = "Изменить фото"; reset.hidden = !canRestore();
@@ -62,7 +60,7 @@ function createProfilePhotoActions(avatar, {view, change, restore, canRestore}) 
     if (file) void perform(() => change(file));
   });
   reset.addEventListener("click", () => { void perform(restore); });
-  panel.append(show, edit, reset, input);
+  panel.append(edit, reset, input);
   return panel;
 }
 

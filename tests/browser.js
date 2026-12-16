@@ -126,39 +126,40 @@
     equal(element("#loginTop").hidden, true);
   });
 
-  await run("Свой аватар открывает отдельные действия просмотра и изменения фото", async () => {
-    const {createProfilePhotoActions} = await import("/src/profile-photo.js?v=20261216-photo-actions");
+  await run("Свой аватар сразу открывает фото с кнопкой изменения под ним", async () => {
+    const {createProfilePhotoActions} = await import("/src/profile-photo.js?v=20261216-direct-photo");
     const host = document.createElement("div"), head = document.createElement("div"), avatar = document.createElement("button");
     head.className = "fhead"; avatar.className = "favatar"; avatar.textContent = "А"; head.append(avatar);
+    const newSrc = "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='10'%20height='10'%3E%3Crect%20width='10'%20height='10'%20fill='red'/%3E%3C/svg%3E";
     let viewed = 0, picked = 0, changed = null, custom = false, restored = 0;
     const panel = createProfilePhotoActions(avatar, {
-      view: () => { viewed++; app.photoZoom("", "Анна", "", "А"); },
+      view: actions => {
+        viewed++;
+        const update = app.photoZoom(custom ? newSrc : "", "Анна", "", "А", actions);
+        return () => update(custom ? newSrc : "", "", "А");
+      },
       change: async file => { changed = file.name; custom = true; },
       restore: async () => { restored++; custom = false; },
       canRestore: () => custom
     });
-    host.append(head, panel); document.body.append(host);
-    const [show, edit, reset, input] = panel.children;
+    host.append(head); document.body.append(host);
+    const [edit, reset, input] = panel.children;
     input.addEventListener("click", e => { e.preventDefault(); picked++; });
     try {
       equal(getComputedStyle(avatar).width,"84px");
       equal(getComputedStyle(avatar).height,"84px");
-      equal(panel.hidden, true);
+      equal(host.querySelector(".profile-photo-actions"), null);
+      equal(avatar.getAttribute("aria-haspopup"), "dialog");
       avatar.click();
-      equal(panel.hidden, false);
-      equal(avatar.getAttribute("aria-expanded"), "true");
-      equal(document.querySelector(".phz"), null);
-      equal([show.textContent, edit.textContent], ["Фото", "Изменить фото"]);
-      equal(reset.hidden, true);
-      show.click();
+      const zoom = element(".phz"), photoBox = element(".phzbox");
       equal(viewed, 1);
-      equal(panel.hidden, true);
-      equal(!!document.querySelector(".phz"), true);
-      document.querySelector(".phzx").click();
-      document.querySelector(".phz").remove();
-      avatar.click();
+      equal(photoBox.lastElementChild === panel, true);
+      equal(photoBox.firstElementChild.className, "phzl");
+      equal(edit.textContent, "Изменить фото");
+      equal(reset.hidden, true);
       edit.click();
       equal(picked, 1);
+      equal(zoom.classList.contains("out"), false);
       const files = new DataTransfer();
       files.items.add(new File(["test"], "new-photo.jpg", {type:"image/jpeg"}));
       input.files = files.files; input.dispatchEvent(new Event("change"));
@@ -167,16 +168,22 @@
       equal(input.value, "");
       equal(reset.hidden, false);
       equal(edit.disabled, false);
+      equal(photoBox.firstElementChild.tagName, "IMG");
+      equal(document.querySelector(".phz") === zoom, true);
       reset.click();
       await Promise.resolve();
       equal(restored, 1);
       equal(reset.hidden, true);
-      avatar.click();
-      equal(panel.hidden, true);
-      // Other readers still open their photo directly, not the owner's actions.
+      equal(photoBox.firstElementChild.className, "phzl");
+      equal(zoom.classList.contains("out"), false);
+      document.querySelector(".phzx").click();
+      zoom.remove();
+      equal(host.querySelector(".profile-photo-actions"), null);
+      // Other readers open their photo directly, but cannot edit it.
       const other = document.createElement("div"); other.className = "favatar"; other.textContent = "Б"; head.append(other);
       other.click();
       equal(!!document.querySelector(".phz"), true);
+      equal(document.querySelector(".phz .profile-photo-actions"), null);
       document.querySelector(".phzx").click();
       document.querySelector(".phz").remove();
     } finally { host.remove(); }
@@ -428,7 +435,7 @@
     equal(element("#gemChipText").textContent,"19");
   });
 
-  await run("Знание стихов доступно сразу и награждает свитками, не алмазами", () => {
+  await run("Знание стихов доступно сразу и награждает рубинами, не алмазами", () => {
     const saved=app.fresh();saved.gems.n=18;
     app.setState({...saved,planChosen:true});
     const chip=element("#gemChip");
@@ -452,6 +459,7 @@
       equal(check.disabled,false);
       check.click();
       equal(element(".gem-knowledge-result b").textContent,"Правильно: 5/5");
+      equal(element(".gem-knowledge-gain").textContent.includes("5 рубинов"),true);
       equal(app.getState().verseKnowledge.mastered.length,5);
       equal(app.getState().gems.n,18);
       element(".gem-knowledge-sheet .fclose").click();

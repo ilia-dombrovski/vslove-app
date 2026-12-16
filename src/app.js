@@ -1028,7 +1028,7 @@ function gemPending(){const g=state.gems;return Object.keys(g.review||{}).filter
 function gemButton(label,fn,cls="btn-gem"){const b=el("button",cls,label);b.type="button";b.addEventListener("click",fn);return b}
 const verseKnowledge=window.OgonekVerseKnowledge;
 function knowledgeCount(){return verseKnowledge.count(GEM_MATCH_VERSES,state.verseKnowledge.mastered)}
-function knowledgeRewardIcon(){const icon=icoEl("scroll");icon.classList.add("knowledge-reward-icon");icon.setAttribute("aria-hidden","true");return icon}
+function knowledgeRewardIcon(){const icon=el("span","knowledge-reward-icon");icon.setAttribute("aria-hidden","true");return icon}
 function startVerseKnowledge(){
   const width=Math.min(520,window.innerWidth),height=(window.visualViewport?.height||window.innerHeight)-(document.body.classList.contains("globe-open")?85:0);
   const maxChars=Math.max(410,Math.min(600,Math.round(520*(width/390)*(height/730))));
@@ -1082,11 +1082,11 @@ function renderGems(){
   }
   const knowledge=gemButton("",startVerseKnowledge,"gem-knowledge-card");
   const knowledgeLabel=el("span","gem-knowledge-label");
-  knowledgeLabel.append(el("b",null,"Знание стихов"),el("small",null,"5 пар · свиток за новый стих"));
-  const scrollCount=el("span","gem-knowledge-count");
-  scrollCount.append(knowledgeRewardIcon(),el("b",null,String(knowledgeCount())),el("small",null,"из "+verseKnowledge.bank(GEM_MATCH_VERSES).length));
-  knowledge.append(knowledgeLabel,scrollCount);
-  knowledge.setAttribute("aria-label","Знание стихов. Свитки: "+knowledgeCount()+" из "+verseKnowledge.bank(GEM_MATCH_VERSES).length);
+  knowledgeLabel.append(el("b",null,"Знание стихов"),el("small",null,"5 пар · рубин за новый стих"));
+  const rubyCount=el("span","gem-knowledge-count");
+  rubyCount.append(knowledgeRewardIcon(),el("b",null,String(knowledgeCount())),el("small",null,"из "+verseKnowledge.bank(GEM_MATCH_VERSES).length));
+  knowledge.append(knowledgeLabel,rubyCount);
+  knowledge.setAttribute("aria-label","Знание стихов. Рубины: "+knowledgeCount()+" из "+verseKnowledge.bank(GEM_MATCH_VERSES).length);
   box.append(knowledge);
   const footer=el("div","gem-footer");
   const help=el("details","gem-help");help.open=helpOpen;
@@ -1230,12 +1230,12 @@ function drawGemQ(){
         const result=el("div","gem-knowledge-result");
         result.setAttribute("role","status");
         const reward=el("span","gem-knowledge-gain");
-        reward.append(knowledgeRewardIcon(),document.createTextNode("+"+r.feedback.gain+" "+plural(r.feedback.gain,"свиток","свитка","свитков")));
+        reward.append(knowledgeRewardIcon(),document.createTextNode("+"+r.feedback.gain+" "+plural(r.feedback.gain,"рубин","рубина","рубинов")));
         result.append(el("b",null,"Правильно: "+r.feedback.right+"/"+verseKnowledge.SIZE),reward);
         sheet.append(result);
       }else{
         const info=el("div","gem-knowledge-info");
-        const balance=el("span","gem-knowledge-balance");balance.append(knowledgeRewardIcon(),document.createTextNode(String(knowledgeCount())));balance.setAttribute("aria-label","Свитки: "+knowledgeCount());
+        const balance=el("span","gem-knowledge-balance");balance.append(knowledgeRewardIcon(),document.createTextNode(String(knowledgeCount())));balance.setAttribute("aria-label","Рубины: "+knowledgeCount());
         info.append(el("span",null,"Соедините 5 стихов и ссылок"),balance);sheet.append(info);
       }
     }
@@ -4127,17 +4127,27 @@ function openNotify(opts){
 
 /* ---------- фото человека крупно: нажатие на аватар в профиле или в карточке глобуса ---------- */
 function bigPhoto(src){return String(src||"").replace(/=s\d+(-c)?$/,"=s640-c").replace(/\/s\d+(-c)?\//,"/s640-c/")}
-function photoZoom(src,name,bg,letter){
-  const old=document.querySelector(".phz");if(old)old.remove();
+function photoZoom(src,name,bg,letter,actions=null){
+  const old=document.querySelector(".phz");if(old){old.querySelector(".phzx")?.click();old.remove()}
+  const prior=document.activeElement;
   const ov=el("div","phz");ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label",name?"Фото: "+name:"Фото");
   const box=el("div","phzbox");
-  if(src){const img=document.createElement("img");img.alt=name||"";img.referrerPolicy="no-referrer";img.src=bigPhoto(src);img.onerror=()=>{if(img.src!==src)img.src=src};box.append(img)}
-  else{const l=el("div","phzl",(letter||name||"?").trim().charAt(0).toUpperCase());if(bg)l.style.background=bg;box.append(l)}
+  let photo=null;
+  function setPhoto(src,bg,letter){
+    let next;
+    if(src){const img=document.createElement("img");img.alt=name||"";img.referrerPolicy="no-referrer";img.src=bigPhoto(src);img.onerror=()=>{if(img.src!==src)img.src=src};next=img}
+    else{next=el("div","phzl",(letter||name||"?").trim().charAt(0).toUpperCase());if(bg)next.style.background=bg}
+    if(photo)photo.replaceWith(next);else box.prepend(next);
+    photo=next;
+  }
+  setPhoto(src,bg,letter);
   if(name)box.append(el("div","phzn",name));
+  if(actions){ov.classList.add("phz-editable");box.append(actions)}
   const x=el("button","phzx","×");x.type="button";x.setAttribute("aria-label","Закрыть");
-  const close=()=>{ov.classList.add("out");setTimeout(()=>ov.remove(),180);document.removeEventListener("keydown",esc,true)};
+  const close=()=>{if(ov.classList.contains("out"))return;ov.classList.add("out");setTimeout(()=>ov.remove(),180);document.removeEventListener("keydown",esc,true);if(prior?.isConnected)prior.focus({preventScroll:true})};
   const esc=e=>{if(e.key==="Escape"){e.stopPropagation();close()}};document.addEventListener("keydown",esc,true);
-  ov.addEventListener("click",close);ov.append(box,x);document.body.append(ov);x.focus();
+  ov.addEventListener("click",e=>{if(!actions||!actions.contains(e.target))close()});ov.append(box,x);document.body.append(ov);x.focus();
+  return (src,bg,letter)=>{if(ov.isConnected&&!ov.classList.contains("out"))setPhoto(src,bg,letter)};
 }
 document.addEventListener("click",e=>{
   const a=e.target.closest&&e.target.closest(".fhead .favatar,.gmodal .gav");if(!a)return;
