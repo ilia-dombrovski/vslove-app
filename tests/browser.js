@@ -111,10 +111,11 @@
   });
 
   await run("Местность в профиле — компактная ссылка с названием города", async () => {
-    let locality = {ownCity:"spb", ownCityPublic:false}, saved = null;
+    let locality = {ownCity:"spb", ownCityPublic:false}, saved = null, failSave = false;
     const host = window.OgonekGlobe.createLocalityEditor({
       getState: () => locality,
       onSave: async (id, show) => {
+        if (failSave) return false;
         saved = {id, show};
         locality = {ownCity:id, ownCityPublic:show};
         return true;
@@ -148,19 +149,44 @@
       link.click();
       equal(edit.hidden,false);
       equal(input.value,"Санкт-Петербург");
-      equal(edit.querySelector("input[type=checkbox]").checked,false);
+      const save = edit.querySelector(".gcitysave");
+      equal(edit.querySelectorAll("input").length,1);
+      equal(edit.querySelectorAll("button").length,1);
+      equal(edit.querySelector(".gcityselected, .gcityprefs, .gremove"),null);
+      equal(saved,null); // opening an old private city must not publish it
+      equal(locality.ownCityPublic,false);
+      input.value = "невыбранный город"; input.dispatchEvent(new Event("input"));
+      equal(save.disabled,true);
       input.value = "Минск"; input.dispatchEvent(new Event("input"));
       const city = [...edit.querySelectorAll(".gcityrow")].find(b => b.querySelector("span")?.textContent === "Минск");
       if (!city) throw Error("Город не найден в подсказках");
-      city.click(); edit.querySelector(".gcitysave").click();
+      city.click();
+      equal(input.value,"Минск");
+      equal(save.disabled,false);
+      equal(saved,null);
+      save.click();
       for (let i=0;i<8;i++) await Promise.resolve();
-      equal(saved,{id:"minsk",show:false});
+      equal(saved,{id:"minsk",show:true});
       equal(edit.hidden,true);
       equal(link.textContent,"Минск");
-      locality = {ownCity:"",ownCityPublic:false};
-      host.dispatchEvent(new Event("localitysettings"));
-      await Promise.resolve();
+      link.click();
+      input.value = ""; input.dispatchEvent(new Event("input"));
+      equal(save.disabled,false);
+      failSave = true;
+      save.click();
+      for (let i=0;i<8;i++) await Promise.resolve();
+      equal(edit.hidden,false);
+      equal(locality.ownCity,"minsk");
+      equal(save.disabled,false);
+      failSave = false;
+      save.click();
+      for (let i=0;i<8;i++) await Promise.resolve();
+      equal(saved,{id:"",show:false});
+      equal(edit.hidden,true);
       equal(link.textContent,"Выбрать местность");
+      link.click();
+      equal(input.value,"");
+      equal(save.disabled,true);
     } finally { host.remove(); }
   });
 
