@@ -1088,6 +1088,7 @@ function knowledgeInput(sheet,r,it){
     e.preventDefault();
     const correct=[],failures=[];
     verses.forEach((v,i)=>{
+      if(inputs[i].disabled)return;
       const answer=inputs[i].value;
       const ok=stage===2?knowledgeRef(answer)===knowledgeRef(v.book+" "+v.cv):verseKnowledge.wordsMatch(v.text,answer);
       inputs[i].classList.toggle("knowledge-answer-wrong",!ok);inputs[i].classList.toggle("knowledge-answer-right",ok);
@@ -1097,7 +1098,6 @@ function knowledgeInput(sheet,r,it){
     vibrate(correct.length?[30]:[120]);
     if(failures.length){
       result.textContent="Перешли дальше: "+correct.length+". Исправьте оставшиеся: "+failures.join(", ")+".";
-      if(correct.length){verses=verses.filter((v,i)=>!inputs[i].disabled)}
       return;
     }
     sheet.textContent="";
@@ -1150,7 +1150,7 @@ function renderGems(){
     if(pending.length){const b=gemButton("Повторить · "+pending.length,startGemReview,"gem-small-action");b.setAttribute("aria-label","Повторить ошибки: "+pending.length);actions.append(b)}
     box.append(actions);
   }
-  const knowledge=gemButton("",startVerseKnowledge,"gem-knowledge-card");
+  const knowledge=gemButton("",()=>knowledgeOpenStage(1),"gem-knowledge-card");
   const knowledgeLabel=el("span","gem-knowledge-label");
   knowledgeLabel.append(el("b",null,"Знание стихов"),el("small",null,"3 этапа · рубины за полное прохождение"));
   const rubyCount=el("span","gem-knowledge-count");
