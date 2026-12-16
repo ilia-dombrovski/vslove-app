@@ -1553,25 +1553,22 @@ async function main() {
     if(localityTimer){clearInterval(localityTimer);localityTimer=null;}
     if(localityMode){fetchLocalityCounts();localityTimer=setInterval(()=>{if(!document.hidden)fetchLocalityCounts();},60000);}
   }
-  async function saveLocality(city,show=false){
+  async function saveLocality(city){
     const uid=me?.uid;
     if(!uid||!db||city&&!window.OgonekGlobe?.hasLocality(city))return false;
     try{
       const ref=F.doc(db,"globeLocalities",uid);
-      if(city)await F.setDoc(ref,{city,show:show===true});else await F.deleteDoc(ref);
+      // Saving a selected city is an explicit opt-in; clearing it removes the record.
+      if(city)await F.setDoc(ref,{city,show:true});else await F.deleteDoc(ref);
       if(me?.uid!==uid)return false;
       lsSet(localityDraftKey(uid),null);localityDraft=false;
-      ownLocality=city;ownCityPublic=!!city&&show===true;
-      refreshLocalities();O().toast(city?(show?"Местность сохранена и видна другим":"Местность сохранена. Ваш город скрыт от других."):"Местность удалена");return true;
+      ownLocality=city;ownCityPublic=!!city;
+      refreshLocalities();fetchLocalityCounts();
+      O().toast(city?"Город сохранён":"Город удалён");return true;
     }catch(e){
       console.warn("Locality selection failed",e);
       if(me?.uid!==uid)return false;
-      if(city&&!show){
-        lsSet(localityDraftKey(uid),city);
-        if(lsGet(localityDraftKey(uid))===city){localityDraft=true;ownLocality=city;ownCityPublic=false;refreshLocalities();O().toast("Местность сохранена только на этом устройстве");return true;}
-      }
-      if(!city&&localityDraft){lsSet(localityDraftKey(uid),null);localityDraft=false;ownLocality="";ownCityPublic=false;refreshLocalities();O().toast("Черновик удалён. Облачные настройки не изменены.");return true;}
-      O().toast("Не удалось изменить облачные настройки. Проверьте Firebase.");return false;
+      O().toast("Не удалось сохранить город. Попробуйте снова.");return false;
     }
   }
   function watchPublicLocality(uid,update){
