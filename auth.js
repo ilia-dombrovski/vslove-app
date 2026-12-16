@@ -937,13 +937,20 @@ async function main() {
     modal.addEventListener("click", (e) => { if (e.target === modal) closeProfile(); });
     document.addEventListener("keydown", escClose);
 
-    const head = el("div", "fhead"), ht = el("div");
-    ht.append(el("h2", null, isMe ? (d.name || "Вы") + " (вы)" : (d.name || "Читатель")));
+    const head = el("div", "fhead"), ht = el("div", "profile-heading");
+    const heading = el("h2", null);
+    ht.append(heading);
      const x = el("button", "fclose", "×"); x.type = "button"; x.setAttribute("aria-label", "Закрыть"); x.addEventListener("click", closeProfile);
     const avatar = avatarEl(d.name, d.photo, 64, isMe ? myPhotoHQ() : (d.photoHQ || ""), isMe ? "button" : "div");
     head.append(avatar, ht, x);
-    let photoActions = null;
+    let photoActions = null, nameEditor = null;
     if (isMe) {
+      const nameAction = el("button", "profile-name-action", d.name || "Читатель");
+      nameAction.type = "button";
+      nameAction.setAttribute("aria-label", "Изменить имя: " + nameAction.textContent);
+      nameAction.setAttribute("aria-expanded", "false");
+      nameAction.setAttribute("aria-controls", "profile-name-editor");
+      heading.append(nameAction);
       const refreshAvatar = () => {
         const fresh = avatarEl(myName(), myPhoto(), 64, myPhotoHQ());
         avatar.replaceChildren(...fresh.childNodes);
@@ -970,7 +977,58 @@ async function main() {
         },
         canRestore: () => !!(me?.uid === viewerUid && myProfile.photoX && me.photoURL)
       });
-    }
+      nameEditor = el("form", "profile-name-editor");
+      nameEditor.id = "profile-name-editor"; nameEditor.hidden = true;
+      const nameIn = el("input", "nickin");
+      nameIn.type = "text"; nameIn.maxLength = 40; nameIn.autocomplete = "name";
+      nameIn.setAttribute("aria-label", "Имя"); nameIn.placeholder = "Ваше имя";
+      const nameError = el("small", "hint");
+      nameError.setAttribute("role", "alert"); nameError.hidden = true;
+      const nameCancel = el("button", "btn", "Отмена"); nameCancel.type = "button";
+      const nameSave = el("button", "btn btn-xp", "Сохранить"); nameSave.type = "submit";
+      const nameRow = el("div", "profile-name-buttons"); nameRow.append(nameCancel, nameSave);
+      nameEditor.append(nameIn, nameError, nameRow);
+      let busy = false;
+      const closeNameEditor = () => {
+        nameEditor.hidden = true; nameAction.setAttribute("aria-expanded", "false");
+        nameAction.focus({preventScroll:true});
+      };
+      nameAction.addEventListener("click", () => {
+        if (busy) return;
+        if (!nameEditor.hidden) { closeNameEditor(); return; }
+        nameIn.value = myName(); nameError.hidden = true;
+        nameEditor.hidden = false; nameAction.setAttribute("aria-expanded", "true");
+        nameIn.focus(); nameIn.select();
+      });
+      nameCancel.addEventListener("click", closeNameEditor);
+      nameIn.addEventListener("input", () => { nameError.hidden = true; });
+      nameEditor.addEventListener("keydown", e => {
+        if (e.key === "Escape") { e.stopPropagation(); if (!busy) closeNameEditor(); }
+      });
+      nameEditor.addEventListener("submit", async e => {
+        e.preventDefault();
+        if (busy || me?.uid !== viewerUid) return;
+        const nick = nameIn.value.replace(/\s+/g, " ").trim().slice(0, 40);
+        if (nick.length < 2) {
+          nameError.textContent = "Введите минимум два символа"; nameError.hidden = false; nameIn.focus(); return;
+        }
+        busy = true; nameSave.disabled = nameCancel.disabled = nameIn.disabled = true;
+        nameSave.textContent = "Сохраняю…"; nameError.hidden = true;
+        try {
+          await window.ogSaveNick(nick);
+          nameAction.textContent = myName();
+          nameAction.setAttribute("aria-label", "Изменить имя: " + nameAction.textContent);
+          refreshAvatar(); renderFriends();
+          closeNameEditor();
+          O().toast("Имя сохранено — его увидят друзья");
+        } catch (e) {
+          console.warn(e); nameError.textContent = "Не удалось сохранить имя. Попробуйте ещё раз."; nameError.hidden = false;
+        } finally {
+          busy = false; nameSave.disabled = nameCancel.disabled = nameIn.disabled = false;
+          nameSave.textContent = "Сохранить";
+        }
+      });
+    } else heading.textContent = d.name || "Читатель";
 
     const stats = el("div", "fstats");
     const streak = d.streak || 0;
@@ -1035,32 +1093,23 @@ async function main() {
 
     const aboutBox = el("div", "freading"); aboutBox.append(el("span", "label", "О себе"));
     if (isMe && edit) {
-      const nameIn = document.createElement("input"); nameIn.type = "text"; nameIn.maxLength = 40; nameIn.className = "nickin";
-      nameIn.value = myName(); nameIn.placeholder = "Как вас называть, например: Илья"; nameIn.setAttribute("aria-label", "Имя");
-      const nameLbl = el("span", "label", "Имя (его видят друзья)");
-      aboutBox.querySelector(".label").textContent = "О себе";
-      aboutBox.prepend(nameLbl, nameIn);
       const ta = document.createElement("textarea"); ta.maxLength = 300; ta.value = d.about || ""; ta.placeholder = "Пара слов о себе: церковь, город, любимая книга Библии…"; ta.style.minHeight = "160px"; ta.rows = 6;
       const save = el("button", "btn btn-xp aboutsave", "Сохранить"); save.type = "button";
       const count = el("small", "hint", ta.value.length + " / 300"); count.style.margin = "0";
       ta.addEventListener("input", () => { count.textContent = ta.value.length + " / 300"; save.classList.remove("saved"); save.textContent = "Сохранить"; });
-      nameIn.addEventListener("input", () => { save.classList.remove("saved"); save.textContent = "Сохранить"; });
       save.addEventListener("click", async () => {
+        if (me?.uid !== viewerUid) return;
         save.disabled = true; save.textContent = "Сохраняю…";
         try {
-          const nick = nameIn.value.replace(/\s+/g, " ").trim().slice(0, 40);
-          if (nick.length < 2) { O().toast("Введите имя — его видят друзья"); nameIn.focus(); save.textContent = "Сохранить"; return; }
-          myNick = nick && nick !== me.displayName ? nick : "";
-          await F.setDoc(myRef, { about: ta.value.trim().slice(0, 300), nick: myNick, name: myName() }, { merge: true });
-          await F.setDoc(F.doc(db, "cards", me.uid), { name: myName(), photo: myPhoto() }).catch((e) => console.warn(e));
-          myProfile = Object.assign({}, myProfile, { about: ta.value.trim().slice(0, 300), nick: myNick });
-          nameIn.value = myName(); setTopName(); renderFriends();
-          const h2 = document.querySelector(".fsheet .fhead h2"); if (h2) h2.textContent = myName() + " (вы)";
+          const about = ta.value.trim().slice(0, 300);
+          await F.setDoc(myRef, { about }, { merge: true });
+          if (me?.uid !== viewerUid) return;
+          myProfile = Object.assign({}, myProfile, { about });
           save.classList.add("saved"); save.textContent = "Сохранено ✓";
           ta.classList.remove("aboutok"); void ta.offsetWidth; ta.classList.add("aboutok");
           const r = save.getBoundingClientRect(); if (O().burst) O().burst(r.left + r.width / 2, r.top + r.height / 2, 30);
           try { navigator.vibrate && navigator.vibrate([30, 40, 30]); } catch (e) {}
-          O().toast("Сохранено — друзья увидят ваше имя и «О себе»");
+          O().toast("Сохранено — друзья увидят «О себе»");
         } catch (e) { console.warn(e); save.textContent = "Сохранить"; O().toast("Не удалось сохранить. Попробуйте позже."); }
         finally { save.disabled = false; }
       });
@@ -1068,7 +1117,7 @@ async function main() {
       aboutBox.append(ta, row);
     } else if (isMe) {
       aboutBox.append(el("p", "fabout" + (d.about ? "" : " empty"), d.about || "Вы пока ничего не написали."));
-      aboutBox.append(el("small", "hint", "Изменить можно вверху: нажмите на своё имя → «О себе»."));
+      aboutBox.append(el("small", "hint", "Изменить можно через меню аккаунта → «Профиль»."));
     } else aboutBox.append(el("p", "fabout" + (d.about ? "" : " empty"), d.about || O().genderText(d.gender, "Пока ничего не написал.", "Пока ничего не написала.", "Пока здесь пусто.")));
 
     const badges = el("div", "freading"); badges.append(el("span", "label", "Награды: " + ((d.awards || []).length)));
@@ -1100,6 +1149,7 @@ async function main() {
     shelfBtn.append(shelfLine, track);
     shelfBtn.addEventListener("click", () => O().openBooks(isMe ? null : bl, isMe ? null : (d.name || "").split(" ")[0], isMe ? null : d.ministryBooks));
     sheet.append(head);
+    if (nameEditor) sheet.append(nameEditor);
     if (photoActions) sheet.append(photoActions);
     let localityEditor=null;
     if(isMe&&!window.VSloveReaderMode?.isClassic()&&window.OgonekGlobe?.createLocalityEditor){
@@ -2267,6 +2317,7 @@ async function main() {
     await F.setDoc(F.doc(db, "profiles", uid), { nick, name: nick, nameSet: true }, { merge: true });
     if (!me || me.uid !== uid) throw new Error("Account changed");
     myNick = nick; myNameSet = true; setTopName();
+    myProfile = Object.assign({}, myProfile, { nick, name: nick, nameSet: true });
     F.setDoc(F.doc(db, "cards", uid), { name: nick, photo: myPhoto() }).catch((e) => console.warn(e));
     try { publishSummary(); } catch (e) {}
   };
