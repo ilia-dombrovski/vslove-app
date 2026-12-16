@@ -1209,7 +1209,7 @@ function renderGems(){
   const read=gemReadCoverage(),ch=chaptersDone(read),pool=gemPool(read),groups=gemComposition(pool),ready=gemReady(groups),sum=$("gemSum"),pending=gemPending();
   if(sum)sum.textContent=g.active?"тест начат":ch<GEM_UNLOCK?ch+" из "+GEM_UNLOCK+" глав":ready?"тест готов":"";
   const diamondSection=el("section","gem-reward-section gem-diamond-section");
-  const diamondHeading=el("div","gem-section-heading");const diamondCopy=el("div","gem-section-copy");diamondCopy.append(el("h3",null,"Испытания · Алмазы"),el("p",null,"Проверь знание прочитанного"));diamondHeading.append(el("span","gemicon big"),diamondCopy);
+  const diamondHeading=el("div","gem-section-heading");const diamondCopy=el("div","gem-section-copy");diamondCopy.append(el("h3",null,"Алмазы"),el("p",null,"Проверь знание прочитанного"));diamondHeading.append(el("span","gemicon big"),diamondCopy);
   diamondSection.append(diamondHeading);
   const tiles=el("div","ladder gem-four");
   [[10,5],[9,4],[8,3],[7,2]].forEach(([score,n])=>{
@@ -1237,7 +1237,7 @@ function renderGems(){
   }
   box.append(diamondSection);
   const rubySection=el("section","gem-reward-section gem-ruby-section");
-  const rubyHeading=el("div","gem-section-heading");const rubyCopy=el("div","gem-section-copy");rubyCopy.append(el("h3",null,"Память · Рубины"),el("p",null,"Три шага к запоминанию стихов"));rubyHeading.append(knowledgeRewardIcon(),rubyCopy);
+  const rubyHeading=el("div","gem-section-heading");const rubyCopy=el("div","gem-section-copy");rubyCopy.append(el("h3",null,"Рубины"),el("p",null,"Три шага к запоминанию стихов"));rubyHeading.append(knowledgeRewardIcon(),rubyCopy);
   rubySection.append(rubyHeading);
   const knowledge=gemButton("",()=>knowledgeOpenStage(1),"gem-knowledge-card");
   const knowledgeLabel=el("span","gem-knowledge-label");
