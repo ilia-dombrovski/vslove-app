@@ -420,14 +420,14 @@
   await run("Компактная главная сохраняет размер книги и доступные кнопки", () => {
     const hero=element(".reading-hero-shell"),appBox=element(".app");
     const page=element("#testaments .reading-book-page"),leaf=page.querySelector(".reading-book-active");
-    equal(getComputedStyle(leaf).minHeight,"145px");
+    equal(getComputedStyle(leaf).minHeight,"126px");
     equal(parseFloat(getComputedStyle(page.querySelector(".tbtn")).minHeight)>=44,true);
     if(innerWidth<=480){
-      equal(getComputedStyle(appBox).rowGap,"8px");
-      equal(getComputedStyle(hero).paddingTop,"2px");
+      equal(getComputedStyle(appBox).rowGap,"10px");
+      equal(getComputedStyle(hero).paddingTop,"4px");
       equal(getComputedStyle(hero.querySelector(".pacepills")).rowGap,"3px");
       equal(getComputedStyle(element("#heroSub")).display,"none");
-      equal(getComputedStyle(element("#testaments")).rowGap,"8px");
+      equal(getComputedStyle(element("#testaments")).rowGap,"13px");
     }
   });
 
@@ -436,9 +436,9 @@
     const oldRef=active.querySelector(".name").textContent;
     equal(getComputedStyle(active).opacity,"1");
     equal(getComputedStyle(active).backgroundImage.includes("data:image/svg+xml"),true);
-    equal(getComputedStyle(active).backgroundImage.includes("%22.80%22"),true);
+    equal(getComputedStyle(active).backgroundImage.includes("%23e7d8b8"),true);
     equal(getComputedStyle(active).borderTopWidth,"0px");
-    equal(getComputedStyle(active).minHeight,"145px");
+    equal(getComputedStyle(active).minHeight,"126px");
     equal(parseFloat(getComputedStyle(active.querySelector(".name")).fontSize)>=17,true);
     equal(parseFloat(getComputedStyle(active.querySelector(".sub")).fontSize)>12,true);
     equal(document.querySelector("#testaments .reading-book-page .reading-ahead-hint"),null);
@@ -531,15 +531,15 @@
     const paper=(p)=>getComputedStyle(p.querySelector(".reading-book-active")).backgroundImage;
     const bible=element("#testaments .reading-book-page");
     equal(bible.dataset.bookKind,"bible");
-    equal(paper(bible).includes("%23f8dfae"),true);
+    equal(paper(bible).includes("%23e7d8b8"),true);
     equal(page("test-color-ls").dataset.bookKind,"life-study");
-    equal(paper(page("test-color-ls")).includes("%23dbe8cb"),true);
+    equal(paper(page("test-color-ls")).includes("%23dce6cd"),true);
     equal(page("test-color-book").dataset.bookKind,"ministry");
-    equal(paper(page("test-color-book")).includes("%23dce6f2"),true);
+    equal(paper(page("test-color-book")).includes("%23dce5ef"),true);
     for(const id of ["test-color-ls","test-color-book"]){
       const p=page(id);
       const left=p.querySelector(".reading-book-active"),right=p.querySelector(".reading-book-preview");
-      equal(getComputedStyle(left).minHeight,"145px");
+      equal(getComputedStyle(left).minHeight,"126px");
       equal(getComputedStyle(left).opacity,"1");
       equal(getComputedStyle(right).opacity,"1");
       const original=paper(p);
@@ -547,10 +547,8 @@
       const after=page(id);
       if(after.classList.contains("reading-page-turn")){
         const opaque=paper(after);
-        equal(opaque.includes("%22.80%22"),false);
-        equal(opaque.includes("%23f8dfae"),false);
-        equal(opaque.includes("%23f7e4bd"),false);
-        equal(opaque.includes("%23cab694"),false);
+        equal(opaque,original);
+        equal(getComputedStyle(after.querySelector(".reading-book-active")).opacity,"1");
         await new Promise(resolve=>setTimeout(resolve,1150));
       }
       equal(paper(page(id)),original);
@@ -749,8 +747,8 @@
     equal(!!head.querySelector(".reading-schedule-icon svg"),true);
     equal(getComputedStyle(primary).borderTopWidth,"0px");
     equal(getComputedStyle(element("#testaments>.tcard:nth-of-type(2)")).borderTopWidth,"0px");
-    equal(getComputedStyle(element("#testaments")).rowGap,getComputedStyle(element("#xCards")).rowGap);
-    equal(getComputedStyle(element("#testaments")).rowGap,getComputedStyle(element(".app")).rowGap);
+    equal(getComputedStyle(element("#testaments")).rowGap,getComputedStyle(element("#xCards .single-bible-card .reading-schedule-grid")).rowGap);
+    equal(getComputedStyle(element("#testaments")).rowGap,"13px");
     equal(head.querySelector(".vbtn").parentElement===head.querySelector(".xmapbtn").parentElement,true);
     element("#testaments .tcard .xmapbtn").click();
     equal(!!document.querySelector("#testaments .tcard .single-track-map"),true);
