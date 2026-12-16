@@ -53,10 +53,19 @@ function count(verses,mastered=[]){
   return bank(verses).filter(v=>known.has(key(v))).length;
 }
 function wordsMatch(verse,answer){
-  const words=s=>String(s||"").toLocaleLowerCase("ru").replace(/ё/g,"е").replace(/[^\\p{L}\\p{N}]+/gu," ").trim().split(/\\s+/).filter(Boolean);
+  // Five or six distinct word occurrences from the verse, in any order.
+  // Count occurrences so repeating one word cannot satisfy multiple positions.
+  const words=s=>String(s||"").toLocaleLowerCase("ru").replace(/ё/g,"е").replace(/[^\p{L}\p{N}]+/gu," ").trim().split(/\s+/).filter(Boolean);
   const target=words(verse),given=words(answer);
   if(given.length<5||given.length>6)return false;
-  return target.some((_,i)=>given.every((w,j)=>target[i+j]===w));
+  const counts=new Map();
+  target.forEach(w=>counts.set(w,(counts.get(w)||0)+1));
+  return given.every(w=>{
+    const n=counts.get(w)||0;
+    if(!n)return false;
+    counts.set(w,n-1);
+    return true;
+  });
 }
 return {SIZE,key,bank,round,grade,count,wordsMatch};
 })();
