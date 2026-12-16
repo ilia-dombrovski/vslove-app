@@ -1295,7 +1295,9 @@ function drawGemQ(){
   const sheet=document.querySelector(".gmodal .fsheet");if(!sheet||!gemRun)return;if(gemMatchCleanup){gemMatchCleanup();gemMatchCleanup=null;}clearTimeout(gemFeedbackTimer);gemFeedbackTimer=null;sheet.classList.remove("gem-flash-right","gem-flash-wrong","gem-match-sheet","gem-knowledge-sheet");sheet.textContent="";sheet.scrollTop=0;
   const r=gemRun,g=state.gems;
   if(gemFailed(r)&&!r.feedback){finishGem();return}
-  const i=r.feedback?r.res.length-1:r.res.length,it=r.qs[i];
+  // Knowledge matching checks the five pairs as one round without pushing to res.
+  // Its feedback must keep showing question 0, not index -1 (blank modal).
+  const i=r.knowledge?0:(r.feedback?r.res.length-1:r.res.length),it=r.qs[i];
   if(!it){finishGem();return}
   const head=el("div","fhead"),ht=el("div"),title=el("h2","gem-question-title",r.knowledge?"Знание стихов":r.review?"Повторение ":"Вопрос ");if(!r.knowledge)title.append(el("span","gem-question-current",String(i+1)),document.createTextNode(" из "),el("span","gem-question-total",String(r.review?r.qs.length:GEM_N)));ht.append(title);
   const x=gemButton("×",r.knowledge?openGemMenu:closeGem,"fclose");x.setAttribute("aria-label",r.knowledge?"Вернуться к Алмазам":"Закрыть и продолжить позже");head.append(ht,x);sheet.append(head);
