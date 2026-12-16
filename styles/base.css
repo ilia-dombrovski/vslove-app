@@ -1665,3 +1665,23 @@ body[data-reader-mode="classic"] .reading-turn-overlay{display:none!important}
 .knowledge-learned-link b{margin-left:auto;color:#f18ca9;font-size:1rem}
 .knowledge-learned-book{font-size:1.25rem;color:#f18ca9}
 @media(max-width:370px){.gem-reward-section{padding:12px 10px}.gem-ruby-section .knowledge-stage-tile{gap:7px;grid-template-columns:30px minmax(0,1fr) auto 10px;padding:9px 7px}.knowledge-stage-index{width:30px;height:30px}.knowledge-stage-copy b{font-size:.84rem}}
+
+/* Ruby extraction: a small exposed tip, a half-cleared gem, then a free faceted ruby. */
+.gem-ruby-section .knowledge-stage-tile{grid-template-columns:66px minmax(0,1fr) auto;gap:12px;min-height:91px;padding:11px 12px;overflow:hidden}
+.ruby-excavation{position:relative;display:block;width:66px;height:68px;flex-shrink:0;isolation:isolate}
+.ruby-rock{position:absolute;inset:8px 0 2px;background:linear-gradient(130deg,#a3a0aa 0%,#676878 31%,#3e4255 63%,#262a40 100%);clip-path:polygon(15% 23%,38% 4%,71% 10%,96% 32%,91% 73%,66% 95%,23% 88%,2% 57%);filter:drop-shadow(0 3px 4px rgba(0,0,0,.24))}
+.ruby-rock::after{content:"";position:absolute;inset:0;background:linear-gradient(45deg,transparent 35%,rgba(255,255,255,.18) 36% 38%,transparent 39%),linear-gradient(155deg,transparent 60%,rgba(0,0,0,.23) 61%);clip-path:polygon(15% 23%,38% 4%,71% 10%,96% 32%,91% 73%,66% 95%,23% 88%,2% 57%)}
+.ruby-crystal{position:absolute;z-index:2;left:23px;top:17px;width:25px;height:32px;background:conic-gradient(from 25deg at 50% 32%,#ffb3c2,#fa4c78,#a70943,#ed245b,#ff9ab3,#fa4c78);clip-path:polygon(28% 0,73% 0,100% 27%,92% 78%,50% 100%,8% 78%,0 27%);box-shadow:0 0 12px rgba(250,61,111,.45)}
+.ruby-crystal::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.8) 0 12%,transparent 14% 50%,rgba(78,0,35,.25) 52%),linear-gradient(90deg,transparent 35%,rgba(255,255,255,.3) 36% 40%,transparent 41%);clip-path:polygon(28% 0,73% 0,100% 27%,92% 78%,50% 100%,8% 78%,0 27%)}
+.ruby-excavation-1 .ruby-crystal{left:28px;top:19px;width:15px;height:18px}
+.ruby-excavation-1 .ruby-rock{inset:7px 0 0}
+.ruby-excavation-2 .ruby-crystal{left:20px;top:10px;width:30px;height:39px}
+.ruby-excavation-2 .ruby-rock{clip-path:polygon(5% 38%,25% 21%,39% 48%,73% 55%,92% 29%,98% 73%,66% 98%,19% 91%)}
+.ruby-excavation-3 .ruby-rock{display:none}
+.ruby-excavation-3 .ruby-crystal{left:9px;top:2px;width:48px;height:60px;filter:drop-shadow(0 5px 7px rgba(238,34,93,.35))}
+.ruby-rock-chip{display:none;position:absolute;z-index:3;background:linear-gradient(145deg,#8b8998,#424557);clip-path:polygon(13% 17%,77% 0,100% 73%,34% 100%)}
+.ruby-excavation-2 .ruby-rock-chip-a{display:block;width:16px;height:14px;left:2px;top:43px;transform:rotate(-25deg)}
+.ruby-excavation-2 .ruby-rock-chip-b{display:block;width:12px;height:12px;right:2px;bottom:2px;transform:rotate(28deg)}
+.gem-ruby-section .knowledge-stage-tile:disabled .ruby-excavation{filter:saturate(.6)}
+.gem-ruby-section .knowledge-stage-tile:not(:disabled):active .ruby-excavation{transform:scale(1.07)}
+@media(max-width:370px){.gem-ruby-section .knowledge-stage-tile{grid-template-columns:58px minmax(0,1fr) auto;gap:7px;padding:9px 7px}.ruby-excavation{transform:scale(.88);transform-origin:left center;width:58px}}
