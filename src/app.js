@@ -405,16 +405,25 @@ const shortDate=d=>parse(d).toLocaleDateString("ru-RU",{day:"numeric",month:"sho
 function renderRouteWeek(){
   const t=today(),weekStart=add(t,-((parse(t).getDay()+6)%7));
   const selected=mainFlameProgress();
-  const partial=anySet(),frozen=new Set(state.frzDays),full=new Set();
+  const partial=new Set(),frozen=new Set(state.frzDays),full=new Set();
   const s=selected.id===SCHED.id?SCHED:selected.id&&selected.id!=="conf"?xS(selected.id):null;
   if(s){
     const progress=s===SCHED?state:xSt(s.id);
     const dates=s.keys.map(k=>new Set(progress[k].log.map(row=>row.d)));
+    for(const set of dates)for(const d of set)partial.add(d);
     for(const d of dates[0]||[])if(dates.every(set=>set.has(d)))full.add(d);
+  }
+  if(selected.id==="conf")for(const entry of state.conf?.log||[]){
+    partial.add(entry.d);
+    full.add(entry.d);
   }
   if(!selected.done)partial.delete(t);
   if(selected.done&&selected.done===selected.total)full.add(t);
   else full.delete(t);
+  const start=add(t,-29);
+  const count=[...partial].filter(d=>d>=start&&d<=t).length;
+  $("monthCount").textContent=count+" "+daysWord(count);
+  $("monthProgress").value=count;
   const week=$("rhythmWeek");
   week.textContent="";
   ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"].forEach((label,i)=>{
@@ -2927,6 +2936,7 @@ function routePassage(plan,row,current,back,extra){
     card.append(b);
     return b;
   };
+  const freeChoice=!extra&&!s.ms;
   if(done){
     const undoable=log[k].at(-1)?.p===p;
     const mark=control("tbtn done"+(undoable?" undolink":""),"✓");
@@ -2934,13 +2944,13 @@ function routePassage(plan,row,current,back,extra){
     mark.title=(undoable?"Отменить отметку — ":"Прочитано — ")+row.ref;
     mark.setAttribute("aria-label",mark.title);
     if(undoable)mark.addEventListener("click",()=>primaryPlan?undoMark(k,p):xUndo(s.id,k));
-  }else if(p===next[k]||(primaryPlan&&p>=todayP())){
+  }else if(p===next[k]||(primaryPlan&&p>=todayP())||freeChoice){
     const mark=control("tbtn","✓");
     mark.title=readLabel()+" — "+row.ref;
     mark.setAttribute("aria-label",mark.title);
     confirmTap(mark,"Ещё раз",()=>{
       if(primaryPlan)complete(k,p,mark);
-      else if(xNext(s.id,k)===p)xMark(s.id,k,p,mark);
+      else if((xNext(s.id,k)===p||freeChoice)&&!xSt(s.id)[k].read.includes(p))xMark(s.id,k,p,mark);
     });
   }else{
     if(extra){

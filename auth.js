@@ -2153,7 +2153,10 @@ async function main() {
     if(!ownLocality&&!window.VSloveReaderMode?.isClassic())about.append(el("span","newbadge","Новое"));
     m.append(who,about,mode);
     const appearance=O().readingAppearanceMenu?.();
-    if(appearance)m.append(appearance);
+    if(appearance){
+      who.dataset.initial=Array.from(who.textContent.trim())[0]||"";
+      m.append(appearance);
+    }
     m.append(bell,statistics);if(!window.VSloveReaderMode?.isClassic())m.append(awards);m.append(out);
     const r = top.getBoundingClientRect();
     m.style.top = (r.bottom + window.scrollY + 6) + "px";

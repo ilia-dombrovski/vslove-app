@@ -69,14 +69,16 @@
       choose(0);
       equal(currentStop().dataset.index, "0");
       equal(document.querySelector(".route-more"),null);
-      choose(10);
+      choose(3);
+      choose(6);
+      choose(7);
       equal(element(".route-return").textContent,"Сегодня");
       choose(4);
       equal(currentStop().dataset.index, "4");
       equal(element(".route-kicker").textContent,"Главное расписание");
       equal(element("#readingDate").textContent,"День 5 из 728");
       equal(document.querySelector(".reading-banner input[type=date]"),null);
-      choose(18);
+      for(let i=7;i<=25;i+=3)choose(i);
       choose(27);
       equal(currentStop().dataset.index, "27");
       equal(element("#readingDate").dateTime,"2026-10-25");
@@ -146,22 +148,65 @@
 
     await run("Прокрутка в обе стороны сохраняет выбор и прогресс, Сегодня возвращает к чтению", () => {
       const road=element(".route-road");
-      for(const index of [14,28,42,56,64])choose(index);
-      equal(element("#readingDate").dateTime,"2026-12-01");
-      const day=currentStop().dataset.index, state=app.getState();
-      const last=()=>Number(road.lastElementChild.dataset.index);
-      const oldEnd=last(), oldStart=Number(road.firstElementChild.dataset.index);
+      window.testDay=38;
+      app.setState({...app.fresh(),planChosen:true});
+      const visible=()=>[...road.querySelectorAll(".route-stop")].map(n=>Number(n.dataset.index));
+      const initial=app.getState();
+      equal(currentStop().dataset.index,"10");
+      equal(road.scrollTop,currentStop().offsetTop);
+      equal(visible(),[7,8,9,10,11,12,13]);
       road.scrollTop=road.scrollHeight;
       road.dispatchEvent(new Event("scroll"));
-      equal(last()>oldEnd,true);
+      equal(visible().length,7);
+      element(".route-load.later").click();
+      equal(visible().at(-1),16);
       road.scrollTop=0;
       road.dispatchEvent(new Event("scroll"));
-      equal(Number(road.firstElementChild.dataset.index)<oldStart,true);
-      equal(currentStop().dataset.index,day);
-      equal(app.getState(),state);
+      equal(visible()[0],7);
+      element(".route-load.earlier").click();
+      equal(visible()[0],4);
+      equal(currentStop().dataset.index,"10");
+      choose(14);
       element(".route-return").click();
-      equal(currentStop().dataset.index,"0");
-      equal(road.scrollTop,0);
+      equal(currentStop().dataset.index,"10");
+      equal(road.scrollTop,currentStop().offsetTop);
+      equal(app.getState(),initial);
+    });
+
+    await run("Последний день начинается сверху, загрузки будущих дней нет",()=>{
+      window.testDay=28+727;
+      app.setState({...app.fresh(),planChosen:true});
+      const road=element(".route-road");
+      equal(currentStop().dataset.index,"727");
+      equal(road.scrollTop,currentStop().offsetTop);
+      equal(road.querySelector(".later"),null);
+      equal(road.querySelectorAll(".route-stop").length,4);
+      choose(726);
+      element(".route-return").click();
+      equal(currentStop().dataset.index,"727");
+      equal(road.scrollTop,currentStop().offsetTop);
+    });
+
+    await run("Сегодня остаётся на календарной дате после чтения, возврата и отмены",()=>{
+      window.testDay=60;
+      const nt={read:[0,1,2],log:[{p:0,d:"2026-09-30"},{p:1,d:"2026-10-01"},{p:2,d:"2026-10-29"}]};
+      app.setState({...app.fresh(),planChosen:true,nt});
+      equal(currentStop().dataset.index,"32");
+      equal(element("#monthProgress").value,2);
+      mark(1);
+      equal(element("#monthCount").textContent,"3 дня");
+      mark(2);
+      equal(element("#monthProgress").value,3);
+      equal(currentStop().dataset.status,"done");
+      choose(33);
+      equal(currentStop().dataset.status,"empty");
+      element(".route-return").click();
+      equal(currentStop().dataset.today,"true");
+      equal(element(".route-stop[aria-current] .route-coin").textContent,"✓");
+      element("#testaments .undolink").click();
+      equal(element("#monthProgress").value,3);
+      element("#testaments .undolink").click();
+      equal(element("#monthProgress").value,2);
     });
 
     await run("После отметки текст доступен по названию, статус сохраняется только по подтверждению", () => {
@@ -213,8 +258,8 @@
       equal(element("#paceBody").hidden,true);
     });
 
-    await run("Ритм расположен над планом, тема переключается без сброса дня", () => {
-      equal(element("#rhythmTitle").textContent,"Мой ритм");
+    await run("Постоянство расположено над планом, тема переключается без сброса дня", () => {
+      equal(element("#rhythmTitle").textContent,"Постоянство в Слове");
       equal(!!(element("#rhythmCard").compareDocumentPosition(element(".reading-banner")) & Node.DOCUMENT_POSITION_FOLLOWING),true);
       equal(document.querySelector(".day-streak"),null);
       choose(1);
@@ -320,13 +365,15 @@
       window.testDay = 30;
       const nt = {read:[0], log:[{d:"2026-09-28",p:0}]};
       app.setState({...app.fresh(),planChosen:true,nt});
+      equal(currentStop().dataset.index,"2");
+      element("#primMapBtn").click();
+      element(".route-today").click();
       equal(currentStop().dataset.index,"0");
       equal(currentStop().dataset.status,"partial");
       equal(element("#testaments .tbtn.done").disabled,true);
-      element("#primMapBtn").click();
-      element(".route-today").click();
-      equal(currentStop().dataset.index,"2");
       element(".route-return").click();
+      equal(currentStop().dataset.index,"2");
+      choose(0);
       mark(2);
       equal(app.getState().ot.log,[{d:"2026-09-30",p:0}]);
       equal(element("#heroFlame").classList.contains("off"),false);
