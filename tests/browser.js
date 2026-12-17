@@ -1321,12 +1321,36 @@
     }
   });
 
+  await run("Главная показывает прогресс чтения и ритм недели", () => {
+    const banner=element(".home-reading-banner"), progress=element("#homeReadingProgress");
+    const todayMark=()=>element('#homeRhythmWeek [aria-current="date"]').dataset.status;
+    equal(getComputedStyle(banner).display,"grid");
+    equal(progress.max,2);
+    equal(progress.value,0);
+    equal(element("#homeRhythmWeek").children.length,7);
+    mark(1);
+    equal(progress.value,1);
+    equal(todayMark(),"partial");
+    mark(2);
+    equal(progress.value,2);
+    equal(todayMark(),"full");
+    equal(element("#homeReadingTitle").textContent,"План на день выполнен");
+    element("#homeReadingPlan").click();
+    equal(document.body.dataset.page,"plan");
+    equal(getComputedStyle(banner).display,"none");
+    window.ogSetPage("home");
+    equal(getComputedStyle(banner).display,"grid");
+    window.VSloveReaderMode.apply("classic");
+    try{equal(getComputedStyle(banner).display,"none")}
+    finally{window.VSloveReaderMode.apply("advanced")}
+  });
+
   await run("Библейские расписания без огоньков в заголовках, галочка реагирует на чтение и отмену", () => {
     const id="test-compact-flame";
     window.ogPlanAdd({id,name:"Новый Завет",books:["Мф."],start:app.today(),by:"chapters",amount:1});
     const selector="#xCards .single-bible-card .thead .flame";
     const head=element("#xCards .single-bible-card .thead");
-    for(const selector of [".reading-hero-shell",".reading-main-shell","#xCards .single-bible-card"]){
+    for(const selector of [".reading-main-shell","#xCards .single-bible-card"]){
       const style=getComputedStyle(element(selector));
       equal(style.borderTopWidth==="0px"||style.borderTopColor==="rgba(0, 0, 0, 0)",true);
       equal(style.backgroundColor,"rgba(0, 0, 0, 0)");
