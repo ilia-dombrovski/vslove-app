@@ -1573,7 +1573,7 @@ body[data-reader-mode="classic"] .reading-turn-overlay{display:none!important}
 }
 #heroFlame.off:not([data-reading-ignite-from]),#heroFlame.half:not([data-reading-ignite-from]){animation:heroEmberGlow 3.8s ease-in-out infinite}
 @keyframes heroEmberGlow{0%,100%{filter:var(--ember-low)}50%{filter:var(--ember-high)}}
-#heroFlame.off:not([data-reading-ignite-from]) .f2,#heroFlame[data-reading-ignite-from="off"] .f2{fill:#a86f40;animation:none!important;filter:none}
+#heroFlame.off:not([data-reading-ignite-from]) .f2,#heroFlame[data-reading-ignite-from="off"] .f2{fill:var(--line);animation:none!important;filter:none}
 #heroFlame.half:not([data-reading-ignite-from]) .f2,#heroFlame[data-reading-ignite-from="half"] .f2{fill:#ffd56b;filter:none}
 #heroFlame[data-reading-ignite-from="off"],#heroFlame[data-reading-ignite-from="half"]{animation:none!important}
 #heroFlame[data-reading-ignite-from="off"] .f1,#heroFlame[data-reading-ignite-from="half"] .f1{fill:var(--off);animation:none!important}
