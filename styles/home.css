@@ -700,3 +700,23 @@ body.noplan #rhythmCard { display:none!important; }
   --flame:#f58a48; --flame-soft:#402b23; --off:#515977; --s-ot:#f1a077;
   --link:#98bcfa; --link-soft:#293d62; --trail:#3e4868;
 }
+
+/* Общая панель продвинутого режима сохраняет доступ ко всем шести разделам. */
+:root[data-home=trail] .botnav {
+  gap:clamp(1px,1vw,5px); padding-inline:clamp(4px,1.4vw,10px);
+  border-top:1px solid var(--line); background:var(--surface);
+  .bn {
+    border:0; border-radius:15px; min-width:0; max-width:104px; min-height:52px; gap:1px;
+    transition:background-color .15s, color .15s;
+  }
+  .bn .bnl { display:block; font:650 clamp(.59rem,2.7vw,.67rem)/1.3 "Trail Golos",system-ui,sans-serif; letter-spacing:0; }
+  .bn .bni.ico,.bn .treasure-nav-icon {
+    width:27px!important; height:27px!important; margin:0; animation:none; transform:none;
+  }
+  .treasure-nav-icon .gemicon { width:21px; height:21px; top:2px; }
+  .treasure-nav-icon .knowledge-reward-icon { width:16px; height:16px; bottom:1px; }
+  .treasure-nav-icon .knowledge-reward-icon::after { inset:3px 4px; }
+  .bn.on { background:var(--link-soft); color:var(--link); }
+  @media(hover:hover) { .bn:hover { background:var(--link-soft); color:var(--link); } }
+  @media(prefers-reduced-motion:no-preference) { .bn:active .bni { transform:scale(.92); } }
+}

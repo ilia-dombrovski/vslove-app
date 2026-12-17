@@ -405,6 +405,7 @@
       equal(element("#gemChipText").textContent,"18");
       equal(element("#rubyChipText").textContent,"0");
       equal(getComputedStyle(chip).display,"none");
+      equal([...document.querySelectorAll("#botNav .bnl")].filter(n=>n.offsetWidth).map(n=>n.textContent).join(","),"Чтение,Друзья,Глобус,Книги,Камни,Планы");
       equal(element("#gemNav").offsetWidth>0,true);
       element("#gemNav").click();
       equal(element("#gemMenuTitle").textContent,"Драгоценные камни");
@@ -978,10 +979,10 @@
     }
   });
 
-  await run("Сокровища в нижней навигации открываются с любой страницы и не конфликтуют с глобусом", async () => {
+  await run("Камни в нижней навигации открываются с любой страницы и не конфликтуют с глобусом", async () => {
     window.ogSetPage("awards");
     const nav=element("#gemNav");
-    equal(nav.getAttribute("aria-label"),"Сокровища");
+    equal(nav.getAttribute("aria-label"),"Камни");
     equal(!!nav.querySelector(".gemicon"),true);
     equal(!!nav.querySelector(".knowledge-reward-icon"),true);
     nav.click();
