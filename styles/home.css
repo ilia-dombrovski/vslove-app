@@ -667,3 +667,56 @@ body.noplan #rhythmCard { display:none!important; }
 @media(max-height:620px) {
   .usermenu:has(.trail-appearance) .umitem { padding-block:5px; }
 }
+
+/* Keep the trail palette and spacing local to the reading screen. */
+:root[data-home=trail] body[data-page=home]:not(.mode-conf,.noplan,.no-spb) {
+  --flame:#f17b31; --link:#2868b3; --link-soft:#e7eefb; --trail:#e1e4ee;
+  --s-nt:var(--link); --s-ot:#b9531c;
+  .app > .top .brand { gap:10px; }
+  .app > .top .brand h1 { font:700 1.04rem var(--body); letter-spacing:.045em; }
+  .app > .top .brand img { width:32px; height:32px; }
+  #rhythmCard #paceToggle { background:none; padding:0 4px; min-height:44px; cursor:pointer; }
+  #rhythmCard #paceToggle::after { display:block; content:""; }
+  #rhythmCard #paceToggle[aria-expanded=true]::after { transform:translateY(2px) rotate(225deg); }
+  #rhythmCard #paceBody { min-width:0; }
+  #rhythmCard .pacesvg rect:focus-visible { outline:2px solid var(--link); }
+  #rhythmCard #heroFlame.off { animation:none; filter:none; }
+  #rhythmCard #heroFlame.half .f2 { fill:var(--flame); filter:drop-shadow(0 0 6px color-mix(in srgb,var(--flame) 70%,transparent)); }
+  #rhythmCard #heroFlame.ignite:not(.off) { animation:ignite .8s cubic-bezier(.2,1.4,.4,1); }
+  @media(max-width:600px) {
+    margin:0;
+    padding-inline:max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right));
+    padding-top:max(12px,env(safe-area-inset-top));
+    .app > .top { min-height:48px; }
+  }
+  @media(prefers-reduced-motion:no-preference) {
+    .route-task :is(.tbtn,.tlink),.route-read { transition:background-color .15s,transform .15s,border-color .15s; }
+    .reading-completion progress::-webkit-progress-value { transition:width .25s ease; }
+  }
+}
+:root[data-home=trail][data-theme=dark] body[data-page=home],
+:root[data-home=trail]:not([data-theme]):has(.theme-switch.dark) body[data-page=home] {
+  --bg:#14182b; --surface:#1d233a; --ink:#eef0fa; --muted:#adb4ce; --line:#363e5d;
+  --flame:#f58a48; --flame-soft:#402b23; --off:#515977; --s-ot:#f1a077;
+  --link:#98bcfa; --link-soft:#293d62; --trail:#3e4868;
+}
+
+/* Общая панель продвинутого режима сохраняет доступ ко всем шести разделам. */
+:root[data-home=trail] .botnav {
+  gap:clamp(1px,1vw,5px); padding-inline:clamp(4px,1.4vw,10px);
+  border-top:1px solid var(--line); background:var(--surface);
+  .bn {
+    border:0; border-radius:15px; min-width:0; max-width:104px; min-height:52px; gap:1px;
+    transition:background-color .15s, color .15s;
+  }
+  .bn .bnl { display:block; font:650 clamp(.59rem,2.7vw,.67rem)/1.3 "Trail Golos",system-ui,sans-serif; letter-spacing:0; }
+  .bn .bni.ico,.bn .treasure-nav-icon {
+    width:27px!important; height:27px!important; margin:0; animation:none; transform:none;
+  }
+  .treasure-nav-icon .gemicon { width:21px; height:21px; top:2px; }
+  .treasure-nav-icon .knowledge-reward-icon { width:16px; height:16px; bottom:1px; }
+  .treasure-nav-icon .knowledge-reward-icon::after { inset:3px 4px; }
+  .bn.on { background:var(--link-soft); color:var(--link); }
+  @media(hover:hover) { .bn:hover { background:var(--link-soft); color:var(--link); } }
+  @media(prefers-reduced-motion:no-preference) { .bn:active .bni { transform:scale(.92); } }
+}
