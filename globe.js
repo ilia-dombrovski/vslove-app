@@ -748,11 +748,10 @@
       cd.append(box); return;
     }
     if (selB) {
-      const o = selB, i = o.i + 1;
-      cd.append(el("div", "gname", o === otherPlans ? o.name : i + ". " + o.name));
-      if (o !== otherPlans) cd.append(el("p", "gmuted", o.ch + " " + chWord(o.ch) + " · " + o.cont.n + " — " + o.cont.sec.toLowerCase()));
+      const o = selB;
+      cd.append(el("div", "gname", o.name));
+      if (!o.people.length) return;
       const box = el("div", "gppl");
-      if (!o.people.length) cd.append(el("p", "gmuted", "Сейчас здесь никто не читает."));
       const rk = (p) => (p.rel === "friend" || p.rel === "me" ? 4 : 0) + (hasVerse(p) ? 2 : 0) + (p.fire ? 1 : 0);
       const readers = o.people.slice().sort((a, b) => rk(b) - rk(a));
       const appendReader = (p) => { const b = btn(p.name || "Читатель"); b.prepend(stkEl(p.fire ? "flame" : "flameOff", 16)); b.addEventListener("click", () => pick(p)); box.append(b); };
@@ -778,7 +777,6 @@
     }
     cd.hidden = true; // пока ничего не выбрано — внизу пусто
   }
-  const chWord = (n) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? "глава" : a >= 2 && a <= 4 && (b < 12 || b > 14) ? "главы" : "глав"; };
   async function addFriend(p, b) {
     if (!opts || !opts.onAdd) return; b.disabled = true;
     const r = await opts.onAdd(p.id).catch(() => false);

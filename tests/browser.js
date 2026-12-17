@@ -1073,6 +1073,28 @@
     equal(position().b, globe.bookIndex("Мф."));
   });
 
+  await run("Карточка книги на глобусе показывает только название, если читателей нет", async () => {
+    const globe=window.OgonekGlobe;
+    globe.open({people:[]});
+    try{
+      await new Promise(resolve=>setTimeout(resolve,300));
+      const canvas=element(".gstage canvas"),rect=canvas.getBoundingClientRect();
+      let name="";
+      for(let y=.2;y<=.8&&!name;y+=.1)for(let x=.2;x<=.8&&!name;x+=.1){
+        const point={pointerId:1,pointerType:"mouse",button:0,clientX:rect.left+rect.width*x,clientY:rect.top+rect.height*y};
+        canvas.dispatchEvent(new PointerEvent("pointerdown",point));
+        canvas.dispatchEvent(new PointerEvent("pointerup",point));
+        const title=document.querySelector(".gcard .gname");
+        if(title&&!title.textContent.includes("Выбирают"))name=title.textContent;
+      }
+      equal(!!name,true);
+      equal(/^\d+\.\s/.test(name),false);
+      equal(document.querySelector(".gcard .gmuted"),null);
+      equal(document.querySelector(".gcard .gppl"),null);
+      equal(element(".gcard").children.length,2);
+    }finally{globe.close()}
+  });
+
   await run("Вчерашний огонёк на глобусе погас, а сегодняшний горит", () => {
     const globe = window.OgonekGlobe;
     const now = new Date(), past = new Date(now); past.setDate(past.getDate() - 1);
