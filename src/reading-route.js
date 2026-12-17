@@ -182,12 +182,45 @@ window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
       move(event.key==="ArrowLeft"?-1:1);
     }
   });
-  // Leave native vertical scrolling, zoom and browser edge navigation intact.
-  let touch;
+  // Wheel sequences can stay latched to the list too. Split just the event
+  // crossing the bottom edge; leave zoom, horizontal and ordinary scroll alone.
+  road.addEventListener("wheel",event=>{
+    if(!event.cancelable||event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||
+        event.deltaY<=Math.abs(event.deltaX))return;
+    const unit=event.deltaMode===1?parseFloat(getComputedStyle(road).lineHeight)||16:
+      event.deltaMode===2?road.clientHeight:1;
+    const delta=event.deltaY*unit;
+    const left=Math.max(0,road.scrollHeight-road.clientHeight-road.scrollTop);
+    if(delta<=left)return;
+    event.preventDefault();
+    if(left)road.scrollTop=road.scrollHeight;
+    window.scrollBy({top:delta-left,behavior:"instant"});
+  },{passive:false});
+
+  // Some mobile browsers latch the whole drag to the inner scroller even
+  // after its last pixel. Hand off only the unconsumed vertical distance.
+  let touch,drag;
+  function handOffScroll(){
+    if(!drag||road.scrollHeight-road.clientHeight-road.scrollTop>1)return;
+    const remaining=drag.distance-(window.scrollY-drag.page)-(road.scrollTop-drag.list);
+    if(remaining>1)window.scrollBy({top:remaining,behavior:"instant"});
+  }
   road.addEventListener("touchstart",event=>{
     touch=event.touches.length===1?event.touches[0]:null;
+    drag=touch?{list:road.scrollTop,page:window.scrollY,distance:0}:null;
+  },{passive:true});
+  road.addEventListener("touchmove",event=>{
+    if(!drag||!touch||event.touches.length!==1){drag=null;return}
+    const finger=event.touches[0],dy=touch.clientY-finger.clientY;
+    if(dy<=16||dy<Math.abs(finger.clientX-touch.clientX))return;
+    drag.distance=dy-16;
+    if(road.scrollHeight-road.clientHeight-road.scrollTop<=1)requestAnimationFrame(handOffScroll);
+  },{passive:true});
+  road.addEventListener("touchcancel",()=>{
+    touch=drag=null;
   },{passive:true});
   road.addEventListener("touchend",event=>{
+    drag=null;
     if(!touch||touch.clientX<28||touch.clientX>innerWidth-28)return;
     const end=event.changedTouches[0];
     const dx=end.clientX-touch.clientX, dy=end.clientY-touch.clientY;
@@ -202,20 +235,22 @@ window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
     else positions.set(plan.s.id,Math.min(p,plan.s.plan.length-1));
     if(plan!==main){
       const wrap=Array.from(extras.children).find(item=>item.dataset.plan===plan.s.id);
-      wrap?.querySelector(".extra-location").setAttribute("aria-expanded","false");
-    }else{
-      expanded=false;
-      centerRequested=true;
+      if(!wrap)return;
+      wrap.querySelector(".extra-location").setAttribute("aria-expanded","false");
+      wrap.replaceWith(smallPlan(plan));
+      return;
     }
+    expanded=false;
+    centerRequested=true;
     paint();
-    if(plan===main){
-      const target=road.querySelector(".route-stop[aria-current]");
-      target.focus({preventScroll:true});
-      const bounds=road.getBoundingClientRect();
-      if(bounds.top<0||bounds.bottom>innerHeight-60)
-        road.scrollIntoView({block:"start",behavior:reducedMotion.matches?"instant":"smooth"});
-      if(before)animateRoad(before,target);
-    }
+    const target=road.querySelector(".route-stop[aria-current]");
+    target.focus({preventScroll:true});
+    // Anchor to the controls, not the scrollable list or its animated stops.
+    const content=target.nextElementSibling;
+    if(p===null||head.getBoundingClientRect().top<0||
+        content.getBoundingClientRect().bottom>byId("botNav").getBoundingClientRect().top)
+      head.scrollIntoView({block:"start",behavior:reducedMotion.matches?"instant":"smooth"});
+    if(before)animateRoad(before,target);
   }
 
   function tasks(plan,p,rows=plan.items(p)){

@@ -139,7 +139,7 @@ body.noplan #rhythmCard { display:none!important; }
 .route-scene { display:block; width:100%; background:var(--sky-fill); }
 :root:not([data-sky=sunset]) .sky-sunset,:root:not([data-sky=day]) .sky-day,:root:not([data-sky=night]) .sky-night,:root:not([data-sky=dawn]) .sky-dawn { display:none; }
 /* A. One stop per plan day. The compact plans reuse the same passage controls. */
-:root[data-home=trail] body[data-page=home] { overflow-x:clip; }
+:root[data-home=trail] body[data-page=home] { overflow-x:clip; min-height:var(--quiz-floor,auto); }
 :root[data-home=trail] body[data-page=home]:not(.mode-conf,.noplan,.no-spb) {
   --river:color-mix(in srgb,var(--surface) 72%,#83caff);
   --mist:color-mix(in srgb,var(--river) 79%,var(--sky-edge));
@@ -206,6 +206,7 @@ body.noplan #rhythmCard { display:none!important; }
   .reading-plan:focus-visible { outline:2px solid white; outline-offset:2px; border-radius:6px; }
   .reading-date { position:relative; width:fit-content; color:#e7f2ff; font-size:.86rem; font-weight:520; }
   .route-primary > .reading-head {
+    scroll-margin-top:max(8px,env(safe-area-inset-top));
     display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
     gap:2px; padding:0 8px 4px 10px; margin:0;
     background:linear-gradient(var(--mist),var(--head-end,var(--river)) 80%);
@@ -437,7 +438,7 @@ body.noplan #rhythmCard { display:none!important; }
   :is(.route-extra,.route-friends) > summary b { overflow-wrap:anywhere; }
   .route-extra[open] .extra-mark { display:none; }
   .extra-mark {
-    flex:none; margin-left:auto; width:27px; height:27px; border-radius:8px;
+    order:1; flex:none; margin-left:auto; width:27px; height:27px; border-radius:8px;
     border:2px solid var(--link); background:var(--surface); display:grid; place-items:center;
   }
   .extra-mark.done { background:var(--sun); border-color:var(--sun); box-shadow:0 2px #d39212; }
@@ -784,4 +785,13 @@ body.noplan #rhythmCard { display:none!important; }
     .umwho { padding:8px 10px; }
     .umitem { padding-block:4px; min-height:44px; }
   }
+}
+
+/* Profile prompt on the reading screen. */
+:root[data-home=trail] {
+  .top .loginTop.ptr { border-color:var(--link)!important; }
+  .top .ptrdot,.usermenu .umitem.ptr::after { background:#5589ef; }
+  .top .ptrtip { background:#2359b1; }
+  .top .ptrtip::before { border-bottom-color:#2359b1; }
+  .usermenu .umitem.ptr { background:var(--link-soft); color:var(--link); }
 }

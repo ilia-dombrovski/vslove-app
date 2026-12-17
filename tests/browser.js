@@ -146,6 +146,56 @@
       equal(away(),false);
     });
 
+    await run("Сегодня выравнивает отрывок под видимым меню маршрута",()=>{
+      choose(1);
+      const head=element(".route-primary > .reading-head");
+      const road=element(".route-road");
+      window.scrollTo(0,0);
+      element(".route-primary .route-return").click();
+      equal(currentStop().dataset.today,"true");
+      equal(Math.abs(head.getBoundingClientRect().top-parseFloat(getComputedStyle(head).scrollMarginTop))<2,true);
+      equal(Math.abs(currentStop().getBoundingClientRect().top-head.getBoundingClientRect().bottom)<2,true);
+      equal(road.scrollTop,currentStop().offsetTop);
+    });
+
+    await run("Ответ на последний вопрос сохраняет место и не перестраивает маршрут",async()=>{
+      const nt={read:[0],log:[{p:0,d:app.today()}]};
+      app.setState({...app.fresh(),planChosen:true,nt});
+      const road=element(".route-road");
+      road.scrollTop=115;
+      element(".route-jump").click();
+      const stop=currentStop(),scroll=road.scrollTop,card=element("#quizCard");
+      const y=card.getBoundingClientRect().top;
+      const right=window.QUIZ_D[0].nt[1];
+      const options=()=>[...card.querySelectorAll(".qopt")];
+      for(const correct of [false,true]){
+        options().find(b=>(b.textContent===right)===correct).click();
+        equal(stop===currentStop(),true);
+        equal(road.scrollTop,scroll);
+        equal(Math.abs(card.getBoundingClientRect().top-y)<2,true);
+      }
+      await new Promise(resolve=>setTimeout(resolve,2100));
+      equal(options().length,0);
+      equal(Math.abs(card.getBoundingClientRect().top-y)<2,true);
+      window.scrollTo(0,0);
+    });
+
+    await run("У границы пути колесо продолжает прокручивать страницу к пейзажу",()=>{
+      const road=element(".route-road");
+      window.scrollTo(0,0);
+      road.scrollTop=road.scrollHeight-road.clientHeight-20;
+      const wheel=options=>road.dispatchEvent(new WheelEvent("wheel",{cancelable:true,deltaY:100,...options}));
+      equal(wheel({ctrlKey:true}),true);
+      equal(wheel({deltaX:120}),true);
+      equal(window.scrollY,0);
+      equal(wheel(),false);
+      equal(Math.abs(window.scrollY-80)<2,true);
+      equal(wheel(),false);
+      equal(Math.abs(window.scrollY-180)<2,true);
+      road.scrollTop=0;
+      window.scrollTo(0,0);
+    });
+
     await run("Прокрутка в обе стороны сохраняет выбор и прогресс, Сегодня возвращает к чтению", () => {
       const road=element(".route-road");
       window.testDay=38;
@@ -301,6 +351,9 @@
       equal(extras(),[false,true]);
       equal(element(".route-extra .extra-mark").getAttribute("aria-label"),"Не прочитано");
       equal(getComputedStyle(element(".route-extra .extra-mark")).display,"grid");
+      const summary=element(".route-extra > summary");
+      equal(Number(getComputedStyle(summary.querySelector(".extra-mark")).order)>
+        Number(getComputedStyle(summary,"::after").order),true);
       const state=app.getState();
       element(".extra-location").click();
       equal(extras(),[true,true]);
@@ -842,13 +895,15 @@
       });
       await waitFor(() => !loading());
       equal(child.Ogonek.getState().nt.read, [0]);
-      // Even after the locality novelty is dismissed, the profile keeps its gold outline.
+      // Even after the locality novelty is dismissed, the profile keeps its blue outline.
       const login=child.document.getElementById("loginTop");
       const wasNew=login.classList.contains("locality-new");
       login.classList.remove("locality-new");
-      equal(child.getComputedStyle(login).borderTopColor,"rgb(232, 166, 90)");
+      equal(child.getComputedStyle(login).borderTopColor,"rgb(132, 169, 227)");
       equal(child.getComputedStyle(login).borderTopStyle,"solid");
       if(wasNew)login.classList.add("locality-new");
+      const dot=child.document.querySelector(".top .ptrdot");
+      if(dot)equal(child.getComputedStyle(dot).backgroundColor,"rgb(85, 137, 239)");
       // Check the actual signed-in profile, not just an isolated input.
       login.click();
       await new Promise(resolve=>setTimeout(resolve,10));

@@ -353,13 +353,7 @@ function render(){
     row.append(el("span",null,T[k].label+(nextP(k)<DAYS?" · сейчас: "+(FULL[cur.book]||cur.book):"")),v,bar);pr.append(row);
   });
 
-  const bg=$("badges");bg.textContent="";
-  const aw=awards(); $("awardsCount").textContent=aw.filter(a=>a.ok).length+" из "+aw.length;
-  aw.forEach(a=>{
-    const e=el("div","badge"+(a.ok?"":" locked"));e.title=a.desc+(a.ok?"":" (ещё не получена)");
-    const m=el("div","medalsvg");m.innerHTML=medalSvg(a,56);
-    e.append(m,el("b",null,a.name),el("span","bdesc",a.desc));bg.append(e);
-  });
+  renderBadges();
   try{renderExtras()}catch(e){console.warn(e)}
   try{applyNoPlan()}catch(e){console.warn(e)}
 }
@@ -573,15 +567,31 @@ function pendingQuiz(){
   }));
   return items.sort((a,b)=>a.p-b.p||KEYS.indexOf(a.k)-KEYS.indexOf(b.k));
 }
+// Near the bottom a shorter question can force the viewport up. Reserve only
+// the visible page extent, releasing it as the reader scrolls back up.
+function keepQuizPosition(){
+  if(!route||!window.scrollY)return;
+  const card=$("quizCard"), rect=card.getBoundingClientRect();
+  if(rect.bottom<=0||rect.top>=innerHeight)return;
+  const body=document.body,top=body.getBoundingClientRect().top;
+  body.style.setProperty("--quiz-floor",Math.ceil(document.documentElement.clientHeight-top)+"px");
+}
+function releaseQuizFloor(){
+  if(!document.body.style.getPropertyValue("--quiz-floor"))return;
+  if(window.scrollY===0||$("quizCard").getBoundingClientRect().top>=innerHeight)
+    document.body.style.removeProperty("--quiz-floor");
+}
+window.addEventListener("scroll",releaseQuizFloor,{passive:true});
+window.addEventListener("resize",releaseQuizFloor);
 function renderQuiz(){
   if(!state.quiz)state.quiz={};
   const box=$("quiz"), items=pendingQuiz();
   $("quizCount").textContent=items.length?"Осталось: "+items.length:"";
   const cur=quizPinned||items[0];
   const key=cur?cur.k+"-"+cur.p:"none";
-  const fresh=box.dataset.cur!==key; box.dataset.cur=key; box.textContent="";
-  if(!cur){const any=state.nt.read.length+state.ot.read.length;box.append(el("p","hint",any?"Все вопросы отвечены. Новый вопрос появится после следующего прочитанного отрывка.":"Вопросы появятся после того, как вы прочитаете отрывок."));return}
-  const card=quizCard(cur.k,cur.p); if(fresh)card.classList.add("qin"); box.append(card);
+  const fresh=box.dataset.cur!==key; box.dataset.cur=key;
+  if(!cur){const any=state.nt.read.length+state.ot.read.length;box.replaceChildren(el("p","hint",any?"Все вопросы отвечены. Новый вопрос появится после следующего прочитанного отрывка.":"Вопросы появятся после того, как вы прочитаете отрывок."));return}
+  const card=quizCard(cur.k,cur.p); if(fresh)card.classList.add("qin"); box.replaceChildren(card);
 }
 function quizReaction(id,ok){
   const card=document.querySelector('#quiz .qcard[data-id="'+id+'"]'); if(!card)return;
@@ -601,8 +611,18 @@ function answerQuiz(k,p,pick,q){
   state.quiz[id]=next;
   if(next.first)state.xp+=XP_QUIZ;
   vibrate(ok?[40,30,40]:[160]);
-  if(ok){clearTimeout(quizTimer);quizPinned={k,p};quizTimer=setTimeout(()=>{quizPinned=null;renderQuiz()},2000)}
-  save();render();quizReaction(id,ok);
+  if(ok){
+    clearTimeout(quizTimer);
+    quizPinned={k,p};
+    quizTimer=setTimeout(()=>{quizPinned=null;keepQuizPosition();renderQuiz()},2000);
+  }
+  save();
+  if(route){
+    keepQuizPosition();
+    renderQuiz();
+    renderBadges();
+  }else render();
+  quizReaction(id,ok);
 
   checkAwards();
 }
@@ -987,6 +1007,15 @@ function awards(){return AWARDS.filter(a=>!a.book||bookLast(a.book)).filter(a=>a
 let chestQueue=[];
 // One shared queue for every reading plan, including several books in one day.
 let bkQueue=[],bkTimer=0,bkActive=null;
+function renderBadges(){
+  const bg=$("badges");bg.textContent="";
+  const aw=awards(); $("awardsCount").textContent=aw.filter(a=>a.ok).length+" из "+aw.length;
+  aw.forEach(a=>{
+    const e=el("div","badge"+(a.ok?"":" locked"));e.title=a.desc+(a.ok?"":" (ещё не получена)");
+    const m=el("div","medalsvg");m.innerHTML=medalSvg(a,56);
+    e.append(m,el("b",null,a.name),el("span","bdesc",a.desc));bg.append(e);
+  });
+}
 function checkAwards(){
   if(!state.seenAwards)state.seenAwards=[];
   const fresh=AWARDS.filter(a=>a.ok()&&!state.seenAwards.includes(a.id));
@@ -1005,7 +1034,7 @@ function showChest(){if(window.VSloveReaderMode?.isClassic())return;
   $("chestMedal").innerHTML=medalSvg(a,120);
   $("chestName").textContent=a.name;$("chestDesc").textContent=a.desc;
   $("chestBtn").textContent="Открыть сундук";
-  $("toast").hidden=true;ov.hidden=false;$("chestBtn").focus();
+  $("toast").hidden=true;ov.hidden=false;$("chestBtn").focus({preventScroll:true});
   vibrate([30,40,30]);
 }
 $("chestBtn").addEventListener("click",()=>{
