@@ -786,6 +786,21 @@
       if(wasNew)login.classList.add("locality-new");
       // Check the actual signed-in profile, not just an isolated input.
       login.click();
+      await new Promise(resolve=>setTimeout(resolve,10));
+      const menu=child.document.querySelector(".usermenu");
+      equal(child.getComputedStyle(child.document.querySelector("#themeSwitch")).display,"none");
+      const theme=menu.querySelector(".trail-theme"),before=theme.getAttribute("aria-checked");
+      theme.click();
+      equal(theme.getAttribute("aria-checked")!==before,true);
+      equal(menu.isConnected,true);
+      theme.click();
+      const sky=menu.querySelector(".trail-time select");
+      for(const value of ["sunset","night","dawn","day",""]){
+        sky.value=value;
+        sky.dispatchEvent(new child.Event("change"));
+        equal(child.document.documentElement.dataset.sky,value||"day");
+      }
+      equal(child.Ogonek.getState().nt.read,[0]);
       const profileItem = [...child.document.querySelectorAll(".usermenu .umitem")].find(b => b.querySelector(".umt")?.textContent === "Профиль");
       if (!profileItem) throw Error("Нет пункта Профиль");
       profileItem.click();

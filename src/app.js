@@ -5166,6 +5166,7 @@ window.ogChurch=()=>{if(!churchOn())enableChurch()};
 window.ogChurchToday=()=>{const r=[],u=[];let any=false;KEYS.forEach(k=>{const t=(state[k].log||[]).filter(l=>l.d===today());const p=t.length?t[0].p:nextP(k);if(p>=DAYS)return;if(t.length)any=true;passageSegments(part(k,p)).forEach(x=>{r.push(refStr(x));u.push(chapterUrl(x))})});return {refs:r,urls:u,any}};
 window.ogAskVerse=()=>{if(state.verseSkip===today())state.verseSkip="";const k=KEYS.find(k=>(state[k].log||[]).some(l=>l.d===today()))||KEYS[0];const l=(state[k].log||[]).filter(l=>l.d===today()).pop();askVerse(k,l?l.p:nextP(k))};
 window.Ogonek={
+  readingAppearanceMenu:()=>route?.appearanceMenu(),
   notesEl, openNotes, photoZoom, ntNew, openNotify, ico:icoEl, ntLoad, ntHours, ntText,
   summary, today, dayLabel, plural, daysWord, DAYS, KEYS, FLAME, burst, vibrate,
   refOf:(k,p)=>refStr(part(k,p)), urlOf:(k,p)=>chapterUrl(part(k,p)),
