@@ -96,7 +96,7 @@ const {bibleReadDates,datesOf,keyHasPart,activeKeys,bothSet,repaidDays,streakGap
 
 /* ---------- render ---------- */
 const $=id=>document.getElementById(id);
-const {FLAME,reduceMotion,vibrate,burst,ignite,readingSparkSource,flyReadingSparks,cancelReadingSparks}=window.OgonekProgressVisual;
+const {FLAME,reduceMotion,reduceReadingMotion,vibrate,burst,ignite,readingSparkSource,flyReadingSparks,cancelReadingSparks}=window.OgonekProgressVisual;
 const {fireSound}=window.OgonekSounds;
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 
@@ -115,7 +115,7 @@ function nextReadingPreview(shown,total,available){
   return -1;
 }
 function markReadingPageTurn(id,k,from){
-  if(reduceMotion())return;
+  if(reduceReadingMotion())return;
   const key=id+"|"+k;
   const old=[...document.querySelectorAll(".reading-book-page")].find(p=>p.dataset.readingKey===key);
   if(!old||Number(old.dataset.shown)!==from)return;
@@ -124,7 +124,7 @@ function markReadingPageTurn(id,k,from){
   readingPageTurns.set(key,{from,next:Number(old.dataset.preview),height:old.querySelector(".reading-book-spread")?.offsetHeight||0,left:left.cloneNode(true),right:right.cloneNode(true)});
 }
 function markReadingPageReverse(id,k){
-  if(reduceMotion())return;
+  if(reduceReadingMotion())return;
   const key=id+"|"+k;
   const old=[...document.querySelectorAll(".reading-book-page")].find(p=>p.dataset.readingKey===key);
   if(!old)return;
@@ -160,7 +160,7 @@ function mountReadingSpread(page,view,active,preview,next,button,completed){
     content.append(...leaf.childNodes);leaf.append(content);
   }
   spread.append(active,preview);page.append(spread,button);
-  if(!snapshot||reduceMotion())return;
+  if(!snapshot||reduceReadingMotion())return;
   const reverse=!!snapshot.reverse;
   // Even the first mark turns the leaf: the old left stays visible until the
   // completed leaf unfolds, while the next unread passage remains on the right.
@@ -738,10 +738,10 @@ function toast(msg,action){
 }
 /* Reuse the same celebration as the profile's Save button, at the confirmed tap. */
 function readingTapFeedback(btn){
-  if(!btn.matches(".tbtn,.nextmark")||reduceMotion())return;
+  if(!btn.matches(".tbtn,.nextmark")||reduceReadingMotion())return;
   const r=btn.getBoundingClientRect();
   if(!r.width||!r.height)return;
-  burst(r.left+r.width/2,r.top+r.height/2,30);
+  burst(r.left+r.width/2,r.top+r.height/2,30,undefined,false,true);
   vibrate([30,40,30]);
 }
 /* two taps to confirm: first tap arms the button, second tap within 4 s confirms */
