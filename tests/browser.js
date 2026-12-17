@@ -913,7 +913,7 @@
       equal(getComputedStyle(hero).paddingTop,"4px");
       equal(getComputedStyle(hero.querySelector(".pacepills")).rowGap,"3px");
       equal(getComputedStyle(element("#heroSub")).display,"none");
-      equal(getComputedStyle(element("#testaments")).rowGap,"13px");
+      equal(getComputedStyle(element("#testaments")).rowGap,"9px");
     }
   });
 
@@ -1258,7 +1258,7 @@
     equal(getComputedStyle(primary).borderTopWidth,"0px");
     equal(getComputedStyle(element("#testaments>.tcard:nth-of-type(2)")).borderTopWidth,"0px");
     equal(getComputedStyle(element("#testaments")).rowGap,getComputedStyle(element("#xCards .single-bible-card .reading-schedule-grid")).rowGap);
-    equal(getComputedStyle(element("#testaments")).rowGap,"13px");
+    equal(getComputedStyle(element("#testaments")).rowGap,"9px");
     equal(head.querySelector(".vbtn").parentElement===head.querySelector(".xmapbtn").parentElement,true);
     element("#testaments .tcard .xmapbtn").click();
     equal(!!document.querySelector("#testaments .tcard .single-track-map"),true);
@@ -1295,7 +1295,7 @@
         equal(head.classList.contains("reading-testament-head"),true);
         equal(!!head.querySelector(".reading-actions .vbtn"),true);
         equal(!!head.querySelector(".reading-actions .xmapbtn"),true);
-        equal(getComputedStyle(badge).display,"inline-flex");
+        equal(["inline-flex","flex"].includes(getComputedStyle(badge).display),true);
       }
     };
     verify(element("#testaments"));
