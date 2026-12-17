@@ -268,6 +268,32 @@ function renderTestament(k){
   return card;
 }
 
+$("homeReadingPlan").addEventListener("click",()=>{
+  const id=$("homeReadingPlan").dataset.scheduleId;
+  if(id){setPage("plan");setSchedView(id)}
+});
+
+function renderHomeWeek(todayDate,monday,full,partial,frozen){
+  const week=$("homeRhythmWeek");
+  const weekdays=["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
+  week.replaceChildren(...weekdays.map((label,i)=>{
+    const date=add(monday,i);
+    const status=full.has(date)?["full","✓","дневной план прочитан"]:
+      partial.has(date)?["partial","◐","прочитано частично"]:
+      frozen.has(date)?["frozen","❄","заморозка"]:
+      date>todayDate?["future","·","предстоящий день"]:["empty","–","без отметки"];
+    const [kind,mark,description]=status;
+    const item=el("li","home-rhythm-day");
+    item.dataset.status=kind;
+    item.title=parse(date).toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long"})+", "+description;
+    if(date===todayDate)item.setAttribute("aria-current","date");
+    const dayLabel=el("span",null,label), chip=el("span","home-rhythm-mark",mark);
+    dayLabel.setAttribute("aria-hidden","true");chip.setAttribute("aria-hidden","true");
+    item.append(dayLabel,chip,el("span","home-rhythm-description",item.title));
+    return item;
+  }));
+}
+
 function render(){
   try{noteFinished()}catch(e){console.warn(e)}
   const t=today(), st=streak(), both=bothSet().has(t), lv=level(state.xp);
@@ -292,6 +318,7 @@ function render(){
   const cal=$("cal");cal.textContent="";
   ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"].forEach(w=>cal.append(el("div","wd",w)));
   const now=parse(t), dow=(now.getDay()+6)%7, startD=add(t,-dow-28), bs=SCHED.ms?new Set():bothSet(), any=anySet(), frz=new Set(SCHED.ms?[]:state.frzDays);
+  renderHomeWeek(t,add(startD,28),bs,any,frz);
   for(let i=0;i<35;i++){
     const d=add(startD,i),e=el("div","cell",parse(d).getDate());
     if(bs.has(d))e.classList.add("done");else if(any.has(d))e.classList.add("half");else if(frz.has(d))e.classList.add("frozen");
@@ -2695,6 +2722,13 @@ function renderExtras(){
   const selected=mainSchedule(schedRows().filter(r=>r.kind!=="group"&&!isGroupSchedule(r.id)));
   const mainId=selected?.id,ids=xOn().sort((a,b)=>Number(b===mainId)-Number(a===mainId));box.textContent="";
   tc.dataset.scheduleId=SCHED.id;
+  const hero=$("heroFlame").closest(".reading-hero-shell");
+  if(window.VSloveReaderMode?.isClassic()){
+    const banner=$("homeReadingTitle").closest(".home-reading-banner");
+    if(banner.nextElementSibling!==hero)banner.after(hero);
+  }else if($("groupCard").previousElementSibling!==hero){
+    $("groupCard").before(hero);
+  }
   const extraFirst=ids.includes(mainId)&&!isGroupSchedule(mainId);
   if(extraFirst){if(box.nextElementSibling!==tc)tc.before(box)}
   else if(tc.nextElementSibling!==box)tc.after(box);
@@ -2813,6 +2847,16 @@ function renderMainFlame(){
   const p=mainFlameProgress(),flame=$("heroFlame"),sub=$("heroSub");
   flame.classList.toggle("off",p.done===0);
   flame.classList.toggle("half",p.done>0&&p.done<p.total);
+  const day=$("homeReadingDate"), plan=$("homeReadingPlan");
+  day.dateTime=today();
+  day.textContent=parse(day.dateTime).toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long"});
+  plan.dataset.scheduleId=p.id||SCHED.id;
+  plan.textContent=plan.dataset.scheduleId==="spb"?"Расписание церкви":p.name||SCHED.name;
+  $("homeReadingCompletion").hidden=!p.total;
+  $("homeReadingTitle").textContent=p.total&&p.done===p.total?"План на день выполнен":"Чтение на сегодня";
+  $("homeReadingCount").textContent="Прочитано "+p.done+" из "+p.total;
+  $("homeReadingProgress").max=p.total||1;
+  $("homeReadingProgress").value=p.done;
   sub.textContent=p.done>0&&p.missing.length
     ?"Чтобы пламя разгорелось, прочитайте ещё отрывок из "+(p.missing[0]==="nt"?"Нового":"Ветхого")+" Завета."
     :"";

@@ -53,6 +53,7 @@
 <link rel="stylesheet" href="styles/schedule-interface.css?v=20261217-desktop-all-motion">
 <link rel="stylesheet" href="styles/reading-groups.css?v=20261217-desktop-all-motion">
 <link rel="stylesheet" href="styles/interface-fixes.css?v=20261217-desktop-all-motion">
+<link rel="stylesheet" href="styles/home.css?v=20261217-home-redesign">
 <div class="app" id="app">
   <header class="top">
     <div class="brand"><h1>В Слове</h1></div>
@@ -70,7 +71,21 @@
     <button class="instx" id="installHide" type="button" aria-label="Скрыть">×</button>
   </section>
 
+  <section class="home-reading-banner" data-page="home" data-spb="1" data-ch="1" aria-labelledby="homeReadingTitle">
+    <div>
+      <time id="homeReadingDate"></time>
+      <button type="button" class="home-reading-plan" id="homeReadingPlan"></button>
+      <h2 id="homeReadingTitle">Чтение на сегодня</h2>
+      <div class="home-reading-completion" id="homeReadingCompletion" hidden>
+        <span id="homeReadingCount"></span>
+        <progress id="homeReadingProgress" aria-labelledby="homeReadingCount"></progress>
+      </div>
+    </div>
+    <img src="assets/reader.svg?v=20261217-home-redesign" width="240" height="200" alt="">
+  </section>
+
   <section class="card reading-hero-shell">
+    <h2 id="homeRhythmTitle">Ваш ритм</h2>
     <div class="hero withpace">
       <svg class="flame" id="heroFlame" viewBox="0 0 64 80" aria-hidden="true" data-progress-visual=""></svg>
       <div>
@@ -85,6 +100,7 @@
         </div>
       </div>
     </div>
+    <ul class="home-rhythm-week" id="homeRhythmWeek" aria-label="Отметки чтения за эту неделю"></ul>
     <div class="hero-sub" id="heroSub"></div>
   </section>
 
@@ -303,13 +319,13 @@
 <link rel="stylesheet" href="styles/reading-statistics.css?v=20261205-statistics">
 <script src="src/reading-statistics.js?v=20261205-statistics"></script>
 <script src="src/verse-knowledge.js?v=20261216-compact-verse-knowledge"></script>
-<script src="src/app.js?v=20261217-classic-page-turn"></script>
+<script src="src/app.js?v=20261217-home-redesign"></script>
 <script src="src/reading-groups.js?v=20261211-group-delete"></script>
 <script src="globe.js?v=20261217-simple-book-card"></script>
 <script type="module" src="auth.js?v=20261216-friend-locality" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261217181000";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261217192846";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
