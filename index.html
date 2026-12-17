@@ -55,7 +55,13 @@
 <link rel="stylesheet" href="styles/interface-fixes.css?v=20261217-desktop-all-motion">
 <div class="app" id="app">
   <header class="top">
-    <div class="brand"><h1>В Слове</h1></div>
+    <div class="brand"><img class="trail-only" src="favicon.svg?v=20261203130001" alt="" width="32" height="32"><h1>В Слове</h1></div>
+    <button type="button" class="theme-switch" id="themeSwitch" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path class="moon" d="M20.9 13A9 9 0 0 1 11 3a9 9 0 1 0 9.9 10Z"/>
+        <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+      </svg>
+    </button>
     <button class="chip gem-home-chip gem-header-chip" id="gemChip" type="button" aria-haspopup="dialog" aria-label="Драгоценные камни. Алмазы: 0. Рубины: 0. Открыть меню">
       <span class="home-gem-orbit" aria-hidden="true"><span class="home-gem-orbit-item home-gem-diamond"><span class="gemicon"></span></span><span class="home-gem-orbit-item home-gem-ruby"><span class="knowledge-reward-icon"></span></span></span><span class="home-gem-counts"><span id="gemChipText">0</span><span id="rubyChipText">0</span></span>
     </button>
@@ -70,10 +76,11 @@
     <button class="instx" id="installHide" type="button" aria-label="Скрыть">×</button>
   </section>
 
-  <section class="card reading-hero-shell">
+  <section class="card reading-hero-shell" id="rhythmCard">
     <div class="hero withpace">
       <svg class="flame" id="heroFlame" viewBox="0 0 64 80" aria-hidden="true" data-progress-visual=""></svg>
       <div>
+        <h2 class="trail-only" id="rhythmTitle">Мой ритм</h2>
         <div class="streakline"><span class="streak-num" id="streak">0</span><span class="streak-word" id="streakWord">дней подряд</span></div>
       </div>
       <div class="herort">
@@ -85,9 +92,21 @@
         </div>
       </div>
     </div>
+    <ul class="rhythm-week trail-only" id="rhythmWeek" aria-label="Отметки чтения за эту неделю"></ul>
     <div class="hero-sub" id="heroSub"></div>
   </section>
 
+  <section class="reading-banner" data-page="home" data-spb="1" data-ch="1" aria-labelledby="readingTitle" data-enter>
+    <div class="reading-banner-copy">
+      <time id="readingDate" class="reading-date"></time>
+      <button type="button" class="reading-plan" id="readingPlan"></button>
+      <h2 id="readingTitle">Чтение на сегодня</h2>
+      <div class="reading-completion" id="readingCompletion" hidden>
+        <span id="readingCount" aria-live="polite"></span>
+        <progress id="readingProgress" aria-labelledby="readingCount"></progress>
+      </div>
+    </div>
+  </section>
   <section class="card reading-main-shell">
     <div class="reading-head">
       <!-- 13.11: заголовок «Чтение на сегодня» убран — на главной только чтение -->
@@ -303,13 +322,53 @@
 <link rel="stylesheet" href="styles/reading-statistics.css?v=20261205-statistics">
 <script src="src/reading-statistics.js?v=20261205-statistics"></script>
 <script src="src/verse-knowledge.js?v=20261216-compact-verse-knowledge"></script>
-<script src="src/app.js?v=20261217-classic-page-turn"></script>
+<template id="routeScene">
+  <svg class="route-scene" viewBox="0 0 540 154" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+    <g class="sky-dawn">
+      <circle cx="417" cy="84" r="77" fill="#ffec96" opacity=".14"/>
+      <circle cx="417" cy="84" r="55" fill="#ffec96" opacity=".22"/>
+      <circle cx="417" cy="84" r="36" fill="#fff394"/>
+      <path d="M296 54h83m-52 10h34m78-38h42m-23 8h33" stroke="#ffe2c0" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g class="sky-day">
+      <circle cx="449" cy="45" r="36" fill="#fff29d" opacity=".22"/>
+      <circle cx="449" cy="45" r="28" fill="#ffc53d"/>
+      <path d="M4 35q4-12 21-10 11-27 38-5 25-3 29 15Zm211 15q5-10 15-8 12-17 28-2 17-2 22 10Z" fill="#fff" opacity=".83"/>
+      <path d="M349 25q9 0 12 7 4-9 13-9m4-10q6 0 8 4 2-6 8-6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <g class="sky-sunset">
+      <circle cx="451" cy="68" r="72" fill="#ff9875" opacity=".22"/>
+      <circle cx="451" cy="68" r="52" fill="#ffc16b" opacity=".32"/>
+      <circle cx="451" cy="68" r="34" fill="#ffdf77"/>
+      <path d="M275 41h68m-42 9h52m-2-29h33m16 33h41m27 6h52" stroke="#ffb28d" stroke-width="4" stroke-linecap="round"/>
+      <path d="M410 19q5 0 9 5 3-6 10-6m41 15q5 0 8 4 3-5 8-5" fill="none" stroke="#613773" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+    <g class="sky-night">
+      <circle cx="450" cy="42" r="38" fill="#fff" opacity=".06"/>
+      <path fill="#ffe999" d="M452 14a28 28 0 1 0 25 39 25 25 0 0 1-25-39Z"/>
+      <path fill="#fff7cf" d="m384 17 2 6 6 2-6 2-2 6-2-6-6-2 6-2Zm114 11 2 5 5 2-5 2-2 5-2-5-5-2 5-2ZM74 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2Zm179 32 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"/>
+      <path stroke="white" stroke-width="3.5" stroke-linecap="round" d="M36 40h0m90-16h0m41 22h0m42-32h0m90 10h0m37 22h0m63 3h0m10-37h0m68 7h0m42 5h0"/>
+    </g>
+    <path fill="var(--ridge)" d="m0 62 47 28 60-48 61 47 47-19 57 33 37-21 25 1 53-45 58 47 30-19 16 6 49-41v123H0Z"/>
+    <path fill="var(--snowcap)" d="m82 62 25-20 25 19-17-4-10 8-7-8Zm280-3 25-21 25 20-15-3-11 8-8-10Z"/>
+    <path fill="var(--foothill)" d="M0 53q83 62 138 42t147 17q90-49 178-12l77-51v105H0Z"/>
+    <path fill="var(--meadow)" d="M0 89q58-23 165 17t207 4q98-35 168-23v67H0Z"/>
+    <path fill="var(--field)" d="M0 87q104 12 218 48 154-42 322-18v37H0Z"/>
+    <path fill="var(--pathway)" d="M309 111c-92 7 1 10 5 18s-48 11-66 25h75c27-19 37-20-11-29-43-8-20-9-3-14Z"/>
+    <path fill="var(--forest)" d="M0 111q91 1 181 43H0Zm540-7q-101 6-168 50h168Z"/>
+    <path fill="var(--pine)" d="m14 122 13-52 13 52Zm26 4 10-38 10 38Zm48 8 8-33 8 33Zm377-5 10-41 10 41Zm19 2 17-72 17 72Zm31-13 12-50 13 50Z"/>
+    <path stroke="var(--pathway)" stroke-width="3" stroke-linecap="round" d="m137 126-3-5m8 7 3-4m236 17-2-5m7 4 3-4m36-17 2-4"/>
+  </svg>
+</template>
+<link rel="stylesheet" href="styles/home.css?v=20261217-trail2">
+<script src="src/reading-route.js?v=20261217-trail1"></script>
+<script src="src/app.js?v=20261217-trail1"></script>
 <script src="src/reading-groups.js?v=20261211-group-delete"></script>
 <script src="globe.js?v=20261217-simple-book-card"></script>
 <script type="module" src="auth.js?v=20261216-friend-locality" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261217193543";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261217194512";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
