@@ -1285,6 +1285,24 @@
     equal(document.querySelector("#xCards .single-bible-card .reading-page-check"),null);
   });
 
+  await run("На главной два Завета обозначаются компактными метками", () => {
+    const verify=(grid)=>{
+      const badges=[...grid.querySelectorAll(".reading-testament-badge")];
+      equal(badges.map(b=>b.textContent).sort(),["ВЗ","НЗ"]);
+      equal(badges.map(b=>b.getAttribute("aria-label")).sort(),["Ветхий Завет","Новый Завет"]);
+      for(const badge of badges){
+        const head=badge.closest(".thead");
+        equal(head.classList.contains("reading-testament-head"),true);
+        equal(!!head.querySelector(".reading-actions .vbtn"),true);
+        equal(!!head.querySelector(".reading-actions .xmapbtn"),true);
+        equal(getComputedStyle(badge).display,"inline-flex");
+      }
+    };
+    verify(element("#testaments"));
+    window.ogPlanAdd({id:"test-compact-head",name:"Два Завета",books:["Быт.","Мф."],start:app.today(),mode:"par",by:"chapters",amount:1});
+    verify(element("#xCards .reading-schedule-grid"));
+  });
+
   await run("Новое расписание двух Заветов имеет одну общую рамку", () => {
     window.ogPlanAdd({id:"test-shared-frame",name:"Два Завета",books:["Быт.","Мф."],start:app.today(),mode:"par",by:"chapters",amount:1});
     const grid=element("#xCards .reading-schedule-grid");
