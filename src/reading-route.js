@@ -1,6 +1,6 @@
 /* Each stop is one schedule index. Browsing never changes the reading log. */
 window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
-  const {today,add,parse,dayNo}=window.OgonekDates;
+  const {today,add,parse,dayNo,daysWord}=window.OgonekDates;
   const byId=id=>document.getElementById(id);
   const themeSwitch=byId("themeSwitch");
   const scheme=matchMedia("(prefers-color-scheme: dark)");
@@ -33,7 +33,7 @@ window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
   const extras=el("div","route-extras"), road=el("div","route-road");
   const overview=el("div","route-overview");
   const positions=new Map();
-  let main, plans=[], expanded=false;
+  let main, calendarDate, plans=[], expanded=false;
   const quiz=byId("quizCard"), landscape=el("div","route-landscape");
   const extraTitle=el("h2","extra-title","Другие расписания");
   const scene=byId("routeScene").content;
@@ -129,7 +129,13 @@ window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
     const day=parse(d).toLocaleDateString("ru-RU",{weekday});
     return day[0].toUpperCase()+day.slice(1);
   }
-  const position=plan=>positions.get(plan.s.id)??plan.anchor;
+  // Only the main road follows the calendar. Extra plans keep their reading cursor.
+  function homeIndex(plan){
+    if(plan!==main)return plan.anchor;
+    const i=indexAt(plan.s,today());
+    return i>=0&&i<plan.s.plan.length&&dateAt(plan.s,i)===today()?i:plan.anchor;
+  }
+  const position=plan=>positions.get(plan.s.id)??homeIndex(plan);
   const route=el("div","route-primary");
   road.tabIndex=0;
   road.setAttribute("role","region");
@@ -191,8 +197,8 @@ window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
 
   function jump(plan,p){
     const before=plan===main&&!expanded&&!reducedMotion.matches&&road.animate
-      ? captureRoad(p??plan.anchor) : null;
-    if(p===null||p===plan.anchor)positions.delete(plan.s.id);
+      ? captureRoad(p??homeIndex(plan)) : null;
+    if(p===null||p===homeIndex(plan))positions.delete(plan.s.id);
     else positions.set(plan.s.id,Math.min(p,plan.s.plan.length-1));
     if(plan!==main){
       const wrap=Array.from(extras.children).find(item=>item.dataset.plan===plan.s.id);
@@ -337,6 +343,7 @@ window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
     const status=!count?"empty":count===rows.length?"done":"partial";
     const node=button("route-stop",null,()=>jump(main,i));
     node.dataset.index=i;
+    if(d===today())node.dataset.today="true";
     node.dataset.status=status;
     node.dataset.side=i%2?"right":"left";
     const coin=el("span","route-coin",status==="done"?"✓":"");
@@ -361,9 +368,8 @@ window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
     return node;
   }
 
-  // Render the days around the selected reading, extending the list in either
-  // direction without changing the selection, rebuilding the tasks or writing a log.
-  const batch=14;
+  // Scrolling alone never extends the road or advances the selected reading.
+  const batch=3;
   let first=0, end=0, centerRequested=true;
   // Measure relative to the scroll pane, so the page can scroll independently.
   function captureRoad(index){
@@ -435,19 +441,26 @@ window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
   }
   function readingTop(){
     const current=road.querySelector(".route-stop[aria-current]");
-    const top=current?.previousElementSibling?.offsetTop||0;
+    const top=current?.offsetTop||0;
     return Math.min(top,road.scrollHeight-road.clientHeight);
   }
   function updateReturn(){
     if(!main)return;
-    const away=expanded||position(main)!==main.anchor||
-      (road.clientHeight>0&&Math.abs(road.scrollTop-readingTop())>44);
+    const offset=road.scrollTop-readingTop();
+    road.classList.toggle("show-past",offset < -8);
+    const away=expanded||position(main)!==homeIndex(main)||
+      (road.clientHeight>0&&Math.abs(offset)>44);
     back.classList.toggle("away",away);
     back.disabled=!away;
     back.title=away?"Вернуться к текущему чтению":"";
   }
   function alignReading(){
     if(!road.clientHeight||getComputedStyle(road).overflowY!=="auto")return;
+    // Shorten the pane at the end of a plan so yesterday stays above the fold.
+    const current=road.querySelector(".route-stop[aria-current]");
+    const last=road.lastElementChild;
+    road.style.maxHeight=end===main.s.plan.length&&current&&last
+      ? (last.offsetTop+last.offsetHeight-current.offsetTop+24)+"px" : "";
     road.scrollTop=readingTop();
     centerRequested=false;
   }
@@ -459,27 +472,25 @@ window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
     updateReturn();
   }).observe(road);
 
-  function extend(){
-    if(!main||!road.clientHeight||centerRequested)return;
-    if(first>0&&road.scrollTop<360){
-      const oldTop=road.scrollTop, oldHeight=road.scrollHeight;
-      const start=Math.max(0,first-batch), items=[];
-      for(let i=start;i<first;i++)items.push(stop(i,false));
-      first=start;
-      road.prepend(...items);
-      road.scrollTop=oldTop+road.scrollHeight-oldHeight;
-    }
-    if(end<main.s.plan.length&&road.scrollHeight-road.clientHeight-road.scrollTop<360){
-      const to=Math.min(end+batch,main.s.plan.length), items=[];
-      for(let i=end;i<to;i++)items.push(stop(i,false));
-      end=to;
-      road.append(...items);
-    }
+  function loadButton(earlier){
+    const count=Math.min(batch,earlier?first:main.s.plan.length-end);
+    const label=(earlier?"↑ Раньше":"Дальше ↓")+" · ещё "+count+" "+daysWord(count);
+    return button("route-load "+(earlier?"earlier":"later"),label,()=>{
+      const index=earlier?first-1:end;
+      if(earlier)first-=count;else end+=count;
+      const nodes=[];
+      for(let i=earlier?first:index;i<(earlier?index+1:end);i++)nodes.push(stop(i,false));
+      const control=road.querySelector(earlier?".earlier":".later");
+      if(earlier&&first>0)nodes.unshift(loadButton(true));
+      if(!earlier&&end<main.s.plan.length)nodes.push(loadButton(false));
+      control.replaceWith(...nodes);
+      const target=road.querySelector('[data-index="'+index+'"]');
+      target.focus({preventScroll:true});
+      road.scrollTop=earlier?target.offsetTop:target.offsetTop+target.offsetHeight-road.clientHeight;
+      updateReturn();
+    });
   }
-  road.addEventListener("scroll",()=>{
-    extend();
-    updateReturn();
-  },{passive:true});
+  road.addEventListener("scroll",updateReturn,{passive:true});
 
   function paintRoad(){
     const {s}=main, p=position(main);
@@ -489,12 +500,14 @@ window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
       end=Math.min(s.plan.length,p+batch+1);
     }
     const nodes=[];
+    if(first>0)nodes.push(loadButton(true));
     for(let i=first;i<end;i++){
       nodes.push(stop(i,i===p));
       if(i===p)nodes.push(tasks(main,p));
     }
+    if(end<s.plan.length)nodes.push(loadButton(false));
     road.replaceChildren(...nodes);
-    if(centerRequested)alignReading();
+    if(centerRequested||end===s.plan.length&&oldTop===road.querySelector(".route-stop[aria-current]").offsetTop)alignReading();
     else road.scrollTop=oldTop;
   }
 
@@ -547,7 +560,7 @@ window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
     if(expanded){
       // The reading cursor may be ahead of or behind today's calendar date.
       if(now>=0&&now<s.plan.length&&now!==main.anchor&&dateAt(s,now)===today()){
-        overview.append(button("route-today","К дате "+dateText(today())+" →",()=>jump(main,now)));
+        overview.append(button("route-today","К текущему чтению · "+dateText(dateAt(s,main.anchor))+" →",()=>jump(main,main.anchor)));
       }
       overview.append(s.ms||s.spb?mapView(main):dayMap(main));
     }
@@ -570,7 +583,9 @@ window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
     update(list,preferred){
       plans=list;
       const next=plans.find(plan=>plan.s.id===preferred)||plans[0];
-      if(next.s.id!==main?.s.id){
+      if(next.s.id!==main?.s.id||calendarDate!==today()){
+        calendarDate=today();
+        positions.delete(next.s.id);
         expanded=false;
         centerRequested=true;
       }
