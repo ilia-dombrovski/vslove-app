@@ -1394,7 +1394,7 @@ function openGemMenu(opener){if(window.VSloveReaderMode?.isClassic())return;
 let gemRun=null,gemMatchCleanup=null,gemStageCleanup=null,gemFeedbackTimer=null,gemOpener=null;
 function focusGemOpener(){const opener=gemOpener?.isConnected&&gemOpener.getClientRects().length?gemOpener:$("gemNav")||$("gemChip");opener?.focus()}
 function closeGem(){clearTimeout(gemFeedbackTimer);gemFeedbackTimer=null;if(gemStageCleanup){gemStageCleanup();gemStageCleanup=null;}if(gemMatchCleanup){gemMatchCleanup();gemMatchCleanup=null;}const m=document.querySelector(".fmodal.gmodal");if(m)m.remove();document.removeEventListener("keydown",gemEsc);gemRun=null}
-function gemEsc(e){if(e.key==="Escape"){const menu=document.querySelector(".gem-menu-modal");closeGem();if(menu)focusGemOpener()}}
+function gemEsc(e){if(e.key==="Escape"){if(gemRun){openGemMenu();return}closeGem();focusGemOpener()}}
 function openGem(run){if(window.VSloveReaderMode?.isClassic())return;closeGem();gemRun=run;const modal=el("div","fmodal gmodal"+(run.knowledge?" gem-knowledge-modal":"")),sheet=el("div","fsheet gtest");sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");modal.append(sheet);document.body.append(modal);document.addEventListener("keydown",gemEsc);drawGemQ()}
 function startGemTest(){
   const g=state.gems;if(g.active){
@@ -1451,7 +1451,7 @@ function gemFeedback(sheet,r){
 }
 function gemAnswer(it,ok,answer,choice){
   const r=gemRun,g=state.gems;if(!r||r.done||r.feedback||r.res.length>=r.qs.length||r.qs[r.res.length].id!==it.id)return;
-  if(!r.review&&g.active!==r){closeGem();return}
+  if(!r.review&&g.active!==r){openGemMenu();return}
   r.res.push(ok);r.feedback={ok,answer,choice:choice??null};
   if(r.review){
     if(ok&&g.review&&g.review[it.id]&&!(g.corrected||{})[it.id]){
@@ -1472,7 +1472,7 @@ function drawGemQ(){
   const i=r.knowledge?0:(r.feedback?r.res.length-1:r.res.length),it=r.qs[i];
   if(!it){finishGem();return}
   const head=el("div","fhead"),ht=el("div"),title=el("h2","gem-question-title",r.knowledge?"Знание стихов":r.review?"Повторение ":"Вопрос ");if(!r.knowledge)title.append(el("span","gem-question-current",String(i+1)),document.createTextNode(" из "),el("span","gem-question-total",String(r.review?r.qs.length:GEM_N)));ht.append(title);
-  const x=gemButton("×",r.knowledge?openGemMenu:closeGem,"fclose");x.setAttribute("aria-label",r.knowledge?"Вернуться к драгоценным камням":"Закрыть и продолжить позже");head.append(ht,x);sheet.append(head);
+  const x=gemButton("×",openGemMenu,"fclose");x.setAttribute("aria-label",r.knowledge?"Вернуться к драгоценным камням":"Закрыть и продолжить позже");head.append(ht,x);sheet.append(head);
   if(!r.knowledge&&(!r.review||r.qs.length<=20)){const prog=el("div","gprog");for(let j=0;j<r.qs.length;j++)prog.append(el("i",j<r.res.length?(r.res[j]?"ok":"no"):j===i?"now":null));sheet.append(prog);}
   const answered=!!r.feedback;
   if(r.knowledge&&it.kind==="knowledge-input"){knowledgeInput(sheet,r,it);return}
@@ -1638,7 +1638,7 @@ function finishGem(){
   const right=r.res.filter(Boolean).length;let gain=0,detail="";
   if(r.review){gain=r.gain||0;detail="Исправлено: "+right+" из "+r.qs.length+". Осталось ошибок: "+gemPending().length+"."}
   else{
-    if(g.active!==r){closeGem();return}
+    if(g.active!==r){openGemMenu();return}
     if(failed){
       gemRecordFailure(g,r);
       detail="Четыре неправильных ответа. Алмазы за эту попытку не начисляются.";
@@ -1657,12 +1657,12 @@ function finishGem(){
   if(failed){
     sheet.append(el("span","gemicon"),el("h2",null,"Тест завершён"),el("div","gem-failed-score","4 ошибки"),el("div","gain","+0 алмазов"));
     if(gemPending().length)sheet.append(gemButton("Повторить · "+gemPending().length,startGemReview,"btn-main"));
-    sheet.append(gemButton("Закрыть",closeGem,"linkbtn"));return;
+    sheet.append(gemButton("Закрыть",openGemMenu,"linkbtn"));return;
   }
   sheet.append(el("span","gemicon"),el("div","score",right+" из "+r.qs.length),el("div","gain","+"+gain+" "+plural(gain,"алмаз","алмаза","алмазов")));
   const details=el("details","gem-result-details");details.append(el("summary",null,"Подробнее"),el("p","muted",detail));sheet.append(details);
   if(gemPending().length)sheet.append(gemButton("Повторить · "+gemPending().length,startGemReview,"gem-result-secondary"));
-  sheet.append(gemButton("Готово",closeGem,"btn-main"));
+  sheet.append(gemButton("Готово",openGemMenu,"btn-main"));
   if(gain){const rc=sheet.getBoundingClientRect();burst(rc.left+rc.width/2,rc.top+80,48);vibrate([60,40,60,40,200])}
 }
 // Старый формат прерванного теста не содержит самих вопросов.

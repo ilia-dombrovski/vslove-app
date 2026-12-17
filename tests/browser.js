@@ -676,8 +676,9 @@
       equal(!!document.querySelector(".gmodal .gtest"),true);
       equal(app.getState().gems.active.qs.length,10);
       equal(app.getState().gems.n,35);
-    }finally{document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))}
-    chip.click();
+      element(".gmodal .gtest .fclose").click();
+      equal(!!document.querySelector(".gem-menu-modal"),true);
+    }finally{if(!document.querySelector(".gem-menu-modal"))document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))}
     try{
       equal(!!document.querySelector(".gem-menu-modal"),true);
       equal(document.querySelector(".gmodal .gtest"),null);
@@ -685,7 +686,11 @@
       equal(element("#gemsBody").textContent.includes("Нажми на светящееся"),false);
       element("#gemsBody .gem-possible-reward").click();
       equal(!!document.querySelector(".gmodal .gtest"),true);
-    }finally{document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))}
+      document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));
+      equal(!!document.querySelector(".gem-menu-modal"),true);
+      equal(document.querySelector(".gmodal .gtest"),null);
+      equal(element("#gemsBody .gem-possible-reward").title,"Продолжить тест");
+    }finally{if(document.querySelector(".gmodal .gtest"))document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))}
   });
 
   await run("Гость видит короткую подпись «Прочитал» даже с сохранённым полом", () => {
