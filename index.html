@@ -303,13 +303,13 @@
 <link rel="stylesheet" href="styles/reading-statistics.css?v=20261205-statistics">
 <script src="src/reading-statistics.js?v=20261205-statistics"></script>
 <script src="src/verse-knowledge.js?v=20261216-compact-verse-knowledge"></script>
-<script src="src/app.js?v=20261217-streak-recovery"></script>
+<script src="src/app.js?v=20261217-schedule-header-row"></script>
 <script src="src/reading-groups.js?v=20261211-group-delete"></script>
 <script src="globe.js?v=20261217-simple-book-card"></script>
 <script type="module" src="auth.js?v=20261216-friend-locality" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261217170100";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261217170700";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
@@ -329,10 +329,11 @@ body[data-page="home"] .reading-hero-shell .pacepill .pk,body[data-page="home"] 
 body[data-page="home"] #testaments.reading-schedule-grid,body[data-page="home"] .reading-extra-shell>.reading-schedule-grid{background:transparent;border-color:transparent;padding:4px 2px 8px;gap:9px}
 body[data-page="home"] .reading-schedule-title{font-size:1.13rem;font-weight:600;line-height:1.3}
 body[data-page="home"] #testaments .thead .tht b,body[data-page="home"] .reading-extra-shell .thead .tht b{font-weight:400;color:var(--muted);font-size:.92rem}
-body[data-page="home"] #testaments .reading-testament-head .tht b.reading-testament-badge,body[data-page="home"] .reading-extra-shell .reading-testament-head .tht b.reading-testament-badge{display:inline-flex;align-items:center;gap:5px;font-weight:600;font-size:.73rem;line-height:1.2;white-space:nowrap}
-.reading-testament-badge::before{content:"";width:9px;height:9px;border-radius:3px;background:var(--testament-color);flex:none}
-.reading-testament-badge.is-nt{--testament-color:var(--s-nt,#8a72f0)}
-.reading-testament-badge.is-ot{--testament-color:var(--s-ot,#e8650a)}
+body[data-page="home"] .reading-testament-head .reading-schedule-title{flex:1;min-width:0;gap:5px;font-size:clamp(.83rem,3.65vw,1.05rem);line-height:1.2}
+body[data-page="home"] .reading-testament-head .reading-schedule-title>span:last-child{font:inherit;color:inherit;overflow-wrap:anywhere}
+body[data-page="home"] .reading-testament-head .church-schedule-title>span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+body[data-page="home"] .reading-testament-head .reading-schedule-icon.ico{width:22px;height:22px}
+@media(max-width:360px){body[data-page="home"] .reading-testament-head .reading-schedule-icon.ico{width:19px;height:19px}}
 body[data-page="home"] #testaments.reading-schedule-grid>.reading-testament-card,body[data-page="home"] .reading-extra-shell>.reading-schedule-grid>.reading-testament-card{gap:4px}
 body[data-page="home"] .reading-actions button{font-weight:500;box-shadow:none}
 /* Curved paper occupies a safe central band: reserve proportional room

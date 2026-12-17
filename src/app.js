@@ -225,9 +225,15 @@ function readingScheduleIcon(id,def){
 function readingScheduleTitle(id,name,def){
   const h=el("h2","reading-schedule-title");h.append(readingScheduleIcon(id,def),el("span",null,name));return h;
 }
-function readingTestamentBadge(k,label){
-  const badge=el("b","reading-testament-badge "+(k==="nt"?"is-nt":"is-ot"),k==="nt"?"НЗ":"ВЗ");
-  badge.title=label;badge.setAttribute("role","img");badge.setAttribute("aria-label",label);return badge;
+function readingTestamentHeader(card,head,k,keys,id,name,def,label){
+  card.classList.add("reading-testament-card");
+  card.setAttribute("role","group");card.setAttribute("aria-label",label);
+  head.classList.add("reading-testament-head");
+  if(k===keys[0]){
+    const title=readingScheduleTitle(id,name,def);
+    if(id==="spb")title.classList.add("church-schedule-title");
+    head.append(title);
+  }
 }
 function renderTestament(k){
   const t=today(), st=state[k], np=nextP(k);
@@ -236,11 +242,12 @@ function renderTestament(k){
   const x=part(k,viewP);
   const card=el("div","tcard");
   const head=el("div","thead");
-  if(KEYS.length===1)head.append(readingScheduleIcon(SCHED.id,SCHED.def));
-  const hb=el("div","tht"),compact=KEYS.length>1&&!SCHED.ms&&(k==="nt"||k==="ot");
-  if(compact){head.classList.add("reading-testament-head");card.classList.add("reading-testament-card")}
-  const title=compact?readingTestamentBadge(k,T[k].label):el("b",null,!SCHED.spb&&KEYS.length===1?SCHED.name:T[k].label);hb.append(title); // одна общая серия — в огоньке наверху, у заветов отдельной нет
-  head.append(hb);const mapOpen=readingHeaderActions(head,k,viewP,x,SCHED.id,true);card.append(head);
+  if(KEYS.length>1)readingTestamentHeader(card,head,k,KEYS,SCHED.id,SCHED.spb?"Расписание церкви":SCHED.name,SCHED.def,T[k].label);
+  else{
+    head.append(readingScheduleIcon(SCHED.id,SCHED.def));
+    const hb=el("div","tht");hb.append(el("b",null,!SCHED.spb?SCHED.name:T[k].label));head.append(hb);
+  }
+  const mapOpen=readingHeaderActions(head,k,viewP,x,SCHED.id,true);card.append(head);
   if(mapOpen){card.append(churchMapEl(k));return card}
   const page=readingPage(SCHED.id,k,view);
   const a=readingLeaf(x,"tlink reading-book-leaf");
@@ -271,7 +278,6 @@ function render(){
 
   $("howReadLabel").textContent=readLabel();
   const tg=$("testaments");tg.textContent="";
-  if(KEYS.length>1)tg.append(readingScheduleTitle(SCHED.id,SCHED.spb?"Расписание церкви":SCHED.name,SCHED.def));
   KEYS.forEach(k=>tg.append(renderTestament(k)));
 
   $("planNow").textContent=SCHED.name;
@@ -2673,14 +2679,14 @@ function renderExtras(){
     card.dataset.scheduleId=id;
      if(id!=="spb"&&(state.finished||[]).some(f=>f.id===id&&!f.gone)){card.classList.add("xfin");card.append(el("p","xfinhint","🎉 Прочитано до конца! Сегодня ещё можно отменить отметку. Завтра расписание само уйдёт в завершённые расписания в «Статистике»."))}
     const tg=el("div","tgrid reading-schedule-grid");
-    if(!single)tg.append(readingScheduleTitle(id,name,xDef(id)));
     S.keys.forEach(k=>{const tcd=el("div","tcard"),np=xNext(id,k),ti=dayNo(today())-dayNo(S.start),tod=xToday(id,k),done=tod.length>0;
-      const th=el("div","thead"),hb=el("div","tht");
-      if(single)th.append(readingScheduleIcon(id,xDef(id)));
-      const compact=!single&&!S.ms&&(k==="nt"||k==="ot");
-      if(compact){th.classList.add("reading-testament-head");tcd.classList.add("reading-testament-card")}
-      const labelTitle=compact?readingTestamentBadge(k,S.labels[k]):el("b",null,single?name:S.labels[k]);
-      hb.append(labelTitle);th.append(hb);tcd.append(th);
+      const th=el("div","thead");
+      if(!single)readingTestamentHeader(tcd,th,k,S.keys,id,name,xDef(id),S.labels[k]);
+      else{
+        th.append(readingScheduleIcon(id,xDef(id)));
+        const hb=el("div","tht");hb.append(el("b",null,name));th.append(hb);
+      }
+      tcd.append(th);
       const view=readingPageState(np,S.plan.length,tod),shown=view.shown,x=part2(S,k,shown);
       const mapOpen=readingHeaderActions(th,k,shown,x,id,false);
       if(mapOpen){const map=S.ms?xmapEl(id,k):churchMapEl(k,id);if(map)tcd.append(map);tg.append(tcd);return}
