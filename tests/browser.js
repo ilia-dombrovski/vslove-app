@@ -1089,6 +1089,7 @@
       }
       equal(!!name,true);
       equal(/^\d+\.\s/.test(name),false);
+      equal(/^(Книга |Евангелие |Деяния апостолов|(?:Первое |Второе |Третье |Четвёртая |Первая |Вторая |Третья )?(?:послание|Послание|книга)|Бытие|Исход|Левит|Числа|Второзаконие|Псалмы|Откровение)/.test(name),true);
       equal(document.querySelector(".gcard .gmuted"),null);
       equal(document.querySelector(".gcard .gppl"),null);
       equal(element(".gcard").children.length,2);
