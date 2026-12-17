@@ -114,48 +114,43 @@
       equal(app.getState(),state);
     });
 
-    await run("Сегодня выделено только при уходе с текущего дня или открытии расписания", () => {
-      const back=element(".route-primary > .reading-head .route-return");
-      const away=()=>{
-        const active=back.classList.contains("away");
-        equal(back.disabled,!active);
-        equal(getComputedStyle(back,"::before").content!=="none",active);
-        equal(getComputedStyle(back).boxShadow!=="none",active);
-        return active;
-      };
-      equal(away(),false);
+    await run("Возврат к сегодняшнему дню находится на краях пути и в обзоре", () => {
+      equal(document.querySelector(".route-primary > .reading-head .route-return"),null);
+      equal(document.querySelector(".route-edge.upper"),null);
+      equal(element(".route-edge.lower .route-load").textContent,"Дальше");
+      equal(element(".route-edge.lower .route-return").textContent,"Сегодня");
       choose(1);
-      equal(away(),true);
-      back.click();
-      equal(away(),false);
-      const road=element(".route-road");
-      road.scrollTop=180;
-      road.dispatchEvent(new Event("scroll"));
-      equal(away(),true);
-      road.scrollTop=0;
-      road.dispatchEvent(new Event("scroll"));
-      equal(away(),false);
+      element(".route-edge.upper .route-return").click();
+      equal(currentStop().dataset.today,"true");
       const toggle=()=>element("#primMapBtn");
       equal(toggle().getAttribute("aria-label").includes("Расписание"),true);
       toggle().click();
       equal(toggle().getAttribute("aria-expanded"),"true");
       equal(toggle().getAttribute("aria-label").includes("К отрывку"),true);
-      equal(away(),true);
+      equal(element(".route-overview .route-return").textContent,"Сегодня");
       toggle().click();
       equal(toggle().getAttribute("aria-expanded"),"false");
-      equal(away(),false);
     });
 
-    await run("Сегодня выравнивает отрывок под видимым меню маршрута",()=>{
-      choose(1);
+    await run("Оба края маршрута возвращают к шапке расписания и сегодняшнему отрывку",()=>{
+      window.testDay=39;
+      app.setState({...app.fresh(),planChosen:true});
       const head=element(".route-primary > .reading-head");
+      const banner=element(".reading-banner");
       const road=element(".route-road");
-      window.scrollTo(0,0);
-      element(".route-primary .route-return").click();
-      equal(currentStop().dataset.today,"true");
-      equal(Math.abs(head.getBoundingClientRect().top-parseFloat(getComputedStyle(head).scrollMarginTop))<2,true);
-      equal(Math.abs(currentStop().getBoundingClientRect().top-head.getBoundingClientRect().bottom)<2,true);
-      equal(road.scrollTop,currentStop().offsetTop);
+      for(const edge of ["upper","lower"]){
+        choose(edge==="upper"?10:12);
+        road.scrollTop=edge==="upper"?0:road.scrollHeight;
+        window.scrollTo(0,0);
+        const row=element(".route-edge."+edge);
+        equal(row.firstElementChild.textContent,edge==="upper"?"Раньше":"Дальше");
+        equal(row.lastElementChild.textContent,"Сегодня");
+        row.lastElementChild.click();
+        equal(currentStop().dataset.today,"true");
+        equal(Math.abs(banner.getBoundingClientRect().top-parseFloat(getComputedStyle(banner).scrollMarginTop))<2,true);
+        equal(Math.abs(currentStop().getBoundingClientRect().top-head.getBoundingClientRect().bottom)<2,true);
+        equal(road.scrollTop,currentStop().offsetTop);
+      }
     });
 
     await run("Ответ на последний вопрос сохраняет место и не перестраивает маршрут",async()=>{
@@ -431,6 +426,26 @@
       equal(app.getState().ot.log,[{d:"2026-09-30",p:0}]);
       equal(element("#heroFlame").classList.contains("off"),false);
       equal(currentStop().dataset.status,"done");
+    });
+
+    await run("Галочка дополнительного плана остаётся на месте при отметке и отмене",()=>{
+      window.ogPlanAdd({id:"keep-ps",name:"Псалмы",books:["Пс."],start:app.today(),by:"chapters",amount:1});
+      window.ogPlanAdd({id:"keep-ms",name:"Жизнеизучение",ms:559,start:app.today(),by:"pages",ppd:2});
+      const road=element(".route-road");
+      road.scrollTop=115;
+      for(const id of ["keep-ps","keep-ms"]){
+        const selector='.extra-wrap[data-plan="'+id+'"] .tbtn';
+        element(selector).scrollIntoView({block:"center"});
+        const pos=()=>element(selector).getBoundingClientRect().top;
+        const y=pos(),offset=road.scrollTop;
+        confirm(selector);
+        equal(element(selector).classList.contains("done"),true);
+        equal(Math.abs(pos()-y)<2,true);
+        element(selector).click();
+        equal(Math.abs(pos()-y)<2,true);
+        equal(road.scrollTop,offset);
+      }
+      window.scrollTo(0,0);
     });
 
     await run("Отмена в главном плане сохраняет отметку и XP дополнительного", () => {

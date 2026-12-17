@@ -567,22 +567,23 @@ function pendingQuiz(){
   }));
   return items.sort((a,b)=>a.p-b.p||KEYS.indexOf(a.k)-KEYS.indexOf(b.k));
 }
-// Near the bottom a shorter question can force the viewport up. Reserve only
+// Near the bottom a shorter card can force the viewport up. Reserve only
 // the visible page extent, releasing it as the reader scrolls back up.
-function keepQuizPosition(){
+function keepReadingPosition(card=$("quizCard")){
   if(!route||!window.scrollY)return;
-  const card=$("quizCard"), rect=card.getBoundingClientRect();
+  const rect=card.getBoundingClientRect();
   if(rect.bottom<=0||rect.top>=innerHeight)return;
   const body=document.body,top=body.getBoundingClientRect().top;
-  body.style.setProperty("--quiz-floor",Math.ceil(document.documentElement.clientHeight-top)+"px");
+  const bottom=parseFloat(getComputedStyle(body).marginBottom);
+  body.style.setProperty("--reading-floor",Math.ceil(document.documentElement.clientHeight-top-bottom)+"px");
 }
-function releaseQuizFloor(){
-  if(!document.body.style.getPropertyValue("--quiz-floor"))return;
+function releaseReadingFloor(){
+  if(!document.body.style.getPropertyValue("--reading-floor"))return;
   if(window.scrollY===0||$("quizCard").getBoundingClientRect().top>=innerHeight)
-    document.body.style.removeProperty("--quiz-floor");
+    document.body.style.removeProperty("--reading-floor");
 }
-window.addEventListener("scroll",releaseQuizFloor,{passive:true});
-window.addEventListener("resize",releaseQuizFloor);
+window.addEventListener("scroll",releaseReadingFloor,{passive:true});
+window.addEventListener("resize",releaseReadingFloor);
 function renderQuiz(){
   if(!state.quiz)state.quiz={};
   const box=$("quiz"), items=pendingQuiz();
@@ -614,11 +615,11 @@ function answerQuiz(k,p,pick,q){
   if(ok){
     clearTimeout(quizTimer);
     quizPinned={k,p};
-    quizTimer=setTimeout(()=>{quizPinned=null;keepQuizPosition();renderQuiz()},2000);
+    quizTimer=setTimeout(()=>{quizPinned=null;keepReadingPosition();renderQuiz()},2000);
   }
   save();
   if(route){
-    keepQuizPosition();
+    keepReadingPosition();
     renderQuiz();
     renderBadges();
   }else render();
@@ -2965,6 +2966,23 @@ function routePassage(plan,row,current,back,extra){
     card.append(b);
     return b;
   };
+  // A full render can resize earlier passages, the quiz or the weekly summary.
+  // Keep the tapped check in place, ignoring its temporary bounce transform.
+  function changeReading(action){
+    if(!extra)return action();
+    const check=card.querySelector(".tbtn");
+    const rect=check.getBoundingClientRect();
+    if(rect.bottom<=0||rect.top>=innerHeight)return action();
+    const top=card.getBoundingClientRect().top+check.offsetTop;
+    keepReadingPosition(card);
+    action();
+    const wrap=Array.from(document.querySelectorAll(".extra-wrap")).find(n=>n.dataset.plan===s.id);
+    const row=wrap?.querySelector('.route-task[data-testament="'+k+'"]');
+    const nextCheck=row?.querySelector(".tbtn");
+    if(!nextCheck)return;
+    const shift=row.getBoundingClientRect().top+nextCheck.offsetTop-top;
+    if(Math.abs(shift)>1)window.scrollBy({top:shift,behavior:"instant"});
+  }
   const freeChoice=!extra&&!s.ms;
   if(done){
     const undoable=log[k].at(-1)?.p===p;
@@ -2972,15 +2990,15 @@ function routePassage(plan,row,current,back,extra){
     mark.disabled=!undoable;
     mark.title=(undoable?"Отменить отметку — ":"Прочитано — ")+row.ref;
     mark.setAttribute("aria-label",mark.title);
-    if(undoable)mark.addEventListener("click",()=>primaryPlan?undoMark(k,p):xUndo(s.id,k));
+    if(undoable)mark.addEventListener("click",()=>changeReading(()=>primaryPlan?undoMark(k,p):xUndo(s.id,k)));
   }else if(p===next[k]||(primaryPlan&&p>=todayP())||freeChoice){
     const mark=control("tbtn","✓");
     mark.title=readLabel()+" — "+row.ref;
     mark.setAttribute("aria-label",mark.title);
-    confirmTap(mark,"Ещё раз",()=>{
+    confirmTap(mark,"Ещё раз",()=>changeReading(()=>{
       if(primaryPlan)complete(k,p,mark);
       else if((xNext(s.id,k)===p||freeChoice)&&!xSt(s.id)[k].read.includes(p))xMark(s.id,k,p,mark);
-    });
+    }));
   }else{
     if(extra){
       const mark=control("tbtn","✓");
