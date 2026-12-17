@@ -387,8 +387,15 @@
       });
       await waitFor(() => !loading());
       equal(child.Ogonek.getState().nt.read, [0]);
+      // Even after the locality novelty is dismissed, the profile keeps its gold outline.
+      const login=child.document.getElementById("loginTop");
+      const wasNew=login.classList.contains("locality-new");
+      login.classList.remove("locality-new");
+      equal(child.getComputedStyle(login).borderTopColor,"rgb(232, 166, 90)");
+      equal(child.getComputedStyle(login).borderTopStyle,"solid");
+      if(wasNew)login.classList.add("locality-new");
       // Check the actual signed-in profile, not just an isolated input.
-      child.document.getElementById("loginTop").click();
+      login.click();
       const profileItem = [...child.document.querySelectorAll(".usermenu .umitem")].find(b => b.querySelector(".umt")?.textContent === "Профиль");
       if (!profileItem) throw Error("Нет пункта Профиль");
       profileItem.click();
