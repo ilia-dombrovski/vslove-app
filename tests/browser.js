@@ -530,13 +530,14 @@
       equal(links.querySelectorAll(".ruby-stage-curve").length,2);
       equal(links.querySelectorAll(".ruby-stage-arrow").length,2);
       equal(getComputedStyle(links).pointerEvents,"none");
+      equal(getComputedStyle(links).stroke,"rgb(255, 255, 255)");
       const bounds=links.getBoundingClientRect(),view=links.viewBox.baseVal;
       for(const [i,curve] of [...links.querySelectorAll(".ruby-stage-curve")].entries()){
         const start=curve.getPointAtLength(0),end=curve.getPointAtLength(curve.getTotalLength());
-        for(const [point,stage] of [[start,stages[i]],[end,stages[i+1]]]){
+        for(const [point,stage,offset] of [[start,stages[i],i===1?.16:0],[end,stages[i+1],i===0?-.16:0]]){
           const facet=stage.querySelector(".ruby-stage-gem").getBoundingClientRect();
           equal(Math.abs(bounds.left+point.x*bounds.width/view.width-facet.left)<3,true);
-          equal(Math.abs(bounds.top+point.y*bounds.height/view.height-(facet.top+facet.height/2))<3,true);
+          equal(Math.abs(bounds.top+point.y*bounds.height/view.height-(facet.top+facet.height*(.5+offset)))<3,true);
         }
       }
       const repeat=element(".gem-actions .gem-small-action");

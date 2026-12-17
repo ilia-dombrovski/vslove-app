@@ -1244,9 +1244,13 @@ function mountRubyStageConnectors(levels){
     if(!base.width||!base.height||!width||!height)return;
     const sx=width/base.width,sy=height/base.height;
     svg.setAttribute("viewBox","0 0 "+width+" "+height);
-    const points=gems.map(gem=>{const box=gem.getBoundingClientRect();return {x:(box.left-base.left)*sx+1,y:(box.top+box.height/2-base.top)*sy}});
+    const points=gems.map(gem=>{const box=gem.getBoundingClientRect();return {x:(box.left-base.left)*sx+1,y:(box.top+box.height/2-base.top)*sy,offset:box.height*sy*.16}});
     paths.forEach(({line,tip},i)=>{
-      const p=points[i],q=points[i+1],rail=Math.max(2,Math.min(p.x,q.x)-30);
+      const p={...points[i]},q={...points[i+1]};
+      // The middle ruby has two distinct connection points on the same facet.
+      if(i>0)p.y+=p.offset;
+      if(i<paths.length-1)q.y-=q.offset;
+      const rail=Math.max(2,Math.min(p.x,q.x)-30);
       line.setAttribute("d",`M ${p.x} ${p.y} C ${rail} ${p.y} ${rail} ${q.y} ${q.x} ${q.y}`);
       tip.setAttribute("d",`M ${q.x-5} ${q.y-4} L ${q.x} ${q.y} L ${q.x-5} ${q.y+4}`);
     });
