@@ -266,6 +266,8 @@ function render(){
   const t=today(), st=streak(), both=bothSet().has(t), lv=level(state.xp);
   $("streak").textContent=st; $("streakWord").textContent=plural(st,"день подряд","дня подряд","дней подряд");
   renderMainFlame();
+  // Render the recovery state on the first paint too, before any reading action.
+  try{renderRepair()}catch(e){console.warn(e)}
 
   $("howReadLabel").textContent=readLabel();
   const tg=$("testaments");tg.textContent="";
@@ -4564,7 +4566,14 @@ function renderRepair(){
   let box=$("streakRepair");const hero=$("heroFlame")&&$("heroFlame").closest(".card");if(!hero)return;
   if(!box){box=el("div","srepair");box.id="streakRepair";hero.append(box)}
   const g=streakGap(),hf=$("heroFlame");
-  if(hf)hf.classList.toggle("smolder",!!(g&&g.ok)); // огонёк тлеет, пока пропуск можно наверстать
+  const recovering=!!(g&&g.ok),num=$("streak"),word=$("streakWord");
+  if(hf)hf.classList.toggle("smolder",recovering); // огонёк тлеет, пока пропуск можно наверстать
+  num.closest(".streakline").classList.toggle("streak-recovering",recovering);
+  if(recovering){
+    const pending=g.before+g.after;
+    num.textContent=pending;
+    word.textContent=plural(pending,"день подряд","дня подряд","дней подряд");
+  }
   const fmt=d=>parse(d).toLocaleDateString("ru-RU",{day:"numeric",month:"long"});
   // наверстать уже нельзя: несколько дней после перерыва — спокойное «начнём снова» с рекордом
   if(g&&!g.ok){const end=g.gap[g.gap.length-1],best=Math.max(state.best||0,streak());
@@ -4577,13 +4586,13 @@ function renderRepair(){
   const days=n===1?fmt(g.gap[0]):fmt(g.gap[0])+" – "+fmt(g.gap[n-1]);
   const dueTxt=g.due===today()?"сегодня":parse(g.due).toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"long"});
   const tx=el("div","srtx");tx.append(el("b",null,"Пламя тлеет · пропущено: "+days),
-    el("span",null,"Наверстайте до "+(g.due===today()?"конца дня":dueTxt)+": прочитайте ещё "+need+" "+plural(need,"отрывок","отрывка","отрывков")+(g.todayRead?"":" (с сегодняшним)")+" — по одному за каждый пропущенный день — и серия вернётся: "+total+" "+plural(total,"день","дня","дней")+" подряд."));
+    el("span",null,"Прочитайте отрывки ещё за "+need+" "+daysWord(need)+(g.todayRead?"":" (включая сегодняшний)")+" до "+(g.due===today()?"конца дня":dueTxt)+", чтобы восстановить серию: "+total+" "+daysWord(total)+" подряд."));
   box.append(tx);
 }
 
 // в последний день двухлетнего плана отрывка из Нового Завета нет (Откровение уже дочитано) — засчитываем его сам
 function fillBlankDays(){let ch=false;KEYS.forEach(k=>{const r=new Set(state[k].read);PLAN.forEach((d,p)=>{if(!d[T[k].ri]&&!r.has(p)&&(p===0||r.has(p-1))){state[k].read.push(p);r.add(p);ch=true}})});return ch}
-render=(f=>function(){try{if(fillBlankDays())save()}catch(e){}if(!render.busy){render.busy=true;try{if(autoRepair()){render.busy=false;return render.apply(this,arguments)}}catch(e){console.warn(e)}render.busy=false}const res=f.apply(this,arguments);try{renderRepair()}catch(e){console.warn(e)}try{confRenderCard()}catch(e){console.warn(e)}try{applyPage()}catch(e){}return res})(render);
+render=(f=>function(){try{if(fillBlankDays())save()}catch(e){}if(!render.busy){render.busy=true;try{if(autoRepair()){render.busy=false;return render.apply(this,arguments)}}catch(e){console.warn(e)}render.busy=false}const res=f.apply(this,arguments);try{confRenderCard()}catch(e){console.warn(e)}try{applyPage()}catch(e){}return res})(render);
 try{confRenderCard()}catch(e){console.warn(e)}
 try{applyAppMode()}catch(e){console.warn(e)}
 try{pathFocusSoon();window.addEventListener('load',()=>setTimeout(()=>{const pb=$('pathBox');if(pb&&!pb.dataset.touched&&!pb.dataset.ctouched)pathCenterMe(false)},300))}catch(e){}

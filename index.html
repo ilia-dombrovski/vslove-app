@@ -303,13 +303,13 @@
 <link rel="stylesheet" href="styles/reading-statistics.css?v=20261205-statistics">
 <script src="src/reading-statistics.js?v=20261205-statistics"></script>
 <script src="src/verse-knowledge.js?v=20261216-compact-verse-knowledge"></script>
-<script src="src/app.js?v=20261217-compact-home"></script>
+<script src="src/app.js?v=20261217-streak-recovery"></script>
 <script src="src/reading-groups.js?v=20261211-group-delete"></script>
 <script src="globe.js?v=20261217-simple-book-card"></script>
 <script type="module" src="auth.js?v=20261216-friend-locality" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261217165000";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261217170100";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
@@ -321,9 +321,10 @@ body[data-page="home"] .app>.top .brand h1{font-family:var(--body);font-weight:6
 body[data-page="home"] .top #gemChip{font-weight:500}
 body[data-page="home"] .top .loginTop.user{font-weight:500;background:transparent;border-color:transparent;padding-inline:5px}
 body[data-page="home"] .reading-hero-shell .streak-num{font-family:var(--body);font-weight:600}
+body[data-page="home"] .reading-hero-shell .streak-recovering .streak-num{color:var(--muted)}
 body[data-page="home"] .reading-hero-shell .streak-word,body[data-page="home"] .reading-hero-shell .hero-sub{font-weight:400;color:var(--muted)}
-body[data-page="home"] .reading-hero-shell .pacebar.inhero .pacetitle{font-weight:400;font-size:.78rem;letter-spacing:0;text-transform:none;text-align:right}
-body[data-page="home"] .reading-hero-shell .pacebar.inhero .pacepill{border:0;background:transparent;padding:1px 0;font-size:.88rem;justify-content:flex-end;gap:4px}
+body[data-page="home"] .reading-hero-shell .pacebar.inhero .pacetitle{font-weight:400;font-size:.78rem;letter-spacing:0;text-transform:none;text-align:left}
+body[data-page="home"] .reading-hero-shell .pacebar.inhero .pacepill{border:0;background:transparent;padding:1px 0;font-size:.88rem;justify-content:flex-start;gap:4px}
 body[data-page="home"] .reading-hero-shell .pacepill .pk,body[data-page="home"] .reading-hero-shell .pacepill b{font-weight:500}
 body[data-page="home"] #testaments.reading-schedule-grid,body[data-page="home"] .reading-extra-shell>.reading-schedule-grid{background:transparent;border-color:transparent;padding:4px 2px 8px;gap:9px}
 body[data-page="home"] .reading-schedule-title{font-size:1.13rem;font-weight:600;line-height:1.3}
