@@ -1874,6 +1874,7 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 @media(max-width:370px){.gem-menu-sheet .gem-ruby-section .knowledge-stage-menu{padding-left:11px!important}}
 
 /* Compact overview of the three memorization stages. */
-.gem-ruby-section .ruby-stage-sequence{display:flex;align-items:center;gap:8px;margin-top:3px;font-size:.88rem;line-height:1.2;color:#ffabc3;font-variant-numeric:tabular-nums}
+.gem-ruby-section .ruby-stage-hint{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.gem-ruby-section .ruby-stage-sequence{display:inline-flex;align-items:center;gap:4px;line-height:1.2;color:#ffabc3;font-variant-numeric:tabular-nums;flex:none}
 .gem-ruby-section .ruby-stage-sequence b{font-weight:750}
 .gem-ruby-section .ruby-sequence-arrow{color:#fff;font-weight:600}

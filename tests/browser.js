@@ -523,7 +523,10 @@
       equal(getComputedStyle(modal).display,"grid");
       equal(getComputedStyle(element(".gem-section-copy h3")).color,"rgb(238, 240, 250)");
       equal(getComputedStyle(element(".knowledge-stage-copy b")).color,"rgb(238, 240, 250)");
-      equal(element(".gem-ruby-section .gem-section-copy p").textContent,"Чтобы выучить стих, нужно пройти все три этапа.");
+      const rubyHint=element(".ruby-stage-hint");
+      equal(rubyHint.textContent,"Выучи стих: 1→2→3");
+      equal(getComputedStyle(rubyHint).whiteSpace,"nowrap");
+      equal(rubyHint.querySelector(".ruby-stage-sequence")!==null,true);
       equal(element(".ruby-stage-sequence").textContent,"1→2→3");
       equal([...modal.querySelectorAll(".ruby-sequence-arrow")].map(x=>getComputedStyle(x).color),["rgb(255, 255, 255)","rgb(255, 255, 255)"]);
       const stages=[...modal.querySelectorAll(".knowledge-stage-tile")];
