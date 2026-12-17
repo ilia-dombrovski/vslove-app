@@ -1545,7 +1545,16 @@ body.globe-open .gmodal.gem-menu-modal{padding-bottom:0!important}
 .reading-book-status{display:flex;align-items:baseline;gap:5px;color:var(--ok);font-size:.78rem;line-height:1.35;min-width:0;overflow-wrap:anywhere}
 .reading-book-check{font-weight:800;flex:none}
 .reading-book-footer>.undolink{font-size:.8rem;flex:none;padding:6px 0;white-space:nowrap}
-@media (prefers-reduced-motion:reduce){.reading-page-turn .reading-book-leaf{animation:none!important}.reading-turn-overlay{display:none!important}.reading-page-turn>.tbtn{pointer-events:auto}}
+/* A turning class is mounted only when reading motion is enabled. Keep the
+   user-triggered desktop turn independent of unrelated system animations. */
+@media (prefers-reduced-motion:reduce){
+  body:not([data-reader-mode="classic"]) .reading-page-turn .reading-turn-old-right{animation:readingRightFold 1s linear both!important}
+  body:not([data-reader-mode="classic"]) .reading-page-turn .reading-book-active{animation:readingLeftUnfold 1s linear both!important}
+  body:not([data-reader-mode="classic"]) .reading-page-turn.reading-page-reverse .reading-turn-old-left{animation:readingRightFold 1s linear both!important}
+  body:not([data-reader-mode="classic"]) .reading-page-turn.reading-page-reverse .reading-turn-old-right,
+  body:not([data-reader-mode="classic"]) .reading-page-turn.reading-page-reverse .reading-book-active{animation:none!important}
+  body:not([data-reader-mode="classic"]) .reading-page-turn.reading-page-reverse .reading-book-preview{animation:readingLeftUnfold 1s linear both!important}
+}
 body[data-reader-mode="classic"] .reading-page-turn .reading-book-leaf{animation:none!important}
 body[data-reader-mode="classic"] .reading-turn-overlay{display:none!important}
 
@@ -1565,7 +1574,7 @@ body[data-reader-mode="classic"] .reading-turn-overlay{display:none!important}
 #heroFlame[data-reading-ignite-from="off"] .f1,#heroFlame[data-reading-ignite-from="half"] .f1{fill:var(--off);animation:none!important}
 #heroFlame[data-reading-ignite-from="off"] .f2{fill:var(--line);animation:none!important;filter:none}
 #heroFlame[data-reading-ignite-from="half"] .f2{fill:var(--flame);animation:none!important}
-@media(prefers-reduced-motion:reduce){.reading-spark-flight{display:none}}
+body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 
 /* Independent verse practice and faceted ruby reward */
 .knowledge-reward-icon{width:28px;height:28px;position:relative;display:inline-block;flex:none;filter:drop-shadow(0 1px 2px #690c3755);vertical-align:middle}
@@ -1838,3 +1847,16 @@ body[data-reader-mode="classic"] .reading-turn-overlay{display:none!important}
 .library-verses-book{font-size:.88rem;color:var(--muted);margin:7px 2px 0}
 .library-verses-list .knowledge-learned-verse{background:var(--card,var(--surface));border-color:var(--line)}
 .library-verses-empty{margin:0;padding:10px 4px;color:var(--muted);font-size:.9rem;line-height:1.5}
+
+/* Treasures use the same narrow, centred column on desktop as the other tabs.
+   The reader globe injects a generic .gmodal flex rule; keep this menu a grid. */
+.fmodal.gmodal.gem-menu-modal{
+  display:grid;place-items:stretch center;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+  background:#080a1b;color:#eef0fa;color-scheme:dark;
+  --bg:#111529;--surface:#1a2038;--ink:#eef0fa;--muted:#aab3cd;--line:#384263;
+  --ice:#5cbcf0;--ice-soft:#16324a;--link:#81b8ff;--link-soft:#1a2b4a;
+}
+.fmodal.gmodal.gem-menu-modal .gem-menu-sheet{justify-self:center;margin-inline:auto;max-width:min(520px,100%);color:var(--ink)}
+.gem-menu-sheet .gem-actions .gem-small-action{color:var(--ink);border-color:#576584}
+.gem-menu-sheet .gem-section-copy h3,.gem-menu-sheet .knowledge-stage-copy b{color:var(--ink)}
+.gem-menu-sheet .gem-section-copy p,.gem-menu-sheet .knowledge-stage-copy small{color:var(--muted)}

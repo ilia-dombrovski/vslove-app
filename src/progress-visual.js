@@ -3,9 +3,12 @@ const {fireSound}=window.OgonekSounds;
 const FLAME='<path class="f1" d="M33 2c3 15 19 24 19 46a20 20 0 0 1-40 0c0-11 6-17 10-21 0 8 4 13 9 13-3-13-1-26 2-38z"/><path class="f2" d="M32 40c4 8 10 11 10 21a10 10 0 0 1-20 0c0-6 3-9 6-12 0 4 2 7 5 7-2-5-2-11-1-16z"/>';
 /* ---------- reaction: vibration + flame ignition + sparks ---------- */
 const reduceMotion=()=>window.VSloveReaderMode?.isClassic()||window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Advanced mode deliberately keeps the two confirmed-reading effects on desktop.
+// The classic mode and reduced-motion mobile reading remain static.
+const reduceReadingMotion=()=>!!window.VSloveReaderMode?.isClassic()||!!(reduceMotion()&&!window.matchMedia?.("(min-width: 768px) and (hover: hover) and (pointer: fine)").matches);
 function vibrate(pattern){if(window.VSloveReaderMode?.isClassic())return;try{if(navigator.vibrate)navigator.vibrate(pattern)}catch(e){}}
-function burst(x,y,n,cols0,soft){
-  if(reduceMotion())return;
+function burst(x,y,n,cols0,soft,reading=false){
+  if(reading?reduceReadingMotion():reduceMotion())return;
   const c=document.createElement("canvas"),dpr=window.devicePixelRatio||1;
   c.className="sparks";c.width=innerWidth*dpr;c.height=innerHeight*dpr;document.body.append(c);
   const g=c.getContext("2d");g.scale(dpr,dpr);
@@ -36,14 +39,14 @@ function cancelReadingSparks(){
   f.layer.remove();f.target.removeAttribute("data-reading-ignite-from");
 }
 function readingSparkSource(button,target){
-  if(!button||!target||reduceMotion())return null;
+  if(!button||!target||reduceReadingMotion())return null;
   const r=button.getBoundingClientRect();
   if(!r.width||!r.height)return null;
   return {x:r.left+r.width/2,y:r.top+r.height/2,prior:target.classList.contains("off")?"off":target.classList.contains("half")?"half":"full"};
 }
 function flyReadingSparks(source,target,level=0){
   cancelReadingSparks();
-  if(!target||reduceMotion())return;
+  if(!target||reduceReadingMotion())return;
   if(!source||typeof Element.prototype.animate!=="function"){ignite(target,level);return}
   const r=target.getBoundingClientRect();
   if(!r.width||!r.height){ignite(target,level);return}
@@ -81,5 +84,5 @@ function mountStatic(){document.querySelectorAll("svg[data-progress-visual]").fo
   }
 
 mountStatic();
-return {FLAME,reduceMotion,vibrate,burst,ignite,flameSvg,sleepFlame,flame,readingSparkSource,flyReadingSparks,cancelReadingSparks};
+return {FLAME,reduceMotion,reduceReadingMotion,vibrate,burst,ignite,flameSvg,sleepFlame,flame,readingSparkSource,flyReadingSparks,cancelReadingSparks};
 })();

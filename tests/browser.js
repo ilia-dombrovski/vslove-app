@@ -475,6 +475,30 @@
     equal(element("#gemChipText").textContent,"19");
   });
 
+  await run("Меню сокровищ по центру даже после глобуса в светлой теме", () => {
+    const root=document.documentElement,theme=root.getAttribute("data-theme");
+    root.setAttribute("data-theme","light");
+    window.OgonekGlobe.open({people:[]});window.OgonekGlobe.close();
+    const st=app.getState();st.gems.review={"contrast-test":{id:"contrast-test",kind:"text",book:"Мф.",cv:"1:1"}};app.setState(st);
+    element("#gemNav").click();
+    try{
+      const modal=element(".gem-menu-modal"),sheet=element(".gem-menu-sheet");
+      sheet.style.animation="none";
+      const r=sheet.getBoundingClientRect(),m=modal.getBoundingClientRect();
+      equal(Math.abs((r.left+r.right)-(m.left+m.right))<=2,true);
+      equal(r.width<=520,true);
+      equal(getComputedStyle(modal).display,"grid");
+      equal(getComputedStyle(element(".gem-section-copy h3")).color,"rgb(238, 240, 250)");
+      equal(getComputedStyle(element(".knowledge-stage-copy b")).color,"rgb(238, 240, 250)");
+      const repeat=element(".gem-actions .gem-small-action");
+      equal(repeat.textContent.includes("Повторить"),true);
+      equal(getComputedStyle(repeat).color,"rgb(238, 240, 250)");
+    }finally{
+      document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));
+      if(theme===null)root.removeAttribute("data-theme");else root.setAttribute("data-theme",theme);
+    }
+  });
+
   await run("Сокровища в нижней навигации открываются с любой страницы и не конфликтуют с глобусом", async () => {
     window.ogSetPage("awards");
     const nav=element("#gemNav");
@@ -680,7 +704,7 @@
 
   await run("Подтверждение чтения запускает салют как при сохранении профиля", () => {
     const button=element("#testaments .tcard .tbtn");
-    const animate=button.getBoundingClientRect().width>0&&!window.OgonekProgressVisual.reduceMotion();
+    const animate=button.getBoundingClientRect().width>0&&!window.OgonekProgressVisual.reduceReadingMotion();
     const before=new Set(document.querySelectorAll("canvas.sparks"));
     const newSparks=()=>[...document.querySelectorAll("canvas.sparks")].filter(n=>!before.has(n));
     button.click();
@@ -691,6 +715,24 @@
     if(animate)equal(newSparks().length>0,true);
     equal(document.querySelector(".reading-tap-check"),null);
     newSparks().forEach(n=>n.remove());
+  });
+
+  await run("В продвинутом режиме подтверждение чтения на компьютере сохраняет перелистывание и салют", async () => {
+    const original=window.matchMedia;
+    window.matchMedia=function(query){if(query.includes("pointer: fine"))return {matches:true};return original.call(window,query)};
+    try{
+      equal(window.OgonekProgressVisual.reduceReadingMotion(),false);
+      const button=element("#testaments .tcard .tbtn"),before=new Set(document.querySelectorAll("canvas.sparks"));
+      button.click();button.click();
+      const page=element("#testaments .tcard .reading-book-page");
+      equal(page.classList.contains("reading-page-turn"),true);
+      equal(getComputedStyle(page.querySelector(".reading-book-active")).animationName,"readingLeftUnfold");
+      equal(getComputedStyle(page.querySelector(".reading-turn-old-right")).animationName,"readingRightFold");
+      equal([...document.querySelectorAll("canvas.sparks")].some(n=>!before.has(n)),true);
+      equal(!!document.querySelector(".reading-spark-flight"),true);
+      await new Promise(resolve=>setTimeout(resolve,1150));
+      equal(page.classList.contains("reading-page-turn"),false);
+    }finally{window.matchMedia=original;window.OgonekProgressVisual.cancelReadingSparks()}
   });
 
   await run("Чтение двух заветов зажигает пламя без модального окна, XP можно отменить", () => {
@@ -864,7 +906,7 @@
     mark(1);
     const firstSpread=element("#testaments .tcard:first-of-type .reading-book-page");
     equal(firstSpread.querySelector(".reading-book-active .name").textContent,oldRef);
-    equal(firstSpread.classList.contains("reading-page-turn"),!window.OgonekProgressVisual.reduceMotion());
+    equal(firstSpread.classList.contains("reading-page-turn"),!window.OgonekProgressVisual.reduceReadingMotion());
     if(firstSpread.classList.contains("reading-page-turn"))await new Promise(resolve=>setTimeout(resolve,1150));
     const secondRef=firstSpread.querySelector(".reading-book-preview .name").textContent;
     mark(1);
