@@ -1545,8 +1545,6 @@ body.globe-open .gmodal.gem-menu-modal{padding-bottom:0!important}
 .reading-book-status{display:flex;align-items:baseline;gap:5px;color:var(--ok);font-size:.78rem;line-height:1.35;min-width:0;overflow-wrap:anywhere}
 .reading-book-check{font-weight:800;flex:none}
 .reading-book-footer>.undolink{font-size:.8rem;flex:none;padding:6px 0;white-space:nowrap}
-body[data-reader-mode="classic"] .reading-page-turn .reading-book-leaf{animation:none!important}
-body[data-reader-mode="classic"] .reading-turn-overlay{display:none!important}
 
 /* Compact Bible reading status: title check and undo beside the reading button. */
 .thead .tht b .reading-title-check{display:inline-block;margin-left:6px;color:var(--ok);font-size:1em;font-weight:800;line-height:1}
