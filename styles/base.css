@@ -1865,3 +1865,10 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 .gem-menu-sheet .gem-actions .gem-small-action{color:var(--ink);border-color:#576584}
 .gem-menu-sheet .gem-section-copy h3,.gem-menu-sheet .knowledge-stage-copy b{color:var(--ink)}
 .gem-menu-sheet .gem-section-copy p,.gem-menu-sheet .knowledge-stage-copy small{color:var(--muted)}
+
+/* Ruby progression: numbered stages linked at the center of each left facet. */
+.gem-menu-sheet .gem-ruby-section .knowledge-stage-menu{position:relative;padding-left:13px!important}
+.gem-ruby-section .ruby-stage-number{color:#ffabc3;font-weight:800;font-variant-numeric:tabular-nums}
+.gem-ruby-section .ruby-stage-connectors{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:2;fill:none;stroke:#e6a1b9;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round}
+.gem-ruby-section .ruby-stage-connectors path{vector-effect:non-scaling-stroke}
+@media(max-width:370px){.gem-menu-sheet .gem-ruby-section .knowledge-stage-menu{padding-left:11px!important}}

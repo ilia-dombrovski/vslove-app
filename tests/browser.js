@@ -523,6 +523,22 @@
       equal(getComputedStyle(modal).display,"grid");
       equal(getComputedStyle(element(".gem-section-copy h3")).color,"rgb(238, 240, 250)");
       equal(getComputedStyle(element(".knowledge-stage-copy b")).color,"rgb(238, 240, 250)");
+      const stages=[...modal.querySelectorAll(".knowledge-stage-tile")];
+      equal(stages.map(b=>b.querySelector(".ruby-stage-number").textContent),["1.","2.","3."]);
+      equal(stages.map(b=>b.getAttribute("aria-label").split(".")[0]),["Этап 1","Этап 2","Этап 3"]);
+      const links=element(".ruby-stage-connectors");
+      equal(links.querySelectorAll(".ruby-stage-curve").length,2);
+      equal(links.querySelectorAll(".ruby-stage-arrow").length,2);
+      equal(getComputedStyle(links).pointerEvents,"none");
+      const bounds=links.getBoundingClientRect(),view=links.viewBox.baseVal;
+      for(const [i,curve] of [...links.querySelectorAll(".ruby-stage-curve")].entries()){
+        const start=curve.getPointAtLength(0),end=curve.getPointAtLength(curve.getTotalLength());
+        for(const [point,stage] of [[start,stages[i]],[end,stages[i+1]]]){
+          const facet=stage.querySelector(".ruby-stage-gem").getBoundingClientRect();
+          equal(Math.abs(bounds.left+point.x*bounds.width/view.width-facet.left)<3,true);
+          equal(Math.abs(bounds.top+point.y*bounds.height/view.height-(facet.top+facet.height/2))<3,true);
+        }
+      }
       const repeat=element(".gem-actions .gem-small-action");
       equal(repeat.textContent.includes("Повторить"),true);
       equal(getComputedStyle(repeat).color,"rgb(238, 240, 250)");
