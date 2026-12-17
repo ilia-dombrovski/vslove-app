@@ -667,3 +667,36 @@ body.noplan #rhythmCard { display:none!important; }
 @media(max-height:620px) {
   .usermenu:has(.trail-appearance) .umitem { padding-block:5px; }
 }
+
+/* Keep the trail palette and spacing local to the reading screen. */
+:root[data-home=trail] body[data-page=home]:not(.mode-conf,.noplan,.no-spb) {
+  --flame:#f17b31; --link:#2868b3; --link-soft:#e7eefb; --trail:#e1e4ee;
+  --s-nt:var(--link); --s-ot:#b9531c;
+  .app > .top .brand { gap:10px; }
+  .app > .top .brand h1 { font:700 1.04rem var(--body); letter-spacing:.045em; }
+  .app > .top .brand img { width:32px; height:32px; }
+  #rhythmCard #paceToggle { background:none; padding:0 4px; min-height:44px; cursor:pointer; }
+  #rhythmCard #paceToggle::after { display:block; content:""; }
+  #rhythmCard #paceToggle[aria-expanded=true]::after { transform:translateY(2px) rotate(225deg); }
+  #rhythmCard #paceBody { min-width:0; }
+  #rhythmCard .pacesvg rect:focus-visible { outline:2px solid var(--link); }
+  #rhythmCard #heroFlame.off { animation:none; filter:none; }
+  #rhythmCard #heroFlame.half .f2 { fill:var(--flame); filter:drop-shadow(0 0 6px color-mix(in srgb,var(--flame) 70%,transparent)); }
+  #rhythmCard #heroFlame.ignite:not(.off) { animation:ignite .8s cubic-bezier(.2,1.4,.4,1); }
+  @media(max-width:600px) {
+    margin:0;
+    padding-inline:max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right));
+    padding-top:max(12px,env(safe-area-inset-top));
+    .app > .top { min-height:48px; }
+  }
+  @media(prefers-reduced-motion:no-preference) {
+    .route-task :is(.tbtn,.tlink),.route-read { transition:background-color .15s,transform .15s,border-color .15s; }
+    .reading-completion progress::-webkit-progress-value { transition:width .25s ease; }
+  }
+}
+:root[data-home=trail][data-theme=dark] body[data-page=home],
+:root[data-home=trail]:not([data-theme]):has(.theme-switch.dark) body[data-page=home] {
+  --bg:#14182b; --surface:#1d233a; --ink:#eef0fa; --muted:#adb4ce; --line:#363e5d;
+  --flame:#f58a48; --flame-soft:#402b23; --off:#515977; --s-ot:#f1a077;
+  --link:#98bcfa; --link-soft:#293d62; --trail:#3e4868;
+}

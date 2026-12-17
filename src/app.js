@@ -135,6 +135,9 @@ function syncReadingLayout(){
   if(active)document.documentElement.dataset.home="trail";
   else delete document.documentElement.dataset.home;
   trail.setActive(active);
+  $("paceCard").hidden=active;
+  $("paceBody").hidden=true;
+  $("paceToggle").setAttribute("aria-expanded","false");
 }
 syncReadingLayout();
 
@@ -367,22 +370,34 @@ function sv(tag,attrs,text){const e=document.createElementNS(SVGNS,tag);for(cons
 function fmtAhead(n){return n>0?"+"+n:n<0?"−"+Math.abs(n):"0"}
 function paceWords(n){return n>0?n+" "+daysWord(n)+" впереди":n<0?"отставание "+Math.abs(n)+" "+daysWord(Math.abs(n)):"точно по графику"}
 // for each date since the plan start: passages read by that date minus passages due by that date
-function paceSeries(){
-  const t=today(), start=PLAN_START<=t?PLAN_START:t, n=dayNo(t)-dayNo(start)+1;
+function paceSeries(schedule=SCHED){
+  const progress=schedule===SCHED?state:xSt(schedule.id);
+  function due(d){
+    if(schedule===SCHED)return dueBy(d);
+    if(!schedule.dates)return Math.max(0,Math.min(schedule.plan.length,dayNo(d)-dayNo(schedule.start)+1));
+    let lo=0,hi=schedule.dates.length;
+    while(lo<hi){
+      const mid=(lo+hi)>>1;
+      if(schedule.dates[mid]<=d)lo=mid+1;else hi=mid;
+    }
+    return lo;
+  }
+  const t=today(), start=schedule.start<=t?schedule.start:t, n=dayNo(t)-dayNo(start)+1;
   const dates=[];for(let i=0;i<n;i++)dates.push(add(start,i));
   const out={dates,nt:[],ot:[]};
-  KEYS.forEach(k=>{
+  schedule.keys.forEach(k=>{
     // считаем прочитанные отрывки (каждый один раз), а не записи журнала: повторные отметки не дают «опережения», а отрывок, отмеченный прочитанным без записи в журнале (после синхронизации с другого устройства), не даёт ложного «отставания»
-    const first={};state[k].log.forEach(x=>{if(x.p!=null&&(!(x.p in first)||x.d<first[x.p]))first[x.p]=x.d});
-    state[k].read.forEach(p=>{if(!(p in first))first[p]=start});
+    const first={};progress[k].log.forEach(x=>{if(x.p!=null&&(!(x.p in first)||x.d<first[x.p]))first[x.p]=x.d});
+    progress[k].read.forEach(p=>{if(!(p in first))first[p]=start});
     const counts={};let run=0;Object.values(first).forEach(d=>{if(d<start)run++;else counts[d]=(counts[d]||0)+1});
     dates.forEach((d,i)=>{
       run+=counts[d]||0;
-      let v=run-dueBy(d);
-      if(d===t&&v<0)v=run-dueBy(add(d,-1)); // today's passage isn't overdue until the day ends
+      let v=run-due(d);
+      if(d===t&&v<0)v=run-due(add(d,-1)); // today's passage isn't overdue until the day ends
       out[k].push(v);
     });
   });
+  out.days=dates.map(due);
   return out;
 }
 function niceStep(range){const raw=range/4;const m=Math.pow(10,Math.floor(Math.log10(raw||1)));for(const f of [1,2,5,10])if(f*m>=raw)return f*m;return 10*m}
@@ -432,7 +447,81 @@ function renderPace(){
     tiles.append(pill);
   });
 }
-let rz;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{renderPath()},150)});
+function renderRoutePace(){
+  if(!route||$("paceBody").hidden)return;
+  const id=document.querySelector(".daily-reading").dataset.routePlan;
+  const schedule=id===SCHED.id?SCHED:xS(id);
+  if(!schedule)return;
+  const series=paceSeries(schedule),legend=$("paceLegend"),table=el("table"),head=el("tr");
+  legend.replaceChildren();
+  head.append(el("th",null,"Дата"));
+  for(const k of schedule.keys){
+    const label=el("span"),key=el("i");
+    key.style.background="var(--s-"+k+")";
+    label.append(key,document.createTextNode(schedule.labels[k]));
+    legend.append(label);
+    head.append(el("th",null,schedule.labels[k]));
+  }
+  table.append(head);
+  for(let i=series.dates.length-1;i>=Math.max(0,series.dates.length-14);i--){
+    const row=el("tr");
+    row.append(el("td",null,shortDate(series.dates[i])));
+    for(const k of schedule.keys)row.append(el("td",null,fmtAhead(series[k][i])));
+    table.append(row);
+  }
+  $("paceTable").replaceChildren(table);
+  drawPace(series,schedule);
+}
+function drawPace(S,schedule){
+  const keys=schedule.keys;
+  const box=$("paceChart");box.textContent="";
+  const W=Math.max(220,box.clientWidth||320), H=200, m={l:40,r:58,t:12,b:26};
+  const n=S.dates.length, all=[0,...S.nt,...S.ot];
+  let lo=Math.min(...all), hi=Math.max(...all); if(hi-lo<4){hi+=2;lo-=2}
+  const step=niceStep(hi-lo); lo=Math.floor(lo/step)*step; hi=Math.ceil(hi/step)*step;
+  const pw=W-m.l-m.r, x=i=>m.l+(n<=1?pw/2:i*pw/(n-1)), y=v=>m.t+(hi-v)*(H-m.t-m.b)/(hi-lo);
+  const svg=sv("svg",{width:W,height:H,viewBox:"0 0 "+W+" "+H,class:"pacesvg"});
+  for(let v=lo;v<=hi;v+=step){
+    svg.append(sv("line",{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v),class:v===0?"zero":"grid"}));
+    svg.append(sv("text",{x:m.l-6,y:y(v)+4,"text-anchor":"end",class:"tick"},v===0?"план":fmtAhead(v)));
+  }
+  svg.append(sv("text",{x:x(0),y:H-6,"text-anchor":n<=1?"middle":"start",class:"tick"},shortDate(S.dates[0])));
+  if(n>1)svg.append(sv("text",{x:x(n-1),y:H-6,"text-anchor":"end",class:"tick"},shortDate(S.dates[n-1])));
+  const ends=[];
+  keys.forEach(k=>{
+    const pts=S[k].map((v,i)=>x(i).toFixed(1)+","+y(v).toFixed(1)).join(" ");
+    if(n>1)svg.append(sv("polyline",{points:pts,fill:"none",stroke:"var(--s-"+k+")","stroke-width":2,"stroke-linejoin":"round","stroke-linecap":"round"}));
+    const v=S[k][n-1];ends.push({k,v,y:y(v)});
+    svg.append(sv("circle",{cx:x(n-1),cy:y(v),r:4.5,fill:"var(--s-"+k+")",stroke:"var(--surface)","stroke-width":2}));
+  });
+  ends.sort((a,b)=>a.y-b.y); if(ends.length>1&&ends[1].y-ends[0].y<14){const mid=(ends[0].y+ends[1].y)/2;ends[0].y=mid-7;ends[1].y=mid+7}
+  ends.forEach(e=>svg.append(sv("text",{x:x(n-1)+9,y:e.y+4,class:"endlab"},(keys.length>1?schedule.short[e.k]+" ":"")+fmtAhead(e.v))));
+  const cross=sv("line",{y1:m.t,y2:H-m.b,class:"cross",visibility:"hidden"});svg.append(cross);
+  const hit=sv("rect",{x:m.l-8,y:0,width:pw+16,height:H,fill:"transparent",tabindex:0,"aria-label":"Показать значения по дням (стрелки влево и вправо)"});svg.append(hit);
+  const tip=el("div","pacetip");tip.hidden=true;
+  function show(i){
+    i=Math.max(0,Math.min(n-1,i));const cx=x(i);cross.setAttribute("x1",cx);cross.setAttribute("x2",cx);cross.setAttribute("visibility","visible");
+    tip.textContent="";tip.append(el("div","tipdate",shortDate(S.dates[i])+" · день плана "+S.days[i]));
+    keys.forEach(k=>{const r=el("div","tiprow");const key=el("span","tipkey");key.style.background="var(--s-"+k+")";r.append(key,el("b",null,fmtAhead(S[k][i])),el("span",null,schedule.labels[k]));tip.append(r)});
+    tip.hidden=false;tip.style.left=Math.min(Math.max(cx-80,0),W-160)+"px";
+  }
+  const hide=()=>{tip.hidden=true;cross.setAttribute("visibility","hidden")};
+  const toIdx=ev=>{const r=svg.getBoundingClientRect();return n<=1?0:Math.round((ev.clientX-r.left-m.l)/(pw/(n-1)))};
+  hit.addEventListener("pointermove",ev=>show(toIdx(ev)));
+  hit.addEventListener("pointerdown",ev=>show(toIdx(ev)));
+  hit.addEventListener("pointerleave",hide);
+  let fi=n-1;hit.addEventListener("focus",()=>show(fi));hit.addEventListener("blur",hide);
+  hit.addEventListener("keydown",ev=>{if(ev.key==="ArrowLeft"){fi=Math.max(0,fi-1);show(fi);ev.preventDefault()}if(ev.key==="ArrowRight"){fi=Math.min(n-1,fi+1);show(fi);ev.preventDefault()}});
+  box.append(svg,tip);
+  if(n===1)box.append(el("p","hint","Линии появятся, когда пройдёт хотя бы один день плана."));
+}
+$("paceToggle").addEventListener("click",()=>{
+  const show=$("paceBody").hidden;
+  $("paceToggle").setAttribute("aria-expanded",String(show));
+  $("paceBody").hidden=!show;
+  if(show)renderRoutePace();
+});
+let rz;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{renderRoutePace();renderPath()},150)});
 
 /* ---------- quiz: questions answered strictly from the passage ---------- */
 function viewDay(k){const t=today(),todays=state[k].log.filter(x=>x.d===t);return todays.length?todays[todays.length-1].p:Math.min(nextP(k),DAYS-1)}
@@ -492,7 +581,7 @@ function quizReaction(id,ok){
   const ic=el("span","qvicon");ic.innerHTML=ok?CHECK_SVG:CROSS_SVG;
   v.append(ic,el("span",null,ok?"Правильно!":"Неправильно"));v.hidden=false;
   card.classList.remove("flash-ok","shake");void card.offsetWidth;card.classList.add(ok?"flash-ok":"shake");
-  if(ok){const r=card.getBoundingClientRect();burst(r.left+r.width/2,r.top+40,36)}
+  if(ok&&!route){const r=card.getBoundingClientRect();burst(r.left+r.width/2,r.top+40,36)}
   setTimeout(()=>{v.hidden=true},1800);
 }
 function answerQuiz(k,p,pick,q){
@@ -822,7 +911,7 @@ function toast(msg,action){
 }
 /* Reuse the same celebration as the profile's Save button, at the confirmed tap. */
 function readingTapFeedback(btn){
-  if(!btn.matches(".tbtn,.nextmark")||reduceMotion())return;
+  if(btn.closest(".route-task")||!btn.matches(".tbtn,.nextmark")||reduceMotion())return;
   const r=btn.getBoundingClientRect();
   if(!r.width||!r.height)return;
   burst(r.left+r.width/2,r.top+r.height/2,30,undefined,false,true);
@@ -925,10 +1014,15 @@ $("chestBtn").addEventListener("click",()=>{
   }
 });
 
+function animateMainReading(source){
+  if(route){
+    if(!reduceMotion())ignite($("heroFlame"),mainFlameLevel());
+  }else flyReadingSparks(source,$("heroFlame"),mainFlameLevel());
+}
 function complete(k,pp,sourceButton){
   const st=state[k], p=(pp==null?nextP(k):pp); if(p>=DAYS||readSet(k).has(p))return;
   const mainReading=isMainFlamePlan(SCHED.id);
-  const sparkSource=mainReading?readingSparkSource(sourceButton,$("heroFlame")):null;
+  const sparkSource=mainReading&&!route?readingSparkSource(sourceButton,$("heroFlame")):null;
   undoSnap={state:JSON.parse(JSON.stringify(state)),k,p};const bkB=bkSnap();
   const previousPage=nextP(k);
   const t=today(),bothBefore=bothSet().has(t);
@@ -944,7 +1038,7 @@ function complete(k,pp,sourceButton){
   markReadingPageTurn(SCHED.id,k,previousPage);
   save(); render();readingPageTurns.delete(SCHED.id+"|"+k);
   dismissReadingToast();
-  if(mainReading)flyReadingSparks(sparkSource,$("heroFlame"),mainFlameLevel());
+  if(mainReading)animateMainReading(sparkSource);
   route?.celebrate(SCHED.id,k,p);
   try{bkCheck(bkB);bkRecoverToday()}catch(e){console.warn(e)}
   checkAwards();
@@ -2589,9 +2683,9 @@ function xCount(bible){let d=0,t=0;const left=[];xOn().forEach(id=>{const S=xS(i
   const tt=tracks();if(!bible&&tt.spb&&tt.conf&&confSt().joined&&today()<="2026-10-28"){let all=false;try{const r=confRead();all=CONF_UNITS.every(u=>r.has(u.i))}catch(e){}
     const rd=confSt().log.some(x=>x.d===today());if(!all||rd){t++;if(rd)d++;else left.push("челлендж «Божья гора»")}}
   xCount.left=left;return [d,t]}
-function xMark(id,k,p,sourceButton){const mainReading=isMainFlamePlan(id),sparkSource=mainReading?readingSparkSource(sourceButton,$("heroFlame")):null;const oldPage=xNext(id,k),bkB=bkSnap();try{const S=xS(id);askVerseSoon(k,p,1400,part2(S,k,p),id)}catch(e){}const st=xSt(id);st[k].log.push({d:today(),p});if(!st[k].read.includes(p))st[k].read.push(p);state.xp=(state.xp||0)+5;markReadingPageTurn(id,k,oldPage);save();render();readingPageTurns.delete(id+"|"+k);
+function xMark(id,k,p,sourceButton){const mainReading=isMainFlamePlan(id),sparkSource=mainReading&&!route?readingSparkSource(sourceButton,$("heroFlame")):null;const oldPage=xNext(id,k),bkB=bkSnap();try{const S=xS(id);askVerseSoon(k,p,1400,part2(S,k,p),id)}catch(e){}const st=xSt(id);st[k].log.push({d:today(),p});if(!st[k].read.includes(p))st[k].read.push(p);state.xp=(state.xp||0)+5;markReadingPageTurn(id,k,oldPage);save();render();readingPageTurns.delete(id+"|"+k);
   dismissReadingToast();
-  if(mainReading)flyReadingSparks(sparkSource,$("heroFlame"),mainFlameLevel());
+  if(mainReading)animateMainReading(sparkSource);
   route?.celebrate(id,k,p);
   try{bkCheck(bkB);bkRecoverToday()}catch(e){console.warn(e)}}
 function xUndo(id,k){cancelReadingSparks();const st=xSt(id),l=st[k].log;for(let i=l.length-1;i>=0;i--)if(l[i].d===today()){markReadingPageReverse(id,k);const p=l.splice(i,1)[0].p;if(!l.some(y=>y.p===p))st[k].read=st[k].read.filter(x=>x!==p);break}save();render()}
@@ -2892,6 +2986,7 @@ function renderExtras(){
     const schedules=xOn().filter(id=>!isGroupSchedule(id)).map(xS).filter(s=>s?.plan.length);
     route.update([SCHED,...schedules].map(routePlan),state.globeSchedule);
     renderRouteWeek();
+    renderRoutePace();
     return;
   }
   const tc=$("testaments")&&$("testaments").closest(".card");if(!tc)return;

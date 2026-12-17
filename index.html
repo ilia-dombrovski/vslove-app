@@ -55,7 +55,7 @@
 <link rel="stylesheet" href="styles/interface-fixes.css?v=20261217-desktop-all-motion">
 <div class="app" id="app">
   <header class="top">
-    <div class="brand"><img class="trail-only" src="favicon.svg?v=20261203130001" alt="" width="32" height="32"><h1>В Слове</h1></div>
+    <div class="brand"><img class="trail-only" src="assets/home/wordmark-dark.png?v=1" alt="" width="32" height="32"><h1>В Слове</h1></div>
     <button type="button" class="theme-switch" id="themeSwitch" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path class="moon" d="M20.9 13A9 9 0 0 1 11 3a9 9 0 1 0 9.9 10Z"/>
@@ -84,6 +84,7 @@
         <div class="streakline"><span class="streak-num" id="streak">0</span><span class="streak-word" id="streakWord">дней подряд</span></div>
       </div>
       <div class="herort">
+        <button type="button" class="trail-only pacetitle" id="paceToggle" aria-expanded="false" aria-controls="paceBody">График</button>
         <div class="pacebar inhero" id="paceCard">
           <div class="pace-heading">
             <span class="pacetitle">График чтения</span>
@@ -93,6 +94,11 @@
       </div>
     </div>
     <ul class="rhythm-week trail-only" id="rhythmWeek" aria-label="Отметки чтения за эту неделю"></ul>
+    <div class="pacebody inherobody trail-only" id="paceBody" hidden>
+      <div class="chartbox" id="paceChart" aria-label="График темпа чтения"></div>
+      <div class="legend" id="paceLegend"></div>
+      <details class="pacetable"><summary>Показать таблицей</summary><div id="paceTable"></div></details>
+    </div>
     <div class="hero-sub" id="heroSub"></div>
   </section>
 
@@ -307,7 +313,7 @@
 <script src="data.js?v=1a82153e"></script>
 <script src="src/ministry-schedule.js?v=refactor2"></script>
 <script src="src/bible-schedule.js?v=20261212-balanced"></script>
-<script src="src/icons.js?v=20261205-statistics"></script>
+<script src="src/icons.js?v=20261217-trail4"></script>
 <script src="src/classic-plan.js?v=20261205-ministry-auto-icon"></script>
 <script src="src/dates.js?v=refactor4"></script>
 <script src="src/state-schema.js?v=20261216-verse-knowledge"></script>
@@ -360,15 +366,15 @@
     <path stroke="var(--pathway)" stroke-width="3" stroke-linecap="round" d="m137 126-3-5m8 7 3-4m236 17-2-5m7 4 3-4m36-17 2-4"/>
   </svg>
 </template>
-<link rel="stylesheet" href="styles/home.css?v=20261217-trail3">
-<script src="src/reading-route.js?v=20261217-trail3"></script>
-<script src="src/app.js?v=20261217-trail3"></script>
+<link rel="stylesheet" href="styles/home.css?v=20261217-trail4">
+<script src="src/reading-route.js?v=20261217-trail4"></script>
+<script src="src/app.js?v=20261217-trail4"></script>
 <script src="src/reading-groups.js?v=20261211-group-delete"></script>
 <script src="globe.js?v=20261217-simple-book-card"></script>
 <script type="module" src="auth.js?v=20261217-trail3" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261217194833";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261217195823";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">

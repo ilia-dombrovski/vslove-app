@@ -196,6 +196,23 @@
       equal(app.getState().notes.length,1);
     });
 
+    await run("График ритма показывает выбранное главное расписание", () => {
+      const toggle=element("#paceToggle");
+      toggle.click();
+      equal(element("#paceBody").hidden,false);
+      equal(document.querySelectorAll("#paceTable th").length,3);
+      element("#paceChart rect[tabindex]").dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowLeft"}));
+      equal(element(".pacetip").hidden,false);
+      window.ogPlanAdd({id:"pace-ps",name:"Псалмы",books:["Пс."],start:app.today(),by:"chapters",amount:1});
+      window.ogSetPage("plan");
+      chooseMain("Псалмы");
+      window.ogSetPage("home");
+      equal(document.querySelectorAll("#paceTable th").length,2);
+      equal(document.querySelectorAll("#paceChart circle").length,1);
+      toggle.click();
+      equal(element("#paceBody").hidden,true);
+    });
+
     await run("Ритм расположен над планом, тема переключается без сброса дня", () => {
       equal(element("#rhythmTitle").textContent,"Мой ритм");
       equal(!!(element("#rhythmCard").compareDocumentPosition(element(".reading-banner")) & Node.DOCUMENT_POSITION_FOLLOWING),true);

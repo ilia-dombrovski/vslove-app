@@ -111,7 +111,7 @@ window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
     const action=open?"К отрывку":"Расписание";
     const icon=el("span","ico");
     icon.setAttribute("aria-hidden","true");
-    icon.innerHTML=window.OgonekIcons.ICO[open?"book":"plan"];
+    icon.innerHTML=window.OgonekIcons.ICO[open?"reading":"plan"];
     toggle.replaceChildren(icon,el("span","map-label",action));
     toggle.title=!open&&s.spb?title(s):action+" · "+title(s);
     toggle.setAttribute("aria-label",toggle.title);
@@ -151,6 +151,7 @@ window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
     section.classList.toggle("daily-reading",active);
     section.classList.toggle("reading-main-shell",!active);
     if(active){
+      primary.classList.remove("reading-schedule-grid");
       section.append(route,extraTitle,extras);
       landscape.after(quiz);
       byId("xCards")?.remove();
