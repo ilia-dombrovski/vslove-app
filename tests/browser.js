@@ -387,7 +387,9 @@
       const chip=element("#gemChip");
       equal(element("#gemChipText").textContent,"18");
       equal(element("#rubyChipText").textContent,"0");
-      chip.click();
+      equal(getComputedStyle(chip).display,"none");
+      equal(element("#gemNav").offsetWidth>0,true);
+      element("#gemNav").click();
       equal(element("#gemMenuTitle").textContent,"Драгоценные камни");
       element(".gem-menu-modal").click();
       for(const page of ["friends","awards","plan"]){
