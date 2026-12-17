@@ -1,6 +1,6 @@
 /* Each stop is one schedule index. Browsing never changes the reading log. */
 window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
-  const {today,add,parse,dayNo,daysWord}=window.OgonekDates;
+  const {today,add,parse,dayNo}=window.OgonekDates;
   const byId=id=>document.getElementById(id);
   const themeSwitch=byId("themeSwitch");
   const scheme=matchMedia("(prefers-color-scheme: dark)");
@@ -140,7 +140,9 @@ window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
   road.tabIndex=0;
   road.setAttribute("role","region");
   road.setAttribute("aria-label","Дни расписания. Листайте вверх и вниз, чтобы выбрать день.");
-  const back=button("route-return","Сегодня",()=>jump(main,null));
+  function returnButton(){
+    return button("route-return","Сегодня",()=>jump(main,null));
+  }
 
   route.append(head,overview,road,landscape,quiz);
   const friends=byId("pathCard");
@@ -245,11 +247,11 @@ window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
     paint();
     const target=road.querySelector(".route-stop[aria-current]");
     target.focus({preventScroll:true});
-    // Anchor to the controls, not the scrollable list or its animated stops.
-    const content=target.nextElementSibling;
-    if(p===null||head.getBoundingClientRect().top<0||
-        content.getBoundingClientRect().bottom>byId("botNav").getBoundingClientRect().top)
-      head.scrollIntoView({block:"start",behavior:reducedMotion.matches?"instant":"smooth"});
+    const scroll={block:"start",behavior:reducedMotion.matches?"instant":"smooth"};
+    if(p===null)banner.scrollIntoView(scroll);
+    else if(head.getBoundingClientRect().top<0||
+        target.nextElementSibling.getBoundingClientRect().bottom>byId("botNav").getBoundingClientRect().top)
+      head.scrollIntoView(scroll);
     if(before)animateRoad(before,target);
   }
 
@@ -479,15 +481,8 @@ window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
     const top=current?.offsetTop||0;
     return Math.min(top,road.scrollHeight-road.clientHeight);
   }
-  function updateReturn(){
-    if(!main)return;
-    const offset=road.scrollTop-readingTop();
-    road.classList.toggle("show-past",offset < -8);
-    const away=expanded||position(main)!==homeIndex(main)||
-      (road.clientHeight>0&&Math.abs(offset)>44);
-    back.classList.toggle("away",away);
-    back.disabled=!away;
-    back.title=away?"Вернуться к текущему чтению":"";
+  function updatePast(){
+    road.classList.toggle("show-past",road.scrollTop<readingTop()-8);
   }
   function alignReading(){
     if(!road.clientHeight||getComputedStyle(road).overflowY!=="auto")return;
@@ -504,28 +499,32 @@ window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
     if(!road.clientWidth)return;
     if(centerRequested||previousWidth!==road.clientWidth)alignReading();
     previousWidth=road.clientWidth;
-    updateReturn();
+    updatePast();
   }).observe(road);
 
-  function loadButton(earlier){
+  function edgeControls(earlier){
+    const row=el("div","route-edge "+(earlier?"upper":"lower"));
     const count=Math.min(batch,earlier?first:main.s.plan.length-end);
-    const label=(earlier?"↑ Раньше":"Дальше ↓")+" · ещё "+count+" "+daysWord(count);
-    return button("route-load "+(earlier?"earlier":"later"),label,()=>{
-      const index=earlier?first-1:end;
-      if(earlier)first-=count;else end+=count;
-      const nodes=[];
-      for(let i=earlier?first:index;i<(earlier?index+1:end);i++)nodes.push(stop(i,false));
-      const control=road.querySelector(earlier?".earlier":".later");
-      if(earlier&&first>0)nodes.unshift(loadButton(true));
-      if(!earlier&&end<main.s.plan.length)nodes.push(loadButton(false));
-      control.replaceWith(...nodes);
-      const target=road.querySelector('[data-index="'+index+'"]');
-      target.focus({preventScroll:true});
-      road.scrollTop=earlier?target.offsetTop:target.offsetTop+target.offsetHeight-road.clientHeight;
-      updateReturn();
-    });
+    if(count){
+      const load=button("route-load "+(earlier?"earlier":"later"),earlier?"Раньше":"Дальше",()=>{
+        const index=earlier?first-1:end;
+        if(earlier)first-=count;else end+=count;
+        const nodes=[];
+        for(let i=earlier?first:index;i<(earlier?index+1:end);i++)nodes.push(stop(i,false));
+        if(earlier)nodes.unshift(edgeControls(true));
+        else nodes.push(edgeControls(false));
+        row.replaceWith(...nodes);
+        const target=road.querySelector('.route-stop[data-index="'+index+'"]');
+        target.focus({preventScroll:true});
+        road.scrollTop=earlier?target.offsetTop:target.offsetTop+target.offsetHeight-road.clientHeight;
+        updatePast();
+      });
+      row.append(load);
+    }
+    row.append(returnButton());
+    return row;
   }
-  road.addEventListener("scroll",updateReturn,{passive:true});
+  road.addEventListener("scroll",updatePast,{passive:true});
 
   function paintRoad(){
     const {s}=main, p=position(main);
@@ -535,12 +534,12 @@ window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
       end=Math.min(s.plan.length,p+batch+1);
     }
     const nodes=[];
-    if(first>0)nodes.push(loadButton(true));
+    if(p>0)nodes.push(edgeControls(true));
     for(let i=first;i<end;i++){
       nodes.push(stop(i,i===p));
       if(i===p)nodes.push(tasks(main,p));
     }
-    if(end<s.plan.length)nodes.push(loadButton(false));
+    if(p<s.plan.length-1||p!==homeIndex(main))nodes.push(edgeControls(false));
     road.replaceChildren(...nodes);
     if(centerRequested||end===s.plan.length&&oldTop===road.querySelector(".route-stop[aria-current]").offsetTop)alignReading();
     else road.scrollTop=oldTop;
@@ -552,9 +551,6 @@ window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
       target.tabIndex=-1;
       target.focus({preventScroll:true});
     });
-    if(target===extraTitle){
-      link.replaceChildren(el("span","jump-prefix","Другие "),"планы");
-    }
     return link;
   }
 
@@ -577,7 +573,7 @@ window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
     placeFriends();
     heading.textContent="Маршрут";
     heading.classList.add("reading-sr");
-    head.replaceChildren(heading,back);
+    head.replaceChildren(heading);
     if(main.primaryPlan&&s.spb)head.append(goTo(quiz));
     if(plans.length>1)head.append(goTo(extraTitle));
     const map=button("schedule-toggle",null,()=>{
@@ -593,6 +589,7 @@ window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
     overview.hidden=!expanded;
     road.hidden=expanded;
     if(expanded){
+      if(s.ms||s.spb)overview.append(returnButton());
       // The reading cursor may be ahead of or behind today's calendar date.
       if(now>=0&&now<s.plan.length&&now!==main.anchor&&dateAt(s,now)===today()){
         overview.append(button("route-today","К текущему чтению · "+dateText(dateAt(s,main.anchor))+" →",()=>jump(main,main.anchor)));
@@ -600,7 +597,7 @@ window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
       overview.append(s.ms||s.spb?mapView(main):dayMap(main));
     }
     paintRoad();
-    updateReturn();
+    updatePast();
     const current=road.querySelector(".route-stop[aria-current]");
     if(previous&&previous.dataset.index===current.dataset.index&&previous.dataset.status!==current.dataset.status&&current.dataset.status==="done")
       current.classList.add("flash");

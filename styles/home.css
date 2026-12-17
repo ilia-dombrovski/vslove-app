@@ -139,7 +139,7 @@ body.noplan #rhythmCard { display:none!important; }
 .route-scene { display:block; width:100%; background:var(--sky-fill); }
 :root:not([data-sky=sunset]) .sky-sunset,:root:not([data-sky=day]) .sky-day,:root:not([data-sky=night]) .sky-night,:root:not([data-sky=dawn]) .sky-dawn { display:none; }
 /* A. One stop per plan day. The compact plans reuse the same passage controls. */
-:root[data-home=trail] body[data-page=home] { overflow-x:clip; min-height:var(--quiz-floor,auto); }
+:root[data-home=trail] body[data-page=home] { overflow-x:clip; min-height:var(--reading-floor,auto); }
 :root[data-home=trail] body[data-page=home]:not(.mode-conf,.noplan,.no-spb) {
   --river:color-mix(in srgb,var(--surface) 72%,#83caff);
   --mist:color-mix(in srgb,var(--river) 79%,var(--sky-edge));
@@ -179,6 +179,7 @@ body.noplan #rhythmCard { display:none!important; }
     #rhythmCard > :not(.hero,.rhythm-week) { order:4; }
   }
   .reading-banner {
+    scroll-margin-top:max(5px,env(safe-area-inset-top));
     margin-bottom:calc(-1 * var(--home-gap)); border-radius:22px 22px 0 0;
     background:var(--mist); overflow:hidden; animation:none;
   }
@@ -216,24 +217,10 @@ body.noplan #rhythmCard { display:none!important; }
     border:0; background:none; font:620 .83rem var(--body); color:var(--link);
     min-height:44px; margin:0; padding:0 6px;
   }
-  .route-primary > .reading-head .route-return,.route-jump { color:var(--path-ink); font-weight:560; }
-  .route-primary > .reading-head .route-return {
-    display:inline-flex; align-items:center; justify-content:center; gap:4px;
-    min-width:calc(4.3em + 40px); padding-inline:10px; text-decoration:none; border-radius:14px;
-  }
-  .route-primary > .reading-head .route-return:not(.away) {
-    cursor:default; opacity:1; color:var(--path-ink);
-  }
-  .route-primary > .reading-head .route-return.away::before {
-    content:""; width:16px; height:16px; background:currentColor;
-    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 4 3 10l6 6M4 10h10a6 6 0 0 1 0 12h-2' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
-  }
-  .route-primary > .reading-head .route-return.away {
-    font-weight:650; background:#225cca; color:white; box-shadow:0 3px #153d92;
-  }
-  .route-primary > .reading-head .route-return.away:active {
-    transform:translateY(3px); box-shadow:none;
-  }
+  .route-jump { color:var(--path-ink); font-weight:560; }
+  .route-primary > .reading-head .schedule-toggle { margin-left:auto; }
+  .route-primary > .reading-head .route-jump + .route-jump { margin-left:clamp(10px,4cqw,20px); }
+  .route-overview > .route-return { display:block; margin:0 auto 6px; }
   .schedule-toggle {
     display:inline-flex; align-items:center; justify-content:center; gap:7px; color:var(--link);
     border:0; background:transparent; min-width:44px; min-height:44px; padding:0 6px;
@@ -241,7 +228,7 @@ body.noplan #rhythmCard { display:none!important; }
   }
   .schedule-toggle .ico { width:26px; height:26px; margin:0; }
   .schedule-toggle .map-label { display:none; }
-  .route-primary > .reading-head #primMapBtn { margin:0; }
+  .route-primary > .reading-head #primMapBtn { margin:0 0 0 auto; }
   .schedule-toggle[aria-expanded=true] { background:var(--link-soft); }
   @media(hover:hover) {
     .schedule-toggle:hover { background:var(--link-soft); }
@@ -331,11 +318,23 @@ body.noplan #rhythmCard { display:none!important; }
     font:680 .92rem/1.2 var(--body); letter-spacing:0;
   }
   .route-stop[data-today][data-status=done] .route-copy b { background:var(--sun); color:#322606; }
-  .route-load {
-    margin:6px auto; display:block; min-height:44px; padding:8px 18px; border:0;
-    border-radius:24px; color:var(--link); background:var(--surface); font:620 .86rem var(--body);
-    box-shadow:0 2px var(--line); cursor:pointer;
+  .route-edge {
+    display:flex; align-items:center; justify-content:center; gap:12px;
+    padding:9px 0; max-width:320px; margin-inline:auto;
   }
+  .route-edge button {
+    display:inline-flex; align-items:center; justify-content:center; gap:7px;
+    min-height:44px; padding:8px 15px; border:0; border-radius:24px;
+    font:630 .88rem var(--body); cursor:pointer; box-shadow:0 3px var(--line);
+    background:var(--surface); color:var(--link);
+  }
+  .route-edge .route-return { background:#235ec5; color:white; box-shadow:0 3px #153d92; }
+  .route-edge button::after {
+    content:""; width:16px; height:16px; background:currentColor;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3v18m-7-7 7 7 7-7' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+  }
+  .route-edge.upper .route-load::after,.route-edge.lower .route-return::after { transform:rotate(180deg); }
+  .route-edge button:active { transform:translateY(3px); box-shadow:none; }
   .route-stop[aria-current] { --coin:84px; min-height:118px; }
   .route-stop[aria-current] .route-copy b { font-size:clamp(1.2rem,5.8vw,1.72rem); letter-spacing:-.035em; }
   .route-copy span { font:540 .92rem var(--body); }
@@ -492,6 +491,11 @@ body.noplan #rhythmCard { display:none!important; }
   .route-extra .route-task:only-child .tlink small { display:none; }
   .extra-reading > .route-return { display:block; margin:0 auto; }
   .extra-reading:not(:has(.tbtn)) .route-tasks .route-task { grid-template-columns:minmax(0,1fr); }
+  @container (width < 455px) {
+    /* Match the inline reading link's gap, margins and 44px action. */
+    .route-extra .route-task[data-step=done] { grid-template-rows:auto 56px auto; }
+    .route-extra .route-task[data-step=done] .tlink { grid-row:1; min-height:0; }
+  }
   @container (min-width:455px) {
     .route-extra .route-task .tlink { grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:3px 12px; }
     .route-extra .route-task:only-child .route-name { grid-row:1/3; }
@@ -499,10 +503,6 @@ body.noplan #rhythmCard { display:none!important; }
     .route-extra .route-task .tlink small { grid-column:1; }
     .route-extra .route-task[data-step=done]:has(.route-status) .tlink { grid-row:1/3; padding-right:106px; }
     .route-extra .route-task > .route-status { grid-area:1/1/3/2; justify-self:end; }
-  }
-  @container (max-width:321px) {
-    .route-jump .jump-prefix { display:none; }
-    .route-jump::first-letter { text-transform:uppercase; }
   }
   @container (max-width:349px) {
     .extra-wrap { --check:54px; }
@@ -629,9 +629,13 @@ body.noplan #rhythmCard { display:none!important; }
     .route-stop + .route-stop::before { top:-35px; height:70px; }
     .route-tasks .route-task { padding-block:8px; }
   }
+  @media(max-width:519px) and (max-height:600px) {
+    .reading-banner-copy { padding-block:12px 24px; }
+    .route-stop[aria-current] { min-height:100px; --coin:72px; }
+    .route-road .route-tasks .route-task { padding-block:6px; }
+  }
   @media(max-width:365px) {
-    .route-primary > .reading-head :is(.route-jump,.route-return) { font-size:.75rem; padding-inline:4px; }
-    .route-primary > .reading-head .route-return { min-width:calc(4.3em + 28px); }
+    .route-primary > .reading-head .route-jump { font-size:.75rem; padding-inline:4px; }
     .app > #rhythmCard { padding-inline:12px; }
     #rhythmCard .hero.withpace { gap:6px; }
     #rhythmCard #heroFlame { width:42px; height:54px; }
