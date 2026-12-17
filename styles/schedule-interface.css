@@ -148,7 +148,7 @@ body.noplan #appTabs,body.noplan #confCard,body.noplan #chPromo{display:none!imp
 @keyframes bkSlot{from{transform:translateY(-120px) rotate(-25deg);opacity:0}}
 .bktxt .bkgo{animation-delay:3.2s;width:100%;margin-top:12px}
 .bktxt .bknext{animation-delay:3.4s;color:#c9c3e6}
-@media (prefers-reduced-motion:reduce){.bkcel *{animation-duration:.01s!important;animation-delay:0s!important}}
+@media (prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) .bkcel *{animation-duration:.01s!important;animation-delay:0s!important}}
 .celov{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 50% 40%,rgba(255,197,61,.22),rgba(8,10,28,.86) 60%);animation:celIn .35s ease-out}
 .celov.out{opacity:0;transition:opacity .25s}
 .celbox{width:min(360px,100%);text-align:center;padding:26px 20px 20px;border-radius:28px;background:var(--surface);border:1.5px solid color-mix(in srgb,#ffc53d 45%,transparent);box-shadow:0 20px 60px rgba(0,0,0,.45),0 0 0 6px color-mix(in srgb,#ffc53d 10%,transparent);animation:celPop .55s cubic-bezier(.2,1.4,.4,1)}
@@ -240,7 +240,7 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 @keyframes ptrbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @keyframes ptrring{0%{opacity:.9;transform:scale(.9)}100%{opacity:0;transform:scale(1.25)}}
 @keyframes ptrglow{0%,100%{box-shadow:0 0 0 0 rgba(255,122,26,0)}50%{box-shadow:0 0 0 6px rgba(255,122,26,.25)}}
-@media (prefers-reduced-motion:reduce){.ptrdot,.ptrtip,.bntip,.bn.need::before,.pact.ptr,.bsbtn.ptr,.umitem.ptr::after,.bsbtn.ptr::after{animation:none!important}}
+@media (prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) .ptrdot,:root:not([data-desktop-motion]) .ptrtip,:root:not([data-desktop-motion]) .bntip,:root:not([data-desktop-motion]) .bn.need::before,:root:not([data-desktop-motion]) .pact.ptr,:root:not([data-desktop-motion]) .bsbtn.ptr,:root:not([data-desktop-motion]) .umitem.ptr::after,:root:not([data-desktop-motion]) .bsbtn.ptr::after{animation:none!important}}
 
 /* Ready-made church plan is always visible, including when already enabled. */
 .wopt.church-option{border-color:color-mix(in srgb,var(--ok) 55%,var(--line));align-items:center}
@@ -472,7 +472,7 @@ body[data-page="home"] .app>.top .loginTop{min-width:0;max-width:min(9em,33vw)}
 @keyframes headerGemTurn{from{background-position:0 50%}to{background-position:100% 50%}}
 @keyframes headerGemGlint{0%,100%{opacity:0;transform:scale(.3)}45%,55%{opacity:1;transform:scale(1.2)}}
 @media(max-width:350px){.top #gemChip{padding:2px 4px}.reading-hero-shell .hero.withpace{gap:5px}.reading-hero-shell .hero.withpace .flame{width:49px;height:62px}}
-@media(prefers-reduced-motion:reduce){.top #gemChip .gemicon,.top #gemChip::after{animation:none}.top #gemChip::after{opacity:.7}}
+@media(prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) .top #gemChip .gemicon,:root:not([data-desktop-motion]) .top #gemChip::after{animation:none}:root:not([data-desktop-motion]) .top #gemChip::after{opacity:.7}}
 
 
 

@@ -36,7 +36,7 @@ html.auth-starting,html.auth-starting body{overflow:hidden}
   border-top-color:var(--flame);border-radius:50%;animation:auth-spin .85s linear infinite
 }
 @keyframes auth-spin{to{transform:rotate(1turn)}}
-@media (prefers-reduced-motion:reduce){.auth-loading::before{animation:none}}
+@media (prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) .auth-loading::before{animation:none}}
 .app{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
 h1,h2{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
 h2{font-size:1.35rem}
@@ -132,7 +132,7 @@ textarea{width:100%;min-height:90px;font:inherit;padding:12px;border:1px solid v
 @keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
 @keyframes flicker{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.04)}}
 .flame:not(.off) .f2{transform-origin:50% 100%;animation:flicker 1.6s ease-in-out infinite}
-@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion: reduce){:root:not([data-desktop-motion]) *{animation:none!important;transition:none!important}}
 @media (max-width:380px){.xpbar{width:60px}.streak-num{font-size:2.8rem}}
 
 /* two testaments */
@@ -302,7 +302,7 @@ textarea{width:100%;min-height:90px;font:inherit;padding:12px;border:1px solid v
 /* огонёк сегодня ещё не горит — кнопка отметки чтения мягко мигает */
 .tbtn.nudge:not(.armed){animation:nudge 1.6s ease-in-out infinite}
 @keyframes nudge{0%,100%{box-shadow:0 3px 0 color-mix(in srgb,var(--flame) 60%,#000),0 0 0 0 color-mix(in srgb,var(--flame) 0%,transparent)}50%{box-shadow:0 3px 0 color-mix(in srgb,var(--flame) 60%,#000),0 0 0 7px color-mix(in srgb,var(--flame) 35%,transparent);filter:brightness(1.08)}}
-@media (prefers-reduced-motion:reduce){.tbtn.nudge{animation:none}}
+@media (prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) .tbtn.nudge{animation:none}}
 .tbtn.armed,.nextmark.armed{background:var(--ink);color:var(--bg);box-shadow:0 3px 0 color-mix(in srgb,var(--ink) 60%,#000);animation:armpulse 1s ease-in-out infinite}
 .scheck.armed{border-color:var(--flame);background:var(--flame-soft);animation:armpulse 1s ease-in-out infinite}
 @keyframes armpulse{0%,100%{outline:3px solid transparent;outline-offset:2px}50%{outline:3px solid var(--flame);outline-offset:2px}}
@@ -690,7 +690,7 @@ textarea{width:100%;min-height:90px;font:inherit;padding:12px;border:1px solid v
 .mock .home em{font-style:normal;font-size:.7rem;text-align:center}
 .mock .addhdr{display:flex;justify-content:space-between;align-items:center;font-weight:700;padding:4px 6px}
 .mock .addhdr span:last-child{padding:4px 10px;border-radius:999px}
-@media (prefers-reduced-motion:reduce){.instgo,.hl{animation:none}}
+@media (prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) .instgo,:root:not([data-desktop-motion]) .hl{animation:none}}
 .fallbtn{font-size:.85rem;font-weight:700;color:var(--link)}
 .ftabs{display:flex;gap:6px}
 .ftab{flex:1;padding:9px 6px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700;font-size:.85rem}
@@ -734,7 +734,7 @@ textarea{width:100%;min-height:90px;font:inherit;padding:12px;border:1px solid v
 @keyframes savedpop{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
 textarea.aboutok{animation:aboutglow 1s ease}
 @keyframes aboutglow{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 60%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
-@media (prefers-reduced-motion:reduce){.aboutsave.saved,textarea.aboutok{animation:none}}
+@media (prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) .aboutsave.saved,:root:not([data-desktop-motion]) textarea.aboutok{animation:none}}
 .loginTop.user::after{content:"";display:inline-block;width:6px;height:6px;margin-left:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-3px) rotate(45deg)}
 .usermenu{position:absolute;z-index:40;min-width:210px;max-width:calc(100vw - 16px);background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px color-mix(in srgb,var(--ink) 18%,transparent);padding:6px;display:flex;flex-direction:column;animation:qin .15s ease}
 .umwho{padding:8px 10px 6px;font-size:.78rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1px solid var(--line);margin-bottom:4px}
@@ -745,7 +745,7 @@ textarea.aboutok{animation:aboutglow 1s ease}
 .myprof svg{width:18px;height:18px}
 .fabouthint{font-size:.78rem;color:var(--link);font-weight:600}
 .bellbtn{align-self:flex-start;font-size:.85rem}
-@media (prefers-reduced-motion:reduce){.cheerin .flame{animation:none}}
+@media (prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) .cheerin .flame{animation:none}}
 .gemicon{display:inline-block;width:18px;height:18px;flex:none;vertical-align:-3px;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M8 4h16l6 8-14 17L2 12z' fill='%2337b6e8'/%3E%3Cpath d='M2 12h28L16 29z' fill='%231d8cc4'/%3E%3Cpath d='M8 4l3 8h10l3-8z' fill='%2387dcff'/%3E%3Cpath d='M11 12l5 17 5-17z' fill='%2359c8f2'/%3E%3C/svg%3E")}
 .gemicon.big{width:24px;height:24px;margin-right:8px;vertical-align:-4px}
 .gemtop{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:800;font-variant-numeric:tabular-nums}
@@ -772,7 +772,7 @@ textarea.aboutok{animation:aboutglow 1s ease}
 .gresult .gemicon{width:84px;height:84px;animation:cheerglow 1.6s ease-in-out infinite}
 .gresult .score{font-family:var(--display);font-size:2.4rem;font-weight:800}
 .gresult .gain{font-size:1.2rem;font-weight:800;color:#1d8cc4}
-@media (prefers-reduced-motion:reduce){.gresult .gemicon{animation:none}}
+@media (prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) .gresult .gemicon{animation:none}}
 /* sign-in screen */
 .auth{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;display:grid;place-items:center;padding:16px;padding-top:calc(16px + env(safe-area-inset-top,0px))}
 .auth-card{width:100%;max-width:400px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:24px 20px;display:flex;flex-direction:column;gap:14px;text-align:left}
@@ -848,7 +848,7 @@ textarea.aboutok{animation:aboutglow 1s ease}
 .msemb.pick .embpick,.msemb.pick [class*="emb"]:not(.embnow){}
 .msemb.pick{border-color:var(--flame);border-style:solid;box-shadow:0 0 0 3px color-mix(in srgb,var(--flame) 22%,transparent)}
 @keyframes msnudge{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
-@media (prefers-reduced-motion:reduce){.msemb.pick .msptr{animation:none}}
+@media (prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) .msemb.pick .msptr{animation:none}}
 /* библиотека: шкаф с полками */
 .lib .libsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,82px),1fr));gap:6px}
 .libtile{display:flex;flex-direction:column;gap:2px;padding:6px;border-radius:8px;background:var(--bg);min-width:0;text-align:center}
@@ -955,7 +955,7 @@ textarea.aboutok{animation:aboutglow 1s ease}
 .bnnew{position:absolute;top:-6px;right:-2px;padding:1px 5px;border-radius:999px;background:#f5c518;color:#3a2a00;font-size:.55rem;font-weight:900;letter-spacing:.04em;box-shadow:0 0 0 2px var(--surface)}
 .bnnewtip{position:absolute;bottom:calc(100% + 12px);right:-6px;white-space:nowrap;padding:8px 12px;border-radius:12px;background:#f5c518;color:#3a2a00;font-size:.8rem;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer;animation:ptrbob 1.6s ease-in-out infinite}
 .bnnewtip::after{content:"";position:absolute;right:26px;bottom:-7px;border:7px solid transparent;border-top-color:#f5c518;border-bottom:0}
-@media (prefers-reduced-motion:reduce){.newglow,.bnnewtip{animation:none}}
+@media (prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) .newglow,:root:not([data-desktop-motion]) .bnnewtip{animation:none}}
 /* новинка — фиолетовый, цвет раздела книг служения */
 .newglow{border-color:#8f72f2!important;box-shadow:0 0 0 2px #8f72f2,0 0 16px rgba(143,114,242,.5);animation:newglow2 2s ease-in-out infinite}
 @keyframes newglow2{0%,100%{box-shadow:0 0 0 2px #8f72f2,0 0 8px rgba(143,114,242,.3)}50%{box-shadow:0 0 0 2px #a48cff,0 0 22px rgba(143,114,242,.7)}}
@@ -964,7 +964,7 @@ textarea.aboutok{animation:aboutglow 1s ease}
 .bnnew{background:linear-gradient(135deg,#8f72f2,#b06ae8);color:#fff}
 .bnnewtip{background:linear-gradient(135deg,#7f62ea,#a45fe0);color:#fff;box-shadow:0 6px 18px rgba(80,50,180,.45)}
 .bnnewtip::after{border-top-color:#a45fe0}
-@media (prefers-reduced-motion:reduce){.newglow{animation:none}}
+@media (prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) .newglow{animation:none}}
 .fsearch{margin:0 0 12px;display:flex;flex-direction:column;gap:8px}
 .fsbar{position:relative}
 .fsinput{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px 40px 11px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);-webkit-appearance:none;appearance:none}
@@ -1127,7 +1127,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}
 .flame:not(.off) .f2{animation:none}
 #heroFlame:not(.off):not(.ignite){animation:flglow 2.4s ease-in-out infinite}
 #heroFlame:not(.off) .f2,.thead .flame:not(.off) .f2{animation:fl2 .95s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){#heroFlame,#heroFlame .f2,.thead .flame .f2{animation:none!important}}
+@media (prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) #heroFlame,:root:not([data-desktop-motion]) #heroFlame .f2,:root:not([data-desktop-motion]) .thead .flame .f2{animation:none!important}}
 
 /* настройки уведомлений */
 .ntsheet{gap:14px}
@@ -1185,7 +1185,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}
 .phzx{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:14px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:1.5rem;line-height:1}
 @keyframes phzin{from{opacity:0}to{opacity:1}}
 @keyframes phzpop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
-@media (prefers-reduced-motion:reduce){.phz,.phzbox{animation:none}}
+@media (prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) .phz,:root:not([data-desktop-motion]) .phzbox{animation:none}}
 
 .umitem .newbadge{margin-left:auto}
 .nttip{max-width:calc(100vw - 32px)}
@@ -1253,7 +1253,7 @@ html,body{overflow-x:hidden;overscroll-behavior-x:none}
 .libroute-point{filter:drop-shadow(0 0 2px rgba(193,161,255,.5))}
 .libroute-point.latest{filter:drop-shadow(0 0 6px rgba(74,239,220,.8));animation:librouteFlame 3.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
 @keyframes librouteFlame{0%,100%{filter:drop-shadow(0 0 3px rgba(74,239,220,.65))}50%{filter:drop-shadow(0 0 9px rgba(74,239,220,.95))}}
-@media (prefers-reduced-motion:reduce){.libroute-point.latest{animation:none}}
+@media (prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) .libroute-point.latest{animation:none}}
 
 @media (max-width:390px){.libroute-scene{padding:8px 4px 7px}}
 
@@ -1409,7 +1409,7 @@ body.globe-open .fmodal .fsheet.lib-compact{
 @keyframes gemWrongFlash{0%,100%{box-shadow:0 0 0 0 transparent}20%,55%{box-shadow:inset 0 0 0 2px #d64545,0 0 12px #d6454566;border-color:#d64545}}
 .gmodal .gem-result-details{font-size:.8rem;color:var(--muted);text-align:center}
 .gmodal .gem-result-details summary{cursor:pointer}
-@media (prefers-reduced-motion:reduce){.gmodal .gem-flash-right,.gmodal .gem-flash-wrong{animation:none}}
+@media (prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) .gmodal .gem-flash-right,:root:not([data-desktop-motion]) .gmodal .gem-flash-wrong{animation:none}}
 
 
 /* Compact, always available quiz actions and early-stop result. */
@@ -1545,16 +1545,6 @@ body.globe-open .gmodal.gem-menu-modal{padding-bottom:0!important}
 .reading-book-status{display:flex;align-items:baseline;gap:5px;color:var(--ok);font-size:.78rem;line-height:1.35;min-width:0;overflow-wrap:anywhere}
 .reading-book-check{font-weight:800;flex:none}
 .reading-book-footer>.undolink{font-size:.8rem;flex:none;padding:6px 0;white-space:nowrap}
-/* A turning class is mounted only when reading motion is enabled. Keep the
-   user-triggered desktop turn independent of unrelated system animations. */
-@media (prefers-reduced-motion:reduce){
-  body:not([data-reader-mode="classic"]) .reading-page-turn .reading-turn-old-right{animation:readingRightFold 1s linear both!important}
-  body:not([data-reader-mode="classic"]) .reading-page-turn .reading-book-active{animation:readingLeftUnfold 1s linear both!important}
-  body:not([data-reader-mode="classic"]) .reading-page-turn.reading-page-reverse .reading-turn-old-left{animation:readingRightFold 1s linear both!important}
-  body:not([data-reader-mode="classic"]) .reading-page-turn.reading-page-reverse .reading-turn-old-right,
-  body:not([data-reader-mode="classic"]) .reading-page-turn.reading-page-reverse .reading-book-active{animation:none!important}
-  body:not([data-reader-mode="classic"]) .reading-page-turn.reading-page-reverse .reading-book-preview{animation:readingLeftUnfold 1s linear both!important}
-}
 body[data-reader-mode="classic"] .reading-page-turn .reading-book-leaf{animation:none!important}
 body[data-reader-mode="classic"] .reading-turn-overlay{display:none!important}
 
@@ -1781,7 +1771,7 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 .gem-current-test:focus-visible{outline:2px solid #8fd3ff;outline-offset:3px}
 .gem-current-test:active{background:rgba(40,100,147,.52);animation:none}
 @keyframes gem-current-test-pulse{0%,100%{border-color:rgba(89,180,244,.4);box-shadow:0 0 0 0 rgba(71,168,242,0)}50%{border-color:rgba(120,207,255,.95);box-shadow:0 0 0 4px rgba(71,168,242,.12),0 0 17px rgba(71,168,242,.13)}}
-@media(prefers-reduced-motion:reduce){.gem-menu-sheet .gem-diamond-section .gem-current-test{animation:none;border-color:rgba(120,207,255,.8)}}
+@media(prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) .gem-menu-sheet .gem-diamond-section .gem-current-test{animation:none;border-color:rgba(120,207,255,.8)}}
 
 /* Highlight only the maximum reward still attainable in the unfinished test. */
 .gem-menu-sheet .gem-diamond-section .gem-possible-reward{appearance:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;width:100%;font:inherit;color:inherit;text-align:center;cursor:pointer;border:1.5px solid rgba(112,202,255,.9)!important;background:rgba(38,91,142,.3)!important;box-shadow:0 0 0 0 rgba(78,180,255,0);animation:gem-reward-breathe 2.2s ease-in-out infinite}
@@ -1789,7 +1779,7 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 .gem-menu-sheet .gem-diamond-section .gem-possible-reward:active{animation:none;background:rgba(49,121,178,.48)!important}
 .gem-possible-hint{margin:2px 0 0;color:#a8bedb;font-size:12px;line-height:1.45;text-align:center}
 @keyframes gem-reward-breathe{0%,100%{border-color:rgba(112,202,255,.45);box-shadow:0 0 0 0 rgba(78,180,255,0)}50%{border-color:rgba(145,218,255,1);box-shadow:0 0 0 4px rgba(78,180,255,.16),0 0 15px rgba(78,180,255,.22)}}
-@media(prefers-reduced-motion:reduce){.gem-menu-sheet .gem-diamond-section .gem-possible-reward{animation:none;border-color:#91d7ff!important}}
+@media(prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) .gem-menu-sheet .gem-diamond-section .gem-possible-reward{animation:none;border-color:#91d7ff!important}}
 
 /* Keep the last earned reward illuminated after completing a test. */
 .gem-menu-sheet .gem-diamond-section .gem-completed-reward{border:1.5px solid rgba(124,211,255,.92)!important;background:rgba(38,91,142,.3)!important;box-shadow:0 0 14px rgba(78,180,255,.22),inset 0 0 12px rgba(78,180,255,.08)!important}
@@ -1804,7 +1794,7 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 #gemChip #gemChipText{color:#69c9f8}
 #gemChip #rubyChipText{color:#f785a7}
 @keyframes home-gem-orbit{0%,100%{transform:translate(-9px,0) scale(.8) rotateY(-22deg);z-index:1;opacity:.85}25%{transform:translate(0,-5px) scale(.65) rotateY(25deg);z-index:0;opacity:.65}50%{transform:translate(9px,0) scale(.8) rotateY(22deg);z-index:1;opacity:.85}75%{transform:translate(0,5px) scale(1.05) rotateY(-25deg);z-index:2;opacity:1}}
-@media(prefers-reduced-motion:reduce){#gemChip .home-gem-orbit-item{animation:none;transform:translateX(-8px) scale(.85)}#gemChip .home-gem-ruby{transform:translateX(8px) scale(.85)}}
+@media(prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) #gemChip .home-gem-orbit-item{animation:none;transform:translateX(-8px) scale(.85)}:root:not([data-desktop-motion]) #gemChip .home-gem-ruby{transform:translateX(8px) scale(.85)}}
 
 /* Full-width borderless verse matching with a wider connection corridor. */
 .gmodal .gem-knowledge-sheet:has(.gem-match-board){background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;width:100%!important;max-width:560px;padding:8px 2px 10px!important}
@@ -1819,7 +1809,7 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 #gemMenuTitle .home-gem-orbit-item .gemicon,#gemMenuTitle .home-gem-orbit-item .knowledge-reward-icon{display:inline-block;position:relative;width:20px;height:20px;min-width:0;margin:0;transform:none}
 #gemMenuTitle .home-gem-orbit-item .gemicon{background-image:url('gem-header-3d.svg?v=20261211-simple-gem');background-repeat:no-repeat;background-size:4900% 100%;background-position:0 50%;animation:headerGemTurn 5.2s steps(48,end) infinite}
 #gemMenuTitle .home-gem-orbit-item .knowledge-reward-icon::after{inset:4px 5px}
-@media(prefers-reduced-motion:reduce){#gemMenuTitle .home-gem-orbit-item{animation:none;transform:translateX(-8px) scale(.85)}#gemMenuTitle .home-gem-ruby{transform:translateX(8px) scale(.85)}#gemMenuTitle .home-gem-orbit-item .gemicon{animation:none}}
+@media(prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) #gemMenuTitle .home-gem-orbit-item{animation:none;transform:translateX(-8px) scale(.85)}:root:not([data-desktop-motion]) #gemMenuTitle .home-gem-ruby{transform:translateX(8px) scale(.85)}:root:not([data-desktop-motion]) #gemMenuTitle .home-gem-orbit-item .gemicon{animation:none}}
 
 /* Сокровища: алмаз и рубин в общей иконке нижней навигации. */
 .bn .treasure-nav-icon{position:relative;display:block;width:40px;height:38px;flex:none;transition:transform .15s}
