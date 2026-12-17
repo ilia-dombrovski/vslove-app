@@ -528,6 +528,7 @@
       equal(getComputedStyle(rubyHint).whiteSpace,"nowrap");
       equal(rubyHint.querySelector(".ruby-stage-sequence")!==null,true);
       equal(element(".ruby-stage-sequence").textContent,"1→2→3");
+      for(const number of modal.querySelectorAll(".ruby-stage-sequence b,.ruby-stage-number,.knowledge-stage-amount,.gem-four .lstep b,.gem-four .lstep>span"))equal(getComputedStyle(number).color,"rgb(238, 240, 250)");
       equal([...modal.querySelectorAll(".ruby-sequence-arrow")].map(x=>getComputedStyle(x).color),["rgb(255, 255, 255)","rgb(255, 255, 255)"]);
       const stages=[...modal.querySelectorAll(".knowledge-stage-tile")];
       equal(stages.map(b=>b.querySelector(".ruby-stage-number").textContent),["1.","2.","3."]);
