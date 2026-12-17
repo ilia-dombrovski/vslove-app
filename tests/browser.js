@@ -9,11 +9,13 @@
     }
   }
 
-  async function run(name, scenario) {
+  async function run(name, scenario, reset=true) {
     try {
-      window.testDay = 28;
-      app.setState({ ...app.fresh(), planChosen: true });
-      window.ogSetPage("home");
+      if(reset){
+        window.testDay = 28;
+        app.setState({ ...app.fresh(), planChosen: true });
+        window.ogSetPage("home");
+      }
       await scenario();
       results.push(`PASS ${name}`);
     } catch (error) {
@@ -48,6 +50,30 @@
     report.textContent = results.join("\n");
     document.body.append(report);
   }
+
+  if(location.search==="")await run("Серия после пропуска видна серым сразу при запуске и восстанавливается после чтения", () => {
+    const num=element("#streak"),line=num.closest(".streakline"),hint=element("#streakRepair");
+    equal(app.summary().streak,0);
+    equal(num.textContent,"3");
+    equal(line.classList.contains("streak-recovering"),true);
+    equal(getComputedStyle(num).color,getComputedStyle(element("#streakWord")).color);
+    equal(hint.hidden,false);
+    equal(hint.textContent.includes("за 2 дня"),true);
+    const markers=[...document.querySelectorAll("#paceTiles .pacekey")];
+    equal(markers.length,2);
+    equal(Math.round(markers[0].getBoundingClientRect().left),Math.round(markers[1].getBoundingClientRect().left));
+    equal(getComputedStyle(element("#paceCard .pacetitle")).textAlign,"left");
+    mark(1);
+    equal(num.textContent,"4");
+    equal(hint.textContent.includes("за 1 день"),true);
+    equal(line.classList.contains("streak-recovering"),true);
+    mark(1);
+    equal(app.summary().streak,5);
+    equal(num.textContent,"5");
+    equal(line.classList.contains("streak-recovering"),false);
+    equal(hint.hidden,true);
+    equal(getComputedStyle(num).color===getComputedStyle(element("#streakWord")).color,false);
+  },false);
 
   // The main suite runs with reduced motion. Exercise the real CSS animation
   // separately so a removed first-page turn cannot silently pass in CI.
