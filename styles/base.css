@@ -1706,7 +1706,7 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 /* Brighter jewel-in-stone progression; stages stay vivid even when count is zero. */
 .gem-ruby-section .knowledge-stage-tile{opacity:1!important;cursor:pointer;background:linear-gradient(115deg,rgba(98,43,82,.35),rgba(31,35,65,.95));border-color:rgba(251,127,162,.53);box-shadow:inset 0 1px 0 rgba(255,201,218,.08)}
 .gem-ruby-section .knowledge-stage-tile:focus-visible{outline:2px solid #ff7fa3;outline-offset:3px}
-.gem-ruby-section .knowledge-stage-amount{background:rgba(237,84,131,.2);color:#ffabc3}
+.gem-ruby-section .knowledge-stage-amount{background:rgba(237,84,131,.2);color:var(--ink)}
 .ruby-excavation{filter:drop-shadow(0 3px 7px rgba(0,0,0,.24))}
 .ruby-rock{background:linear-gradient(145deg,#c1aab2 0%,#887d92 26%,#5a536d 48%,#34344d 75%,#25283e 100%);box-shadow:inset 2px 3px 5px rgba(255,255,255,.15),inset -4px -6px 9px rgba(0,0,0,.3)}
 .ruby-crystal{background:conic-gradient(from 25deg at 50% 32%,#ffe4ec,#ff6d9c,#9d003c,#f92269,#ff9cb8,#ff3c78);filter:drop-shadow(0 0 6px rgba(255,65,123,.7))}
@@ -1866,13 +1866,17 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 
 /* Ruby progression: numbered stages linked at the center of each left facet. */
 .gem-menu-sheet .gem-ruby-section .knowledge-stage-menu{position:relative;padding-left:13px!important}
-.gem-ruby-section .ruby-stage-number{color:#ffabc3;font-weight:800;font-variant-numeric:tabular-nums}
+.gem-ruby-section .ruby-stage-number{color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums}
 .gem-ruby-section .ruby-stage-connectors{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:2;fill:none;stroke:#fff;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round}
 .gem-ruby-section .ruby-stage-connectors path{vector-effect:non-scaling-stroke}
 @media(max-width:370px){.gem-menu-sheet .gem-ruby-section .knowledge-stage-menu{padding-left:11px!important}}
 
 /* Compact overview of the three memorization stages. */
 .gem-ruby-section .ruby-stage-hint{display:flex;align-items:center;gap:6px;white-space:nowrap}
-.gem-ruby-section .ruby-stage-sequence{display:inline-flex;align-items:center;gap:4px;line-height:1.2;color:#ffabc3;font-variant-numeric:tabular-nums;flex:none}
+.gem-ruby-section .ruby-stage-sequence{display:inline-flex;align-items:center;gap:4px;line-height:1.2;color:var(--ink);font-variant-numeric:tabular-nums;flex:none}
 .gem-ruby-section .ruby-stage-sequence b{font-weight:750}
 .gem-ruby-section .ruby-sequence-arrow{color:#fff;font-weight:600}
+
+/* Keep all primary numbers in the treasure menu in the standard text color. */
+.gem-menu-sheet .gem-diamond-section .gem-four .lstep{color:var(--ink)}
+.gem-menu-sheet .gem-diamond-section .gem-four .lstep>span{color:var(--ink)}
