@@ -1331,7 +1331,11 @@
     const extraMark=(id,index)=>{const b=element('[data-schedule-id="'+id+'"] .tcard:nth-of-type('+index+') .tbtn');b.click();b.click()};
     equal(flame(),"off");
     equal(glow().includes("drop-shadow"),true);
-    equal(core(),"rgb(168, 111, 64)");
+    const neutralCore=document.createElement("span");
+    neutralCore.style.color="var(--line)";
+    document.body.append(neutralCore);
+    equal(core(),getComputedStyle(neutralCore).color);
+    neutralCore.remove();
     window.ogPlanMark(single);
     equal(flame(),"off");
     equal(app.summary().heroFlameDay,"");
