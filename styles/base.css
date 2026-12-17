@@ -1560,10 +1560,25 @@ body[data-reader-mode="classic"] .reading-turn-overlay{display:none!important}
 .pacebar.inhero .pacetitle::after{display:none;content:none}
 .reading-spark-flight{position:fixed;inset:0;pointer-events:none;z-index:51;overflow:hidden}
 .reading-flight-spark{position:absolute;top:0;left:0;border-radius:50%;box-shadow:0 0 7px #ffb84c;will-change:transform,opacity}
-#heroFlame[data-reading-ignite-from="off"],#heroFlame[data-reading-ignite-from="half"]{animation:none!important;filter:none}
+/* A dark silhouette and a warm, breathing halo distinguish embers from a lit flame. */
+#heroFlame.off:not([data-reading-ignite-from]),#heroFlame[data-reading-ignite-from="off"]{
+  --ember-low:drop-shadow(0 1px 5px rgba(238,129,53,.28)) drop-shadow(0 1px 9px rgba(229,105,30,.12));
+  --ember-high:drop-shadow(0 1px 7px rgba(255,157,72,.42)) drop-shadow(0 1px 12px rgba(233,115,40,.18));
+  filter:var(--ember-low);
+}
+#heroFlame.half:not([data-reading-ignite-from]),#heroFlame[data-reading-ignite-from="half"]{
+  --ember-low:drop-shadow(0 0 7px rgba(255,149,62,.48)) drop-shadow(0 0 12px rgba(245,123,36,.22));
+  --ember-high:drop-shadow(0 0 10px rgba(255,158,73,.63)) drop-shadow(0 0 15px rgba(245,123,36,.32));
+  filter:var(--ember-low);
+}
+#heroFlame.off:not([data-reading-ignite-from]),#heroFlame.half:not([data-reading-ignite-from]){animation:heroEmberGlow 3.8s ease-in-out infinite}
+@keyframes heroEmberGlow{0%,100%{filter:var(--ember-low)}50%{filter:var(--ember-high)}}
+#heroFlame.off:not([data-reading-ignite-from]) .f2,#heroFlame[data-reading-ignite-from="off"] .f2{fill:#a86f40;animation:none!important;filter:none}
+#heroFlame.half:not([data-reading-ignite-from]) .f2,#heroFlame[data-reading-ignite-from="half"] .f2{fill:#ffd56b;filter:none}
+#heroFlame[data-reading-ignite-from="off"],#heroFlame[data-reading-ignite-from="half"]{animation:none!important}
 #heroFlame[data-reading-ignite-from="off"] .f1,#heroFlame[data-reading-ignite-from="half"] .f1{fill:var(--off);animation:none!important}
-#heroFlame[data-reading-ignite-from="off"] .f2{fill:var(--line);animation:none!important;filter:none}
-#heroFlame[data-reading-ignite-from="half"] .f2{fill:var(--flame);animation:none!important}
+#heroFlame[data-reading-ignite-from="half"] .f2{animation:none!important}
+body[data-reader-mode="classic"] #heroFlame{filter:none!important}
 body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 
 /* Independent verse practice and faceted ruby reward */
