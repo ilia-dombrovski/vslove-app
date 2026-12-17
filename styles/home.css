@@ -647,3 +647,23 @@ body.noplan #rhythmCard { display:none!important; }
   70% { transform:scale(.994); }
   100% { transform:none; }
 }
+
+/* After sign-in the profile menu owns the appearance controls. */
+.top:has(#loginTop.user) .theme-switch { display:none; }
+.trail-appearance { display:grid; border-block:1px solid var(--line); margin-block:3px; }
+.trail-appearance .umitem { display:flex; align-items:center; gap:12px; cursor:pointer; min-height:46px; padding-block:8px; }
+.trail-appearance svg { box-sizing:border-box; width:36px; height:36px; padding:7px; color:var(--link); background:var(--bg); border-radius:11px; flex:none; }
+.trail-appearance .sun { display:none; }
+.trail-toggle { margin-left:auto; background:var(--muted); width:36px; border-radius:16px; padding:3px; }
+.trail-toggle::before { content:""; display:block; width:16px; height:16px; background:white; border-radius:50%; }
+.trail-theme[aria-checked=true] .trail-toggle { background:#2764d2; }
+.trail-theme[aria-checked=true] .trail-toggle::before { margin-left:auto; }
+.trail-time { position:relative; }
+.trail-time span { margin-left:auto; color:var(--link); font-size:.84rem; }
+.trail-time span::after { content:" ▾"; }
+.trail-time select { position:absolute; inset:0; width:100%; height:100%; opacity:0; font-size:16px; cursor:pointer; }
+.trail-time:focus-within { outline:2px solid var(--link); }
+.usermenu:has(.trail-appearance) { max-height:calc(100dvh - 90px); overflow:auto; }
+@media(max-height:620px) {
+  .usermenu:has(.trail-appearance) .umitem { padding-block:5px; }
+}

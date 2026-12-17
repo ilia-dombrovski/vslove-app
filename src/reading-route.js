@@ -12,14 +12,15 @@ window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
     themeSwitch.setAttribute("aria-label",label);
     themeSwitch.classList.toggle("dark",dark());
   }
-  themeSwitch.addEventListener("click",()=>{
+  function toggleTheme(){
     const theme=dark()?"light":"dark";
     document.documentElement.dataset.theme=theme;
     showTheme();
     const url=new URL(location.href);
     url.searchParams.set("theme",theme);
     history.replaceState(history.state,"",url);
-  });
+  }
+  themeSwitch.addEventListener("click",toggleTheme);
   scheme.addEventListener("change",showTheme);
   showTheme();
   themeSwitch.hidden=false;
@@ -39,7 +40,7 @@ window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
   landscape.append(scene.cloneNode(true));
   banner.querySelector(".reading-banner-copy").append(scene.cloneNode(true));
   // Local time drives the landscape independently of the light/dark theme.
-  // Temporary preview control. Only the URL overrides the local clock.
+  // Only the URL overrides the local clock.
   const clock=el("label","theme-switch sky-preview");
   clock.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>';
   const preview=el("select");
@@ -52,13 +53,15 @@ window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
   if(preview.selectedIndex<0)preview.selectedIndex=0;
   clock.append(preview);
   if(new URLSearchParams(location.search).has("preview"))themeSwitch.before(clock);
-  preview.addEventListener("change",()=>{
+  preview.addEventListener("change",()=>selectSky(preview.value));
+  function selectSky(value){
+    preview.value=value;
     const url=new URL(location.href);
     if(preview.value)url.searchParams.set("sky",preview.value);
     else url.searchParams.delete("sky");
     history.replaceState(history.state,"",url);
     updateSky();
-  });
+  }
   function updateSky(){
     const now=new Date(),hour=now.getHours();
     preview.options[0].text="Авто · "+now.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
@@ -76,6 +79,34 @@ window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
     b.addEventListener("click",fn);
     return b;
   };
+  function appearanceMenu(){
+    const group=el("div","trail-appearance");
+    group.setAttribute("role","group");
+    group.setAttribute("aria-label","Оформление главной");
+    const theme=button("umitem trail-theme","Тёмная тема",()=>{
+      toggleTheme();
+      theme.setAttribute("aria-checked",String(dark()));
+    });
+    theme.setAttribute("role","menuitemcheckbox");
+    theme.setAttribute("aria-checked",String(dark()));
+    theme.prepend(themeSwitch.querySelector("svg").cloneNode(true));
+    theme.append(el("span","trail-toggle"));
+    const time=el("label","umitem trail-time","Время суток");
+    const choice=preview.cloneNode(true);
+    choice.removeAttribute("id");
+    choice.value=preview.value;
+    const caption=el("span");
+    const refresh=()=>{caption.textContent=choice.selectedOptions[0].text.split(" · ")[0]};
+    choice.addEventListener("change",()=>{
+      selectSky(choice.value);
+      refresh();
+    });
+    refresh();
+    time.prepend(clock.querySelector("svg").cloneNode(true));
+    time.append(caption,choice);
+    group.append(theme,time);
+    return group;
+  }
   function scheduleButtonState(toggle,s,open){
     const action=open?"К отрывку":"Расписание";
     const icon=el("span","ico");
@@ -526,6 +557,7 @@ window.OgonekRoute = function createRoute({el,openSchedule,passage,mapView}) {
       current.classList.add("flash");
   }
   return {
+    appearanceMenu,
     setActive,
     placeFriends,
     celebrate(id,key,index){
