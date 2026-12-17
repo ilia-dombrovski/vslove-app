@@ -523,6 +523,9 @@
       equal(getComputedStyle(modal).display,"grid");
       equal(getComputedStyle(element(".gem-section-copy h3")).color,"rgb(238, 240, 250)");
       equal(getComputedStyle(element(".knowledge-stage-copy b")).color,"rgb(238, 240, 250)");
+      equal(element(".gem-ruby-section .gem-section-copy p").textContent,"Чтобы выучить стих, нужно пройти все три этапа.");
+      equal(element(".ruby-stage-sequence").textContent,"1→2→3");
+      equal([...modal.querySelectorAll(".ruby-sequence-arrow")].map(x=>getComputedStyle(x).color),["rgb(255, 255, 255)","rgb(255, 255, 255)"]);
       const stages=[...modal.querySelectorAll(".knowledge-stage-tile")];
       equal(stages.map(b=>b.querySelector(".ruby-stage-number").textContent),["1.","2.","3."]);
       equal(stages.map(b=>b.getAttribute("aria-label").split(".")[0]),["Этап 1","Этап 2","Этап 3"]);

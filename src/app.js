@@ -1310,7 +1310,12 @@ function renderGems(){
   }
   box.append(diamondSection);
   const rubySection=el("section","gem-reward-section gem-ruby-section gem-unified-section");
-  const rubyHeading=el("div","gem-section-heading");const rubyCopy=el("div","gem-section-copy");rubyCopy.append(el("h3",null,"Рубины"),el("p",null,"Выбери этап, чтобы начать упражнение"));rubyHeading.append(knowledgeRewardIcon(),rubyCopy);
+  const rubyHeading=el("div","gem-section-heading");const rubyCopy=el("div","gem-section-copy");
+  rubyCopy.append(el("h3",null,"Рубины"),el("p",null,"Чтобы выучить стих, нужно пройти все три этапа."));
+  const sequence=el("span","ruby-stage-sequence");
+  sequence.setAttribute("aria-label","Первый этап, затем второй, затем третий");
+  [1,2,3].forEach((n,i)=>{if(i)sequence.append(el("span","ruby-sequence-arrow","→"));sequence.append(el("b",null,String(n)))});
+  rubyCopy.append(sequence);rubyHeading.append(knowledgeRewardIcon(),rubyCopy);
   rubySection.append(rubyHeading);
   const levels=el("div","knowledge-stage-menu");
   const allVerses=knowledgeAvailableVerses();
