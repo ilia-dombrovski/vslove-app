@@ -1853,7 +1853,7 @@ function openPlans(start,E){
   guide.addEventListener("click",()=>{
     if(!guideTarget||guideTarget.hidden)return;
     const box=sheet.getBoundingClientRect(),target=guideTarget.getBoundingClientRect();
-    sheet.scrollTo({top:sheet.scrollTop+target.top-box.top-16,behavior:window.VSloveReaderMode?.isClassic()||window.matchMedia?.("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+    sheet.scrollTo({top:sheet.scrollTop+target.top-box.top-16,behavior:reduceMotion()?"auto":"smooth"});
     queuePlanGuide();
   });
   let draftsOpen=false;
@@ -4805,7 +4805,7 @@ function bkDrain(){
   catch(e){console.warn(e);after(false)}
 }
 function bookCelebrate(o,after,remaining=0){
-  const still=!!window.VSloveReaderMode?.isClassic()||matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const still=reduceMotion();
   let title,kind,sub,cover,initials,shelf=[],stats=[],word;
   if(o.bible){const b=BOOK[o.bible]||{n:o.bible,v:[],t:"nt"},have=new Set(booksSummary().map(x=>x[0])),idx=BOOKS.findIndex(x=>x.a===o.bible);
     for(const pending of bkQueue)if(pending.bible)have.delete(pending.bible);
@@ -4846,7 +4846,7 @@ function bookCelebrate(o,after,remaining=0){
   const P=[];const t0=performance.now();
   (function frame(now){if(!alive||!g||!ov.isConnected)return;const t=(now-t0)/1000;g.clearRect(0,0,innerWidth,innerHeight);
     const r=book.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height*.45;
-    if(t>1.1&&!matchMedia("(prefers-reduced-motion: reduce)").matches){const k=t<2?7:2;for(let i=0;i<k;i++)P.push({x:cx+(Math.random()-.5)*r.width*.9,y:cy+(Math.random()-.5)*20,vx:(Math.random()-.5)*.8,vy:-(1+Math.random()*2.6),r:.8+Math.random()*2.4,l:1,h:Math.random()<.25?"255,255,255":Math.random()<.5?"255,214,120":"255,170,60"})}
+    if(t>1.1&&!reduceMotion()){const k=t<2?7:2;for(let i=0;i<k;i++)P.push({x:cx+(Math.random()-.5)*r.width*.9,y:cy+(Math.random()-.5)*20,vx:(Math.random()-.5)*.8,vy:-(1+Math.random()*2.6),r:.8+Math.random()*2.4,l:1,h:Math.random()<.25?"255,255,255":Math.random()<.5?"255,214,120":"255,170,60"})}
     for(let i=P.length-1;i>=0;i--){const p=P[i];p.x+=p.vx+Math.sin((now/400)+i)*.25;p.y+=p.vy;p.vy*=.995;p.l-=.009;if(p.l<=0){P.splice(i,1);continue}
       g.globalAlpha=p.l;g.fillStyle="rgba("+p.h+",1)";g.shadowColor="rgba(255,190,90,.9)";g.shadowBlur=8;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()}
     requestAnimationFrame(frame)})(t0);

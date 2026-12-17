@@ -246,7 +246,7 @@ body.globe-open .gmodal .gcard{bottom:10px!important}
 body.globe-open .botnav{z-index:40}
 .bn.bnglobe .bni{font-size:2.6rem!important;margin:-4px 0;animation:bnspin 9s linear infinite}
 @keyframes bnspin{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
-@media (prefers-reduced-motion:reduce){.bn.bnglobe .bni{animation:none}}
+@media (prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) .bn.bnglobe .bni{animation:none}}
 .bn{justify-content:center;padding:6px 2px!important}
 .bn .bni{font-size:1.8rem!important}
 .botnav{padding-top:6px!important;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))!important}

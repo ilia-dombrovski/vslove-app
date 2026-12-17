@@ -9,5 +9,5 @@
 .flame:not(.off) .f2{transform-box:fill-box;transform-origin:50% 100%;animation:fl2 .95s ease-in-out infinite}
 .flame.half .f1{animation:none}
 .flame.mini .f1{animation-duration:1.1s}.flame.mini .f2{animation-duration:.8s}
-@media (prefers-reduced-motion:reduce){.flame,.flame .f1,.flame .f2{animation:none!important}}
+@media (prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) .flame,:root:not([data-desktop-motion]) .flame .f1,:root:not([data-desktop-motion]) .flame .f2{animation:none!important}}
 

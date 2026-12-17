@@ -427,7 +427,7 @@
     equal(getComputedStyle(chip).backgroundColor,"rgba(0, 0, 0, 0)");
     equal(parseFloat(getComputedStyle(element("#paceCard")).borderTopWidth),0);
     equal(getComputedStyle(chip.querySelector(".gemicon")).backgroundImage.includes("gem-header-3d.svg?v=20261211-simple-gem"),true);
-    if(!matchMedia("(prefers-reduced-motion: reduce)").matches)equal(getComputedStyle(chip.querySelector(".gemicon")).animationName.includes("headerGemTurn"),true);
+    if(!window.OgonekProgressVisual.reduceMotion())for(const item of chip.querySelectorAll(".home-gem-orbit-item"))equal(getComputedStyle(item).animationName,"home-gem-orbit");
     equal(parseFloat(getComputedStyle(chip.querySelector(".gemicon")).width)>=29,true);
     equal(document.querySelector("#freezeChip"),null);
     equal(document.querySelector("#freezeText"),null);
@@ -446,7 +446,7 @@
       equal(orbit.querySelectorAll(".home-gem-orbit-item").length,2);
       equal(!!orbit.querySelector(".home-gem-diamond .gemicon"),true);
       equal(!!orbit.querySelector(".home-gem-ruby .knowledge-reward-icon"),true);
-      if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
+      if(!window.OgonekProgressVisual.reduceMotion()){
         for(const item of orbit.querySelectorAll(".home-gem-orbit-item"))equal(getComputedStyle(item).animationName,"home-gem-orbit");
       }
       const sheet=element(".gem-menu-sheet"),modal=element(".gem-menu-modal");
@@ -717,9 +717,34 @@
     newSparks().forEach(n=>n.remove());
   });
 
+  await run("Анимации пламени, драгоценных камней и глобуса работают в продвинутом режиме на компьютере", () => {
+    const root=document.documentElement,previous=root.hasAttribute("data-desktop-motion");
+    equal(previous,matchMedia("(min-width: 768px) and (any-hover: hover) and (any-pointer: fine)").matches);
+    root.setAttribute("data-desktop-motion","");
+    try{
+      const st=app.getState(),log=[{d:app.today(),p:0}];
+      st.nt={read:[0],log};st.ot={read:[0],log};app.setState(st);
+      equal(window.OgonekProgressVisual.reduceMotion(),false);
+      equal(element("#heroFlame").classList.contains("off"),false);
+      equal(getComputedStyle(element("#heroFlame .f2")).animationName,"fl2");
+      for(const item of document.querySelectorAll("#gemChip .home-gem-orbit-item"))equal(getComputedStyle(item).animationName,"home-gem-orbit");
+      equal(getComputedStyle(element(".bnglobe .bni")).animationName,"bnspin");
+      element("#gemNav").click();
+      for(const item of document.querySelectorAll("#gemMenuTitle .home-gem-orbit-item"))equal(getComputedStyle(item).animationName,"home-gem-orbit");
+      document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));
+      window.VSloveReaderMode.apply("classic");
+      equal(window.OgonekProgressVisual.reduceMotion(),true);
+      equal(getComputedStyle(element("#heroFlame .f2")).animationName,"none");
+    }finally{
+      document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));
+      root.toggleAttribute("data-desktop-motion",previous);
+      window.VSloveReaderMode.apply("advanced");
+    }
+  });
+
   await run("В продвинутом режиме подтверждение чтения на компьютере сохраняет перелистывание и салют", async () => {
-    const original=window.matchMedia;
-    window.matchMedia=function(query){if(query.includes("pointer: fine"))return {matches:true};return original.call(window,query)};
+    const root=document.documentElement,previous=root.hasAttribute("data-desktop-motion");
+    root.setAttribute("data-desktop-motion","");
     try{
       equal(window.OgonekProgressVisual.reduceReadingMotion(),false);
       const button=element("#testaments .tcard .tbtn"),before=new Set(document.querySelectorAll("canvas.sparks"));
@@ -732,7 +757,7 @@
       equal(!!document.querySelector(".reading-spark-flight"),true);
       await new Promise(resolve=>setTimeout(resolve,1150));
       equal(page.classList.contains("reading-page-turn"),false);
-    }finally{window.matchMedia=original;window.OgonekProgressVisual.cancelReadingSparks()}
+    }finally{root.toggleAttribute("data-desktop-motion",previous);window.OgonekProgressVisual.cancelReadingSparks()}
   });
 
   await run("Чтение двух заветов зажигает пламя без модального окна, XP можно отменить", () => {

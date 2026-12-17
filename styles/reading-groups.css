@@ -106,7 +106,7 @@
 .rgcel .rgcp .rgav{width:50px;height:50px;box-shadow:0 0 0 3px #ffb054,0 0 18px rgba(255,170,80,.7);animation:gpop .5s cubic-bezier(.3,1.7,.5,1) backwards}
 @keyframes gpop{from{transform:scale(0)}to{transform:scale(1)}}
 .rgcel .rgbtn{max-width:280px}
-@media (prefers-reduced-motion:reduce){.rgfl.anim,.rgsheet,.rgpost,.rgcel .rgcp .rgav{animation:none!important}}
+@media (prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) .rgfl.anim,:root:not([data-desktop-motion]) .rgsheet,:root:not([data-desktop-motion]) .rgpost,:root:not([data-desktop-motion]) .rgcel .rgcp .rgav{animation:none!important}}
 /* места и приглашение */
 .rgseat{width:52px;height:52px;border-radius:50%;border:2px dashed var(--line);background:var(--bg);color:var(--muted);font-size:1.5rem;cursor:pointer;display:grid;place-items:center;flex:none}
 .rgav.inv{outline:2px dashed var(--muted);outline-offset:2px}
