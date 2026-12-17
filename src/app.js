@@ -225,6 +225,10 @@ function readingScheduleIcon(id,def){
 function readingScheduleTitle(id,name,def){
   const h=el("h2","reading-schedule-title");h.append(readingScheduleIcon(id,def),el("span",null,name));return h;
 }
+function readingTestamentBadge(k,label){
+  const badge=el("b","reading-testament-badge "+(k==="nt"?"is-nt":"is-ot"),k==="nt"?"НЗ":"ВЗ");
+  badge.title=label;badge.setAttribute("role","img");badge.setAttribute("aria-label",label);return badge;
+}
 function renderTestament(k){
   const t=today(), st=state[k], np=nextP(k);
   const todays=st.log.filter(x=>x.d===t),view=readingPageState(np,DAYS,todays);
@@ -233,7 +237,9 @@ function renderTestament(k){
   const card=el("div","tcard");
   const head=el("div","thead");
   if(KEYS.length===1)head.append(readingScheduleIcon(SCHED.id,SCHED.def));
-  const hb=el("div");hb.className="tht";const title=el("b",null,!SCHED.spb&&KEYS.length===1?SCHED.name:T[k].label);hb.append(title); // одна общая серия — в огоньке наверху, у заветов отдельной нет
+  const hb=el("div","tht"),compact=KEYS.length>1&&!SCHED.ms&&(k==="nt"||k==="ot");
+  if(compact){head.classList.add("reading-testament-head");card.classList.add("reading-testament-card")}
+  const title=compact?readingTestamentBadge(k,T[k].label):el("b",null,!SCHED.spb&&KEYS.length===1?SCHED.name:T[k].label);hb.append(title); // одна общая серия — в огоньке наверху, у заветов отдельной нет
   head.append(hb);const mapOpen=readingHeaderActions(head,k,viewP,x,SCHED.id,true);card.append(head);
   if(mapOpen){card.append(churchMapEl(k));return card}
   const page=readingPage(SCHED.id,k,view);
@@ -2669,7 +2675,9 @@ function renderExtras(){
     S.keys.forEach(k=>{const tcd=el("div","tcard"),np=xNext(id,k),ti=dayNo(today())-dayNo(S.start),tod=xToday(id,k),done=tod.length>0;
       const th=el("div","thead"),hb=el("div","tht");
       if(single)th.append(readingScheduleIcon(id,xDef(id)));
-      const labelTitle=el("b",null,single?name:S.labels[k]); 
+      const compact=!single&&!S.ms&&(k==="nt"||k==="ot");
+      if(compact){th.classList.add("reading-testament-head");tcd.classList.add("reading-testament-card")}
+      const labelTitle=compact?readingTestamentBadge(k,S.labels[k]):el("b",null,single?name:S.labels[k]);
       hb.append(labelTitle);th.append(hb);tcd.append(th);
       const view=readingPageState(np,S.plan.length,tod),shown=view.shown,x=part2(S,k,shown);
       const mapOpen=readingHeaderActions(th,k,shown,x,id,false);

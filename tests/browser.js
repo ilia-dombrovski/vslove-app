@@ -913,7 +913,7 @@
       equal(getComputedStyle(hero).paddingTop,"4px");
       equal(getComputedStyle(hero.querySelector(".pacepills")).rowGap,"3px");
       equal(getComputedStyle(element("#heroSub")).display,"none");
-      equal(getComputedStyle(element("#testaments")).rowGap,"13px");
+      equal(getComputedStyle(element("#testaments")).rowGap,"9px");
     }
   });
 
@@ -1258,7 +1258,7 @@
     equal(getComputedStyle(primary).borderTopWidth,"0px");
     equal(getComputedStyle(element("#testaments>.tcard:nth-of-type(2)")).borderTopWidth,"0px");
     equal(getComputedStyle(element("#testaments")).rowGap,getComputedStyle(element("#xCards .single-bible-card .reading-schedule-grid")).rowGap);
-    equal(getComputedStyle(element("#testaments")).rowGap,"13px");
+    equal(getComputedStyle(element("#testaments")).rowGap,"9px");
     equal(head.querySelector(".vbtn").parentElement===head.querySelector(".xmapbtn").parentElement,true);
     element("#testaments .tcard .xmapbtn").click();
     equal(!!document.querySelector("#testaments .tcard .single-track-map"),true);
@@ -1283,6 +1283,24 @@
     equal(document.querySelector(selector),null);
     equal(document.querySelector("#heroFlame").classList.contains("off"),true);
     equal(document.querySelector("#xCards .single-bible-card .reading-page-check"),null);
+  });
+
+  await run("На главной два Завета обозначаются компактными метками", () => {
+    const verify=(grid)=>{
+      const badges=[...grid.querySelectorAll(".reading-testament-badge")];
+      equal(badges.map(b=>b.textContent).sort(),["ВЗ","НЗ"]);
+      equal(badges.map(b=>b.getAttribute("aria-label")).sort(),["Ветхий Завет","Новый Завет"]);
+      for(const badge of badges){
+        const head=badge.closest(".thead");
+        equal(head.classList.contains("reading-testament-head"),true);
+        equal(!!head.querySelector(".reading-actions .vbtn"),true);
+        equal(!!head.querySelector(".reading-actions .xmapbtn"),true);
+        equal(["inline-flex","flex"].includes(getComputedStyle(badge).display),true);
+      }
+    };
+    verify(element("#testaments"));
+    window.ogPlanAdd({id:"test-compact-head",name:"Два Завета",books:["Быт.","Мф."],start:app.today(),mode:"par",by:"chapters",amount:1});
+    verify(element("#xCards .reading-schedule-grid"));
   });
 
   await run("Новое расписание двух Заветов имеет одну общую рамку", () => {
