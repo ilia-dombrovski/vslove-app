@@ -33,7 +33,7 @@ html.auth-starting,html.auth-starting body{overflow:hidden}
 }
 .auth-loading::before{
   content:"";width:40px;height:40px;border:3px solid var(--line);
-  border-top-color:var(--flame);border-radius:50%;animation:auth-spin .85s linear infinite
+  border-top-color:var(--link);border-radius:50%;animation:auth-spin .85s linear infinite
 }
 @keyframes auth-spin{to{transform:rotate(1turn)}}
 @media (prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) .auth-loading::before{animation:none}}

@@ -238,7 +238,7 @@
 .locality-profile .glocaledit .gnotice,.locality-profile .gcityhint{margin:0;color:var(--muted);font:inherit;font-size:.78rem;line-height:1.4}
 .locality-profile .gcitysave{width:100%;min-height:44px;font-family:var(--body);font-size:1rem}
 .locality-profile button:disabled{opacity:.55;cursor:default}
-#loginTop.locality-new{box-shadow:0 0 0 1px #e8a65a,0 0 8px rgba(232,166,90,.22)}
+#loginTop.locality-new{box-shadow:0 0 0 1px #84a9e3,0 0 8px rgba(66,125,225,.18)}
 .usermenu .umitem.locality-menu-new{background:rgba(232,166,90,.12);color:var(--text,#eef0fa);border:1px solid rgba(232,166,90,.6);border-radius:10px}
 
 .gmodal .gline[hidden]{display:none}
