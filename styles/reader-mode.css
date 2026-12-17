@@ -1,6 +1,8 @@
 /* Classic keeps the existing colours, reading marks and static flame. */
 body[data-reader-mode="classic"] :is(#gemChip,#pathCard,#quizCard,#groupCard,#confCard,#appTabs,#friendsCard,#friendsEmpty,#inviteCard,.bnglobe,.rgmodal,.nt-social,.olater,.sparks,.coachtip){display:none!important}
-body[data-reader-mode="classic"] *,body[data-reader-mode="classic"] *::before,body[data-reader-mode="classic"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+/* Only the turning leaves use the same animations as advanced mode. */
+body[data-reader-mode="classic"] :not(.reading-page-turn .reading-book-leaf),body[data-reader-mode="classic"] *::before,body[data-reader-mode="classic"] *::after{animation:none!important}
+body[data-reader-mode="classic"] *,body[data-reader-mode="classic"] *::before,body[data-reader-mode="classic"] *::after{transition:none!important;scroll-behavior:auto!important}
 body[data-reader-mode="classic"] .tcard .tbtn{min-height:44px}
 body[data-reader-mode="classic"] .tcard .name{font-size:clamp(17px,4.6vw,22px)}
 .reader-mode-modal{z-index:100000!important}

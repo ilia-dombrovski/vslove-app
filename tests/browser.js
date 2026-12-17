@@ -135,6 +135,37 @@
       equal(page().classList.contains("reading-page-turn"), false);
       equal(getComputedStyle(page().querySelector(".reading-book-preview"), "::after").content, '""');
     });
+    await run("Классический режим перелистывает книгу вперёд и назад без салюта", async () => {
+      const mode=window.VSloveReaderMode, visual=window.OgonekProgressVisual;
+      const page=()=>element("#testaments .tcard:first-of-type .reading-book-page");
+      mode.apply("classic");
+      try{
+        equal(visual.reduceMotion(),true);
+        equal(visual.reduceReadingMotion(),false);
+        equal(getComputedStyle(element("#heroFlame .f2")).animationName,"none");
+        mark(1);
+        equal(app.getState().nt.read,[0]);
+        equal(page().classList.contains("reading-page-turn"),true);
+        equal(page().querySelectorAll(".reading-turn-overlay").length,2);
+        equal(getComputedStyle(page().querySelector(".reading-turn-old-left")).display!=="none",true);
+        equal(getComputedStyle(page().querySelector(".reading-turn-old-right")).animationName,"readingRightFold");
+        equal(getComputedStyle(page().querySelector(".reading-book-active")).animationName,"readingLeftUnfold");
+        equal(getComputedStyle(page().querySelector(".reading-book-active")).animationDuration,"1s");
+        equal(document.querySelector(".reading-spark-flight"),null);
+        equal(document.querySelector("canvas.sparks"),null);
+        await new Promise(resolve=>setTimeout(resolve,1150));
+        equal(page().classList.contains("reading-page-turn"),false);
+        mark(1);
+        await new Promise(resolve=>setTimeout(resolve,1150));
+        page().querySelector(".undolink").click();
+        equal(page().classList.contains("reading-page-reverse"),true);
+        equal(getComputedStyle(page().querySelector(".reading-turn-old-left")).animationName,"readingRightFold");
+        equal(getComputedStyle(page().querySelector(".reading-book-preview")).animationName,"readingLeftUnfold");
+        await new Promise(resolve=>setTimeout(resolve,1150));
+        equal(page().classList.contains("reading-page-turn"),false);
+        equal(app.getState().nt.read,[0]);
+      }finally{mode.apply("advanced")}
+    });
     finishReport();
     return;
   }

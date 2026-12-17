@@ -9,11 +9,12 @@ function syncDesktopMotion(){document.documentElement.toggleAttribute("data-desk
 syncDesktopMotion();
 if(desktopMotionQuery?.addEventListener)desktopMotionQuery.addEventListener("change",syncDesktopMotion);
 else desktopMotionQuery?.addListener?.(syncDesktopMotion);
-const reduceMotion=()=>!!window.VSloveReaderMode?.isClassic()||!!(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches&&!document.documentElement.hasAttribute("data-desktop-motion"));
-const reduceReadingMotion=reduceMotion;
+// Page turns are available in both reader modes; other reactions still honour classic mode.
+const reduceReadingMotion=()=>!!(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches&&!document.documentElement.hasAttribute("data-desktop-motion"));
+const reduceMotion=()=>!!window.VSloveReaderMode?.isClassic()||reduceReadingMotion();
 function vibrate(pattern){if(window.VSloveReaderMode?.isClassic())return;try{if(navigator.vibrate)navigator.vibrate(pattern)}catch(e){}}
 function burst(x,y,n,cols0,soft,reading=false){
-  if(reading?reduceReadingMotion():reduceMotion())return;
+  if(reduceMotion())return;
   const c=document.createElement("canvas"),dpr=window.devicePixelRatio||1;
   c.className="sparks";c.width=innerWidth*dpr;c.height=innerHeight*dpr;document.body.append(c);
   const g=c.getContext("2d");g.scale(dpr,dpr);
@@ -44,14 +45,14 @@ function cancelReadingSparks(){
   f.layer.remove();f.target.removeAttribute("data-reading-ignite-from");
 }
 function readingSparkSource(button,target){
-  if(!button||!target||reduceReadingMotion())return null;
+  if(!button||!target||reduceMotion())return null;
   const r=button.getBoundingClientRect();
   if(!r.width||!r.height)return null;
   return {x:r.left+r.width/2,y:r.top+r.height/2,prior:target.classList.contains("off")?"off":target.classList.contains("half")?"half":"full"};
 }
 function flyReadingSparks(source,target,level=0){
   cancelReadingSparks();
-  if(!target||reduceReadingMotion())return;
+  if(!target||reduceMotion())return;
   if(!source||typeof Element.prototype.animate!=="function"){ignite(target,level);return}
   const r=target.getBoundingClientRect();
   if(!r.width||!r.height){ignite(target,level);return}

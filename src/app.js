@@ -752,7 +752,7 @@ function toast(msg,action){
 }
 /* Reuse the same celebration as the profile's Save button, at the confirmed tap. */
 function readingTapFeedback(btn){
-  if(!btn.matches(".tbtn,.nextmark")||reduceReadingMotion())return;
+  if(!btn.matches(".tbtn,.nextmark")||reduceMotion())return;
   const r=btn.getBoundingClientRect();
   if(!r.width||!r.height)return;
   burst(r.left+r.width/2,r.top+r.height/2,30,undefined,false,true);
