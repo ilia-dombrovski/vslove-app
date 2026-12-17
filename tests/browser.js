@@ -658,12 +658,12 @@
     }finally{document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))}
   });
 
-  await run("Гость видит нейтральные подписи даже с сохранённым полом", () => {
+  await run("Гость видит короткую подпись «Прочитал» даже с сохранённым полом", () => {
     app.setState({ ...app.getState(), gender: "f" });
-    equal(element("#testaments .tbtn").textContent, "Отметить прочитанным");
-    equal(element("#howReadLabel").textContent, "Отметить прочитанным");
+    equal(element("#testaments .tbtn").textContent, "Прочитал");
+    equal(element("#howReadLabel").textContent, "Прочитал");
     mark(1);
-    equal(element("#testaments .tbtn").textContent, "Отметить прочитанным");
+    equal(element("#testaments .tbtn").textContent, "Прочитал");
   });
 
   await run("Вход, пол в профиле и выход сразу обновляют подписи", () => {
@@ -693,11 +693,11 @@
       equal(element("#testaments .tbtn").textContent, "Прочитала");
       logged = false;
       window.ogRefresh();
-      equal(element("#testaments .tbtn").textContent, "Отметить прочитанным");
-      equal(element("#howReadLabel").textContent, "Отметить прочитанным");
+      equal(element("#testaments .tbtn").textContent, "Прочитал");
+      equal(element("#howReadLabel").textContent, "Прочитал");
       logged = true;
       window.__ogResetGender();
-      equal(element("#testaments .tbtn").textContent, "Отметить прочитанным");
+      equal(element("#testaments .tbtn").textContent, "Прочитал");
     } finally {
       window.ogGroupsNet(null);
       delete window.ogAuthInfo;

@@ -3269,7 +3269,7 @@ function myGender(){return state.gender==="m"||state.gender==="f"?state.gender:"
 function genderText(g,male,female,neutral){return g==="m"?male:g==="f"?female:neutral}
 function profileGender(){return window.ogAuthInfo?.().logged?myGender():""}
 function myText(male,female,neutral){return genderText(profileGender(),male,female,neutral)}
-function readLabel(){return myText("Прочитал","Прочитала","Отметить прочитанным")}
+function readLabel(){return myText("Прочитал","Прочитала","Прочитал")}
 function refreshGender(){
   window.ogRefresh();
   window.dispatchEvent(new Event("og-gender"));
