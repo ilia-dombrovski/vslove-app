@@ -1233,6 +1233,31 @@ function answerVerseKnowledge(r,it,pairs){
   r.feedback={ok:correct.length===verseKnowledge.SIZE,right:correct.length,gain:0};
   drawGemQ();vibrate(correct.length?[30]:[160]);
 }
+// Draw the links between the real left facets, not fixed card heights.
+function mountRubyStageConnectors(levels){
+  const gems=[...levels.querySelectorAll(".ruby-stage-gem")];
+  const svg=sv("svg",{class:"ruby-stage-connectors","aria-hidden":"true",focusable:"false"});
+  const paths=gems.slice(1).map(()=>{const line=sv("path",{class:"ruby-stage-curve"}),tip=sv("path",{class:"ruby-stage-arrow"});svg.append(line,tip);return {line,tip}});
+  levels.append(svg);
+  function draw(){
+    const base=levels.getBoundingClientRect(),width=levels.clientWidth,height=levels.clientHeight;
+    if(!base.width||!base.height||!width||!height)return;
+    const sx=width/base.width,sy=height/base.height;
+    svg.setAttribute("viewBox","0 0 "+width+" "+height);
+    const points=gems.map(gem=>{const box=gem.getBoundingClientRect();return {x:(box.left-base.left)*sx+1,y:(box.top+box.height/2-base.top)*sy}});
+    paths.forEach(({line,tip},i)=>{
+      const p=points[i],q=points[i+1],rail=Math.max(2,Math.min(p.x,q.x)-30);
+      line.setAttribute("d",`M ${p.x} ${p.y} C ${rail} ${p.y} ${rail} ${q.y} ${q.x} ${q.y}`);
+      tip.setAttribute("d",`M ${q.x-5} ${q.y-4} L ${q.x} ${q.y} L ${q.x-5} ${q.y+4}`);
+    });
+  }
+  draw();
+  const frame=requestAnimationFrame(draw);
+  const observer=typeof ResizeObserver==="function"?new ResizeObserver(draw):null;
+  if(observer){observer.observe(levels);gems.forEach(g=>observer.observe(g.closest(".knowledge-stage-tile")))}
+  window.addEventListener("resize",draw);
+  gemStageCleanup=()=>{observer?.disconnect();cancelAnimationFrame(frame);window.removeEventListener("resize",draw)};
+}
 function renderGems(){
   const g=state.gems,chip=$("gemChipText"),box=$("gemsBody");
   if(chip)chip.textContent=String(g.n);
@@ -1240,6 +1265,7 @@ function renderGems(){
   $("gemChip")?.setAttribute("aria-label","Драгоценные камни. Алмазы: "+g.n+". Рубины: "+rubies+". Открыть меню");
   renderLibraryVerses();
   if(!box)return;
+  if(gemStageCleanup){gemStageCleanup();gemStageCleanup=null;}
   const helpOpen=!!box.querySelector(".gem-help[open]");
   box.textContent="";box.className="gemsbody";
   const menuCount=$("gemCount");if(menuCount)menuCount.textContent=g.n;
@@ -1289,13 +1315,14 @@ function renderGems(){
     const button=gemButton("",()=>knowledgeOpenStage(stage),"knowledge-stage-button knowledge-stage-tile gem-tappable-row");
     const rock=el("span","ruby-stage-art ruby-stage-art-"+stage);rock.setAttribute("aria-hidden","true");rock.append(el("span","ruby-stage-gem"),el("span","ruby-stage-facets"),el("span","ruby-stage-glint"));
     const copy=el("span","knowledge-stage-copy");
-    copy.append(el("b",null,label),el("small",null,["Найди стих по ссылке","Вспомни место Писания","Заверши огранку рубина"][i]));
+    const stageTitle=el("b");stageTitle.append(el("span","ruby-stage-number",stage+"."),document.createTextNode(" "+label));
+    copy.append(stageTitle,el("small",null,["Найди стих по ссылке","Вспомни место Писания","Заверши огранку рубина"][i]));
     const tail=el("span","ruby-stage-tail");tail.append(el("span","knowledge-stage-amount",String(count)),el("span","ruby-stage-chevron","›"));button.append(rock,copy,tail);
-    button.setAttribute("aria-label",label+". Доступно стихов: "+count);levels.append(button);
-    if(stage<3){const arrow=el("span","ruby-stage-flow");arrow.setAttribute("aria-hidden","true");arrow.append(el("span",null,""));button.append(arrow)}
+    button.setAttribute("aria-label","Этап "+stage+". "+label+". Доступно стихов: "+count);levels.append(button);
   });
   rubySection.append(levels);
   box.append(rubySection);
+  mountRubyStageConnectors(levels);
   const footer=el("div","gem-footer");
   const help=el("details","gem-help");help.open=helpOpen;
   const title=el("summary",null,"Как это работает");title.append(el("span","gem-help-arrow","⌄"));
@@ -1354,9 +1381,9 @@ function openGemMenu(opener){if(window.VSloveReaderMode?.isClassic())return;
   document.body.append(modal);document.addEventListener("keydown",gemEsc);
   renderGems();title.focus({preventScroll:true});
 }
-let gemRun=null,gemMatchCleanup=null,gemFeedbackTimer=null,gemOpener=null;
+let gemRun=null,gemMatchCleanup=null,gemStageCleanup=null,gemFeedbackTimer=null,gemOpener=null;
 function focusGemOpener(){const opener=gemOpener?.isConnected&&gemOpener.getClientRects().length?gemOpener:$("gemNav")||$("gemChip");opener?.focus()}
-function closeGem(){clearTimeout(gemFeedbackTimer);gemFeedbackTimer=null;if(gemMatchCleanup){gemMatchCleanup();gemMatchCleanup=null;}const m=document.querySelector(".fmodal.gmodal");if(m)m.remove();document.removeEventListener("keydown",gemEsc);gemRun=null}
+function closeGem(){clearTimeout(gemFeedbackTimer);gemFeedbackTimer=null;if(gemStageCleanup){gemStageCleanup();gemStageCleanup=null;}if(gemMatchCleanup){gemMatchCleanup();gemMatchCleanup=null;}const m=document.querySelector(".fmodal.gmodal");if(m)m.remove();document.removeEventListener("keydown",gemEsc);gemRun=null}
 function gemEsc(e){if(e.key==="Escape"){const menu=document.querySelector(".gem-menu-modal");closeGem();if(menu)focusGemOpener()}}
 function openGem(run){if(window.VSloveReaderMode?.isClassic())return;closeGem();gemRun=run;const modal=el("div","fmodal gmodal"+(run.knowledge?" gem-knowledge-modal":"")),sheet=el("div","fsheet gtest");sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");modal.append(sheet);document.body.append(modal);document.addEventListener("keydown",gemEsc);drawGemQ()}
 function startGemTest(){
