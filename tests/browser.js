@@ -1278,8 +1278,8 @@
     equal(Math.round(element("#testaments").getBoundingClientRect().width),Math.round(element("#xCards .single-bible-card .reading-schedule-grid").getBoundingClientRect().width));
     equal(getComputedStyle(element("#testaments")).borderTopStyle,"solid");
     equal(document.querySelectorAll("#testaments>.tcard").length,2);
-    equal(element("#testaments>.reading-schedule-title").textContent,"Расписание церкви");
-    equal(!!document.querySelector("#testaments>.reading-schedule-title .reading-schedule-icon svg"),true);
+    equal(element("#testaments .thead .reading-schedule-title").textContent,"Расписание церкви");
+    equal(!!document.querySelector("#testaments .thead .reading-schedule-title .reading-schedule-icon svg"),true);
     equal(!!head.querySelector(".reading-schedule-icon svg"),true);
     equal(getComputedStyle(primary).borderTopWidth,"0px");
     equal(getComputedStyle(element("#testaments>.tcard:nth-of-type(2)")).borderTopWidth,"0px");
@@ -1311,22 +1311,28 @@
     equal(document.querySelector("#xCards .single-bible-card .reading-page-check"),null);
   });
 
-  await run("На главной два Завета обозначаются компактными метками", () => {
-    const verify=(grid)=>{
-      const badges=[...grid.querySelectorAll(".reading-testament-badge")];
-      equal(badges.map(b=>b.textContent).sort(),["ВЗ","НЗ"]);
-      equal(badges.map(b=>b.getAttribute("aria-label")).sort(),["Ветхий Завет","Новый Завет"]);
-      for(const badge of badges){
-        const head=badge.closest(".thead");
-        equal(head.classList.contains("reading-testament-head"),true);
+  await run("Расписание двух Заветов: название и кнопки в одной строке, без меток", () => {
+    const verify=(grid,name)=>{
+      const heads=[...grid.querySelectorAll(".reading-testament-head")];
+      equal(heads.length,2);
+      equal(grid.querySelectorAll(".reading-testament-badge,.reading-testament-head .tht").length,0);
+      equal([...grid.querySelectorAll(".reading-schedule-title")].map(x=>x.textContent),[name]);
+      equal(heads[0].querySelector(".reading-schedule-title").textContent,name);
+      equal(heads[1].querySelector(".reading-schedule-title"),null);
+      equal([...grid.querySelectorAll(".reading-testament-card")].map(c=>c.getAttribute("aria-label")).sort(),["Ветхий Завет","Новый Завет"]);
+      for(const head of heads){
         equal(!!head.querySelector(".reading-actions .vbtn"),true);
         equal(!!head.querySelector(".reading-actions .xmapbtn"),true);
-        equal(["inline-flex","flex"].includes(getComputedStyle(badge).display),true);
+        equal(getComputedStyle(head).alignItems,"center");
       }
+      const title=heads[0].querySelector(".reading-schedule-title").getBoundingClientRect();
+      const actions=heads[0].querySelector(".reading-actions").getBoundingClientRect();
+      equal(Math.abs((title.top+title.bottom)/2-(actions.top+actions.bottom)/2)<1,true);
+      equal(title.right<=actions.left,true);
     };
-    verify(element("#testaments"));
+    verify(element("#testaments"),"Расписание церкви");
     window.ogPlanAdd({id:"test-compact-head",name:"Два Завета",books:["Быт.","Мф."],start:app.today(),mode:"par",by:"chapters",amount:1});
-    verify(element("#xCards .reading-schedule-grid"));
+    verify(element("#xCards .reading-schedule-grid"),"Два Завета");
   });
 
   await run("Новое расписание двух Заветов имеет одну общую рамку", () => {
