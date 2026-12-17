@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class AppHandler(SimpleHTTPRequestHandler):
     def do_GET(self):
-        if self.path not in {"/", "/?restore=1", "/?startup=1", "/?motion=1"}:
+        if self.path not in {"/", "/?restore=1", "/?startup=1", "/?home=book", "/?home=book&motion=1"}:
             return super().do_GET()
 
         html = (ROOT / "index.html").read_text(encoding="utf-8")
@@ -29,7 +29,7 @@ class AppHandler(SimpleHTTPRequestHandler):
             }
             import_map = json.dumps({"imports": imports})
             html = html.replace("</head>", f'<script type="importmap">{import_map}</script></head>', 1)
-        if self.path in {"/", "/?motion=1"}:
+        if self.path in {"/", "/?home=book", "/?home=book&motion=1"}:
             html = html.replace("</body>", '<script src="/tests/browser.js"></script></body>', 1)
         body = html.encode("utf-8")
         self.send_response(200)
@@ -90,10 +90,9 @@ def main():
         thread.start()
         try:
             failed = False
-            for motion in (False, True):
+            for path in ("/", "/?home=book", "/?home=book&motion=1"):
                 with tempfile.TemporaryDirectory(prefix="ogonek-browser-") as profile:
-                    flags = [] if motion else ["--force-prefers-reduced-motion"]
-                    path = "/?motion=1" if motion else "/"
+                    flags = [] if "motion=1" in path else ["--force-prefers-reduced-motion"]
                     run = subprocess.run(
                         [
                             chrome, "--headless", "--disable-background-networking",

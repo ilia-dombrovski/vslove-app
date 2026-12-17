@@ -51,7 +51,364 @@
     document.body.append(report);
   }
 
-  if(location.search==="")await run("Серия после пропуска видна серым сразу при запуске и восстанавливается после чтения", () => {
+  if (location.search==="") {
+    // External Firebase is blocked in this suite. Wait for the offline UI.
+    for(let i=0;i<110&&document.documentElement.classList.contains("auth-starting");i++)
+      await new Promise(resolve=>setTimeout(resolve,100));
+    const currentStop = () => element(".route-stop[aria-current]");
+    const choose = index => element('.route-stop[data-index="'+index+'"]').click();
+    const confirm = selector => {
+      const button = element(selector);
+      button.click();
+      button.click();
+    };
+    await run("Маршрут открывает дни в обе стороны без записи прогресса", () => {
+      const initial = JSON.stringify(app.getState());
+      choose(1);
+      equal(element("#testaments .tlink").href, "https://bible.recoveryversion.ru/matt/1/3");
+      choose(0);
+      equal(currentStop().dataset.index, "0");
+      equal(document.querySelector(".route-more"),null);
+      choose(10);
+      equal(element(".route-return").textContent,"Сегодня");
+      choose(4);
+      equal(currentStop().dataset.index, "4");
+      equal(element(".route-kicker").textContent,"Главное расписание");
+      equal(element("#readingDate").textContent,"День 5 из 728");
+      equal(document.querySelector(".reading-banner input[type=date]"),null);
+      choose(18);
+      choose(27);
+      equal(currentStop().dataset.index, "27");
+      equal(element("#readingDate").dateTime,"2026-10-25");
+      element(".route-return").click();
+      equal(currentStop().dataset.index, "0");
+      equal(JSON.stringify(app.getState()), initial);
+    });
+
+    await run("Пейзаж меняется в 6, 10, 19 и 22 часа по местному времени", () => {
+      const hour=window.testHour;
+      try{
+        for(const [h,sky] of [[0,"night"],[5,"night"],[6,"dawn"],[9,"dawn"],[10,"day"],[18,"day"],[19,"sunset"],[21,"sunset"],[22,"night"]]){
+          window.testHour=()=>h;
+          document.dispatchEvent(new Event("visibilitychange"));
+          equal(document.documentElement.dataset.sky,sky);
+          equal(getComputedStyle(element(".route-landscape .sky-"+sky)).display!=="none",true);
+        }
+      }finally{
+        window.testHour=hour;
+        document.dispatchEvent(new Event("visibilitychange"));
+      }
+    });
+
+    await run("Путь с друзьями свёрнут под вопросами и раскрывается независимо от чтения", () => {
+      const friends=element("#quizCard + #pathCard .route-friends");
+      equal(friends.open,false);
+      const state=app.getState();
+      friends.querySelector("summary").click();
+      equal(friends.open,true);
+      equal(element("#pathBox").clientHeight>0,true);
+      friends.querySelector("summary").click();
+      equal(friends.open,false);
+      equal(app.getState(),state);
+    });
+
+    await run("Сегодня выделено только при уходе с текущего дня или открытии расписания", () => {
+      const back=element(".route-primary > .reading-head .route-return");
+      const away=()=>{
+        const active=back.classList.contains("away");
+        equal(back.disabled,!active);
+        equal(getComputedStyle(back,"::before").content!=="none",active);
+        equal(getComputedStyle(back).boxShadow!=="none",active);
+        return active;
+      };
+      equal(away(),false);
+      choose(1);
+      equal(away(),true);
+      back.click();
+      equal(away(),false);
+      const road=element(".route-road");
+      road.scrollTop=180;
+      road.dispatchEvent(new Event("scroll"));
+      equal(away(),true);
+      road.scrollTop=0;
+      road.dispatchEvent(new Event("scroll"));
+      equal(away(),false);
+      const toggle=()=>element("#primMapBtn");
+      equal(toggle().getAttribute("aria-label").includes("Расписание"),true);
+      toggle().click();
+      equal(toggle().getAttribute("aria-expanded"),"true");
+      equal(toggle().getAttribute("aria-label").includes("К отрывку"),true);
+      equal(away(),true);
+      toggle().click();
+      equal(toggle().getAttribute("aria-expanded"),"false");
+      equal(away(),false);
+    });
+
+    await run("Прокрутка в обе стороны сохраняет выбор и прогресс, Сегодня возвращает к чтению", () => {
+      const road=element(".route-road");
+      for(const index of [14,28,42,56,64])choose(index);
+      equal(element("#readingDate").dateTime,"2026-12-01");
+      const day=currentStop().dataset.index, state=app.getState();
+      const last=()=>Number(road.lastElementChild.dataset.index);
+      const oldEnd=last(), oldStart=Number(road.firstElementChild.dataset.index);
+      road.scrollTop=road.scrollHeight;
+      road.dispatchEvent(new Event("scroll"));
+      equal(last()>oldEnd,true);
+      road.scrollTop=0;
+      road.dispatchEvent(new Event("scroll"));
+      equal(Number(road.firstElementChild.dataset.index)<oldStart,true);
+      equal(currentStop().dataset.index,day);
+      equal(app.getState(),state);
+      element(".route-return").click();
+      equal(currentStop().dataset.index,"0");
+      equal(road.scrollTop,0);
+    });
+
+    await run("После отметки текст доступен по названию, статус сохраняется только по подтверждению", () => {
+      const first="#testaments [data-testament=nt] ";
+      const link=element(first+".tlink").href;
+      equal(element(first+".route-read").textContent,"Открыть");
+      equal(document.querySelector(".route-status"),null);
+      element(first+".tbtn").click();
+      equal(document.querySelector(".route-status"),null);
+      element(first+".tbtn").click();
+      equal(document.querySelector('#testaments [data-testament=ot] .route-status'),null);
+      element(first+".undolink").click();
+      equal(document.querySelector(".route-status"),null);
+      mark(1);
+      equal(element(first+".tlink").href,link);
+      equal(document.querySelector(first+".route-read"),null);
+      equal(element(first+".route-status").textContent,"В статус");
+      element(first+".route-status").click();
+      equal(app.getState().notes,[]);
+      element(".vmodal .linkbtn").click();
+      equal(app.getState().notes,[]);
+      element(first+".route-status").click();
+      element(".vmodal .vchip").click();
+      element("#verseWords").value="Моя заметка";
+      element(".vmodal .btn-main").click();
+      equal(app.getState().notes.length,1);
+      equal(app.getState().notes[0].w,"Моя заметка");
+      equal(document.querySelector(".route-status"),null);
+      mark(2);
+      equal(document.querySelector(".route-status"),null);
+      equal(element(first+".tlink").href,link);
+      equal(app.getState().notes.length,1);
+    });
+
+    await run("Ритм расположен над планом, тема переключается без сброса дня", () => {
+      equal(element("#rhythmTitle").textContent,"Мой ритм");
+      equal(!!(element("#rhythmCard").compareDocumentPosition(element(".reading-banner")) & Node.DOCUMENT_POSITION_FOLLOWING),true);
+      equal(document.querySelector(".day-streak"),null);
+      choose(1);
+      const dark=element("#themeSwitch").classList.contains("dark");
+      for(const theme of dark?["light","dark"]:["dark","light"]){
+        element("#themeSwitch").click();
+        equal(document.documentElement.dataset.theme,theme);
+        equal(new URLSearchParams(location.search).get("theme"),theme);
+        equal(getComputedStyle(element("#themeSwitch")).display,"grid");
+        equal(currentStop().dataset.index,"1");
+      }
+      element(".route-return").click();
+    });
+
+    await run("Дополнительные планы раскрыты под маршрутом и сворачиваются независимо", () => {
+      for(const id of ["extra-a","extra-b"])window.ogPlanAdd({id,name:id,books:["Пс."],start:app.today(),by:"chapters",amount:1});
+      const extras=()=>[...document.querySelectorAll(".route-extra")].map(x=>x.open);
+      equal(extras(),[true,true]);
+      equal(element(".route-extra summary").textContent,"extra-a");
+      equal(!!element(".route-extra .route-tasks + .extra-nav"),true);
+      equal(element(".extra-date").textContent,"Сегодня");
+      equal(element(".extra-date time").dateTime,app.today());
+      equal(getComputedStyle(element(".extra-nav .route-arrow:first-child")).visibility,"hidden");
+      equal(document.querySelector(".extra-reading .extra-position"),null);
+      element(".extra-nav .route-arrow:last-child").click();
+      equal(element(".extra-date").textContent,"Завтра, 29 сентября");
+      equal(getComputedStyle(element(".extra-nav .route-arrow:first-child")).visibility,"visible");
+      element(".extra-location").click();
+      equal(element(".extra-map .extra-position").textContent,"День 2 из 150");
+      equal(element(".day-point[aria-current]").textContent,"2");
+      element(".extra-location").click();
+      element(".extra-nav .route-arrow:first-child").click();
+      equal(element(".extra-nav .route-arrow:first-child").disabled,true);
+      equal(!!element(".route-primary .route-road + .route-landscape + #quizCard"),true);
+      equal(element(".route-primary + .extra-title").textContent,"Другие расписания");
+      equal(!!(element(".route-road").compareDocumentPosition(element(".route-extra")) & Node.DOCUMENT_POSITION_FOLLOWING),true);
+      element(".route-extra summary").click();
+      mark(1);
+      equal(extras(),[false,true]);
+      equal(element(".route-extra .extra-mark").getAttribute("aria-label"),"Не прочитано");
+      equal(getComputedStyle(element(".route-extra .extra-mark")).display,"grid");
+      const state=app.getState();
+      element(".extra-location").click();
+      equal(extras(),[true,true]);
+      equal(element(".day-map progress").max,150);
+      element(".day-grid .day-point:nth-child(3)").click();
+      equal(element(".route-extra .tlink").href,"https://bible.recoveryversion.ru/psa/3/1");
+      equal(element(".extra-map").hidden,true);
+      equal(app.getState(),state);
+      equal(currentStop().dataset.status,"partial");
+    });
+
+    await run("Полный огонёк зависит от главного плана, дополнительные отрывки необязательны", () => {
+      window.ogPlanAdd({id:"rhythm-ps",name:"Псалмы",books:["Пс."],start:app.today(),by:"chapters",amount:1});
+      const check=status=>{
+        const flame=element("#heroFlame");
+        equal(flame.classList.contains("off"),status==="empty");
+        equal(flame.classList.contains("half"),status==="partial");
+        equal(element('#rhythmWeek [aria-current="date"]').dataset.status,status);
+        if(status==="full"){
+          equal(flame.classList.contains("smolder"),false);
+          equal(element("#heroSub").textContent,"");
+        }
+      };
+      check("empty");
+      mark(1);
+      check("partial");
+      mark(2);
+      check("full");
+      choose(1);
+      check("full");
+      element(".route-return").click();
+      element("#testaments .undolink").click();
+      check("partial");
+      window.ogSetPage("plan");
+      chooseMain("Псалмы");
+      window.ogSetPage("home");
+      check("empty");
+      confirm(".route-road .tbtn");
+      check("full");
+      element(".route-road .undolink").click();
+      check("empty");
+    });
+
+    await run("Галочка требует прочитать оба Завета одного дня плана", () => {
+      mark(1);
+      equal(currentStop().dataset.status, "partial");
+      choose(1);
+      mark(2);
+      equal(currentStop().dataset.status, "partial");
+      equal(element("#readingProgress").value, 1);
+      choose(0);
+      equal(currentStop().dataset.status, "partial");
+      mark(2);
+      equal(currentStop().dataset.status, "done");
+      equal(element('.route-stop[data-index="1"]').dataset.status, "partial");
+      element('#testaments [data-testament="ot"] .undolink').click();
+      equal(currentStop().dataset.status, "partial");
+      element(".route-return").click();
+    });
+
+    await run("Старая галочка защищена, пропущенная часть засчитывается сегодня", () => {
+      window.testDay = 30;
+      const nt = {read:[0], log:[{d:"2026-09-28",p:0}]};
+      app.setState({...app.fresh(),planChosen:true,nt});
+      equal(currentStop().dataset.index,"0");
+      equal(currentStop().dataset.status,"partial");
+      equal(element("#testaments .tbtn.done").disabled,true);
+      element("#primMapBtn").click();
+      element(".route-today").click();
+      equal(currentStop().dataset.index,"2");
+      element(".route-return").click();
+      mark(2);
+      equal(app.getState().ot.log,[{d:"2026-09-30",p:0}]);
+      equal(element("#heroFlame").classList.contains("off"),false);
+      equal(currentStop().dataset.status,"done");
+    });
+
+    await run("Отмена в главном плане сохраняет отметку и XP дополнительного", () => {
+      const id="route-psalms";
+      window.ogPlanAdd({id,name:"Псалмы",books:["Пс."],start:app.today(),by:"chapters",amount:1});
+      mark(1);
+      equal(element(".route-extra").open,true);
+      equal(document.querySelector(".route-extra .route-status"),null);
+      confirm(".route-extra .tbtn");
+      equal(element(".route-extra .route-status").textContent,"В статус");
+      equal(element(".route-extra summary").textContent,"Псалмы");
+      equal(element(".route-extra .tbtn.done").textContent,"✓");
+      equal(getComputedStyle(element(".route-extra .extra-mark")).display,"none");
+      element(".route-extra summary").click();
+      equal(element(".route-extra .extra-mark.done").getAttribute("aria-label"),"Прочитано");
+      element(".route-extra summary").click();
+      element("#testaments .undolink").click();
+      equal(app.getState().nt.read,[]);
+      equal(app.getState().plans[id].ot.read,[0]);
+      equal(app.getState().xp,5);
+      window.ogSetPage("plan");
+      chooseMain("Псалмы");
+      window.ogSetPage("home");
+      equal(element(".daily-reading").dataset.routePlan,id);
+      equal(currentStop().dataset.status,"done");
+      equal(element("#readingProgress").max,1);
+      choose(1);
+      equal(currentStop().dataset.status,"empty");
+      equal(element(".route-extra").dataset.plan,"spb");
+      equal(!!element(".route-extra #quizCard"),true);
+      element(".route-return").click();
+    });
+
+    await run("Карта служения открывается из заголовка, отметки страниц сохраняются", () => {
+      const id="route-ms";
+      window.ogPlanAdd({id,name:"Жизнеизучение",ms:559,start:app.today(),by:"pages",ppd:2});
+      equal(element(".route-extra").open,true);
+      equal(element(".route-extra .route-name").textContent,"Глава 1 стр. 2–3");
+      equal(!!element(".route-extra .route-tasks + .extra-nav"),true);
+      element(".extra-location").click();
+      equal(element(".extra-map").hidden,false);
+      equal(element(".extra-map .extra-position").textContent,"День 1 из 56");
+      equal(!!element(".extra-map .xmgrid"),true);
+      element(".extra-location").click();
+      element(".route-pages-toggle summary").click();
+      element(".route-extra .mspage-box").click();
+      equal(element(".route-extra .mspage-box").getAttribute("aria-pressed"),"true");
+      equal(app.getState().plans[id].nt.read,[]);
+      equal(document.querySelector(".route-extra .route-status"),null);
+      element(".route-extra .mspage-box:nth-child(2)").click();
+      equal(element(".route-extra .route-status").textContent,"В статус");
+      equal(app.getState().plans[id].nt.read,[0]);
+      equal(currentStop().dataset.status,"empty");
+      equal(element(".route-extra .tbtn.done").textContent,"✓");
+      equal(getComputedStyle(element(".route-extra .extra-mark")).display,"none");
+      element(".route-extra summary").click();
+      equal(element(".route-extra .extra-mark.done").getAttribute("aria-label"),"Прочитано");
+      element(".route-extra summary").click();
+      mark(1);
+      equal(document.querySelectorAll(".route-status").length,2);
+      element(".route-extra .route-status").click();
+      element(".vmodal .vrc").click();
+      element(".vmodal .btn-main").click();
+      equal(app.getState().notes[0].m,1);
+      equal(document.querySelector(".route-status"),null);
+      equal(!!element(".route-extra .tbtn.done"),true);
+    });
+    await run("Камни, переходы по разделам и классическое чтение сохраняются с маршрутом",()=>{
+      const saved=app.fresh();saved.gems.n=18;
+      app.setState({...saved,planChosen:true});
+      const chip=element("#gemChip");
+      equal(element("#gemChipText").textContent,"18");
+      equal(element("#rubyChipText").textContent,"0");
+      chip.click();
+      equal(element("#gemMenuTitle").textContent,"Драгоценные камни");
+      element(".gem-menu-modal").click();
+      for(const page of ["friends","awards","plan"]){
+        window.ogSetPage(page);
+        equal(element(".route-road").offsetWidth,0);
+        equal(element(".reading-banner").offsetWidth,0);
+        equal(element("#themeSwitch").offsetWidth,0);
+      }
+      window.ogSetPage("home");
+      window.VSloveReaderMode.apply("classic");
+      equal(!!element("#testaments .reading-book-page"),true);
+      mark(1);
+      window.VSloveReaderMode.apply("advanced");
+      equal(currentStop().dataset.status,"partial");
+      equal(element("#gemChipText").textContent,"18");
+    });
+    finishReport();
+    return;
+  }
+
+  if(location.search==="?home=book")await run("Серия после пропуска видна серым сразу при запуске и восстанавливается после чтения", () => {
     const num=element("#streak"),line=num.closest(".streakline"),hint=element("#streakRepair");
     equal(app.summary().streak,0);
     equal(num.textContent,"3");

@@ -100,6 +100,44 @@ const {FLAME,reduceMotion,reduceReadingMotion,vibrate,burst,ignite,readingSparkS
 const {fireSound}=window.OgonekSounds;
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 
+// Only the advanced reading screen uses the trail. Keep the two-page
+// layout available in classic mode and via the explicit book preview.
+const homeOptions=new URLSearchParams(location.search);
+const routePageLists=new Set();
+let route=null,trail=null;
+function syncReadingLayout(){
+  const active=!window.VSloveReaderMode.isClassic()&&homeOptions.get("home")!=="book";
+  if(active===!!route)return;
+  if(!trail){
+    const theme=homeOptions.get("theme");
+    if(theme==="dark"||theme==="light")document.documentElement.dataset.theme=theme;
+    trail=window.OgonekRoute({
+      el,passage:routePassage,openSchedule:id=>{setPage("plan");setSchedView(id)},
+      mapView:({primaryPlan,s})=>{
+        if(s.ms&&!primaryPlan)return xmapEl(s.id);
+        const box=el("div","route-tracks");
+        for(const k of s.keys){
+          if(s.keys.length>1)box.append(el("h3",null,s.labels[k]));
+          box.append(churchMapEl(k,primaryPlan?undefined:s.id));
+        }
+        return box;
+      }
+    });
+    const path=$("pathCard"),friends=el("details","route-friends"),summary=el("summary");
+    summary.append(icoEl("friends"),el("b",null,"Путь с друзьями"));
+    friends.append(summary,...path.children);
+    path.append(friends);
+    friends.addEventListener("toggle",()=>{
+      if(friends.open){renderPath();pathFocusSoon()}
+    });
+  }
+  route=active?trail:null;
+  if(active)document.documentElement.dataset.home="trail";
+  else delete document.documentElement.dataset.home;
+  trail.setActive(active);
+}
+syncReadingLayout();
+
 // Two-page reading spread; turning the page is visual only.
 const readingPageTurns=new Map();
 function readingPageState(next,total,todays){
@@ -277,8 +315,7 @@ function render(){
   try{renderRepair()}catch(e){console.warn(e)}
 
   $("howReadLabel").textContent=readLabel();
-  const tg=$("testaments");tg.textContent="";
-  KEYS.forEach(k=>tg.append(renderTestament(k)));
+  if(!route)$("testaments").replaceChildren(...KEYS.map(renderTestament));
 
   $("planNow").textContent=SCHED.name;
   $("quizCard").hidden=!SCHED.spb;
@@ -350,6 +387,39 @@ function paceSeries(){
 }
 function niceStep(range){const raw=range/4;const m=Math.pow(10,Math.floor(Math.log10(raw||1)));for(const f of [1,2,5,10])if(f*m>=raw)return f*m;return 10*m}
 const shortDate=d=>parse(d).toLocaleDateString("ru-RU",{day:"numeric",month:"short"});
+function renderRouteWeek(){
+  const t=today(),weekStart=add(t,-((parse(t).getDay()+6)%7));
+  const selected=mainFlameProgress();
+  const partial=anySet(),frozen=new Set(state.frzDays),full=new Set();
+  const s=selected.id===SCHED.id?SCHED:selected.id&&selected.id!=="conf"?xS(selected.id):null;
+  if(s){
+    const progress=s===SCHED?state:xSt(s.id);
+    const dates=s.keys.map(k=>new Set(progress[k].log.map(row=>row.d)));
+    for(const d of dates[0]||[])if(dates.every(set=>set.has(d)))full.add(d);
+  }
+  if(!selected.done)partial.delete(t);
+  if(selected.done&&selected.done===selected.total)full.add(t);
+  else full.delete(t);
+  const week=$("rhythmWeek");
+  week.textContent="";
+  ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"].forEach((label,i)=>{
+    const day=add(weekStart,i), isToday=day===t;
+    const status=full.has(day)?"full":partial.has(day)?"partial":frozen.has(day)?"frozen":day>t?"future":"empty";
+    const mark={full:"✓",partial:"◐",frozen:"❄",future:"·",empty:"–"}[status];
+    const description={full:"дневной план прочитан",partial:"прочитано частично",frozen:"заморозка",future:"предстоящий день",empty:"без отметки"}[status];
+    const item=el("li","rhythm-day");
+    item.dataset.status=status;
+    const info=parse(day).toLocaleDateString("ru-RU",{weekday:"long",day:"numeric",month:"long"})+", "+description;
+    item.title=info;
+    if(isToday)item.setAttribute("aria-current","date");
+
+    const name=el("span",null,label), chip=el("span","rhythm-mark",mark);
+    name.setAttribute("aria-hidden","true");chip.setAttribute("aria-hidden","true");
+    item.append(name,chip,el("span","reading-sr",info));
+    week.append(item);
+  });
+}
+
 function renderPace(){
   const tiles=$("paceTiles");if(!tiles)return;
   const S=paceSeries(), last=S.dates.length-1;
@@ -774,7 +844,15 @@ let undoSnap=null;
 function undoLast(){
   if(!undoSnap)return;
   markReadingPageReverse(SCHED.id,undoSnap.k);
-  state=undoSnap.state;undoSnap=null;
+  if(route){
+    // Undo only the passage. Later progress, gems and published notes survive.
+    const {k,p,gain,state:before}=undoSnap;
+    state[k].read=state[k].read.filter(i=>i!==p);
+    state[k].log=state[k].log.filter(entry=>entry.p!==p);
+    state.xp=Math.max(0,state.xp-gain);
+    state.best=Math.max(before.best||0,streak());
+  }else state=undoSnap.state;
+  undoSnap=null;
   chestQueue=[];$("chest").hidden=true;$("celebrate").hidden=true;
   cancelReadingSparks();save();render();
 }
@@ -861,11 +939,13 @@ function complete(k,pp,sourceButton){
   const common=streak();
   state.best=Math.max(state.best,common);
   if(bothNow)gain+=XP_BOTH;
+  undoSnap.gain=gain;
   state.xp+=gain;
   markReadingPageTurn(SCHED.id,k,previousPage);
   save(); render();readingPageTurns.delete(SCHED.id+"|"+k);
   dismissReadingToast();
   if(mainReading)flyReadingSparks(sparkSource,$("heroFlame"),mainFlameLevel());
+  route?.celebrate(SCHED.id,k,p);
   try{bkCheck(bkB);bkRecoverToday()}catch(e){console.warn(e)}
   checkAwards();
   try{askVerseSoon(k,p,bothNow?700:1400)}catch(e){console.warn(e)}
@@ -2512,6 +2592,7 @@ function xCount(bible){let d=0,t=0;const left=[];xOn().forEach(id=>{const S=xS(i
 function xMark(id,k,p,sourceButton){const mainReading=isMainFlamePlan(id),sparkSource=mainReading?readingSparkSource(sourceButton,$("heroFlame")):null;const oldPage=xNext(id,k),bkB=bkSnap();try{const S=xS(id);askVerseSoon(k,p,1400,part2(S,k,p),id)}catch(e){}const st=xSt(id);st[k].log.push({d:today(),p});if(!st[k].read.includes(p))st[k].read.push(p);state.xp=(state.xp||0)+5;markReadingPageTurn(id,k,oldPage);save();render();readingPageTurns.delete(id+"|"+k);
   dismissReadingToast();
   if(mainReading)flyReadingSparks(sparkSource,$("heroFlame"),mainFlameLevel());
+  route?.celebrate(id,k,p);
   try{bkCheck(bkB);bkRecoverToday()}catch(e){console.warn(e)}}
 function xUndo(id,k){cancelReadingSparks();const st=xSt(id),l=st[k].log;for(let i=l.length-1;i>=0;i--)if(l[i].d===today()){markReadingPageReverse(id,k);const p=l.splice(i,1)[0].p;if(!l.some(y=>y.p===p))st[k].read=st[k].read.filter(x=>x!==p);break}save();render()}
 function xDate(S,p){return parse(add(S.start,p)).toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"long"})}
@@ -2688,7 +2769,131 @@ function churchMapEl(k,id){
   if(from>0){const m=el("button","linkbtn xmall",early?"Раньше: ещё не прочитано "+early:"Показать раньше");m.type="button";m.addEventListener("click",()=>{churchFromByKey.set(key,Math.max(0,from-7));render()});box.append(m)}
   box.append(list);return box;
 }
+function chapterLabel(text){
+  return text.replace(/^Гл\.\s+(\d+)([–-]\d+)?/,(_,n,end)=>end?"Главы "+n+end:"Глава "+n);
+}
+// The route cursor is independent of the reading cursor and of the public globe schedule.
+function routePlan(s){
+  const primaryPlan=s.id===SCHED.id;
+  const st=primaryPlan?state:xSt(s.id);
+  const read={}, next={}, log={};
+  const makeRow=(k,p)=>{
+    const x=part2(s,k,p);
+    if(!x.book)return null;
+    return {k,p,x,ref:chapterLabel(refStr(x)),done:read[k].has(p)};
+  };
+  for(const k of s.keys){
+    read[k]=new Set(st[k].read);
+    next[k]=primaryPlan?nextP(k):xNext(s.id,k);
+    log[k]=st[k].log.filter(row=>row.d===today());
+    while(next[k]<s.plan.length&&!part2(s,k,next[k]).book)next[k]++;
+  }
+  const items=p=>s.keys.map(k=>makeRow(k,p)).filter(Boolean);
+  // Keep the just-completed stop open until tomorrow. Never combine two different
+  // schedule indices into a completed stop when one testament is further ahead.
+  const pending=Math.min(...Object.values(next));
+  const recent=Math.max(-1,...s.keys.map(k=>log[k].at(-1)?.p??-1));
+  const anchor=recent>=0&&recent<pending?recent:Math.min(pending,s.plan.length-1);
+  const finished=(state.finished||[]).some(f=>f.id===s.id&&!f.gone);
+  return {s,primaryPlan,anchor,items,next,log,finished};
+}
+
+// A status uses the existing daily verse/reading note. Only the composer saves it.
+function routeStatus(k,p,x,xid){
+  const btn=el("button","route-status");
+  btn.type="button";
+  btn.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14a8 8 0 0 1-8 6H5l1-3a8.6 8.6 0 0 1 5-15"/><path d="m11 10 8-8 3 3-8 8-4 1Z"/></svg>';
+  btn.append(el("span",null,"В статус"));
+  btn.setAttribute("aria-label","Добавить в статус то, что затронуло · "+chapterLabel(refStr(x)));
+  btn.addEventListener("click",()=>askVerse(k,p,x,xid,true));
+  return btn;
+}
+
+function routePassage(plan,row,current,back,extra){
+  const {s,primaryPlan,next,log}=plan, {k,p,x,done}=row;
+  const card=el("div","tcard route-task");
+  card.dataset.testament=k;
+  card.dataset.step=done?"done":current?"current":"next";
+  if(current)card.setAttribute("aria-current","step");
+  const a=readingLeaf(x,"tlink");
+  const gospel={"Мф.":"От Матфея","Мк.":"От Марка","Лк.":"От Луки","Ин.":"От Иоанна"};
+  const book=s.ms?chapterLabel(x.book).replace(/,\s*$/,""):gospel[x.book]||FULL[x.book]||x.book;
+  const name=el("span","route-name",book+" ");
+  name.append(el("span","route-range",x.ref));
+  if(x.segments)name.replaceChildren(...passageRefs(x));
+  a.append(el("small",null,s.labels[k]),name);
+  a.setAttribute("aria-label","Открыть текст и читать · "+row.ref);
+  if(!done&&!x.segments)a.append(el("span","route-read","Открыть"));
+  const meta=el("div","passage-meta");
+  card.append(a,meta);
+  if(done&&!noteToday())card.append(routeStatus(k,p,x,primaryPlan?undefined:s.id));
+  const control=(cls,text)=>{
+    const b=el("button",cls,text);
+    b.type="button";
+    card.append(b);
+    return b;
+  };
+  if(done){
+    const undoable=log[k].at(-1)?.p===p;
+    const mark=control("tbtn done"+(undoable?" undolink":""),"✓");
+    mark.disabled=!undoable;
+    mark.title=(undoable?"Отменить отметку — ":"Прочитано — ")+row.ref;
+    mark.setAttribute("aria-label",mark.title);
+    if(undoable)mark.addEventListener("click",()=>primaryPlan?undoMark(k,p):xUndo(s.id,k));
+  }else if(p===next[k]||(primaryPlan&&p>=todayP())){
+    const mark=control("tbtn","✓");
+    mark.title=readLabel()+" — "+row.ref;
+    mark.setAttribute("aria-label",mark.title);
+    confirmTap(mark,"Ещё раз",()=>{
+      if(primaryPlan)complete(k,p,mark);
+      else if(xNext(s.id,k)===p)xMark(s.id,k,p,mark);
+    });
+  }else{
+    if(extra){
+      const mark=control("tbtn","✓");
+      mark.disabled=true;
+      mark.title="Сначала прочитайте предыдущие отрывки";
+      mark.setAttribute("aria-label",mark.title);
+    }
+    if(!extra||next[k]!==plan.anchor){
+      const resume=control("route-resume",extra?"К непрочитанному":"К началу");
+      resume.title="К первому непрочитанному отрывку";
+      resume.addEventListener("click",back);
+    }
+  }
+  if(!primaryPlan&&s.ms){
+    const tile=xMsCardLink(s.id,k,s,p,x,"Страницы","route-pages");
+    if(tile){
+      const pages=el("details","route-pages-toggle");
+      pages.open=routePageLists.has(s.id+"-"+p);
+      pages.addEventListener("toggle",()=>{
+        if(!pages.isConnected)return;
+        if(pages.open)routePageLists.add(s.id+"-"+p);
+        else routePageLists.delete(s.id+"-"+p);
+      });
+      pages.append(el("summary",null,"Страницы"),tile.querySelector(".mspage-strip"));
+      meta.append(pages);
+    }
+    if(!done&&p===next[k]&&p<xCut(s.id,s)){
+      const late=xLateUnits(s.id,k);
+      if(late>1){
+        const skip=el("button","linkbtn xjump","Отложить пропущенное");
+        skip.type="button";
+        confirmTap(skip,"Нажмите ещё раз",()=>xJump(s.id,k));
+        meta.append(skip);
+      }
+    }
+  }
+  return card;
+}
+
 function renderExtras(){
+  if(route){
+    const schedules=xOn().filter(id=>!isGroupSchedule(id)).map(xS).filter(s=>s?.plan.length);
+    route.update([SCHED,...schedules].map(routePlan),state.globeSchedule);
+    renderRouteWeek();
+    return;
+  }
   const tc=$("testaments")&&$("testaments").closest(".card");if(!tc)return;
   let box=$("xCards");if(!box){box=el("div","xcards");box.id="xCards";box.dataset.page="home";box.dataset.spb="1";tc.after(box)}
   box.classList.toggle("pg-off",(document.body.dataset.page||"home")!=="home");
@@ -4083,6 +4288,7 @@ const pathModeConf=()=>appMode()==="conf";
 function setAppMode(m){try{localStorage.setItem("ogonek-app-mode",m)}catch(e){}applyAppMode();pathFocusSoon();window.scrollTo({top:0,behavior:"smooth"})}
 function applyAppMode(){
   const conf=appMode()==="conf",nav=$("appTabs");document.body.classList.toggle("mode-conf",conf);document.body.classList.toggle("no-spb",!tracks().spb);
+  route?.placeFriends();
   document.body.classList.toggle("with-conf",!conf&&tracks().conf&&!confClosed());
   if(nav){const tt=tracks();nav.hidden=true;nav.textContent="";
     const mk=(m,icon,t,sub)=>{const b=el("button","apptab"+((m==="conf")===conf?" on":""));b.type="button";b.setAttribute("role","tab");b.setAttribute("aria-selected",String((m==="conf")===conf));
@@ -4922,7 +5128,7 @@ function bookCelebrate(o,after,remaining=0){
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&window.__ogLoaded)bkRecoverToday()});
 window.ogSetPage=p=>setPage(p);
-window.addEventListener("vslove:reader-mode",()=>{try{applyPage();render()}catch(e){console.warn(e)}});
+window.addEventListener("vslove:reader-mode",()=>{try{syncReadingLayout();applyPage();render()}catch(e){console.warn(e)}});
 window.ogOpenEditor=(kind,E,cb,onClose)=>{window.__planPick=cb;window.__planPickClosed=onClose||null;openPlans(kind==="ms"?"ms":"custom",E||undefined)};
 window.ogBooks=()=>({books:BOOKS.map(b=>({a:b.a,n:b.n,t:b.t,s:b.s,c:b.v.length})),sections:SECTIONS});
 window.ogPlanAdd=d=>{

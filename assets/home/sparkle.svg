@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150">
+  <defs>
+    <path id="star" d="M0-12C1-3 3-1 11 0 3 1 1 3 0 12-1 3-3 1-11 0-3-1-1-3 0-12Z"/>
+  </defs>
+  <g fill="#ffc53d">
+    <use href="#star" transform="translate(36 30) rotate(-18)"/>
+    <use href="#star" transform="translate(125 48) scale(.8)"/>
+    <use href="#star" transform="translate(58 131) scale(.85)"/>
+  </g>
+  <g fill="#ff8426">
+    <use href="#star" transform="translate(17 87) scale(.68)"/>
+    <use href="#star" transform="translate(96 19) scale(.7)"/>
+    <use href="#star" transform="translate(118 119) rotate(15) scale(.72)"/>
+  </g>
+  <g stroke-width="5" stroke-linecap="round" fill="none">
+    <path stroke="#ffb821" d="M15 52l9 4m109 35 9 2M65 19 63 9"/>
+    <path stroke="#54baff" d="M26 117l8-7m99-39 8-1m-52 57 2 11"/>
+  </g>
+</svg>
