@@ -2007,5 +2007,5 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 /* Keep the original compact 138px paired-scroll footprint when showing a preview. */
 .scroll-pair:not(.single-scroll) .bible-roll{height:138px;min-height:138px}
 .scroll-pair:not(.single-scroll) .scroll-paper{height:120px;min-height:120px}
-.scroll-pair:not(.single-scroll) .scroll-ink{height:120px;min-height:120px;padding:12px 7px;gap:3px;justify-content:center}
+.scroll-pair:not(.single-scroll) .scroll-ink{height:120px;min-height:120px;padding:8px 7px;gap:8px;justify-content:center}
 .scroll-pair:not(.single-scroll) .scroll-next-caption{font-size:10px;line-height:1.15;padding:0 3px}
