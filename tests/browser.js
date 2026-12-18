@@ -932,10 +932,14 @@
   await run("Свитки компактны, при отметке меняется только выбранный Завет",()=>{
     const refs=()=>[...document.querySelectorAll("#testaments .scroll-ink:not(.scroll-old) .scroll-ref")].map(x=>x.textContent);
     const before=refs();equal(before.length,2);
+    const halos=()=>[...document.querySelectorAll("#testaments .bible-roll")].map(r=>getComputedStyle(r,"::before").borderTopStyle==="solid");
+    equal(halos(),[true,true]);
+    equal(getComputedStyle(element("#testaments .scroll-ref .name"),"::after").backgroundImage.includes("svg"),true);
+    equal(getComputedStyle(element("#testaments .scroll-ink")).rowGap,"8px");
     equal(element("#testaments .bible-roll").offsetHeight,138);
-    mark(2);equal(refs()[0],before[0]);equal(refs()[1]!==before[1],true);
+    mark(2);equal(halos(),[true,false]);equal(refs()[0],before[0]);equal(refs()[1]!==before[1],true);
     equal(app.getState().nt.read,[]);equal(app.getState().ot.read,[0]);
-    element("#testaments .tcard:nth-of-type(2) .undolink").click();equal(refs(),before);
+    element("#testaments .tcard:nth-of-type(2) .undolink").click();equal(refs(),before);equal(halos(),[true,true]);
   });
 
   await run("После подтверждения кнопка делится на Прочитал и квадратную отмену справа",()=>{
@@ -983,10 +987,11 @@
     const card=()=>element("#xCards .single-bible-card");
     const ref=()=>card().querySelector(".scroll-ink:not(.scroll-old) .scroll-ref").href;
     const before=ref();
-    equal(card().querySelectorAll(".bible-roll").length,1);
+    equal(card().querySelectorAll(".bible-roll.needs-reading").length,1);
     equal(card().querySelector(".reading-book-spread"),null);
     markBook();
     equal(ref()!==before,true);
+    equal(card().querySelector(".bible-roll.needs-reading"),null);
     equal(card().querySelector(".reading-undo-btn").title,"Отменить последнюю отметку");
     equal(card().querySelector(".reading-book-page").classList.contains("reading-page-turn"),!window.OgonekProgressVisual.reduceReadingMotion());
     const markBounds=card().querySelector(".tbtn").getBoundingClientRect(),undoBounds=card().querySelector(".reading-undo-btn").getBoundingClientRect();

@@ -296,6 +296,7 @@ function renderReadingSchedule(grid,S,primary){
     }
     page.classList.add("scroll-page");
     const roll=el("div","bible-roll"),paper=el("div","scroll-paper"),ink=el("div","scroll-ink");
+    if(!done&&x.book)roll.classList.add("needs-reading");
     roll.append(el("i","scroll-rod"),paper,el("i","scroll-rod"));paper.append(ink);
     const status=el("div","scroll-status"+(done?" positive":delta<0?" negative":""));
     if(done)status.append(el("span","scroll-tick","✓ "));
