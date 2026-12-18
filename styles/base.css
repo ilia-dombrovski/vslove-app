@@ -1903,10 +1903,11 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 .scroll-ink .scroll-pace{font-size:13px}
 .scroll-pair .scroll-ink .vbtn{margin:0;min-height:28px;padding:2px 10px 2px 5px;background:#d3a04d22;border:1px solid #a87b3b99;color:#704618!important;box-shadow:none;animation:none!important;font-size:12px}
 .scroll-ink .vbtn .vbq{width:17px;height:17px;font-size:12px}
-.scroll-page.reading-page-turn .scroll-ink{animation:rollIn 1s cubic-bezier(.45,0,.2,1) both!important;pointer-events:none}
-.scroll-page.reading-page-turn .scroll-old{animation-name:rollOut!important}
-.scroll-page.reading-page-turn .scroll-rod{animation:rollLight 1s ease-in-out both!important}
+.scroll-pair .scroll-page.reading-page-turn .scroll-ink{animation:rollIn 1s cubic-bezier(.45,0,.2,1) both!important;pointer-events:none}
+.scroll-pair .scroll-page.reading-page-turn .scroll-old{animation-name:rollOut!important}
+.scroll-pair .scroll-page.reading-page-turn .scroll-rod{animation:rollLight 1s ease-in-out both!important}
 .scroll-page.reading-page-reverse{--roll-offset:-100%}
 @keyframes rollIn{from{transform:translateY(var(--roll-offset,100%))}to{transform:translateY(0)}}
 @keyframes rollOut{from{transform:translateY(0)}to{transform:translateY(calc(-1 * var(--roll-offset,100%)))}}
 @keyframes rollLight{50%{filter:brightness(1.13)}}
+#testaments.scroll-pair .scroll-ref,#testaments.scroll-pair .scroll-ref *{touch-action:pan-y}
