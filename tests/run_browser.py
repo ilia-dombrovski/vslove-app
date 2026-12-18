@@ -1,4 +1,5 @@
 """Run the local app in a clean headless Chrome profile."""
+import argparse
 import functools
 from html.parser import HTMLParser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -13,14 +14,18 @@ import threading
 ROOT = Path(__file__).resolve().parents[1]
 
 
+HOME_LAYOUTS = ("living", "trail", "focus", "books")
+HOME_QUERIES = tuple(f"color&home={home}&theme=light" for home in HOME_LAYOUTS)
+
+
 class AppHandler(SimpleHTTPRequestHandler):
     def do_GET(self):
-        if self.path not in {"/", "/?restore=1"}:
+        if self.path not in {"/", "/?design=color", "/?design=classic", "/?restore=1", *(f"/?design={query}" for query in HOME_QUERIES)}:
             return super().do_GET()
 
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         html = html.replace("</head>", '<script src="/tests/setup.js"></script></head>', 1)
-        if self.path == "/":
+        if self.path != "/?restore=1":
             html = html.replace("</body>", '<script src="/tests/browser.js"></script></body>', 1)
         body = html.encode("utf-8")
         self.send_response(200)
@@ -73,7 +78,7 @@ def chrome_path():
     raise SystemExit("Chrome/Chromium не найден. Укажите путь в CHROME_BIN.")
 
 
-def main():
+def run_design(design):
     chrome = chrome_path()
     handler = functools.partial(AppHandler, directory=str(ROOT))
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
@@ -87,7 +92,7 @@ def main():
                         "--force-prefers-reduced-motion", "--no-first-run",
                         "--virtual-time-budget=5000",
                         f"--user-data-dir={profile}", "--dump-dom",
-                        f"http://127.0.0.1:{server.server_port}/",
+                        f"http://127.0.0.1:{server.server_port}/?design={design}",
                     ],
                     capture_output=True, encoding="utf-8", timeout=45,
                 )
@@ -101,6 +106,18 @@ def main():
         raise SystemExit(f"Браузер не вернул результаты ({run.returncode}).\n{run.stderr}")
     print("".join(report.lines).strip())
     return 0 if report.result == "pass" else 1
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--homes", action="store_true", help="Also test alternative home layouts")
+    args = parser.parse_args()
+    results = []
+    designs = ("color", "classic") + (HOME_QUERIES if args.homes else ())
+    for design in designs:
+        print(f"--- {design} ---")
+        results.append(run_design(design))
+    return max(results)
 
 
 if __name__ == "__main__":

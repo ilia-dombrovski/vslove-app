@@ -1,17 +1,44 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-type="software">
 <head>
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ff7a1a">
+<meta name="theme-color" content="#f5f6fa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14182b" media="(prefers-color-scheme: dark)">
+<meta name="page-type" content="software">
+<meta name="site-kind" content="software">
 <meta name="description" content="В Слове — вся Библия за 2 года, 10 минут в день вместе с друзьями.">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png" type="image/png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest?v=20261216">
+<link rel="icon" href="icon-192.png?v=20261216" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png?v=20261216">
 <title>В Слове — вся Библия за 2 года</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Golos+Text:wght@400;500;600;700&display=swap">
+<script>
+  (() => {
+    const previewOptions = new URLSearchParams(location.search);
+    const options = document.documentElement.dataset;
+    options.design = previewOptions.get("design") === "classic" ? "classic" : "color";
+    const home = previewOptions.get("home") || "spread";
+    if (options.design === "color" && ["spread", "living", "trail", "focus", "books"].includes(home)) options.home = home;
+    const theme = previewOptions.get("theme");
+    if (theme === "light" || theme === "dark") options.theme = theme;
+    if (options.design === "classic") {
+      document.querySelectorAll('meta[name="theme-color"]').forEach(meta => {
+        meta.content = meta.media.includes("dark") ? "#141b26" : "#faf9f5";
+      });
+    }
+    window.ogSetTheme = theme => {
+      options.theme = theme;
+      document.querySelectorAll('meta[name="theme-color"]').forEach(meta => {
+        meta.media = meta.dataset.scheme === theme ? "all" : "not all";
+      });
+    };
+    document.querySelectorAll('meta[name="theme-color"]').forEach(meta => {
+      meta.dataset.scheme = meta.media.includes("dark") ? "dark" : "light";
+    });
+    if (options.theme) window.ogSetTheme(options.theme);
+  })();
+</script>
 <link rel="stylesheet" href="styles/base.css?v=20261127-directory-return">
 
 <link rel="stylesheet" href="styles/reading-map.css?v=20261122-ms-page-boxes">
@@ -23,21 +50,58 @@
 <link rel="stylesheet" href="styles/schedule-interface.css?v=refactor2">
 <link rel="stylesheet" href="styles/reading-groups.css?v=refactor2">
 <link rel="stylesheet" href="styles/interface-fixes.css?v=refactor2">
-<div class="app" id="app">
+<link rel="stylesheet" href="styles/reading-design.css?v=20261216-3">
+<link rel="stylesheet" href="styles/editions.css?v=20261216-3">
+<link rel="stylesheet" href="styles/home.css?v=20261218-3">
+<link rel="stylesheet" href="styles/living-book.css?v=20261218-3">
+<link rel="stylesheet" href="styles/spread.css?v=20261218-4">
+<a class="skip-reading" href="#app">К содержанию</a>
+<nav class="botnav" id="botNav" aria-label="Разделы"></nav>
+<main class="app" id="app" tabindex="-1">
   <header class="top">
-    <div class="brand"><h1>В Слове</h1></div>
+    <div class="brand">
+      <img src="icon-192.png?v=20261216" width="38" height="38" alt="">
+      <h1>В СЛОВЕ</h1>
+    </div>
+    <time id="readingDate" class="reading-date"></time>
+    <button type="button" class="theme-switch" id="themeSwitch" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path class="moon" d="M20.9 13A9 9 0 0 1 11 3a9 9 0 1 0 9.9 10Z"/>
+        <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+      </svg>
+    </button>
     <button class="loginTop" id="loginTop" type="button" hidden>Войти</button>
   </header>
   <nav class="apptabs" id="appTabs" role="tablist" aria-label="Что показывать" hidden></nav>
 
   <section class="installcard" id="installCard" hidden>
-    <img class="instico" src="icon-192.png" alt="" width="52" height="52">
+    <img class="instico" src="icon-192.png?v=20261216" alt="" width="52" height="52">
     <div class="insttext"><b>Добавьте «В Слове» на экран телефона</b><span>Будет открываться одним касанием, как приложение</span></div>
     <button class="instgo" id="installGo" type="button">Установить</button>
     <button class="instx" id="installHide" type="button" aria-label="Скрыть">×</button>
   </section>
 
-  <section class="card">
+  <section class="reading-banner" data-page="home" data-spb="1" data-ch="1" aria-labelledby="readingTitle" data-enter>
+    <div class="reading-banner-copy">
+      <button type="button" class="reading-plan" id="readingPlan"></button>
+      <h2 id="readingTitle">Чтение на сегодня</h2>
+      <div class="reading-completion" id="readingCompletion" hidden>
+        <span id="readingCount" aria-live="polite"></span>
+        <progress id="readingProgress" aria-labelledby="readingCount"></progress>
+      </div>
+    </div>
+    <div class="reading-art" aria-hidden="true">
+      <img src="assets/reader.svg?v=1" width="240" height="200" alt="">
+    </div>
+  </section>
+
+  <section class="card daily-reading" aria-labelledby="passagesTitle">
+    <div class="reading-head"><h2 id="passagesTitle">Отрывки</h2></div>
+    <div class="tgrid" id="testaments"></div>
+  </section>
+
+  <section class="card rhythm-card" id="rhythmCard" aria-labelledby="rhythmTitle">
+    <h2 id="rhythmTitle">Ваш ритм</h2>
     <div class="hero withpace">
       <svg class="flame" id="heroFlame" viewBox="0 0 64 80" aria-hidden="true" data-progress-visual=""></svg>
       <div>
@@ -46,7 +110,7 @@
       <div class="herort">
       <details class="pacebar inhero" id="paceCard">
         <summary>
-          <span class="pacetitle">График Чтения</span>
+          <span class="pacetitle">График чтения</span>
           <span class="pacepills" id="paceTiles"></span>
         </summary>
       </details>
@@ -58,6 +122,7 @@
       </div>
       </div>
     </div>
+    <ul class="rhythm-week" id="rhythmWeek" aria-label="Отметки чтения за эту неделю"></ul>
     <div class="pacebody inherobody" id="paceBody" hidden>
       <div class="chartbox" id="paceChart" role="img" aria-label="График: на сколько дней вы впереди или позади плана"></div>
       <div class="legend" id="paceLegend"></div>
@@ -67,13 +132,6 @@
       <details class="pacetable"><summary>Показать таблицей</summary><div id="paceTable"></div></details>
     </div>
     <div class="hero-sub" id="heroSub"></div>
-  </section>
-
-  <section class="card">
-    <div class="reading-head">
-      <!-- 13.11: заголовок «Чтение на сегодня» убран — на главной только чтение -->
-    </div>
-    <div class="tgrid" id="testaments"></div>
   </section>
 
   <div class="grpwrap" id="groupCard" data-page="home" hidden></div>
@@ -142,6 +200,7 @@
         <button class="btn navbtn" id="wkNext" type="button" aria-label="Следующая неделя">›</button>
       </div>
       <p class="hint" style="margin:0">Выберите любой день: нажмите на отрывок, чтобы открыть его, и на кружок, чтобы отметить прочитанным.</p>
+      <div id="weekSummary" aria-live="polite"></div>
       <div class="sched" id="sched"></div>
       </div>
       </div>
@@ -208,11 +267,11 @@
     <span id="account" hidden></span>
     <button class="linkbtn" id="installLink" type="button" hidden>Как добавить «В Слове» на экран телефона</button>
   </footer>
-</div>
+</main>
 <div class="auth" id="auth" hidden>
   <div class="auth-card">
-    <svg class="flame" viewBox="0 0 64 80" aria-hidden="true" data-progress-visual=""></svg>
-    <h1>В Слове</h1>
+    <img width="64" height="64" src="icon-192.png?v=20261216" alt="">
+    <h1>В СЛОВЕ</h1>
     <p class="muted" style="margin:0">Читайте Библию каждый день вместе с друзьями. Войдите через Google, чтобы прогресс сохранялся на всех устройствах и друзья видели, где вы читаете.</p>
     <button class="gbtn" id="googleBtn" type="button">
       <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
@@ -223,7 +282,6 @@
   </div>
 </div>
 
-<nav class="botnav" id="botNav" aria-label="Разделы"></nav>
 <div class="celebrate" id="celebrate" hidden role="dialog" aria-live="polite">
   <div class="box">
     <svg class="flame" viewBox="0 0 64 80" aria-hidden="true" data-progress-visual=""></svg>
@@ -270,7 +328,7 @@
 <script src="data.js?v=1a82153e"></script>
 <script src="src/ministry-schedule.js?v=refactor2"></script>
 <script src="src/bible-schedule.js?v=refactor3"></script>
-<script src="src/icons.js?v=refactor3"></script>
+<script src="src/icons.js?v=20261216-3"></script>
 <script src="src/dates.js?v=refactor4"></script>
 <script src="src/state-schema.js?v=refactor4"></script>
 <script src="src/sounds.js?v=refactor5"></script>
@@ -278,13 +336,53 @@
 <script src="src/award-visual.js?v=refactor6"></script>
 <script src="src/bible-verses.js?v=refactor7"></script>
 <script src="src/reading-progress.js?v=20261130-bible-flame"></script>
-<script src="src/app.js?v=20261130-bible-flame"></script>
-<script src="src/reading-groups.js?v=20261127-requests-groups"></script>
+<template id="routeScene">
+  <svg class="route-scene" viewBox="0 0 540 154" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+    <g class="sky-dawn">
+      <circle cx="417" cy="84" r="77" fill="#ffec96" opacity=".14"/>
+      <circle cx="417" cy="84" r="55" fill="#ffec96" opacity=".22"/>
+      <circle cx="417" cy="84" r="36" fill="#fff394"/>
+      <path d="M296 54h83m-52 10h34m78-38h42m-23 8h33" stroke="#ffe2c0" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g class="sky-day">
+      <circle cx="449" cy="45" r="36" fill="#fff29d" opacity=".22"/>
+      <circle cx="449" cy="45" r="28" fill="#ffc53d"/>
+      <path d="M4 35q4-12 21-10 11-27 38-5 25-3 29 15Zm211 15q5-10 15-8 12-17 28-2 17-2 22 10Z" fill="#fff" opacity=".83"/>
+      <path d="M349 25q9 0 12 7 4-9 13-9m4-10q6 0 8 4 2-6 8-6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <g class="sky-sunset">
+      <circle cx="451" cy="68" r="72" fill="#ff9875" opacity=".22"/>
+      <circle cx="451" cy="68" r="52" fill="#ffc16b" opacity=".32"/>
+      <circle cx="451" cy="68" r="34" fill="#ffdf77"/>
+      <path d="M275 41h68m-42 9h52m-2-29h33m16 33h41m27 6h52" stroke="#ffb28d" stroke-width="4" stroke-linecap="round"/>
+      <path d="M410 19q5 0 9 5 3-6 10-6m41 15q5 0 8 4 3-5 8-5" fill="none" stroke="#613773" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+    <g class="sky-night">
+      <circle cx="450" cy="42" r="38" fill="#fff" opacity=".06"/>
+      <path fill="#ffe999" d="M452 14a28 28 0 1 0 25 39 25 25 0 0 1-25-39Z"/>
+      <path fill="#fff7cf" d="m384 17 2 6 6 2-6 2-2 6-2-6-6-2 6-2Zm114 11 2 5 5 2-5 2-2 5-2-5-5-2 5-2ZM74 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2Zm179 32 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"/>
+      <path stroke="white" stroke-width="3.5" stroke-linecap="round" d="M36 40h0m90-16h0m41 22h0m42-32h0m90 10h0m37 22h0m63 3h0m10-37h0m68 7h0m42 5h0"/>
+    </g>
+    <path fill="var(--ridge)" d="m0 62 47 28 60-48 61 47 47-19 57 33 37-21 25 1 53-45 58 47 30-19 16 6 49-41v123H0Z"/>
+    <path fill="var(--snowcap)" d="m82 62 25-20 25 19-17-4-10 8-7-8Zm280-3 25-21 25 20-15-3-11 8-8-10Z"/>
+    <path fill="var(--foothill)" d="M0 53q83 62 138 42t147 17q90-49 178-12l77-51v105H0Z"/>
+    <path fill="var(--meadow)" d="M0 89q58-23 165 17t207 4q98-35 168-23v67H0Z"/>
+    <path fill="var(--field)" d="M0 87q104 12 218 48 154-42 322-18v37H0Z"/>
+    <path fill="var(--pathway)" d="M309 111c-92 7 1 10 5 18s-48 11-66 25h75c27-19 37-20-11-29-43-8-20-9-3-14Z"/>
+    <path fill="var(--forest)" d="M0 111q91 1 181 43H0Zm540-7q-101 6-168 50h168Z"/>
+    <path fill="var(--pine)" d="m14 122 13-52 13 52Zm26 4 10-38 10 38Zm48 8 8-33 8 33Zm377-5 10-41 10 41Zm19 2 17-72 17 72Zm31-13 12-50 13 50Z"/>
+    <path stroke="var(--pathway)" stroke-width="3" stroke-linecap="round" d="m137 126-3-5m8 7 3-4m236 17-2-5m7 4 3-4m36-17 2-4"/>
+  </svg>
+</template>
+<script src="src/reading-route.js?v=20261217-15"></script>
+<script src="src/living-book.js?v=20261218-4"></script>
+<script src="src/app.js?v=20261218-4"></script>
+<script src="src/reading-groups.js?v=20261217-8"></script>
 <script src="globe.js?v=20261127-plameneyut"></script>
 <script type="module" src="auth.js?v=20261127-directory-return"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261130160000";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261218183500";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 </body>

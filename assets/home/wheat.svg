@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 112">
+ <defs><g id="ear">
+  <path stroke="#954819" stroke-width="2.8" d="M0 0v-89"/>
+  <path fill="#fff3c4" d="M0-85q-13-12 0-29 13 17 0 29M0-68q-17-2-18-26Q0-87 0-68M0-46q-20-2-21-26Q0-65 0-46M0-25q-23-4-22-25Q0-44 0-25"/>
+  <path fill="#ce581e" d="M1-68q17-2 18-26Q1-87 1-68M1-46q20-2 21-26Q1-65 1-46M1-25q23-4 22-25Q1-44 1-25"/>
+ </g></defs>
+ <use href="#ear" transform="translate(78 119) rotate(7)"/><use href="#ear" transform="translate(66 120) rotate(-23) scale(.82)"/><use href="#ear" transform="translate(95 126) rotate(34) scale(.87)"/>
+</svg>

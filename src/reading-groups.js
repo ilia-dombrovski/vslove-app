@@ -110,7 +110,8 @@ function pick(code){const f=FIRES.find(x=>x.code===code);if(f)G=f;return f}
 function who(id){if(id==="me")return {id:"me",name:"Вы",c:"var(--flame)",photo:DEMO?"":(PHOTOS[MYUID]||"")};const f=DEMO&&FRIENDS.find(f=>f.id===id);if(f)return f;return {id,name:String(NAMES[id]||"Друг").split(" ")[0],c:colorOf(id),photo:PHOTOS[id]||""}}
 const joined=()=>G.members.filter(m=>m.st==="in"), invited=()=>G.members.filter(m=>m.st==="inv");
 function myRead(){let s={};try{s=O().summary()}catch(e){}const t=today();return (s.ntLast===t||s.otLast===t)}
-function myNote(){try{const n=(O().getState().notes||[]).filter(x=>x.d===today()&&!x.m);return n[0]||null}catch(e){return null}}
+function todayStatus(){try{return (O().getState().notes||[]).find(x=>x&&x.d===today())}catch(e){return null}}
+function myNote(){try{return (O().getState().notes||[]).find(x=>x&&x.d===today()&&!x.m)}catch(e){return null}}
 function readOf(m){return m.id==="me"?(planToday().any?(G.myTime||"сегодня"):null):(m.st==="in"?m.read:null)}
 function av(id,cls){const w=who(id);const ini=id==="me"?"Я":(w.name[0]||"?");return `<span class="rgav ${cls||""}" style="background:${w.c}">${w.photo?`<img src="${esc(w.photo)}" alt="" referrerpolicy="no-referrer">`:ini}</span>`}
 const FL=`<path d="M33 2c3 15 19 24 19 46a20 20 0 0 1-40 0c0-11 6-17 10-21 0 8 4 13 9 13-3-13-1-26 2-38z" fill="#ff7a1a"/><path d="M32 40c4 8 10 11 10 21a10 10 0 0 1-20 0c0-6 3-9 6-12 0 4 2 7 5 7-2-5-2-11-1-16z" fill="#ffc94a"/>`;
@@ -286,14 +287,14 @@ function postsToday(){const V=verses(),out=[];joined().forEach(m=>{if(!readOf(m)
 function versesRow(){
   const P=postsToday();
   if(G.plan&&G.plan.kind==="ms")return "";
-  if(!P.length)return planToday().any?`<button class="rgrow" data-go="verse" type="button"><span class="rgri">❞</span><span><b>Какой стих затронул вас?</b><small>Поделитесь — друзья в группе увидят</small></span><em>›</em></button>`:"";
+  if(!P.length)return planToday().any&&!todayStatus()?`<button class="rgrow" data-go="verse" type="button"><span class="rgri">❞</span><span><b>Какой стих затронул вас?</b><small>Поделитесь — друзья в группе увидят</small></span><em>›</em></button>`:"";
   return `<button class="rgrow" data-go="feed" type="button"><span class="rgri">❞</span><span><b>${P.length} ${pl(P.length,"стих","стиха","стихов")} сегодня</b><small>${P.map(x=>esc(x.m.id==="me"?"Вы":who(x.m.id).name)+": "+esc(x.p.v)).join(" · ")}</small></span><em>›</em></button>`;
 }
 function feedSheet(){
   const draw=()=>postsToday().map(({m,p})=>{const re=m.react||{fire:[],pray:[]},mr=G.myReact[m.id]||{};const fc=(re.fire||[]).length+(mr.fire?1:0),pc=(re.pray||[]).length+(mr.pray?1:0);
     return `<div class="rgpost">${av(m.id)}<div class="rgpb"><div class="rgpt"><b>${esc(who(m.id).name)}</b></div><span class="rgpv">❞ ${esc(p.v)}</span>${p.w?`<div class="rgpw">${esc(p.w)}</div>`:""}
     ${m.id==="me"||!DEMO?"":`<div class="rgpr"><button class="rgre ${mr.fire?"on":""}" data-re="fire" data-id="${m.id}" type="button">🔥 ${fc||""}</button><button class="rgre ${mr.pray?"on":""}" data-re="pray" data-id="${m.id}" type="button">🙏 ${pc||""}</button></div>`}</div></div>`}).join("");
-  sheet("Что затронуло сегодня",`<p class="rghint">Видят только друзья в группе</p><div class="rgfeed" data-f>${draw()}</div>${myRead()&&!myNote()?'<button class="rgbtn" type="button" data-my>❞ Поделиться своим стихом</button>':""}`,(el,close)=>{
+  sheet("Что затронуло сегодня",`<p class="rghint">Видят только друзья в группе</p><div class="rgfeed" data-f>${draw()}</div>${myRead()&&!todayStatus()?'<button class="rgbtn" type="button" data-my>❞ Поделиться своим стихом</button>':""}`,(el,close)=>{
     el.addEventListener("click",e=>{const b=e.target.closest("[data-re]");if(b){const id=b.dataset.id,k=b.dataset.re;G.myReact[id]=G.myReact[id]||{};G.myReact[id][k]=!G.myReact[id][k];store();el.querySelector("[data-f]").innerHTML=draw()}
       if(e.target.closest("[data-my]")){close();try{window.ogAskVerse()}catch(_){}}});
   });
@@ -616,7 +617,7 @@ function celebrate(streak){
 $c.addEventListener("click",e=>{
   const card=e.target.closest("[data-fire]");if(!card||!pick(card.dataset.fire))return;
   const pp=e.target.closest("[data-p]");if(pp){const id=pp.dataset.p,m=G.members.find(x=>x.id===id);
-    if(id==="me"){if(!readOf(m))goRead();else if(!myNote()&&G.plan.kind!=="ms")try{window.ogAskVerse()}catch(_){};return}
+    if(id==="me"){if(!readOf(m))goRead();else if(!todayStatus()&&G.plan.kind!=="ms")try{window.ogAskVerse()}catch(_){};return}
     if(!readOf(m)){if(G.cheered[id])return O().toast("Вы уже подбодрили сегодня");return cheer(id)}
     return O().toast(`${who(id).name} ${/а$|я$/.test(who(id).name)?"прочитала":"прочитал"} сегодня в ${readOf(m)}`)}
   const b=e.target.closest("[data-cheer],[data-go],[data-re]");if(!b)return;

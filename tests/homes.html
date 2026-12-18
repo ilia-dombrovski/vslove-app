@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/icon-192.png?v=20261216">
+<title>В Слове · Варианты главной</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:18px;max-width:1700px;font:16px system-ui;color:#172541;background:#e7edf5}
+header,section>div{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:21px;margin:0}p{margin:6px 0;font-size:14px;color:#516283}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:22px}
+section>div{padding:12px 0}section{min-width:0;width:100%;max-width:430px;margin:auto}
+a,button{color:#204fb1;font:600 14px system-ui;text-decoration:none}
+button{border:none;background:white;border-radius:12px;cursor:pointer;padding:12px}
+iframe{width:100%;height:clamp(670px,calc(100dvh - 146px),880px);border:0;border-radius:24px;box-shadow:0 6px 22px #17254114;background:#fff}
+main:has(section:only-child){max-width:390px;margin:auto;grid-template-columns:1fr}
+@media(max-width:1400px){main{grid-template-columns:repeat(2,minmax(0,1fr))}section{max-width:430px;width:100%;margin:auto}}
+@media(max-width:750px){main{grid-template-columns:1fr}section{max-width:430px;width:100%;margin:auto}}
+</style>
+<header><div><h1>В СЛОВЕ · Чтение на сегодня</h1><p>Демонстрационные данные. В каждом окне можно читать и ставить отметки.</p></div>
+<button onclick="location.reload()">Сбросить отметки</button></header>
+<main></main>
+<script>
+const params=new URLSearchParams(location.search);
+if(location.port !== "8001" || !["localhost", "127.0.0.1"].includes(location.hostname)) {
+  document.body.textContent = "Для локального сравнения запустите python3 tests/preview_homes.py и откройте http://localhost:8001/tests/homes.html";
+} else for(const [key,name] of [["spread","Развороты"],["living","Живая книга"],["trail","Маршрут"],["focus","Маяк"],["books","Книжная полка"]]){
+  if(params.has("home") && key!==params.get("home"))continue;
+  const theme=params.get("theme")==="dark"?"dark":"light";
+  const url="/?home="+key+"&theme="+theme+(params.get("sample")==="read"?"&sample=read":"");
+  const section=document.createElement("section");
+  section.innerHTML='<div><b>'+name+'</b><a href="'+url+'" target="_blank" rel="noopener">Открыть ↗</a></div><iframe title="'+name+'" src="'+url+'"></iframe>';
+  document.querySelector("main").append(section);
+}
+</script>
+</html>

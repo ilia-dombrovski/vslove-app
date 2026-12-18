@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -30 192 192">
+  <g id="page">
+    <path fill="#ed921f" d="M8 28Q8 19 16 19L76 39V108Q56 96 17 97Q8 97 8 87Z"/>
+    <path fill="#ffca59" d="M15 13Q15 4 23 6Q62 12 76 33V103Q64 89 23 86Q15 85 15 77Z"/>
+  </g>
+  <use href="#page" transform="translate(160) scale(-1 1)"/>
+  <g fill="#e7891c">
+    <rect x="44" y="118" width="18" height="18" rx="4"/>
+    <rect x="71" y="118" width="18" height="18" rx="4"/>
+    <rect x="100" y="120" width="14" height="14" rx="2" fill="none" stroke="#e7891c" stroke-width="4"/>
+  </g>
+</svg>

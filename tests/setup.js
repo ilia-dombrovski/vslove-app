@@ -2,7 +2,7 @@ const SystemDate = Date;
 window.testDay = 28;
 window.Date = class extends SystemDate {
   constructor(...args) {
-    super(...(args.length ? args : [new SystemDate(2026, 8, window.testDay, 12).getTime()]));
+    super(...(args.length ? args : [new SystemDate(2026, 8, window.testDay, window.testHour?.() ?? 12).getTime()]));
   }
 
   static now() {
