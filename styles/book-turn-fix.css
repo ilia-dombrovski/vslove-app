@@ -23,3 +23,37 @@ body[data-page="home"] .reading-book-page:not(.scroll-page).reading-page-turn .r
   transform-style:preserve-3d;
   perspective-origin:50% 50%;
 }
+
+
+/* Consistent weight and typography for every reading schedule heading. */
+body[data-page="home"] .reading-testament-head .reading-schedule-title,
+body[data-page="home"] #testaments .reading-testament-head .reading-schedule-title,
+body[data-page="home"] .reading-extra-shell .reading-testament-head .reading-schedule-title{
+  font-family:var(--body);font-size:clamp(.83rem,3.65vw,1.05rem);
+  font-weight:700;line-height:1.2;color:inherit;
+}
+body[data-page="home"] .reading-testament-head .reading-schedule-title>span:last-child{
+  font:inherit;font-weight:inherit;color:inherit;
+}
+/* The current and following passages in a single-Testament plan must match. */
+body[data-page="home"] .scroll-pair .single-testament-scrolls .scroll-ink .scroll-ref,
+body[data-page="home"] .scroll-pair .single-testament-scrolls .scroll-ink .scroll-ref :is(.name,.reading-segment-link){
+  font-family:var(--body);font-size:clamp(15px,4vw,18px);
+  font-weight:600;line-height:1.22;
+}
+body[data-page="home"] .scroll-pair .single-testament-scrolls .next-bible-roll{opacity:1}
+/* Animate both scrolls together, including the outgoing text on each scroll. */
+body[data-page="home"] .scroll-pair .single-testament-page.reading-page-turn .single-testament-scrolls .scroll-paper>.scroll-ink:not(.scroll-old){
+  animation:rollIn 1s cubic-bezier(.45,0,.2,1) both!important;
+  pointer-events:none;
+}
+body[data-page="home"] .scroll-pair .single-testament-page.reading-page-turn .single-testament-scrolls .scroll-paper>.scroll-old{
+  animation:rollOut 1s cubic-bezier(.45,0,.2,1) both!important;
+  pointer-events:none;
+}
+body[data-page="home"] .scroll-pair .single-testament-page.reading-page-turn.reading-page-reverse .single-testament-scrolls .scroll-paper>.scroll-ink:not(.scroll-old){
+  animation-direction:reverse!important;
+}
+body[data-page="home"] .scroll-pair .single-testament-page.reading-page-turn.reading-page-reverse .single-testament-scrolls .scroll-paper>.scroll-old{
+  animation-direction:reverse!important;
+}
