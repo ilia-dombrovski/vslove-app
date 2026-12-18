@@ -243,13 +243,17 @@ function mountMinistryBook(page,S,k,st,view,passage,primary,btn){
   mountReadingActions(page,view,btn,view.doneToday?refStr(passage(view.last)):"",()=>primary?undoMark(k,view.last):xUndo(id,k));
 }
 function renderReadingSchedule(grid,S,primary){
-  const id=S.id,paired=S.keys.length===2,keys=paired?["ot","nt"]:S.keys;
+  const id=S.id,paired=S.keys.length===2,keys=paired?["nt","ot"]:S.keys;
   const mapKey=readingMapKey(id,paired?"both":keys[0]),open=xmapOpen.has(mapKey),choices=[];
   grid.classList.add("scroll-pair");
   grid.classList.toggle("single-scroll",!paired);
   const head=el("header","thead reading-testament-head"),actions=el("div","reading-actions");
   const name=id==="spb"?"Расписание церкви":primary?S.name:xName(id),def=S.def||xDef(id);
-  head.append(readingScheduleTitle(id,name,def));
+  if(paired)head.append(readingScheduleTitle(id,name,def));
+  else{
+    const title=el("div","tht");title.append(el("b",null,name));
+    head.append(readingScheduleIcon(id,def),title);
+  }
   actions.append(xmapBtn(mapKey));head.append(actions);grid.append(head);
   const pace=primary&&!open?paceSeries():null;
   for(const k of keys){
@@ -262,7 +266,7 @@ function renderReadingSchedule(grid,S,primary){
     if(passage(p).book)choices.push({k,p,x:passage(p),label});
     if(open)continue;
     const card=el("div","tcard reading-testament-card");
-    card.setAttribute("role","group");card.setAttribute("aria-label",label);grid.append(card);
+    card.setAttribute("role","group");card.setAttribute("aria-label",label);card.classList.add(k==="ot"?"reading-ot-card":"reading-nt-card");grid.append(card);
     const page=readingPage(id,k,view),key=page.dataset.readingKey;
     card.append(page);
     const x=passage(view.shown),done=view.doneToday||view.finished;
