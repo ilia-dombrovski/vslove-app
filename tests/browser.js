@@ -938,6 +938,41 @@
     element("#testaments .tcard:nth-of-type(2) .undolink").click();equal(refs(),before);
   });
 
+  await run("После подтверждения кнопка делится на Прочитал и квадратную отмену справа",()=>{
+    const page=()=>element("#testaments .tcard:first-of-type .scroll-page");
+    const button=()=>page().querySelector(".tbtn");
+    const control=()=>page().querySelector(".reading-undo-btn");
+    const orig=button().textContent;
+    const full=button().getBoundingClientRect().width;
+    equal(control(),null);
+    button().click();
+    equal(button().textContent,"Нажмите ещё раз");
+    equal(control(),null);
+    equal(app.getState().nt.read,[]);
+    button().click();
+    equal(app.getState().nt.read,[0]);
+    equal(button().textContent,orig);
+    equal(button().disabled,false);
+    equal(control().getAttribute("aria-label").startsWith("Отменить последнюю отметку:"),true);
+    const left=button().getBoundingClientRect(),right=control().getBoundingClientRect();
+    equal(Math.round(right.width),44);
+    equal(Math.round(right.height),44);
+    equal(Math.round(left.height),44);
+    equal(Math.round(left.top),Math.round(right.top));
+    equal(right.left>left.right,true);
+    equal(Math.round(right.right-left.left),Math.round(full));
+    equal(element("#testaments .tcard:nth-of-type(2)").querySelector(".reading-undo-btn"),null);
+    mark(1);
+    equal(app.getState().nt.read,[0,1]);
+    control().click();
+    equal(app.getState().nt.read,[0]);
+    equal(!!control(),true);
+    control().click();
+    equal(app.getState().nt.read,[]);
+    equal(control(),null);
+    equal(Math.round(button().getBoundingClientRect().width),Math.round(full));
+  });
+
   await run("Книга показывает следующий отрывок и поддерживает отмену",()=>{
     singleBook();
     const card=()=>element("#xCards .single-bible-card");
@@ -947,8 +982,12 @@
     const next=card().querySelector(".reading-book-preview").href;
     markBook();
     equal(ref()!==before,true);equal(ref(),next);
-    equal(card().querySelector(".book-done").textContent.trim(),"✓");
+    equal(card().querySelector(".reading-undo-btn").title,"Отменить последнюю отметку");
     equal(card().querySelector(".reading-book-page").classList.contains("reading-page-turn"),!window.OgonekProgressVisual.reduceReadingMotion());
+    const markBounds=card().querySelector(".tbtn").getBoundingClientRect(),undoBounds=card().querySelector(".reading-undo-btn").getBoundingClientRect();
+    equal(Math.round(markBounds.top),Math.round(undoBounds.top));
+    equal(Math.round(undoBounds.width),44);
+    equal(Math.round(undoBounds.height),44);
     card().querySelector(".undolink").click();
     equal(ref(),before);
     equal(card().querySelector(".reading-book-page").classList.contains("reading-page-reverse"),!window.OgonekProgressVisual.reduceReadingMotion());
@@ -999,9 +1038,9 @@
       equal(card().querySelectorAll(".reading-actions .vbtn").length,1);
       window.ogPlanMark(id);
       equal(paper(),orig);
-      equal(!!card().querySelector(".book-done"),true);
+      equal(!!card().querySelector(".reading-undo-btn"),true);
       window.ogPlanUndo(id);
-      equal(card().querySelector(".book-done"),null);
+      equal(card().querySelector(".reading-undo-btn"),null);
       card().querySelector(".xmapbtn").click();
       equal(!!card().querySelector(".xmap"),true);
     }
@@ -1255,17 +1294,17 @@
     equal(document.querySelectorAll("#xCards .single-bible-card .flame").length,0);
     equal(document.querySelector(selector),null);
     equal(document.querySelector("#xCards .xcard .reading-head .xhr"),null);
-    equal(document.querySelector("#xCards .single-bible-card .book-done"),null);
+    equal(document.querySelector("#xCards .single-bible-card .reading-undo-btn"),null);
     window.ogPlanMark(id);
     equal(document.querySelector(selector),null);
     equal(document.querySelector("#heroFlame").classList.contains("off"),true);
-    equal(element("#xCards .single-bible-card .book-done").textContent.trim(),"✓");
+    equal(element("#xCards .single-bible-card .reading-undo-btn").title,"Отменить последнюю отметку");
     equal(element("#xCards .single-bible-card .tbtn").disabled,false);
     equal(document.querySelector("#xCards .single-bible-card .reading-book-footer"),null);
     element("#xCards .single-bible-card .reading-book-page .undolink").click();
     equal(document.querySelector(selector),null);
     equal(document.querySelector("#heroFlame").classList.contains("off"),true);
-    equal(document.querySelector("#xCards .single-bible-card .book-done"),null);
+    equal(document.querySelector("#xCards .single-bible-card .reading-undo-btn"),null);
   });
 
   await run("Расписание двух Заветов: название и кнопки в одной строке, без меток", () => {

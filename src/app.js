@@ -147,7 +147,7 @@ function mountReadingSpread(page,view,active,preview,next,button){
     const content=el("div","reading-book-content");
     content.append(...leaf.childNodes);leaf.append(content);
   }
-  spread.append(active,preview);page.append(spread,button);
+  spread.append(active,preview);page.append(spread);
   if(!snapshot||reduceReadingMotion())return;
   const reverse=!!snapshot.reverse;
   if(reverse?view.shown>=snapshot.from:(view.finished||view.shown!==snapshot.next||view.shown<=snapshot.from))return;
@@ -192,7 +192,7 @@ function mountSingleBook(page,S,k,st,view,passage,primary,delta,btn){
   const date=primary?planDate(view.shown):add(S.start,view.shown);
   const title=view.finished?"Завершено":delta<0?"Догнать":date>today()?"Заранее":"Сегодня";
   mountReadingSpread(page,view,leaf(view.shown,title,false),next<0?null:leaf(next,"Следующий",true),next,btn);
-  if(view.doneToday)page.classList.add("has-compact-undo");
+
 }
 function readingScheduleIcon(id,def){
   const icon=icoEl(id==="spb"?"flame":myEmb(def));icon.classList.add("reading-schedule-icon");icon.setAttribute("aria-hidden","true");return icon;
@@ -260,14 +260,18 @@ function renderReadingSchedule(grid,S,primary){
         const link=readingLeaf(x,"tlink scroll-ref");link.append(...leafRefs(x));ink.append(link);
       }
       ink.append(el("div","scroll-pace"+(delta<0?" negative":delta>0?" positive":""),view.finished?"Все отрывки":delta?fmtAhead(delta)+" "+daysWord(Math.abs(delta)):"По плану"));
-      page.append(roll,btn);
+      page.append(roll);
     }
+    const marks=el("div","scroll-mark-actions"+(view.doneToday?" has-undo":""));
+    marks.append(btn);
     if(view.doneToday){
-      const undo=el("button","linkbtn undolink","Отменить");undo.type="button";
-      if(!paired)undo.prepend(el("span","book-done","✓ "));
+      const undo=el("button","undolink reading-undo-btn");undo.type="button";
       undo.setAttribute("aria-label","Отменить последнюю отметку: "+refStr(passage(view.last)));
-      undo.addEventListener("click",()=>primary?undoMark(k,view.last):xUndo(id,k));page.append(undo);
+      undo.title="Отменить последнюю отметку";
+      undo.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-2"/></svg>';
+      undo.addEventListener("click",()=>primary?undoMark(k,view.last):xUndo(id,k));marks.append(undo);
     }
+    page.append(marks);
     if(!primary&&S.ms&&!done&&np<xCut(id,S)){
       const n=xLateUnits(id,k);
       if(n>1){
