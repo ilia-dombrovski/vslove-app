@@ -2012,9 +2012,9 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 
 /* Balanced four-row layout in paired Bible scrolls: status, current link, next passage, pace. */
 .scroll-pair:not(.single-scroll) .scroll-ink:has(.scroll-next-caption){
-  display:grid;grid-template-rows:minmax(18px,auto) minmax(27px,auto) minmax(27px,auto) minmax(18px,auto);
-  align-content:space-evenly;justify-items:center;row-gap:2px;
-  padding:10px 6px;box-sizing:border-box;
+  display:grid;grid-template-rows:minmax(14px,auto) minmax(22px,auto) minmax(24px,auto) minmax(14px,auto);
+  align-content:space-evenly;justify-items:center;row-gap:8px;
+  padding:5px 6px;box-sizing:border-box;
 }
 .scroll-pair:not(.single-scroll) .scroll-ink:has(.scroll-next-caption)>.scroll-status,
 .scroll-pair:not(.single-scroll) .scroll-ink:has(.scroll-next-caption)>.scroll-pace{margin:0;align-self:center;line-height:1.15}
