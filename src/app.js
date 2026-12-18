@@ -301,10 +301,10 @@ function renderReadingSchedule(grid,S,primary){
     const roll=el("div","bible-roll"),paper=el("div","scroll-paper"),ink=el("div","scroll-ink");
     if(!done&&x.book)roll.classList.add("needs-reading");
     roll.append(el("i","scroll-rod"),paper,el("i","scroll-rod"));paper.append(ink);
-    const status=el("div","scroll-status"+(done?" positive":delta<0?" negative":""));
-    if(done)status.append(el("span","scroll-tick","✓ "));
-    status.append(view.finished?"Завершено":view.doneToday?"Прочитано":delta<0?"Догнать":(primary?planDate(np):add(S.start,np))>today()?"Заранее":"Сегодня");
-    ink.append(status);
+    const date=primary?planDate(view.shown):add(S.start,view.shown);
+    const current=today();
+    const labelText=view.finished?"Завершено":date<current?"Догнать":date>current?"Заранее":"Сегодня";
+    ink.append(el("div","scroll-status"+(view.finished?" positive":date<current?" negative":""),labelText));
     if(x.book){
       const link=readingLeaf(x,"tlink scroll-ref");link.append(...leafRefs(x));ink.append(link);
     }
