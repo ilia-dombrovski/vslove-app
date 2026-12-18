@@ -1901,8 +1901,6 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 .scroll-ink .scroll-ref.tlink{display:flex;align-items:center;min-height:0;max-width:100%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:2px 0;margin:0;background:none;border:none;border-radius:0;box-shadow:none}
 .scroll-ink .scroll-ref :is(.name,.reading-segment-link){font:750 clamp(15px,4vw,18px)/1.22 var(--body);color:#213960;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere;white-space:normal}
 .scroll-ink .scroll-pace{font-size:13px}
-.scroll-pair .scroll-ink .vbtn{margin:0;min-height:28px;padding:2px 10px 2px 5px;background:#d3a04d22;border:1px solid #a87b3b99;color:#704618!important;box-shadow:none;animation:none!important;font-size:12px}
-.scroll-ink .vbtn .vbq{width:17px;height:17px;font-size:12px}
 .scroll-pair .scroll-page.reading-page-turn .scroll-ink{animation:rollIn 1s cubic-bezier(.45,0,.2,1) both!important;pointer-events:none}
 .scroll-pair .scroll-page.reading-page-turn .scroll-old{animation-name:rollOut!important}
 .scroll-pair .scroll-page.reading-page-turn .scroll-rod{animation:rollLight 1s ease-in-out both!important}
@@ -1911,3 +1909,26 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 @keyframes rollOut{from{transform:translateY(0)}to{transform:translateY(calc(-1 * var(--roll-offset,100%)))}}
 @keyframes rollLight{50%{filter:brightness(1.13)}}
 #testaments.scroll-pair .scroll-ref,#testaments.scroll-pair .scroll-ref *{touch-action:pan-y}
+
+.reading-schedule-grid.scroll-pair.single-scroll{grid-template-columns:minmax(0,1fr)}
+.scroll-pair .tht{flex:1;min-width:0;overflow-wrap:anywhere}
+.scroll-pair .scroll-page[data-book-kind="life-study"] .scroll-paper{background:linear-gradient(90deg,#9aaf79,#dce6cd 10%,#f0f3db 50%,#dce6cd 90%,#9aaf79)}
+.scroll-pair .scroll-page[data-book-kind="ministry"] .scroll-paper{background:linear-gradient(90deg,#99adc2,#dce5ef 10%,#edf4ff 50%,#dce5ef 90%,#99adc2)}
+.scroll-ink .scroll-ref.tlink{flex-direction:column;justify-content:flex-start;gap:3px}
+.scroll-page .mspage-card .mspage-strip{flex:none;width:100%}
+.scroll-page .mspage-card .mspage-strip button:first-child{margin-left:auto}
+.scroll-page .mspage-card .mspage-strip button:last-child{margin-right:auto}
+.scroll-pair .scroll-map{min-width:0}
+.scroll-pair .paired-track-map{padding-inline:0}
+.scroll-pair .paired-track-map .cmrow{grid-template-columns:34px repeat(2,minmax(0,1fr));padding-inline:0;gap:4px}
+.paired-track-map .cmhead{font-size:clamp(11px,3.2vw,14px);text-align:center}
+.paired-track-map .cmrow .sref{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.paired-track-map .cmrow .cmref i{white-space:normal}
+.paired-track-map .cmrow .sitem{gap:2px;justify-content:space-between}
+.scroll-choice{width:min(90vw,380px);box-sizing:border-box;padding:18px;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink)}
+.scroll-choice::backdrop{background:#05081ab3}
+.scroll-choice h2{font-size:1.1rem;margin:0}
+.scroll-option{display:grid;gap:4px;text-align:left;width:100%;margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink)}
+.scroll-option span{color:var(--link)}
+.scroll-option:is(:hover,:focus-visible){border-color:var(--link)}
+@media(max-width:410px){.scroll-pair .reading-actions .vbtn .vbq{display:none}.scroll-pair .reading-actions button{padding-inline:5px}}
