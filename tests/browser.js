@@ -78,51 +78,45 @@
   // The main suite runs with reduced motion. Exercise the real CSS animation
   // separately so a removed first-page turn cannot silently pass in CI.
   if (new URLSearchParams(location.search).has("motion")) {
-    await run("Первая отметка перелистывает страницу за секунду, затем подсвечивает правую", async () => {
+    await run("Первая отметка прокручивает один свиток и сохраняет второй", async () => {
       equal(window.OgonekProgressVisual.reduceMotion(), false);
       const page = () => element("#testaments .tcard:first-of-type .reading-book-page");
-      const ref = side => page().querySelector(".reading-book-" + side + " .name").textContent;
-      const outline = side => getComputedStyle(page().querySelector(".reading-book-" + side), "::after");
-      const first = ref("active"), next = ref("preview");
-      equal(outline("active").content, '""');
-      equal(outline("active").backgroundImage.includes("%23e1faff"), true);
-      equal(outline("preview").content, "none");
-      const initialButton = page().querySelector(".tbtn");
+      const ref=()=>page().querySelector(".scroll-ref .name").textContent;
+      const first=ref(),other=element("#testaments .tcard:nth-of-type(2) .scroll-ref .name").textContent;
+      const initialButton=page().querySelector(".tbtn");
+
       initialButton.click();
       equal(app.getState().nt.read, []);
       equal(page().classList.contains("reading-page-turn"), false);
       initialButton.click();
       const turning = page();
       equal(turning.classList.contains("reading-page-turn"), true);
-      equal(turning.querySelectorAll(".reading-turn-overlay").length, 2);
-      equal(getComputedStyle(turning.querySelector(".reading-turn-old-right")).animationName, "readingRightFold");
-      equal(getComputedStyle(turning.querySelector(".reading-book-active")).animationName, "readingLeftUnfold");
-      equal(getComputedStyle(turning.querySelector(".reading-book-active")).animationDuration, "1s");
-      equal(getComputedStyle(turning.querySelector(".reading-turn-old-left")).visibility, "visible");
-      equal(getComputedStyle(turning.querySelector(".reading-turn-old-left")).opacity, "1");
+      equal(getComputedStyle(turning.querySelector(".scroll-ink")).animationName,"rollIn");
+      equal(getComputedStyle(turning.querySelector(".scroll-old")).animationName,"rollOut");
+      equal(turning.querySelector(".scroll-old .name").textContent,first);
+      equal(element("#testaments .tcard:nth-of-type(2) .scroll-ref .name").textContent,other);
+      equal(document.querySelectorAll("#testaments .reading-page-turn").length,1);
+
       const locked = turning.querySelector(".tbtn");
       equal(locked.getAttribute("aria-disabled"), "true");
       locked.click(); locked.click();
       equal(app.getState().nt.read, [0]);
       await new Promise(resolve => setTimeout(resolve, 1150));
       equal(page().classList.contains("reading-page-turn"), false);
-      equal(page().querySelectorAll(".reading-turn-overlay").length, 0);
-      equal(ref("active"), first);
-      equal(ref("preview"), next);
-      equal(outline("active").content, "none");
-      equal(outline("preview").content, '""');
-      equal(outline("preview").backgroundImage.includes("%23e1faff"), true);
-      equal(page().querySelector(".tbtn").hasAttribute("aria-disabled"), false);
-      equal(page().querySelector(".reading-page-check").textContent, "✓");
+      equal(page().querySelector(".scroll-old"),null);
+      const next=ref();equal(next!==first,true);
+      equal(page().querySelector(".tbtn").hasAttribute("aria-disabled"),false);
+      equal(page().querySelector(".scroll-tick").textContent.trim(),"✓");
+
       mark(1);
       equal(page().classList.contains("reading-page-turn"), true);
-      equal(ref("active"), next);
+      equal(ref()!==next,true);
       await new Promise(resolve => setTimeout(resolve, 1150));
       page().querySelector(".undolink").click();
       equal(page().classList.contains("reading-page-reverse"), true);
       await new Promise(resolve => setTimeout(resolve, 1150));
-      equal(ref("active"), first);
-      equal(ref("preview"), next);
+      equal(ref(),next);
+
     });
     await run("Первое чтение дополнительного расписания также перелистывает книгу", async () => {
       const id = "test-motion-extra";
@@ -146,11 +140,10 @@
         mark(1);
         equal(app.getState().nt.read,[0]);
         equal(page().classList.contains("reading-page-turn"),true);
-        equal(page().querySelectorAll(".reading-turn-overlay").length,2);
-        equal(getComputedStyle(page().querySelector(".reading-turn-old-left")).display!=="none",true);
-        equal(getComputedStyle(page().querySelector(".reading-turn-old-right")).animationName,"readingRightFold");
-        equal(getComputedStyle(page().querySelector(".reading-book-active")).animationName,"readingLeftUnfold");
-        equal(getComputedStyle(page().querySelector(".reading-book-active")).animationDuration,"1s");
+        equal(getComputedStyle(page().querySelector(".scroll-old")).animationName,"rollOut");
+        equal(getComputedStyle(page().querySelector(".scroll-ink")).animationName,"rollIn");
+        equal(getComputedStyle(page().querySelector(".scroll-ink")).animationDuration,"1s");
+
         equal(document.querySelector(".reading-spark-flight"),null);
         equal(document.querySelector("canvas.sparks"),null);
         await new Promise(resolve=>setTimeout(resolve,1150));
@@ -159,8 +152,9 @@
         await new Promise(resolve=>setTimeout(resolve,1150));
         page().querySelector(".undolink").click();
         equal(page().classList.contains("reading-page-reverse"),true);
-        equal(getComputedStyle(page().querySelector(".reading-turn-old-left")).animationName,"readingRightFold");
-        equal(getComputedStyle(page().querySelector(".reading-book-preview")).animationName,"readingLeftUnfold");
+        equal(getComputedStyle(page().querySelector(".scroll-old")).animationName,"rollOut");
+        equal(getComputedStyle(page().querySelector(".scroll-ink")).animationName,"rollIn");
+
         await new Promise(resolve=>setTimeout(resolve,1150));
         equal(page().classList.contains("reading-page-turn"),false);
         equal(app.getState().nt.read,[0]);
@@ -844,8 +838,9 @@
       button.click();button.click();
       const page=element("#testaments .tcard .reading-book-page");
       equal(page.classList.contains("reading-page-turn"),true);
-      equal(getComputedStyle(page.querySelector(".reading-book-active")).animationName,"readingLeftUnfold");
-      equal(getComputedStyle(page.querySelector(".reading-turn-old-right")).animationName,"readingRightFold");
+      equal(getComputedStyle(page.querySelector(".scroll-ink")).animationName,"rollIn");
+      equal(getComputedStyle(page.querySelector(".scroll-old")).animationName,"rollOut");
+
       equal([...document.querySelectorAll("canvas.sparks")].some(n=>!before.has(n)),true);
       equal(!!document.querySelector(".reading-spark-flight"),true);
       await new Promise(resolve=>setTimeout(resolve,1150));
@@ -928,39 +923,56 @@
     equal(app.getState().xp, xp + 5);
   });
 
+  function singleBook(){
+    window.ogPlanAdd({id:"test-book",name:"Матфей",books:["Мф."],start:app.today(),by:"chapters",amount:1});
+  }
+  function markBook(){
+    const b=element("#xCards .single-bible-card .tbtn");b.click();b.click();
+  }
+  await run("Свитки компактны, при отметке меняется только выбранный Завет",()=>{
+    const refs=()=>[...document.querySelectorAll("#testaments .scroll-ink:not(.scroll-old) .scroll-ref")].map(x=>x.textContent);
+    const before=refs();equal(before.length,2);
+    equal(element("#testaments .bible-roll").offsetHeight,138);
+    mark(2);equal(refs()[0],before[0]);equal(refs()[1]!==before[1],true);
+    equal(app.getState().nt.read,[]);equal(app.getState().ot.read,[0]);
+    element("#testaments .tcard:nth-of-type(2) .undolink").click();equal(refs(),before);
+  });
+
   await run("После отметки открывается следующий отрывок без отдельной награды", () => {
-    const first = element("#testaments .reading-book-active .name").textContent;
-    const next = element("#testaments .reading-book-preview .name").textContent;
-    mark(1);
-    equal(element("#testaments .reading-book-active .label").textContent,"Прочитано сегодня");
-    equal(element("#testaments .reading-book-active .name").textContent,first);
-    equal(element("#testaments .reading-book-preview .name").textContent,next);
-    equal(element("#testaments .reading-book-preview .label").textContent,"Следующий");
-    equal(getComputedStyle(element("#testaments .reading-book-preview"),"::after").content,'""');
-    equal(getComputedStyle(element("#testaments .reading-book-active"),"::after").content,"none");
-    equal(element("#testaments .reading-book-page>.reading-ahead-hint").textContent,"+1 день");
-    equal(document.querySelector("#testaments .reading-book-spread .reading-ahead-hint"),null);
-    equal(getComputedStyle(element("#testaments .reading-book-page>.reading-ahead-hint")).gridColumnStart,"2");
-    equal(getComputedStyle(element("#testaments .reading-book-page>.reading-ahead-hint")).gridRowStart,"3");
-    equal(element("#testaments .reading-book-active .reading-page-check").textContent,"✓");
-    const page=element("#testaments .reading-book-page");
+    singleBook();
+    const first = element("#xCards .single-bible-card .reading-book-active .name").textContent;
+    const next = element("#xCards .single-bible-card .reading-book-preview .name").textContent;
+    markBook();
+    equal(element("#xCards .single-bible-card .reading-book-active .label").textContent,"Прочитано сегодня");
+    equal(element("#xCards .single-bible-card .reading-book-active .name").textContent,first);
+    equal(element("#xCards .single-bible-card .reading-book-preview .name").textContent,next);
+    equal(element("#xCards .single-bible-card .reading-book-preview .label").textContent,"Следующий");
+    equal(getComputedStyle(element("#xCards .single-bible-card .reading-book-preview"),"::after").content,'""');
+    equal(getComputedStyle(element("#xCards .single-bible-card .reading-book-active"),"::after").content,"none");
+    equal(element("#xCards .single-bible-card .reading-book-page>.reading-ahead-hint").textContent,"+1 день");
+    equal(document.querySelector("#xCards .single-bible-card .reading-book-spread .reading-ahead-hint"),null);
+    equal(getComputedStyle(element("#xCards .single-bible-card .reading-book-page>.reading-ahead-hint")).gridColumnStart,"2");
+    equal(getComputedStyle(element("#xCards .single-bible-card .reading-book-page>.reading-ahead-hint")).gridRowStart,"3");
+    equal(element("#xCards .single-bible-card .reading-book-active .reading-page-check").textContent,"✓");
+    const page=element("#xCards .single-bible-card .reading-book-page");
     equal(page.querySelector(".reading-completed-btn").textContent,"Прочитано ✓");
     equal(page.querySelector(".reading-completed-btn").disabled,true);
     equal(page.querySelector(".tbtn").disabled,false);
     equal(getComputedStyle(page.querySelector(".reading-completed-btn")).gridColumnStart,"1");
     equal(getComputedStyle(page.querySelector(".tbtn")).gridColumnStart,"2");
-    equal(document.querySelector("#testaments .reading-book-footer"),null);
-    equal(document.querySelector("#testaments .reading-book-status"),null);
-    element("#testaments .reading-book-page .undolink").click();
-    equal(document.querySelector("#testaments .reading-page-check"),null);
-    equal(document.querySelector("#testaments .reading-completed-btn"),null);
+    equal(document.querySelector("#xCards .single-bible-card .reading-book-footer"),null);
+    equal(document.querySelector("#xCards .single-bible-card .reading-book-status"),null);
+    element("#xCards .single-bible-card .reading-book-page .undolink").click();
+    equal(document.querySelector("#xCards .single-bible-card .reading-page-check"),null);
+    equal(document.querySelector("#xCards .single-bible-card .reading-completed-btn"),null);
     equal(document.querySelector("#freezeChip"),null);
     equal(/замороз/i.test(element("#howCard").textContent),false);
   });
 
   await run("Даты и отрывки выровнены и не пересекают изогнутый край листа", () => {
-    mark(1);
-    const original=element("#testaments .reading-book-page");
+    singleBook();
+    markBook();
+    const original=element("#xCards .single-bible-card .reading-book-page");
     const host=document.createElement("div");host.style.cssText="position:absolute;left:0;top:0;visibility:hidden";
     document.body.append(host);
     try {
@@ -998,8 +1010,9 @@
 
   await run("Компактная главная сохраняет размер книги и доступные кнопки", () => {
     const hero=element(".reading-hero-shell"),appBox=element(".app");
-    const page=element("#testaments .reading-book-page"),leaf=page.querySelector(".reading-book-active");
-    equal(getComputedStyle(leaf).minHeight,"126px");
+    const page=element("#testaments .scroll-page");
+    equal(page.querySelector(".bible-roll").offsetHeight,138);
+
     equal(parseFloat(getComputedStyle(page.querySelector(".tbtn")).minHeight)>=44,true);
     if(innerWidth<=480){
       equal(getComputedStyle(appBox).rowGap,"10px");
@@ -1011,7 +1024,8 @@
   });
 
   await run("Левая страница не гаснет при перелистывании книги", async () => {
-    const active=element("#testaments .tcard:first-of-type .reading-book-active");
+    singleBook();
+    const active=element("#xCards .single-bible-card .tcard:first-of-type .reading-book-active");
     const oldRef=active.querySelector(".name").textContent;
     equal(getComputedStyle(active).opacity,"1");
     equal(getComputedStyle(active).backgroundImage.includes("data:image/svg+xml"),true);
@@ -1020,15 +1034,15 @@
     equal(getComputedStyle(active).minHeight,"126px");
     equal(parseFloat(getComputedStyle(active.querySelector(".name")).fontSize)>=17,true);
     equal(parseFloat(getComputedStyle(active.querySelector(".sub")).fontSize)>12,true);
-    equal(document.querySelector("#testaments .reading-book-page .reading-ahead-hint"),null);
-    mark(1);
-    const firstSpread=element("#testaments .tcard:first-of-type .reading-book-page");
+    equal(document.querySelector("#xCards .single-bible-card .reading-book-page .reading-ahead-hint"),null);
+    markBook();
+    const firstSpread=element("#xCards .single-bible-card .tcard:first-of-type .reading-book-page");
     equal(firstSpread.querySelector(".reading-book-active .name").textContent,oldRef);
     equal(firstSpread.classList.contains("reading-page-turn"),!window.OgonekProgressVisual.reduceReadingMotion());
     if(firstSpread.classList.contains("reading-page-turn"))await new Promise(resolve=>setTimeout(resolve,1150));
     const secondRef=firstSpread.querySelector(".reading-book-preview .name").textContent;
-    mark(1);
-    const page=element("#testaments .tcard:first-of-type .reading-book-page");
+    markBook();
+    const page=element("#xCards .single-bible-card .tcard:first-of-type .reading-book-page");
     const next=page.querySelector(".reading-book-active");
     equal(next.querySelector(".name").textContent,secondRef);
     equal(getComputedStyle(next).opacity,"1");
@@ -1051,9 +1065,9 @@
         equal(Math.abs(old.getBoundingClientRect().width-half)<2,true);
         equal(right.getBoundingClientRect().width<=half+2,true);
       }
-      const before=app.getState().nt.read.length+app.getState().ot.read.length;
+      const before=app.getState().plans["test-book"].nt.read.length;
       const button=page.querySelector(".tbtn");button.click();button.click();
-      equal(app.getState().nt.read.length+app.getState().ot.read.length,before);
+      equal(app.getState().plans["test-book"].nt.read.length,before);
       await new Promise(resolve=>setTimeout(resolve,700));
       equal(getComputedStyle(old).visibility,"visible");
       equal(getComputedStyle(old).opacity,"1");
@@ -1066,12 +1080,13 @@
   });
 
   await run("Отмена перелистывает книгу назад; +1 день появляется после первого отрывка", async () => {
-    const card=()=>element("#testaments .tcard:first-of-type");
+    singleBook();
+    const card=()=>element("#xCards .single-bible-card .tcard:first-of-type");
     const page=()=>card().querySelector(".reading-book-page");
     const ref=()=>page().querySelector(page().classList.contains("reading-two-buttons")?".reading-book-preview .name":".reading-book-active .name").textContent;
     const initial=ref();
     equal(page().querySelector(".reading-ahead-hint"),null);
-    mark(1);
+    markBook();
     equal(ref()===initial,false);
     equal(page().querySelector(".reading-ahead-hint").textContent,"+1 день");
     await new Promise(resolve=>setTimeout(resolve,1150));
@@ -1105,11 +1120,12 @@
   });
 
   await run("Цвет книги зависит от категории и сохраняется при перелистывании", async () => {
+    singleBook();
     window.ogPlanAdd({id:"test-color-ls",name:"Жизнеизучение Бытия",ms:160,start:app.today(),by:"pages",amount:1});
     window.ogPlanAdd({id:"test-color-book",name:"Нормальная христианская жизнь",ms:559,start:app.today(),by:"pages",amount:1});
     const page=(id)=>element('[data-schedule-id="'+id+'"] .reading-book-page');
     const paper=(p)=>getComputedStyle(p.querySelector(".reading-book-active")).backgroundImage;
-    const bible=element("#testaments .reading-book-page");
+    const bible=element("#xCards .single-bible-card .reading-book-page");
     equal(bible.dataset.bookKind,"bible");
     equal(paper(bible).includes("%23e7d8b8"),true);
     equal(page("test-color-ls").dataset.bookKind,"life-study");
@@ -1341,7 +1357,7 @@
     equal(!!document.querySelector("#heroFlame"),true);
     equal(document.querySelector("#xCards .single-bible-card .reading-head"),null);
     const primary=element("#testaments .tcard"),extra=element("#xCards .single-bible-card .tcard");
-    equal(Math.round(primary.getBoundingClientRect().width),Math.round(extra.getBoundingClientRect().width));
+    equal(primary.getBoundingClientRect().width<extra.getBoundingClientRect().width,true);
     equal(Math.round(element("#testaments").getBoundingClientRect().width),Math.round(element("#xCards .single-bible-card .reading-schedule-grid").getBoundingClientRect().width));
     equal(getComputedStyle(element("#testaments")).borderTopStyle,"solid");
     equal(document.querySelectorAll("#testaments>.tcard").length,2);
@@ -1353,11 +1369,11 @@
     equal(getComputedStyle(element("#testaments")).rowGap,getComputedStyle(element("#xCards .single-bible-card .reading-schedule-grid")).rowGap);
     equal(getComputedStyle(element("#testaments")).rowGap,"9px");
     equal(head.querySelector(".vbtn").parentElement===head.querySelector(".xmapbtn").parentElement,true);
-    element("#testaments .tcard .xmapbtn").click();
-    equal(!!document.querySelector("#testaments .tcard .single-track-map"),true);
+    element("#testaments .xmapbtn").click();
+    equal(document.querySelectorAll("#testaments .single-track-map").length,2);
     equal(document.querySelector("#testaments .tcard:first-of-type .reading-book-page"),null);
     equal(!!document.querySelector("#xCards .single-bible-card .reading-book-page"),true);
-    element("#testaments .tcard .xmapbtn").click();
+    element("#testaments .xmapbtn").click();
     element("#xCards .single-bible-card .xmapbtn").click();
     equal(!!document.querySelector("#xCards .single-bible-card .single-track-map"),true);
     equal(document.querySelector("#xCards .single-bible-card .reading-book-page"),null);
@@ -1381,14 +1397,15 @@
   await run("Расписание двух Заветов: название и кнопки в одной строке, без меток", () => {
     const verify=(grid,name)=>{
       const heads=[...grid.querySelectorAll(".reading-testament-head")];
-      equal(heads.length,2);
+      equal(heads.length,1);
       equal(grid.querySelectorAll(".reading-testament-badge,.reading-testament-head .tht").length,0);
       equal([...grid.querySelectorAll(".reading-schedule-title")].map(x=>x.textContent),[name]);
       equal(heads[0].querySelector(".reading-schedule-title").textContent,name);
-      equal(heads[1].querySelector(".reading-schedule-title"),null);
+      equal(grid.querySelectorAll(".scroll-paper .vbtn").length,2);
+      equal(grid.querySelectorAll(".xmapbtn").length,1);
       equal([...grid.querySelectorAll(".reading-testament-card")].map(c=>c.getAttribute("aria-label")).sort(),["Ветхий Завет","Новый Завет"]);
       for(const head of heads){
-        equal(!!head.querySelector(".reading-actions .vbtn"),true);
+        equal(!!head.querySelector(".reading-actions .vbtn"),false);
         equal(!!head.querySelector(".reading-actions .xmapbtn"),true);
         equal(getComputedStyle(head).alignItems,"center");
       }
@@ -1411,12 +1428,12 @@
     equal(getComputedStyle(grid).borderTopStyle,"solid");
     equal([...grid.querySelectorAll(".tcard")].every(c=>getComputedStyle(c).borderTopWidth==="0px"),true);
     equal(Math.round(grid.getBoundingClientRect().width),Math.round(element("#testaments").getBoundingClientRect().width));
-    equal(document.querySelector("#xCards .reading-page-check"),null);
+    equal(document.querySelector("#xCards .scroll-ink:not(.scroll-old) .scroll-tick"),null);
     window.ogPlanMark("test-shared-frame");
-    equal(document.querySelectorAll("#xCards .reading-book-active .reading-page-check").length,2);
-    equal(document.querySelector("#xCards .thead .reading-page-check"),null);
+    equal(document.querySelectorAll("#xCards .scroll-ink:not(.scroll-old) .scroll-tick").length,2);
+    equal(document.querySelector("#xCards .thead .scroll-ink:not(.scroll-old) .scroll-tick"),null);
     window.ogPlanUndo("test-shared-frame");
-    equal(document.querySelector("#xCards .reading-page-check"),null);
+    equal(document.querySelector("#xCards .scroll-ink:not(.scroll-old) .scroll-tick"),null);
   });
 
   await run("Пламя зависит только от главного расписания, один или два Завета", () => {

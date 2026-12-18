@@ -119,6 +119,8 @@ function markReadingPageTurn(id,k,from){
   const key=id+"|"+k;
   const old=[...document.querySelectorAll(".reading-book-page")].find(p=>p.dataset.readingKey===key);
   if(!old||Number(old.dataset.shown)!==from)return;
+  const ink=old.querySelector(".scroll-ink");
+  if(ink){readingPageTurns.set(key,{ink:ink.cloneNode(true),reverse:false});return}
   const left=old.querySelector(".reading-book-active"),right=old.querySelector(".reading-book-preview");
   if(!left||!right||Number(old.dataset.preview)<0)return;
   readingPageTurns.set(key,{from,next:Number(old.dataset.preview),height:old.querySelector(".reading-book-spread")?.offsetHeight||0,left:left.cloneNode(true),right:right.cloneNode(true)});
@@ -128,6 +130,8 @@ function markReadingPageReverse(id,k){
   const key=id+"|"+k;
   const old=[...document.querySelectorAll(".reading-book-page")].find(p=>p.dataset.readingKey===key);
   if(!old)return;
+  const ink=old.querySelector(".scroll-ink");
+  if(ink){readingPageTurns.set(key,{ink:ink.cloneNode(true),reverse:true});return}
   const left=old.querySelector(".reading-book-active"),right=old.querySelector(".reading-book-preview");
   if(!left||!right)return;
   readingPageTurns.set(key,{reverse:true,from:Number(old.dataset.shown),height:old.querySelector(".reading-book-spread")?.offsetHeight||0,left:left.cloneNode(true),right:right.cloneNode(true)});
@@ -235,6 +239,72 @@ function readingTestamentHeader(card,head,k,keys,id,name,def,label){
     head.append(title);
   }
 }
+function renderScrollPair(grid,S,primary){
+  const id=S.id,keys=["nt","ot"],mapKey=readingMapKey(id,"both");
+  grid.classList.add("scroll-pair");
+  const head=el("header","thead reading-testament-head"),actions=el("div","reading-actions");
+  actions.append(xmapBtn(mapKey));
+  head.append(readingScheduleTitle(id,id==="spb"?"Расписание церкви":primary?S.name:xName(id),S.def||xDef(id)),actions);
+  grid.append(head);
+  const pace=primary?paceSeries():null;
+  for(const k of keys){
+    const label=primary?T[k].label:S.labels[k];
+    const card=el("div","tcard reading-testament-card");
+    card.setAttribute("role","group");card.setAttribute("aria-label",label);grid.append(card);
+    if(xmapOpen.has(mapKey)){
+      card.classList.add("scroll-map");card.append(el("b",null,label),churchMapEl(k,primary?undefined:id));continue;
+    }
+    const st=primary?state[k]:xSt(id)[k],np=primary?nextP(k):xNext(id,k);
+    const view=readingPageState(np,S.plan.length,st.log.filter(e=>e.d===today()));
+    const passage=p=>primary?part(k,p):part2(S,k,p);
+    const page=readingPage(id,k,view),key=page.dataset.readingKey;
+    page.classList.add("scroll-page");card.append(page);
+    let delta;
+    if(primary)delta=pace[k].at(-1)||0;
+    else{
+      const cut=xCut(id,S),skip=new Set(st.skip||[]);
+      let due=0;
+      for(let i=0;i<Math.min(cut,S.plan.length);i++)if(!skip.has(i)&&passage(i).book)due++;
+      const count=new Set(st.read.filter(p=>!skip.has(p))).size;
+      const todayDue=cut>=0&&cut<S.plan.length&&!skip.has(cut)&&passage(cut).book;
+      delta=count-due-(todayDue&&count>due?1:0);
+    }
+    const roll=el("div","bible-roll"),paper=el("div","scroll-paper"),ink=el("div","scroll-ink");
+    roll.append(el("i","scroll-rod"),paper,el("i","scroll-rod"));paper.append(ink);
+    const x=passage(view.shown),done=view.doneToday||view.finished;
+    const status=el("div","scroll-status"+(done?" positive":delta<0?" negative":""));
+    if(done)status.append(el("span","scroll-tick","✓ "));
+    status.append(view.finished?"Завершено":view.doneToday?"Прочитано":delta<0?"Догнать":(primary?planDate(np):add(S.start,np))>today()?"Заранее":"Сегодня");
+    ink.append(status);
+    if(x.book){
+      const link=readingLeaf(x,"tlink scroll-ref");link.append(...leafRefs(x));ink.append(link);
+    }
+    ink.append(el("div","scroll-pace"+(delta<0?" negative":delta>0?" positive":""),view.finished?"Все отрывки":delta?fmtAhead(delta)+" "+daysWord(Math.abs(delta)):"По плану"));
+    if(x.book)ink.append(verseBtn(k,view.shown,x,primary?undefined:id));
+    const btn=el("button","tbtn",view.finished?"Прочитано ✓":readLabel());btn.type="button";
+    if(view.finished){btn.disabled=true;btn.classList.add("done")}
+    else{
+      if(!view.doneToday)btn.classList.add("nudge");
+      btn.setAttribute("aria-label",readLabel()+" — "+refStr(x));
+      confirmTap(btn,"Нажмите ещё раз",()=>primary?complete(k,np,btn):xMark(id,k,np,btn));
+    }
+    page.append(roll,btn);
+    if(view.doneToday){
+      const undo=el("button","linkbtn undolink","Отменить");undo.type="button";
+      undo.setAttribute("aria-label","Отменить последнюю отметку: "+refStr(passage(view.last)));
+      undo.addEventListener("click",()=>primary?undoMark(k,view.last):xUndo(id,k));page.append(undo);
+    }
+    const snap=readingPageTurns.get(key);readingPageTurns.delete(key);
+    if(!snap?.ink||reduceReadingMotion())continue;
+    const old=snap.ink;old.inert=true;old.setAttribute("aria-hidden","true");old.classList.add("scroll-old");
+    paper.append(old);page.classList.add("reading-page-turn");
+    if(snap.reverse)page.classList.add("reading-page-reverse");
+    btn.setAttribute("aria-disabled","true");
+    const finish=()=>{old.remove();page.classList.remove("reading-page-turn","reading-page-reverse");btn.removeAttribute("aria-disabled")};
+    ink.addEventListener("animationend",e=>{if(e.target===ink)finish()});
+    setTimeout(finish,1100);
+  }
+}
 function renderTestament(k){
   const t=today(), st=state[k], np=nextP(k);
   const todays=st.log.filter(x=>x.d===t),view=readingPageState(np,DAYS,todays);
@@ -278,7 +348,9 @@ function render(){
 
   $("howReadLabel").textContent=readLabel();
   const tg=$("testaments");tg.textContent="";
-  KEYS.forEach(k=>tg.append(renderTestament(k)));
+  tg.classList.remove("scroll-pair");
+  if(!SCHED.ms&&KEYS.length===2)renderScrollPair(tg,SCHED,true);
+  else KEYS.forEach(k=>tg.append(renderTestament(k)));
 
   $("planNow").textContent=SCHED.name;
   $("quizCard").hidden=!SCHED.spb;
@@ -2716,7 +2788,8 @@ function renderExtras(){
     card.dataset.scheduleId=id;
      if(id!=="spb"&&(state.finished||[]).some(f=>f.id===id&&!f.gone)){card.classList.add("xfin");card.append(el("p","xfinhint","🎉 Прочитано до конца! Сегодня ещё можно отменить отметку. Завтра расписание само уйдёт в завершённые расписания в «Статистике»."))}
     const tg=el("div","tgrid reading-schedule-grid");
-    S.keys.forEach(k=>{const tcd=el("div","tcard"),np=xNext(id,k),ti=dayNo(today())-dayNo(S.start),tod=xToday(id,k),done=tod.length>0;
+    if(!S.ms&&S.keys.length===2)renderScrollPair(tg,S,false);
+    else S.keys.forEach(k=>{const tcd=el("div","tcard"),np=xNext(id,k),ti=dayNo(today())-dayNo(S.start),tod=xToday(id,k),done=tod.length>0;
       const th=el("div","thead");
       if(!single)readingTestamentHeader(tcd,th,k,S.keys,id,name,xDef(id),S.labels[k]);
       else{
