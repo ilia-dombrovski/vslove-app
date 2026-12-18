@@ -106,7 +106,8 @@
       equal(page().querySelector(".scroll-old"),null);
       const next=ref();equal(next!==first,true);
       equal(page().querySelector(".tbtn").hasAttribute("aria-disabled"),false);
-      equal(page().querySelector(".scroll-tick").textContent.trim(),"✓");
+      equal(page().querySelector(".scroll-tick"),null);
+      equal(page().querySelector(".scroll-status").textContent,"Заранее");
 
       mark(1);
       equal(page().classList.contains("reading-page-turn"), true);
@@ -1425,12 +1426,24 @@
     equal(getComputedStyle(grid).borderTopStyle,"solid");
     equal([...grid.querySelectorAll(".tcard")].every(c=>getComputedStyle(c).borderTopWidth==="0px"),true);
     equal(Math.round(grid.getBoundingClientRect().width),Math.round(element("#testaments").getBoundingClientRect().width));
-    equal(document.querySelector("#xCards .scroll-ink:not(.scroll-old) .scroll-tick"),null);
+    const statuses=()=>[...document.querySelectorAll("#xCards .scroll-ink:not(.scroll-old) .scroll-status")].map(s=>s.textContent);
+    equal(statuses(),["Сегодня","Сегодня"]);
     window.ogPlanMark("test-shared-frame");
-    equal(document.querySelectorAll("#xCards .scroll-ink:not(.scroll-old) .scroll-tick").length,2);
-    equal(document.querySelector("#xCards .thead .scroll-ink:not(.scroll-old) .scroll-tick"),null);
+    equal(statuses(),["Заранее","Заранее"]);
+    equal(document.querySelector("#xCards .scroll-tick"),null);
     window.ogPlanUndo("test-shared-frame");
-    equal(document.querySelector("#xCards .scroll-ink:not(.scroll-old) .scroll-tick"),null);
+    equal(statuses(),["Сегодня","Сегодня"]);
+  });
+
+  await run("Свиток показывает дату непрочитанного отрывка при отставании",()=>{
+    const id="test-passage-status";
+    window.ogPlanAdd({id,name:"Матфей",books:["Мф."],start:"2026-09-26",by:"chapters",amount:1});
+    const status=()=>element("#xCards .scroll-ink:not(.scroll-old) .scroll-status").textContent;
+    equal(status(),"Догнать");
+    window.ogPlanMark(id);equal(status(),"Догнать");
+    window.ogPlanMarkNext(id);equal(status(),"Сегодня");
+    window.ogPlanMarkNext(id);equal(status(),"Заранее");
+    window.ogPlanUndo(id);equal(status(),"Сегодня");
   });
 
   await run("Пламя зависит только от главного расписания, один или два Завета", () => {
