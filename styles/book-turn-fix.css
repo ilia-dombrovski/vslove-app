@@ -1,0 +1,25 @@
+/* Turn only the paper of the current rounded book, never the legacy cover. */
+body[data-page="home"] .reading-book-page:not(.scroll-page).reading-page-turn .reading-book-spread > :is(.reading-book-active,.reading-turn-old-left){
+  background-image:var(--reading-sheet-left)!important;
+}
+body[data-page="home"] .reading-book-page:not(.scroll-page).reading-page-turn .reading-book-spread > :is(.reading-book-preview,.reading-turn-old-right){
+  background-image:var(--reading-sheet-right)!important;
+}
+body[data-page="home"] .reading-book-page:not(.scroll-page).reading-page-turn .reading-book-spread > .reading-book-leaf{
+  backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;
+  will-change:transform;
+  background-size:100% 100%;
+  background-repeat:no-repeat;
+  border:0;
+  box-shadow:none;
+}
+/* Retain the rounded leaf contour while the page is in motion. */
+body[data-page="home"] .reading-book-page:not(.scroll-page).reading-page-turn .reading-book-spread > .reading-turn-overlay{
+  pointer-events:none;
+  filter:none;
+}
+body[data-page="home"] .reading-book-page:not(.scroll-page).reading-page-turn .reading-book-spread{
+  transform-style:preserve-3d;
+  perspective-origin:50% 50%;
+}
