@@ -1043,6 +1043,15 @@
       const card=()=>element('[data-schedule-id="'+id+'"]');
       const paper=()=>getComputedStyle(card().querySelector(".reading-book-active")).backgroundImage;
       const orig=paper();colors.add(orig);
+      // Both covers have the same warm cream page gradient and rounded geometry.
+      const svg=decodeURIComponent(orig);
+      equal(svg.includes('#fbf0d7'),true);
+      equal(svg.includes('Q6 6 6 23'),true);
+      equal(svg.includes(kind==="life-study"?"#52613d":"#674626"),true);
+      const spread=card().querySelector(".reading-book-spread");
+      equal(getComputedStyle(spread).columnGap,"0px");
+      const [left,right]=[...spread.querySelectorAll(".reading-book-leaf")].map(node=>node.getBoundingClientRect());
+      equal(Math.abs(left.right-right.left)<1,true);
       equal(card().querySelector(".reading-book-page").dataset.bookKind,kind);
       equal(card().querySelectorAll(".reading-book-leaf .mspage-strip").length,2);
       const cell=()=>card().querySelector(".reading-book-active .mspage-box");
