@@ -1998,3 +1998,8 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 .pacebar.inhero>.pace-heading{align-items:flex-start}
 .pacebar.inhero .pacetitle{display:block;align-self:stretch;width:100%;box-sizing:border-box;text-align:left;margin:0;padding:0}
 .pacebar.inhero .pacepills{align-self:stretch;align-items:flex-start;margin:0;padding:0}
+
+/* Paired OT/NT scrolls: the upcoming passage is a quiet, non-clickable preview. */
+.scroll-pair .scroll-next-caption{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:4px;row-gap:2px;max-width:100%;padding:0 6px;color:#795f43;font-size:clamp(11px,2.7vw,13px);line-height:1.35;text-align:center;overflow-wrap:anywhere;pointer-events:none}
+.scroll-pair .scroll-next-label{font-weight:500;opacity:.8}
+.scroll-pair .scroll-next-reference{font-weight:600;text-decoration:none}
