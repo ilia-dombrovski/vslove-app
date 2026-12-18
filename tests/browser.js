@@ -954,7 +954,8 @@
     equal(app.getState().nt.read,[]);
     button().click();
     equal(app.getState().nt.read,[0]);
-    equal(button().textContent,orig);
+    equal(button().firstChild.textContent,orig);
+    equal(button().querySelector(".reading-day-step").textContent,"+1 день");
     equal(getComputedStyle(button()).backgroundColor,normalColor);
     equal(getComputedStyle(button()).color,normalText);
     equal(button().disabled,false);
@@ -969,11 +970,14 @@
     equal(element("#testaments .tcard:nth-of-type(2)").querySelector(".reading-undo-btn"),null);
     mark(1);
     equal(app.getState().nt.read,[0,1]);
+    equal(button().querySelector(".reading-day-step").textContent,"+2 дня");
     control().click();
     equal(app.getState().nt.read,[0]);
+    equal(button().querySelector(".reading-day-step").textContent,"+1 день");
     equal(!!control(),true);
     control().click();
     equal(app.getState().nt.read,[]);
+    equal(button().querySelector(".reading-day-step"),null);
     equal(control(),null);
     equal(Math.round(button().getBoundingClientRect().width),Math.round(full));
   });
@@ -1347,6 +1351,54 @@
     verify(element("#testaments"),"Расписание церкви");
     window.ogPlanAdd({id:"test-compact-head",name:"Два Завета",books:["Быт.","Мф."],start:app.today(),mode:"par",by:"chapters",amount:1});
     verify(element("#xCards .reading-schedule-grid"),"Два Завета");
+  });
+
+  await run("Где я: все прошлые и будущие дни доступны прокруткой, позиция сохраняется",()=>{
+    window.testDay=45;
+    app.setState({...app.fresh(),planChosen:true});
+    const toggle=()=>element("#testaments .xmapbtn"),list=()=>element("#testaments .cmlist");
+    toggle().click();
+    const rows=[...list().querySelectorAll("[data-reading-day]")];
+    const count=window.OgonekBibleSchedule.PLAN_SPB.length;
+    equal(rows.length,count);
+    equal(rows[0].dataset.readingDay,"0");
+    equal(rows[rows.length-1].dataset.readingDay,String(count-1));
+    equal(rows[0].querySelectorAll(".cmlate").length,2);
+    equal(list().querySelectorAll(".cmhead b").length,2);
+    equal(list().scrollHeight>list().clientHeight,true);
+    equal(list().scrollTop>0,true);
+    equal(document.querySelector("#testaments .xmall"),null);
+    list().scrollTop=0;equal(list().scrollTop,0);
+    list().scrollTop=list().scrollHeight;
+    const pos=list().scrollTop;equal(pos>0,true);
+    window.ogRefresh();
+    equal(Math.abs(list().scrollTop-pos)<=1,true);
+    toggle().click();
+    window.ogPlanAdd({id:"test-full-single-map",name:"Матфей",books:["Мф."],start:"2026-09-28",by:"chapters",amount:1});
+    const single=()=>element('[data-schedule-id="test-full-single-map"]');
+    single().querySelector(".xmapbtn").click();
+    equal(single().querySelectorAll("[data-reading-day]").length,28);
+    equal(single().querySelector(".cmlist").scrollHeight>single().querySelector(".cmlist").clientHeight,true);
+    single().querySelector(".xmapbtn").click();
+  });
+
+  await run("Где я: все главы жизнеизучения видны сразу и прокручиваются",()=>{
+    const id="test-full-ministry-map";
+    window.ogPlanAdd({id,name:"Жизнеизучение Бытия",ms:160,start:"2026-09-01",by:"pages",amount:1});
+    const card=()=>element('[data-schedule-id="'+id+'"]');
+    card().querySelector(".xmapbtn").click();
+    const scroll=()=>card().querySelector(".xm-scroll");
+    equal(!!scroll(),true);
+    const cells=[...scroll().querySelectorAll(".xmc")];
+    equal(cells.length>50,true);
+    equal(cells[0].textContent,"1");
+    equal(cells.some(cell=>cell.classList.contains("late")),true);
+    equal(cells.some(cell=>!cell.classList.contains("late")&&!cell.classList.contains("now")),true);
+    equal(card().querySelector(".xmgrid.short"),null);
+    equal([...card().querySelectorAll(".xmall")].some(btn=>btn.textContent.startsWith("Показать все")),false);
+    cells[0].click();
+    equal(!!card().querySelector(".xmdet"),true);
+    card().querySelector(".xmapbtn").click();
   });
 
   await run("Новое расписание двух Заветов имеет одну общую рамку", () => {
