@@ -1954,3 +1954,18 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 .reading-book-page:not(.scroll-page)>.scroll-mark-actions{width:calc((100% - 5px)/2)}
 .reading-book-page.reading-next-active>.scroll-mark-actions{align-self:flex-end}
 .reading-book-page.reading-page-turn .scroll-mark-actions>.tbtn{pointer-events:none}
+
+/* Let scroll parchment grow for multi-reference readings; never hide links in an inner scroller. */
+.scroll-pair .bible-roll{height:auto;min-height:138px;display:flex;flex-direction:column}
+.scroll-pair .scroll-paper{height:auto;min-height:120px;flex:1}
+.scroll-pair .scroll-ink{position:relative;inset:auto;min-height:120px;box-sizing:border-box;padding:21px 7px;gap:8px}
+.scroll-pair .scroll-ink .scroll-ref.tlink{overflow:visible;max-height:none;min-height:auto;touch-action:manipulation;flex-shrink:0}
+.scroll-pair .scroll-ink .scroll-ref :is(.name,.reading-segment-link){display:inline-block;min-height:28px;align-content:center}
+.scroll-pair .scroll-paper>.scroll-old{position:absolute;inset:0;min-height:100%;height:100%;box-sizing:border-box;overflow:hidden}
+.scroll-pair .single-testament-scrolls{align-items:stretch}
+.scroll-pair .single-testament-scrolls>.bible-roll{height:100%}
+
+/* Ministry books breathe with the same blue reading invitation as Bible scrolls. */
+.reading-book-page.ministry-needs-reading .reading-book-spread{overflow:visible}
+.reading-book-page.ministry-needs-reading .reading-book-active::after{content:"";position:absolute;inset:2px;z-index:5;pointer-events:none;border:2px solid #8bdeff;border-radius:10px 3px 3px 10px;box-shadow:0 0 3px #36adff,0 0 10px #43baffbf,inset 0 0 3px #2c9fff,inset 0 0 11px #4baaff99;opacity:.7}
+@media(prefers-reduced-motion:no-preference){.reading-book-page.ministry-needs-reading:not(.reading-page-turn) .reading-book-active::after{animation:scrollHalo 2.6s ease-in-out infinite}}

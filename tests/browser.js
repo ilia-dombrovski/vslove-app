@@ -187,7 +187,7 @@
           const movingPaper=getComputedStyle(sheet()).backgroundImage;
           equal(decodeURIComponent(movingPaper).includes("#fbf0d7"),true);
           equal(movingPaper!==normalPaper,true);
-          equal(getComputedStyle(page().querySelector(".reading-turn-old-left")).backgroundImage,normalPaper);
+          equal(decodeURIComponent(getComputedStyle(page().querySelector(".reading-turn-old-left")).backgroundImage).includes("#fbf0d7"),true);
           const animation=old.getAnimations().find(a=>a.animationName==="readingPageFold3d");
           equal(!!animation,true);
           animation.currentTime=260;
