@@ -721,10 +721,10 @@
 
   await run("Гость видит короткую подпись «Прочитал» даже с сохранённым полом", () => {
     app.setState({ ...app.getState(), gender: "f" });
-    equal(element("#testaments .tbtn").textContent, "Прочитал");
+    equal(element("#testaments .tbtn").firstChild.textContent, "Прочитал");
     equal(element("#howReadLabel").textContent, "Прочитал");
     mark(1);
-    equal(element("#testaments .tbtn").textContent, "Прочитал");
+    equal(element("#testaments .tbtn").firstChild.textContent, "Прочитал");
   });
 
   await run("Вход, пол в профиле и выход сразу обновляют подписи", () => {
@@ -733,7 +733,7 @@
     app.setState({ ...app.getState(), gender: "f" });
     logged = true;
     window.ogRefresh();
-    equal(element("#testaments .tbtn").textContent, "Прочитала");
+    equal(element("#testaments .tbtn").firstChild.textContent, "Прочитала");
     window.ogGroupsNet({
       uid: "reader",
       name: () => "Читатель",
@@ -749,16 +749,16 @@
         for (const selector of labels) equal(element(selector).textContent, label);
       }
       mark(1);
-      equal(element("#testaments .tbtn").textContent, "Прочитал");
+      equal(element("#testaments .tbtn").firstChild.textContent, "Прочитал");
       window.ogGenderLocal("f");
-      equal(element("#testaments .tbtn").textContent, "Прочитала");
+      equal(element("#testaments .tbtn").firstChild.textContent, "Прочитала");
       logged = false;
       window.ogRefresh();
-      equal(element("#testaments .tbtn").textContent, "Прочитал");
+      equal(element("#testaments .tbtn").firstChild.textContent, "Прочитал");
       equal(element("#howReadLabel").textContent, "Прочитал");
       logged = true;
       window.__ogResetGender();
-      equal(element("#testaments .tbtn").textContent, "Прочитал");
+      equal(element("#testaments .tbtn").firstChild.textContent, "Прочитал");
     } finally {
       window.ogGroupsNet(null);
       delete window.ogAuthInfo;
