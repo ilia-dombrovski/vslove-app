@@ -1977,3 +1977,9 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 .scroll-pair .scroll-ink .scroll-ref.tlink :is(b,strong){font-weight:600}
 .scroll-pair .reading-book-leaf :is(.name,b,strong){font-weight:600}
 .scroll-pair .reading-testament-card :is(.label,.reading-day-step){font-weight:600}
+
+/* Visual testament order without changing DOM sequence used by reading state and accessibility. */
+.scroll-pair:not(.single-scroll)>.reading-ot-card{grid-column:1;grid-row:2}
+.scroll-pair:not(.single-scroll)>.reading-nt-card{grid-column:2;grid-row:2}
+/* Single-testament ministry headings retain the expected markup with matching visual weight. */
+.scroll-pair.single-scroll .reading-testament-head .tht b{font-weight:600}
