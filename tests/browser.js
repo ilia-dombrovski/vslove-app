@@ -960,6 +960,7 @@
     equal(app.getState().nt.read,[0]);
     equal(button().firstChild.textContent,orig);
     equal(button().querySelector(".reading-day-step").textContent,"+1 день");
+    equal(getComputedStyle(button().querySelector(".reading-day-step")).color,"rgb(8, 74, 40)");
     equal(getComputedStyle(button()).backgroundColor,normalColor);
     equal(getComputedStyle(button()).color,normalText);
     equal(button().disabled,false);
