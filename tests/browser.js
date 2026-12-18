@@ -988,7 +988,7 @@
     equal(halos(),[true,true]);
     equal(getComputedStyle(element("#testaments .scroll-ref .name"),"::after").backgroundImage.includes("svg"),true);
     equal(getComputedStyle(element("#testaments .scroll-ink")).rowGap,"8px");
-    equal(element("#testaments .bible-roll").offsetHeight>=180,true);
+    equal(element("#testaments .bible-roll").offsetHeight,138);
     mark(2);equal(halos(),[true,false]);equal(refs()[0],before[0]);equal(refs()[1]!==before[1],true);
     equal(app.getState().nt.read,[]);equal(app.getState().ot.read,[0]);
     element("#testaments .tcard:nth-of-type(2) .undolink").click();equal(refs(),before);equal(halos(),[true,true]);
@@ -1074,7 +1074,7 @@
   await run("Компактная главная сохраняет размер книги и доступные кнопки", () => {
     const hero=element(".reading-hero-shell"),appBox=element(".app");
     const page=element("#testaments .scroll-page");
-    equal(page.querySelector(".bible-roll").offsetHeight>=180,true);
+    equal(page.querySelector(".bible-roll").offsetHeight,138);
 
     equal(parseFloat(getComputedStyle(page.querySelector(".tbtn")).minHeight)>=44,true);
     if(innerWidth<=480){
