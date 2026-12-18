@@ -161,6 +161,57 @@
         equal(app.getState().nt.read,[0]);
       }finally{mode.apply("advanced")}
     });
+    await run("Округлая книга поворачивает лист в 3D в обе стороны",async()=>{
+      const mode=window.VSloveReaderMode;
+      try{
+        for(const [ms,reader] of [[160,"advanced"],[559,"classic"]]){
+          mode.apply(reader);
+          const id="test-rounded-turn-"+ms;
+          window.ogPlanAdd({id,name:"Книга "+ms,ms,start:app.today(),by:"pages",amount:1});
+          const page=()=>element('[data-schedule-id="'+id+'"] .reading-book-page');
+          const spread=()=>page().querySelector(".reading-book-spread");
+          const sheet=()=>page().querySelector(".reading-book-active");
+          const normalPaper=getComputedStyle(sheet()).backgroundImage;
+          const before=sheet().querySelector(".mspage-box").textContent;
+          const btn=page().querySelector(".tbtn");btn.click();btn.click();
+          equal(page().classList.contains("reading-page-turn"),true);
+          equal(spread().inert,true);
+          equal(spread().querySelectorAll(".reading-turn-overlay").length,2);
+          equal(getComputedStyle(spread()).perspective!=="none",true);
+          equal(getComputedStyle(spread()).overflow,"visible");
+          const old=page().querySelector(".reading-turn-old-right");
+          const style=getComputedStyle(old);
+          equal(style.animationName.includes("readingPageFold3d"),true);
+          equal(style.backfaceVisibility,"hidden");
+          equal(getComputedStyle(sheet()).animationName.includes("readingPageUnfold3d"),true);
+          const movingPaper=getComputedStyle(sheet()).backgroundImage;
+          equal(decodeURIComponent(movingPaper).includes("#fbf0d7"),true);
+          equal(movingPaper!==normalPaper,true);
+          equal(getComputedStyle(page().querySelector(".reading-turn-old-left")).backgroundImage,normalPaper);
+          const animation=old.getAnimations().find(a=>a.animationName==="readingPageFold3d");
+          equal(!!animation,true);
+          animation.currentTime=260;
+          equal(getComputedStyle(old).transform.startsWith("matrix3d"),true);
+          page().querySelector(".reading-undo-btn").click();
+          equal(app.getState().plans[id].nt.read,[0]);
+          await new Promise(resolve=>setTimeout(resolve,1300));
+          equal(page().classList.contains("reading-page-turn"),false);
+          equal(spread().querySelectorAll(".reading-turn-overlay").length,0);
+          equal(spread().inert,false);
+          equal(getComputedStyle(sheet()).backgroundImage,normalPaper);
+          equal(page().querySelector(".tbtn").hasAttribute("aria-disabled"),false);
+          page().querySelector(".reading-undo-btn").click();
+          equal(page().classList.contains("reading-page-reverse"),true);
+          equal(getComputedStyle(page().querySelector(".reading-turn-old-left")).animationName.includes("readingPageFold3d"),true);
+          equal(getComputedStyle(page().querySelector(".reading-book-preview")).animationName.includes("readingPageUnfold3d"),true);
+          await new Promise(resolve=>setTimeout(resolve,1300));
+          equal(page().classList.contains("reading-page-turn"),false);
+          equal(spread().inert,false);
+          equal(sheet().querySelector(".mspage-box").textContent,before);
+          equal(app.getState().plans[id].nt.read,[]);
+        }
+      }finally{mode.apply("advanced")}
+    });
     finishReport();
     return;
   }

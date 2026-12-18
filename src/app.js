@@ -173,16 +173,20 @@ function mountReadingSpread(page,view,active,preview,next,button,completed){
   page.classList.add("reading-page-turn");
   if(reverse)page.classList.add("reading-page-reverse");
   button.setAttribute("aria-disabled","true");
-  let finished=false;
+  spread.inert=true;
+  let finished=false,timer;
+  const turning=reverse?preview:active;
+  const done=e=>{if(e.target===turning&&e.animationName==="readingPageUnfold3d")finish()};
   const finish=()=>{
-    if(finished)return;finished=true;
+    if(finished)return;finished=true;clearTimeout(timer);
+    turning.removeEventListener("animationend",done);turning.removeEventListener("animationcancel",done);
     spread.querySelectorAll(".reading-turn-overlay").forEach(n=>n.remove());
     spread.style.removeProperty("min-height");
+    spread.inert=false;
     page.classList.remove("reading-page-turn","reading-page-reverse");button.removeAttribute("aria-disabled");
   };
-  const turning=reverse?preview:active;
-  turning.addEventListener("animationend",finish,{once:true});turning.addEventListener("animationcancel",finish,{once:true});
-  setTimeout(finish,1100);
+  turning.addEventListener("animationend",done);turning.addEventListener("animationcancel",done);
+  timer=setTimeout(finish,1250);
 }
 function mountReadingActions(page,view,btn,lastRef,onUndo){
   const marks=el("div","scroll-mark-actions"+(view.doneToday?" has-undo":""));
@@ -192,7 +196,7 @@ function mountReadingActions(page,view,btn,lastRef,onUndo){
     undo.setAttribute("aria-label","Отменить последнюю отметку: "+lastRef);
     undo.title="Отменить последнюю отметку";
     undo.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-2"/></svg>';
-    undo.addEventListener("click",onUndo);marks.append(undo);
+    undo.addEventListener("click",()=>{if(page.classList.contains("scroll-page")||!page.classList.contains("reading-page-turn"))onUndo()});marks.append(undo);
   }
   page.append(marks);
 }

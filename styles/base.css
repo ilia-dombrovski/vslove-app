@@ -1535,12 +1535,15 @@ body.globe-open .gmodal.gem-menu-modal{padding-bottom:0!important}
    Avoid 3D perspective/absolute grid placement, which can create oversized Safari layers. */
 .reading-book-spread>.reading-turn-overlay{position:absolute;grid-area:auto;inset:auto;top:0;bottom:0;width:calc((100% - 5px)/2);height:auto;margin:0;pointer-events:none;opacity:1;overflow:hidden}
 .reading-book-spread>.reading-turn-old-left{left:0;z-index:2;visibility:visible;opacity:1;animation:none}
-.reading-book-spread>.reading-turn-old-right{right:0;z-index:3;transform-origin:0 50%;animation:readingRightFold 1s linear both}
-.reading-page-turn .reading-book-active{transform-origin:100% 50%;animation:readingLeftUnfold 1s linear both;z-index:4}
+.reading-book-spread>.reading-turn-old-right{right:0;z-index:3;transform-origin:0 50%;--page-turn-angle:-180deg;animation:readingPageFold3d 1.08s cubic-bezier(.38,.08,.28,.96) both,readingPageLift3d 1.08s ease-in-out both}
+.reading-page-turn .reading-book-active{transform-origin:100% 50%;--page-turn-angle:180deg;animation:readingPageUnfold3d 1.08s cubic-bezier(.38,.08,.28,.96) both,readingPageLift3d 1.08s ease-in-out both;z-index:4}
+.reading-page-turn .reading-book-spread>.reading-book-leaf{-webkit-backface-visibility:hidden;backface-visibility:hidden;will-change:transform}
 .reading-page-turn .reading-book-preview{animation:none}
 .reading-page-turn>.tbtn{pointer-events:none}
-@keyframes readingRightFold{0%{transform:scaleX(1);visibility:visible;animation-timing-function:cubic-bezier(.45,.05,.85,.65)}49.9%{transform:scaleX(.001);visibility:visible}50%,100%{transform:scaleX(0);visibility:hidden}}
-@keyframes readingLeftUnfold{0%,49.9%{transform:scaleX(0);visibility:hidden}50%{transform:scaleX(.001);visibility:visible;animation-timing-function:cubic-bezier(.15,.35,.55,.95)}100%{transform:scaleX(1);visibility:visible}}
+/* Opposite faces of the same sheet rotate through the binding; no width squash or midpoint pop. */
+@keyframes readingPageFold3d{from{transform:rotateY(0deg)}to{transform:rotateY(var(--page-turn-angle))}}
+@keyframes readingPageUnfold3d{from{transform:rotateY(var(--page-turn-angle))}to{transform:rotateY(0deg)}}
+@keyframes readingPageLift3d{0%,100%{filter:drop-shadow(0 0 0 #71512b00)}45%,55%{filter:drop-shadow(0 3px 4px #71512b40)}}
 .reading-book-footer{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
 .reading-book-status{display:flex;align-items:baseline;gap:5px;color:var(--ok);font-size:.78rem;line-height:1.35;min-width:0;overflow-wrap:anywhere}
 .reading-book-check{font-weight:800;flex:none}
