@@ -124,10 +124,10 @@
       const page = () => element('[data-schedule-id="' + id + '"] .reading-book-page');
       window.ogPlanMark(id);
       equal(page().classList.contains("reading-page-turn"), true);
-      equal(getComputedStyle(page().querySelector(".scroll-old")).animationName,"rollOut");
+      equal(page().querySelectorAll(".reading-turn-overlay").length,2);
       await new Promise(resolve => setTimeout(resolve, 1150));
       equal(page().classList.contains("reading-page-turn"), false);
-      equal(page().querySelector(".scroll-old"),null);
+      equal(page().querySelector(".reading-turn-overlay"),null);
     });
     await run("Классический режим перелистывает книгу вперёд и назад без салюта", async () => {
       const mode=window.VSloveReaderMode, visual=window.OgonekProgressVisual;
@@ -938,20 +938,20 @@
     element("#testaments .tcard:nth-of-type(2) .undolink").click();equal(refs(),before);
   });
 
-  await run("Одиночный свиток показывает следующий отрывок и поддерживает отмену",()=>{
+  await run("Книга показывает следующий отрывок и поддерживает отмену",()=>{
     singleBook();
     const card=()=>element("#xCards .single-bible-card");
-    const ref=()=>card().querySelector(".scroll-ink:not(.scroll-old) .scroll-ref").href;
+    const ref=()=>card().querySelector(".reading-book-active").href;
     const before=ref();
-    equal(card().querySelectorAll(".bible-roll").length,1);
-    equal(card().querySelector(".bible-roll").offsetHeight,138);
+    equal(card().querySelectorAll(".reading-book-spread").length,1);
+    const next=card().querySelector(".reading-book-preview").href;
     markBook();
-    equal(ref()!==before,true);
-    equal(card().querySelector(".scroll-tick").textContent.trim(),"✓");
-    equal(card().querySelector(".scroll-page").classList.contains("reading-page-turn"),!window.OgonekProgressVisual.reduceReadingMotion());
+    equal(ref()!==before,true);equal(ref(),next);
+    equal(card().querySelector(".book-done").textContent.trim(),"✓");
+    equal(card().querySelector(".reading-book-page").classList.contains("reading-page-turn"),!window.OgonekProgressVisual.reduceReadingMotion());
     card().querySelector(".undolink").click();
     equal(ref(),before);
-    equal(card().querySelector(".scroll-page").classList.contains("reading-page-reverse"),!window.OgonekProgressVisual.reduceReadingMotion());
+    equal(card().querySelector(".reading-book-page").classList.contains("reading-page-reverse"),!window.OgonekProgressVisual.reduceReadingMotion());
   });
 
   await run("Один выбор статуса на расписание, после отметки доступен прочитанный отрывок",()=>{
@@ -980,28 +980,45 @@
     }
   });
 
-  await run("Жизнеизучения и книги служения сохраняют оттенки, ссылки и отмену на свитках",()=>{
+  await run("Жизнеизучения и книги служения сохраняют оттенки, ссылки и отмену в книге",()=>{
     singleBook();
-    const colors=new Set([getComputedStyle(element("#xCards .scroll-paper")).backgroundImage]);
+    const colors=new Set([getComputedStyle(element("#xCards .reading-book-active")).backgroundImage]);
     for(const [ms,kind] of [[160,"life-study"],[559,"ministry"]]){
       const id="test-color-"+ms;
       window.ogPlanAdd({id,name:"Чтение "+ms,ms,start:app.today(),by:"pages",amount:1});
       const card=()=>element('[data-schedule-id="'+id+'"]');
-      const paper=()=>getComputedStyle(card().querySelector(".scroll-paper")).backgroundImage;
+      const paper=()=>getComputedStyle(card().querySelector(".reading-book-active")).backgroundImage;
       const orig=paper();colors.add(orig);
-      equal(card().querySelector(".scroll-page").dataset.bookKind,kind);
-      equal(card().querySelector(".bible-roll").offsetHeight,138);
-      equal(!!card().querySelector(".scroll-ink a[href]"),true);
+      equal(card().querySelector(".reading-book-page").dataset.bookKind,kind);
+      equal(card().querySelectorAll(".reading-book-leaf .mspage-strip").length,2);
+      const cell=()=>card().querySelector(".reading-book-active .mspage-box");
+      equal(cell().disabled,false);
+      equal(cell().offsetWidth>=22,true);
+      equal(card().querySelector(".reading-book-spread").scrollWidth<=card().clientWidth+1,true);
+      equal(!!card().querySelector(".reading-book-active a[href]"),true);
       equal(card().querySelectorAll(".reading-actions .vbtn").length,1);
       window.ogPlanMark(id);
       equal(paper(),orig);
-      equal(!!card().querySelector(".scroll-tick"),true);
+      equal(!!card().querySelector(".book-done"),true);
       window.ogPlanUndo(id);
-      equal(card().querySelector(".scroll-ink:not(.scroll-old) .scroll-tick"),null);
+      equal(card().querySelector(".book-done"),null);
       card().querySelector(".xmapbtn").click();
       equal(!!card().querySelector(".xmap"),true);
     }
     equal(colors.size,3);
+  });
+
+  await run("Ячейка страницы сохраняет частичное чтение и снимает отметку",()=>{
+    const id="test-cell-ls";
+    window.ogPlanAdd({id,name:"Жизнеизучение Бытия",ms:160,start:app.today(),by:"pages",ppd:3});
+    const cell=()=>element('[data-schedule-id="test-cell-ls"] .reading-book-active .mspage-box');
+    const number=cell().textContent;
+    cell().click();
+    equal(cell().textContent,number);
+    equal(cell().getAttribute("aria-pressed"),"true");
+    equal(app.getState().plans[id].nt.read,[]);
+    cell().click();
+    equal(cell().getAttribute("aria-pressed"),"false");
   });
 
   await run("Прочитанные заранее отрывки сохраняют серию через пропущенный день", () => {
@@ -1028,7 +1045,7 @@
     const id="test-cross-book";window.ogPlanAdd({id,layout:"balanced-v2",name:"Руфь и 1 Царств",books:["Руфь","1 Цар."],start:app.today(),mode:"seq",by:"chapters",amount:5});
     equal(window.ogPlanToday(id).refs,["Руфь 1–4","1 Цар. 1"]);
     equal(window.ogPlanToday(id).urls.map(u=>u.includes("/ruth/")||u.includes("/1sam/")),[true,true]);
-    equal(document.querySelectorAll('#xCards [data-schedule-id="test-cross-book"] .scroll-ink .reading-segment-link').length,2);
+    equal(document.querySelectorAll('#xCards [data-schedule-id="test-cross-book"] .reading-book-active .reading-segment-link').length,2);
     window.ogPlanMark(id);equal(app.getState().plans[id].ot.read,[0]);
     equal(window.ogPlanNext(id).refs,["1 Цар. 2–6"]);
     window.ogPlanUndo(id);equal(window.ogPlanToday(id).refs,["Руфь 1–4","1 Цар. 1"]);
@@ -1238,17 +1255,17 @@
     equal(document.querySelectorAll("#xCards .single-bible-card .flame").length,0);
     equal(document.querySelector(selector),null);
     equal(document.querySelector("#xCards .xcard .reading-head .xhr"),null);
-    equal(document.querySelector("#xCards .single-bible-card .scroll-ink:not(.scroll-old) .scroll-tick"),null);
+    equal(document.querySelector("#xCards .single-bible-card .book-done"),null);
     window.ogPlanMark(id);
     equal(document.querySelector(selector),null);
     equal(document.querySelector("#heroFlame").classList.contains("off"),true);
-    equal(element("#xCards .single-bible-card .scroll-tick").textContent.trim(),"✓");
-    equal(element("#xCards .single-bible-card .scroll-status").textContent,"✓ Прочитано");
+    equal(element("#xCards .single-bible-card .book-done").textContent.trim(),"✓");
+    equal(element("#xCards .single-bible-card .tbtn").disabled,false);
     equal(document.querySelector("#xCards .single-bible-card .reading-book-footer"),null);
     element("#xCards .single-bible-card .reading-book-page .undolink").click();
     equal(document.querySelector(selector),null);
     equal(document.querySelector("#heroFlame").classList.contains("off"),true);
-    equal(document.querySelector("#xCards .single-bible-card .scroll-ink:not(.scroll-old) .scroll-tick"),null);
+    equal(document.querySelector("#xCards .single-bible-card .book-done"),null);
   });
 
   await run("Расписание двух Заветов: название и кнопки в одной строке, без меток", () => {

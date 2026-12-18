@@ -1912,12 +1912,7 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 
 .reading-schedule-grid.scroll-pair.single-scroll{grid-template-columns:minmax(0,1fr)}
 .scroll-pair .tht{flex:1;min-width:0;overflow-wrap:anywhere}
-.scroll-pair .scroll-page[data-book-kind="life-study"] .scroll-paper{background:linear-gradient(90deg,#9aaf79,#dce6cd 10%,#f0f3db 50%,#dce6cd 90%,#9aaf79)}
-.scroll-pair .scroll-page[data-book-kind="ministry"] .scroll-paper{background:linear-gradient(90deg,#99adc2,#dce5ef 10%,#edf4ff 50%,#dce5ef 90%,#99adc2)}
 .scroll-ink .scroll-ref.tlink{flex-direction:column;justify-content:flex-start;gap:3px}
-.scroll-page .mspage-card .mspage-strip{flex:none;width:100%}
-.scroll-page .mspage-card .mspage-strip button:first-child{margin-left:auto}
-.scroll-page .mspage-card .mspage-strip button:last-child{margin-right:auto}
 .scroll-pair .scroll-map{min-width:0}
 .scroll-pair .paired-track-map{padding-inline:0}
 .scroll-pair .paired-track-map .cmrow{grid-template-columns:34px repeat(2,minmax(0,1fr));padding-inline:0;gap:4px}
@@ -1932,3 +1927,12 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 .scroll-option span{color:var(--link)}
 .scroll-option:is(:hover,:focus-visible){border-color:var(--link)}
 @media(max-width:410px){.scroll-pair .reading-actions .vbtn .vbq{display:none}.scroll-pair .reading-actions button{padding-inline:5px}}
+.single-scroll .book-done{color:var(--ok);font-weight:700}
+.single-scroll .xjump{grid-column:1/-1}
+body[data-page="home"] .single-scroll .reading-book-spread>.reading-book-leaf.mspage-card{grid-template-rows:32px minmax(max-content,1fr) 28px;padding-inline:clamp(10px,3vw,16px);min-height:154px}
+body[data-page="home"] .single-scroll .mspage-card .reading-book-content{align-items:center;text-align:center;justify-content:center;gap:4px}
+body[data-page="home"] .single-scroll .mspage-card .reading-book-content .name{font-size:clamp(.86rem,3.8vw,1.05rem);overflow-wrap:anywhere;white-space:normal}
+body[data-page="home"] .single-scroll .mspage-card .reading-book-content .sub{margin:0}
+.single-scroll .mspage-card .mspage-strip{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;height:auto;max-height:55px;overflow:auto;touch-action:pan-y;scrollbar-width:thin;width:100%}
+.single-scroll .mspage-strip .mspage-box{flex:0 0 26px;width:26px;height:26px;border-radius:6px;border:1px solid #465d6755;background:#ffffff75;color:#263e50;font:650 11px/1 var(--body)}
+.single-scroll .mspage-strip .mspage-box.on{background:#18764f;color:white;border-color:#18764f}
