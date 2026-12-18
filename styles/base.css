@@ -1969,3 +1969,17 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 .reading-book-page.ministry-needs-reading .reading-book-spread{overflow:visible}
 .reading-book-page.ministry-needs-reading .reading-book-active::after{content:"";position:absolute;inset:2px;z-index:5;pointer-events:none;border:2px solid #8bdeff;border-radius:10px 3px 3px 10px;box-shadow:0 0 3px #36adff,0 0 10px #43baffbf,inset 0 0 3px #2c9fff,inset 0 0 11px #4baaff99;opacity:.7}
 @media(prefers-reduced-motion:no-preference){.reading-book-page.ministry-needs-reading:not(.reading-page-turn) .reading-book-active::after{animation:scrollHalo 2.6s ease-in-out infinite}}
+
+/* Harmonized medium-weight typography for reading schedules and scroll links. */
+.scroll-pair .reading-schedule-title,.scroll-pair .reading-schedule-title span{font-weight:600}
+.scroll-pair .scroll-ink .scroll-ref :is(.name,.reading-segment-link){font-weight:600}
+.scroll-pair .scroll-ink .scroll-ref.tlink{font-weight:600}
+.scroll-pair .scroll-ink .scroll-ref.tlink :is(b,strong){font-weight:600}
+.scroll-pair .reading-book-leaf :is(.name,b,strong){font-weight:600}
+.scroll-pair .reading-testament-card :is(.label,.reading-day-step){font-weight:600}
+
+/* Visual testament order without changing DOM sequence used by reading state and accessibility. */
+.scroll-pair:not(.single-scroll)>.reading-ot-card{grid-column:1;grid-row:2}
+.scroll-pair:not(.single-scroll)>.reading-nt-card{grid-column:2;grid-row:2}
+/* Single-testament ministry headings retain the expected markup with matching visual weight. */
+.scroll-pair.single-scroll .reading-testament-head .tht b{font-weight:600}

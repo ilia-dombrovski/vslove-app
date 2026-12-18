@@ -266,7 +266,7 @@ function renderReadingSchedule(grid,S,primary){
     if(passage(p).book)choices.push({k,p,x:passage(p),label});
     if(open)continue;
     const card=el("div","tcard reading-testament-card");
-    card.setAttribute("role","group");card.setAttribute("aria-label",label);grid.append(card);
+    card.setAttribute("role","group");card.setAttribute("aria-label",label);card.classList.add(k==="ot"?"reading-ot-card":"reading-nt-card");grid.append(card);
     const page=readingPage(id,k,view),key=page.dataset.readingKey;
     card.append(page);
     const x=passage(view.shown),done=view.doneToday||view.finished;
