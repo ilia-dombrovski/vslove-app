@@ -312,6 +312,16 @@ function renderReadingSchedule(grid,S,primary){
     if(x.book){
       const link=readingLeaf(x,"tlink scroll-ref");link.append(...leafRefs(x));ink.append(link);
     }
+    if(paired&&!view.finished){
+      const nextIndex=nextReadingPreview(view.shown,S.plan.length,n=>{
+        const item=passage(n);
+        return !!item.book&&!(st.read||[]).includes(n)&&!(st.skip||[]).includes(n);
+      });
+      if(nextIndex>=0){
+        const nextRef=refStr(passage(nextIndex));
+        if(nextRef){const hint=el("div","scroll-next-caption");hint.append(el("span","scroll-next-label","Следующий: "),el("span","scroll-next-reference",nextRef));ink.append(hint)}
+      }
+    }
     ink.append(el("div","scroll-pace"+(delta<0?" negative":delta>0?" positive":""),view.finished?"Все отрывки":delta?fmtAhead(delta)+" "+daysWord(Math.abs(delta)):"По плану"));
     // One Testament: two matching scrolls, today's passage and the next one.
     // The next unread passage becomes the left scroll after marking; no second
