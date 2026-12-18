@@ -251,8 +251,7 @@ function renderReadingSchedule(grid,S,primary){
   const name=id==="spb"?"Расписание церкви":primary?S.name:xName(id),def=S.def||xDef(id);
   if(paired)head.append(readingScheduleTitle(id,name,def));
   else{
-    const title=el("div","tht");title.append(el("b",null,name));
-    head.append(readingScheduleIcon(id,def),title);
+    head.append(readingScheduleTitle(id,name,def));
   }
   actions.append(xmapBtn(mapKey));head.append(actions);grid.append(head);
   const pace=primary&&!open?paceSeries():null;
