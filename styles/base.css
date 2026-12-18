@@ -1983,3 +1983,13 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 .scroll-pair:not(.single-scroll)>.reading-nt-card{grid-column:2;grid-row:2}
 /* Single-testament ministry headings retain the expected markup with matching visual weight. */
 .scroll-pair.single-scroll .reading-testament-head .tht b{font-weight:600}
+
+/* One consistent heading for every reading schedule, including Life-study. */
+.scroll-pair .reading-testament-head :is(.reading-schedule-title,.tht b),.scroll-pair .reading-testament-head .reading-schedule-title span{font-family:var(--body);font-size:1.05rem;line-height:1.3;font-weight:650;color:var(--text)}
+.scroll-pair .reading-testament-head .tht{align-items:center}
+/* The upcoming scroll uses exactly the same reference typography as the current scroll. */
+.scroll-pair .single-testament-scrolls .next-bible-roll .scroll-ref :is(.name,.reading-segment-link){font-size:clamp(15px,4vw,18px);font-weight:600;line-height:1.22}
+.scroll-pair .single-testament-scrolls .next-bible-roll{opacity:1}
+/* Animate both scrolls together, including the outgoing parchment on each. */
+.scroll-pair .single-testament-page.reading-page-turn .next-bible-roll .scroll-ink:not(.scroll-old){animation:rollIn 1s cubic-bezier(.45,0,.2,1) both!important;pointer-events:none}
+.scroll-pair .single-testament-page.reading-page-turn .next-bible-roll .scroll-old{animation:rollOut 1s cubic-bezier(.45,0,.2,1) both!important}
