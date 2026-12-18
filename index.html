@@ -41,7 +41,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="styles/base.css?v=20261218-ministry-book">
+<link rel="stylesheet" href="styles/base.css?v=20261218-book-actions">
 
 <link rel="stylesheet" href="styles/reading-map.css?v=20261122-ms-page-boxes">
 </head>
@@ -303,13 +303,13 @@
 <link rel="stylesheet" href="styles/reading-statistics.css?v=20261205-statistics">
 <script src="src/reading-statistics.js?v=20261205-statistics"></script>
 <script src="src/verse-knowledge.js?v=20261216-compact-verse-knowledge"></script>
-<script src="src/app.js?v=20261218-ministry-book"></script>
+<script src="src/app.js?v=20261218-book-actions"></script>
 <script src="src/reading-groups.js?v=20261211-group-delete"></script>
 <script src="globe.js?v=20261217-simple-book-card"></script>
 <script type="module" src="auth.js?v=20261216-friend-locality" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261218180500";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261218181500";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
@@ -350,9 +350,8 @@ body[data-page="home"] .reading-book-spread .reading-book-leaf .label{font-weigh
 body[data-page="home"] .reading-book-spread .reading-book-leaf .sub,body[data-page="home"] .reading-book-spread .reading-book-leaf .mst{font-weight:400;font-size:.79rem;line-height:1.3}
 body[data-page="home"] .reading-book-spread>.reading-book-leaf .reading-page-check{top:0;right:0;font-weight:600}
 body[data-page="home"] .reading-multi-leaf .reading-segment-link{font-weight:500}
-body[data-page="home"] .reading-book-page>.tbtn,body[data-page="home"] .reading-book-page.reading-two-buttons>.reading-completed-btn{font-weight:500;box-shadow:none;border-radius:12px}
-body[data-page="home"] .reading-book-page>.tbtn:not(.done):not(.armed):not(:disabled),body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn:not(.done):not(.armed):not(:disabled){background:#dfa45b;color:#302316}
-body[data-page="home"] .reading-book-page.reading-two-buttons>.reading-completed-btn{background:color-mix(in srgb,var(--ok) 17%,var(--surface));color:var(--ok)}
+body[data-page="home"] .reading-book-page:not(.scroll-page) .scroll-mark-actions>.tbtn{font-weight:500;box-shadow:none;border-radius:12px}
+body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn:not(.done):not(.armed):not(:disabled){background:#dfa45b;color:#302316}
 body[data-page="home"] .reading-book-page .undolink,body[data-page="home"] .reading-ahead-hint{font-weight:400}
 body[data-page="home"] #groupCard .rgttl h2,body[data-page="home"] #groupCard .rgtitle h2,body[data-page="home"] #groupCard .rgfirebtn b{font-weight:600}
 body[data-page="home"] #groupCard .rgbookln,body[data-page="home"] #groupCard .rgkind,body[data-page="home"] #groupCard .rgp{font-weight:400}
@@ -360,15 +359,15 @@ body[data-page="home"] #groupCard .rgbookln,body[data-page="home"] #groupCard .r
 @media(max-width:350px){body[data-page="home"] .reading-book-spread>.reading-book-leaf{padding-inline:11px}}
 
 /* The active outline follows the button: left before the first mark, right after it. */
-body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(>.tbtn.done)):not(.reading-two-buttons) .reading-book-spread>.reading-book-active::after,body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(>.tbtn.done)).reading-two-buttons .reading-book-spread>.reading-book-preview:not(.reading-book-end)::after{
+body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(.scroll-mark-actions>.tbtn.done)):not(.reading-next-active) .reading-book-spread>.reading-book-active::after,body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(.scroll-mark-actions>.tbtn.done)).reading-next-active .reading-book-spread>.reading-book-preview:not(.reading-book-end)::after{
   content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
   background:var(--active-leaf-outline) center/100% 100% no-repeat;
   filter:drop-shadow(0 0 2px #52bfff) drop-shadow(0 0 5px #479aff99);
 }
 body[data-page="home"] .reading-book-page:not(.reading-page-turn) .reading-book-spread{overflow:visible}
-body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(>.tbtn.done)):not(.reading-two-buttons) .reading-book-spread>.reading-book-active{--active-leaf-outline:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cg%3E%3Cpath%20d%3D%22M5.5%204.7%20Q46%20.6%2099.3%2025.5%20V92.8%20Q49%2071.2%205.5%2080.4%20Z%22%20fill%3D%22none%22%20stroke%3D%22%2352b8ff%22%20stroke-opacity%3D%22.62%22%20stroke-width%3D%222.4%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M5.5%204.7%20Q46%20.6%2099.3%2025.5%20V92.8%20Q49%2071.2%205.5%2080.4%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23e1faff%22%20stroke-width%3D%22.95%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
-body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(>.tbtn.done)).reading-two-buttons .reading-book-spread>.reading-book-preview:not(.reading-book-end){--active-leaf-outline:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cg%20transform%3D%22translate%28100%200%29%20scale%28-1%201%29%22%3E%3Cpath%20d%3D%22M5.5%204.7%20Q46%20.6%2099.3%2025.5%20V92.8%20Q49%2071.2%205.5%2080.4%20Z%22%20fill%3D%22none%22%20stroke%3D%22%2352b8ff%22%20stroke-opacity%3D%22.62%22%20stroke-width%3D%222.4%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M5.5%204.7%20Q46%20.6%2099.3%2025.5%20V92.8%20Q49%2071.2%205.5%2080.4%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23e1faff%22%20stroke-width%3D%22.95%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
-body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(>.tbtn.done)):not(.reading-two-buttons) .reading-book-spread>.reading-book-active:active::after,body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(>.tbtn.done)).reading-two-buttons .reading-book-spread>.reading-book-preview:not(.reading-book-end):active::after{filter:drop-shadow(0 0 5px #69a8ff)}
+body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(.scroll-mark-actions>.tbtn.done)):not(.reading-next-active) .reading-book-spread>.reading-book-active{--active-leaf-outline:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cg%3E%3Cpath%20d%3D%22M5.5%204.7%20Q46%20.6%2099.3%2025.5%20V92.8%20Q49%2071.2%205.5%2080.4%20Z%22%20fill%3D%22none%22%20stroke%3D%22%2352b8ff%22%20stroke-opacity%3D%22.62%22%20stroke-width%3D%222.4%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M5.5%204.7%20Q46%20.6%2099.3%2025.5%20V92.8%20Q49%2071.2%205.5%2080.4%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23e1faff%22%20stroke-width%3D%22.95%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
+body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(.scroll-mark-actions>.tbtn.done)).reading-next-active .reading-book-spread>.reading-book-preview:not(.reading-book-end){--active-leaf-outline:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cg%20transform%3D%22translate%28100%200%29%20scale%28-1%201%29%22%3E%3Cpath%20d%3D%22M5.5%204.7%20Q46%20.6%2099.3%2025.5%20V92.8%20Q49%2071.2%205.5%2080.4%20Z%22%20fill%3D%22none%22%20stroke%3D%22%2352b8ff%22%20stroke-opacity%3D%22.62%22%20stroke-width%3D%222.4%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M5.5%204.7%20Q46%20.6%2099.3%2025.5%20V92.8%20Q49%2071.2%205.5%2080.4%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23e1faff%22%20stroke-width%3D%22.95%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
+body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(.scroll-mark-actions>.tbtn.done)):not(.reading-next-active) .reading-book-spread>.reading-book-active:active::after,body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(.scroll-mark-actions>.tbtn.done)).reading-next-active .reading-book-spread>.reading-book-preview:not(.reading-book-end):active::after{filter:drop-shadow(0 0 5px #69a8ff)}
 body[data-page="home"] .reading-book-spread>.reading-book-leaf:focus-visible{outline:2px solid #6aaaff;outline-offset:-3px}
 </style>
 </body>
