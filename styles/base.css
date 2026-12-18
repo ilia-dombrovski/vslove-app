@@ -1923,7 +1923,8 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 .single-testament-scrolls .next-bible-roll .scroll-ref :is(.name,.reading-segment-link){font-size:clamp(13px,3.7vw,17px)}
 .single-testament-scrolls .next-bible-roll .scroll-status{color:#87673d}
 .single-testament-page>.scroll-mark-actions{width:calc((100% - 5px)/2)}
-.single-testament-page.reading-page-turn .next-bible-roll .scroll-ink{animation:none!important}
+.single-testament-page.reading-page-turn .next-bible-roll .scroll-ink{animation:rollIn 1s cubic-bezier(.45,0,.2,1) both!important;pointer-events:none}
+.single-testament-page.reading-page-turn .next-bible-roll .scroll-old{animation:rollOut 1s cubic-bezier(.45,0,.2,1) both!important}
 @media(max-width:360px){.single-testament-page .single-testament-scrolls{gap:3px}.single-testament-scrolls .bible-roll{padding-inline:6px}.single-testament-scrolls .scroll-ink{padding-inline:4px}}
 .reading-schedule-grid.scroll-pair.single-scroll{grid-template-columns:minmax(0,1fr)}
 .scroll-pair .tht{flex:1;min-width:0;overflow-wrap:anywhere}
