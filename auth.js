@@ -2151,13 +2151,7 @@ async function main() {
     mode.querySelector(".umt").append(el("small","reader-mode-menu-sub",window.VSloveReaderMode?.isClassic()?"Классический":"Продвинутый"));
     mode.onclick=()=>{closeUserMenu();openReaderMode(false)};
     if(!ownLocality&&!window.VSloveReaderMode?.isClassic())about.append(el("span","newbadge","Новое"));
-    m.append(who,about,mode);
-    const appearance=O().readingAppearanceMenu?.();
-    if(appearance){
-      who.dataset.initial=Array.from(who.textContent.trim())[0]||"";
-      m.append(appearance);
-    }
-    m.append(bell,statistics);if(!window.VSloveReaderMode?.isClassic())m.append(awards);m.append(out);
+    m.append(who,about,mode,bell,statistics);if(!window.VSloveReaderMode?.isClassic())m.append(awards);m.append(out);
     const r = top.getBoundingClientRect();
     m.style.top = (r.bottom + window.scrollY + 6) + "px";
     m.style.right = Math.max(8, document.documentElement.clientWidth - r.right) + "px";
