@@ -207,6 +207,13 @@ function nextReadingPreview(shown,total,available){
 
 
 function readingMapKey(id,k){return id+"|"+k}
+function readingScheduleIcon(id,def){
+  const icon=icoEl(id==="spb"?"flame":myEmb(def));icon.classList.add("reading-schedule-icon");icon.setAttribute("aria-hidden","true");return icon;
+}
+function readingScheduleTitle(id,name,def){
+  const h=el("h2","reading-schedule-title");h.append(readingScheduleIcon(id,def),el("span",null,name));return h;
+}
+
 function mountMinistryBook(page,S,k,st,view,passage,primary,btn){
   const id=S.id,shown=view.shown,skip=new Set([...st.read,...(st.skip||[])]);
   const next=view.finished?-1:nextReadingPreview(shown,S.plan.length,n=>!skip.has(n)&&!!passage(n).book);
