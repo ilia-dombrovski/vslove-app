@@ -59,3 +59,10 @@
 .xcard .mspage-box.on{color:#06210f;background:var(--ok);border-color:var(--ok)}
 .xcard .mspage-box:disabled{opacity:.5;cursor:default}
 .xcard .mspage-box:focus-visible{outline:2px solid var(--link);outline-offset:1px}
+
+/* «Где я»: вся история и будущие дни доступны обычной прокруткой. */
+.reading-map-scroll{max-height:min(52vh,440px);overflow-y:auto;overflow-x:hidden;min-width:0;scrollbar-width:thin;-webkit-overflow-scrolling:touch;padding:3px;box-sizing:border-box}
+.reading-map-scroll:focus-visible{outline:2px solid var(--link);outline-offset:1px}
+.cmlist.reading-map-scroll>.cmrow{flex:none}
+.cmlist.reading-map-scroll>.cmhead{position:sticky;top:0;z-index:2;background:var(--bg)}
+.cmday .cmmonth{font-size:.64rem;line-height:1.05}
