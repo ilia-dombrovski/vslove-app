@@ -2031,7 +2031,7 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 .scroll-pair:not(.single-scroll) .scroll-paper:has(.scroll-next-caption){height:auto;min-height:162px}
 .scroll-pair:not(.single-scroll) .scroll-ink:has(.scroll-next-caption){
  height:auto;min-height:162px;grid-template-rows:auto auto auto auto;
- align-content:space-between;row-gap:7px;padding:17px 7px 19px;
+ align-content:space-between;row-gap:8px;padding:17px 7px 19px;
 }
 .scroll-pair:not(.single-scroll) .scroll-ink:has(.scroll-next-caption)>.scroll-status,
 .scroll-pair:not(.single-scroll) .scroll-ink:has(.scroll-next-caption)>.scroll-pace{padding:0 2px}
