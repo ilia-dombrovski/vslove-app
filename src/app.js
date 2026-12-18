@@ -313,7 +313,31 @@ function renderReadingSchedule(grid,S,primary){
       const link=readingLeaf(x,"tlink scroll-ref");link.append(...leafRefs(x));ink.append(link);
     }
     ink.append(el("div","scroll-pace"+(delta<0?" negative":delta>0?" positive":""),view.finished?"Все отрывки":delta?fmtAhead(delta)+" "+daysWord(Math.abs(delta)):"По плану"));
-    page.append(roll);
+    // One Testament: two matching scrolls, today's passage and the next one.
+    // The next unread passage becomes the left scroll after marking; no second
+    // Testament or second progress track is created.
+    if(!paired){
+      const pair=el("div","single-testament-scrolls");
+      const nextIndex=view.finished?-1:nextReadingPreview(view.shown,S.plan.length,n=>{
+        const item=passage(n);
+        return !!item.book&&!(st.read||[]).includes(n)&&!(st.skip||[]).includes(n);
+      });
+      const nextRoll=el("div","bible-roll next-bible-roll");
+      const nextPaper=el("div","scroll-paper"),nextInk=el("div","scroll-ink");
+      nextInk.append(el("div","scroll-status",nextIndex<0?"Конец расписания":"Следующий"));
+      if(nextIndex>=0){
+        const nextPart=passage(nextIndex);
+        const link=readingLeaf(nextPart,"tlink scroll-ref");
+        link.append(...leafRefs(nextPart));
+        nextInk.append(link);
+      }else nextInk.append(el("div","scroll-pace","Все отрывки"));
+      nextPaper.append(nextInk);
+      nextRoll.append(el("i","scroll-rod"),nextPaper,el("i","scroll-rod"));
+      nextRoll.setAttribute("aria-label",nextIndex<0?"Конец расписания":"Следующий отрывок");
+      pair.append(roll,nextRoll);
+      page.append(pair);
+      page.classList.add("single-testament-page");
+    }else page.append(roll);
     mountReadingActions(page,view,btn,view.doneToday?refStr(passage(view.last)):"",()=>primary?undoMark(k,view.last):xUndo(id,k));
     const snap=readingPageTurns.get(key);readingPageTurns.delete(key);
     if(!snap?.ink||reduceReadingMotion())continue;
