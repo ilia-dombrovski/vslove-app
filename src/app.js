@@ -113,7 +113,7 @@ function markReadingPageTurn(id,k,from){
   const old=[...document.querySelectorAll(".reading-book-page")].find(p=>p.dataset.readingKey===key);
   if(!old||Number(old.dataset.shown)!==from)return;
   const ink=old.querySelector(".scroll-ink");
-  if(ink){readingPageTurns.set(key,{ink:ink.cloneNode(true),reverse:false});return}
+  if(ink){readingPageTurns.set(key,{ink:ink.cloneNode(true),nextInk:old.querySelector(".next-bible-roll .scroll-ink")?.cloneNode(true),reverse:false});return}
   const left=old.querySelector(".reading-book-active"),right=old.querySelector(".reading-book-preview");
   if(!left||!right||Number(old.dataset.preview)<0)return;
   readingPageTurns.set(key,{from,next:Number(old.dataset.preview),height:old.querySelector(".reading-book-spread")?.offsetHeight||0,left:left.cloneNode(true),right:right.cloneNode(true)});
@@ -124,7 +124,7 @@ function markReadingPageReverse(id,k){
   const old=[...document.querySelectorAll(".reading-book-page")].find(p=>p.dataset.readingKey===key);
   if(!old)return;
   const ink=old.querySelector(".scroll-ink");
-  if(ink){readingPageTurns.set(key,{ink:ink.cloneNode(true),reverse:true});return}
+  if(ink){readingPageTurns.set(key,{ink:ink.cloneNode(true),nextInk:old.querySelector(".next-bible-roll .scroll-ink")?.cloneNode(true),reverse:true});return}
   const left=old.querySelector(".reading-book-active"),right=old.querySelector(".reading-book-preview");
   if(!left||!right)return;
   readingPageTurns.set(key,{reverse:true,from:Number(old.dataset.shown),height:old.querySelector(".reading-book-spread")?.offsetHeight||0,left:left.cloneNode(true),right:right.cloneNode(true)});
@@ -342,10 +342,15 @@ function renderReadingSchedule(grid,S,primary){
     const snap=readingPageTurns.get(key);readingPageTurns.delete(key);
     if(!snap?.ink||reduceReadingMotion())continue;
     const old=snap.ink;old.inert=true;old.setAttribute("aria-hidden","true");old.classList.add("scroll-old");
-    paper.append(old);page.classList.add("reading-page-turn");
+    paper.append(old);
+    if(snap.nextInk){
+      const nextPaper=page.querySelector(".next-bible-roll .scroll-paper");
+      if(nextPaper){const oldNext=snap.nextInk;oldNext.inert=true;oldNext.setAttribute("aria-hidden","true");oldNext.classList.add("scroll-old");nextPaper.append(oldNext)}
+    }
+    page.classList.add("reading-page-turn");
     if(snap.reverse)page.classList.add("reading-page-reverse");
     btn.setAttribute("aria-disabled","true");
-    const finish=()=>{old.remove();page.classList.remove("reading-page-turn","reading-page-reverse");btn.removeAttribute("aria-disabled")};
+    const finish=()=>{old.remove();page.querySelector(".next-bible-roll .scroll-old")?.remove();page.classList.remove("reading-page-turn","reading-page-reverse");btn.removeAttribute("aria-disabled")};
     ink.addEventListener("animationend",e=>{if(e.target===ink)finish()});
     setTimeout(finish,1100);
   }
