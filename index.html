@@ -41,7 +41,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="styles/base.css?v=20261218-green-day-count">
+<link rel="stylesheet" href="styles/base.css?v=20261218-rounded-turn">
 
 <link rel="stylesheet" href="styles/reading-map.css?v=20261218-full-map">
 </head>
@@ -50,7 +50,7 @@
 <link rel="stylesheet" href="styles/conference.css?v=20261217-desktop-all-motion">
 
 <link rel="stylesheet" href="styles/flame-animation.css?v=20261217-desktop-all-motion">
-<link rel="stylesheet" href="styles/schedule-interface.css?v=20261217-desktop-all-motion">
+<link rel="stylesheet" href="styles/schedule-interface.css?v=20261218-rounded-turn">
 <link rel="stylesheet" href="styles/reading-groups.css?v=20261217-desktop-all-motion">
 <link rel="stylesheet" href="styles/interface-fixes.css?v=20261217-desktop-all-motion">
 <div class="app" id="app">
@@ -303,13 +303,13 @@
 <link rel="stylesheet" href="styles/reading-statistics.css?v=20261205-statistics">
 <script src="src/reading-statistics.js?v=20261205-statistics"></script>
 <script src="src/verse-knowledge.js?v=20261216-compact-verse-knowledge"></script>
-<script src="src/app.js?v=20261218-scroll-status-date"></script>
+<script src="src/app.js?v=20261218-rounded-turn"></script>
 <script src="src/reading-groups.js?v=20261211-group-delete"></script>
 <script src="globe.js?v=20261217-simple-book-card"></script>
 <script type="module" src="auth.js?v=20261216-friend-locality" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261218184500";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261218185000";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
@@ -339,7 +339,13 @@ body[data-page="home"] #testaments.reading-schedule-grid>.reading-testament-card
 body[data-page="home"] .reading-actions button{font-weight:500;box-shadow:none}
 /* Curved paper occupies a safe central band: reserve proportional room
    above and below, even when a long reference or date makes the book taller. */
-body[data-page="home"] .reading-book-spread{gap:0;filter:drop-shadow(0 2px 3px #26180329)}
+body[data-page="home"] .reading-book-spread{gap:0;filter:drop-shadow(0 2px 3px #26180329);perspective:clamp(850px,160vw,1500px);perspective-origin:50% 50%}
+body[data-page="home"] .reading-page-turn .reading-book-spread{overflow:visible;filter:none}
+body[data-page="home"] .reading-book-page:not(.scroll-page){--reading-sheet-left:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22paper%22%20x1%3D%220%22%20x2%3D%221%22%20y1%3D%220%22%20y2%3D%220%22%3E%3Cstop%20stop-color%3D%22%23f0ddba%22%2F%3E%3Cstop%20offset%3D%22.12%22%20stop-color%3D%22%23f9edcf%22%2F%3E%3Cstop%20offset%3D%22.67%22%20stop-color%3D%22%23fbf0d7%22%2F%3E%3Cstop%20offset%3D%22.92%22%20stop-color%3D%22%23f2e0bc%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e0cba3%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cg%3E%3Cpath%20fill%3D%22url(%23paper)%22%20stroke%3D%22%23d7c19a%22%20stroke-width%3D%22.45%22%20stroke-linejoin%3D%22round%22%20d%3D%22M100%2014%20C77%206%2047%203.5%2024%205%20Q6%206%206%2023%20V73%20Q6%2089%2024%2090.5%20C52%2090.5%2080%2089%20100%2095%20Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");--reading-sheet-right:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22paper%22%20x1%3D%220%22%20x2%3D%221%22%20y1%3D%220%22%20y2%3D%220%22%3E%3Cstop%20stop-color%3D%22%23f0ddba%22%2F%3E%3Cstop%20offset%3D%22.12%22%20stop-color%3D%22%23f9edcf%22%2F%3E%3Cstop%20offset%3D%22.67%22%20stop-color%3D%22%23fbf0d7%22%2F%3E%3Cstop%20offset%3D%22.92%22%20stop-color%3D%22%23f2e0bc%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e0cba3%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cg%20transform%3D%22translate(100%200)%20scale(-1%201)%22%3E%3Cpath%20fill%3D%22url(%23paper)%22%20stroke%3D%22%23d7c19a%22%20stroke-width%3D%22.45%22%20stroke-linejoin%3D%22round%22%20d%3D%22M100%2014%20C77%206%2047%203.5%2024%205%20Q6%206%206%2023%20V73%20Q6%2089%2024%2090.5%20C52%2090.5%2080%2089%20100%2095%20Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
+/* Only the two moving faces are paper; the fixed spread retains its full rounded cover. */
+body[data-page="home"] .reading-page-turn:not(.reading-page-reverse) .reading-book-active,body[data-page="home"] .reading-page-turn.reading-page-reverse .reading-turn-old-left{background-image:var(--reading-sheet-left)}
+body[data-page="home"] .reading-page-turn:not(.reading-page-reverse) .reading-turn-old-right,body[data-page="home"] .reading-page-turn.reading-page-reverse .reading-book-preview{background-image:var(--reading-sheet-right)}
+body[data-page="home"] .reading-page-turn:not(.scroll-page) .reading-undo-btn{pointer-events:none}
 body[data-page="home"] .reading-book-spread>.reading-turn-overlay{width:50%}
 body[data-page="home"] .reading-book-page:not(.scroll-page)>.scroll-mark-actions{width:50%}
 body[data-page="home"] .reading-book-spread>.reading-book-leaf{display:grid;grid-template-rows:minmax(0,19fr) minmax(max-content,64fr) minmax(0,17fr);min-height:126px;padding:0 clamp(13px,4.2vw,20px);gap:0}
