@@ -2025,13 +2025,9 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 }
 .scroll-pair:not(.single-scroll) .scroll-next-label,.scroll-pair:not(.single-scroll) .scroll-next-reference{display:block;width:100%;text-align:center}
 
-/* Paired Testament scrolls need more parchment height for four content rows.
-   Do not squeeze status and pace into the top/bottom rods. */
-.scroll-pair:not(.single-scroll) .bible-roll:has(.scroll-next-caption){height:auto;min-height:180px}
-.scroll-pair:not(.single-scroll) .scroll-paper:has(.scroll-next-caption){height:auto;min-height:162px}
-.scroll-pair:not(.single-scroll) .scroll-ink:has(.scroll-next-caption){
- height:auto;min-height:162px;grid-template-rows:auto auto auto auto;
- align-content:space-between;row-gap:8px;padding:17px 7px 19px;
-}
-.scroll-pair:not(.single-scroll) .scroll-ink:has(.scroll-next-caption)>.scroll-status,
-.scroll-pair:not(.single-scroll) .scroll-ink:has(.scroll-next-caption)>.scroll-pace{padding:0 2px}
+/* Keep the original scroll size; gently move edge labels inward. */
+.scroll-pair:not(.single-scroll) .bible-roll:has(.scroll-next-caption){height:138px;min-height:138px}
+.scroll-pair:not(.single-scroll) .scroll-paper:has(.scroll-next-caption){height:120px;min-height:120px}
+.scroll-pair:not(.single-scroll) .scroll-ink:has(.scroll-next-caption){height:120px;min-height:120px;grid-template-rows:minmax(14px,auto) minmax(22px,auto) minmax(24px,auto) minmax(14px,auto);align-content:space-evenly;row-gap:8px;padding:8px 7px}
+.scroll-pair:not(.single-scroll) .scroll-ink:has(.scroll-next-caption)>.scroll-status{transform:translateY(4px)}
+.scroll-pair:not(.single-scroll) .scroll-ink:has(.scroll-next-caption)>.scroll-pace{transform:translateY(-5px)}
