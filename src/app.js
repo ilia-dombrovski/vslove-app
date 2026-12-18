@@ -235,6 +235,7 @@ function mountMinistryBook(page,S,k,st,view,passage,primary,btn){
   };
   const cut=primary?todayP():xCut(id,S);
   const active=leaf(shown,view.finished?"Прочитано":readingPageLabel(date(shown),today(),shown<cut));
+  if(!view.doneToday&&!view.finished)page.classList.add("ministry-needs-reading");
   const preview=next<0||view.doneToday?null:leaf(next,date(next)===add(today(),1)?"Завтра":"Следующий",true);
   const completed=view.doneToday&&!view.finished?leaf(view.last,"Сегодня"):null;
   mountReadingSpread(page,view,active,preview,next,btn,completed);
