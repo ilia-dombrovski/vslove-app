@@ -2031,3 +2031,6 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 .scroll-pair:not(.single-scroll) .scroll-ink:has(.scroll-next-caption){height:120px;min-height:120px;grid-template-rows:minmax(14px,auto) minmax(22px,auto) minmax(24px,auto) minmax(14px,auto);align-content:space-evenly;row-gap:8px;padding:8px 7px}
 .scroll-pair:not(.single-scroll) .scroll-ink:has(.scroll-next-caption)>.scroll-status{transform:translateY(4px)}
 .scroll-pair:not(.single-scroll) .scroll-ink:has(.scroll-next-caption)>.scroll-pace{transform:translateY(-5px)}
+
+/* Make the two-line upcoming passage easier to read without changing scroll size. */
+.scroll-pair:not(.single-scroll) .scroll-next-caption{font-size:clamp(12px,3.2vw,14px);line-height:1.16}
