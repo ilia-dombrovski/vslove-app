@@ -1887,17 +1887,22 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 .scroll-pair>.thead{display:flex;align-items:center;justify-content:space-between}
 .scroll-pair .scroll-page{gap:7px;width:100%}
 .bible-roll{height:138px;position:relative;padding:9px 8px;box-sizing:border-box;filter:drop-shadow(0 3px 3px #26180329)}
+.bible-roll.needs-reading::before{content:"";position:absolute;inset:14px 8px;z-index:1;pointer-events:none;border:2px solid #8bdeff;border-radius:3px;box-shadow:0 0 3px #36adff,0 0 10px #43baffbf,inset 0 0 3px #2c9fff,inset 0 0 11px #4baaff99}
+@keyframes scrollHalo{0%,100%{opacity:.52}50%{opacity:1}}
+@media(prefers-reduced-motion:no-preference){.bible-roll.needs-reading::before{animation:scrollHalo 2.6s ease-in-out infinite}}
 .scroll-paper{position:relative;overflow:hidden;height:100%;background:linear-gradient(90deg,#c59e61,#e9d3a6 9%,#f6e5c4 48%,#ecd5a7 90%,#c49b58)}
 .scroll-paper:after{content:"";position:absolute;inset:0 4px;pointer-events:none;border-inline:1px solid #986d3044;background:linear-gradient(#6f3b1766,transparent 13%,transparent 87%,#6f3b1766)}
 .scroll-rod{position:absolute;z-index:1;left:6px;right:6px;top:0;height:15px;border-radius:4px;background:linear-gradient(#97622d,#f2d594 25%,#ffebbf 42%,#cda160 79%,#87562b);box-shadow:0 2px 3px #5e391f55}
 .scroll-rod:last-child{top:auto;bottom:0}
 .scroll-rod:before,.scroll-rod:after{content:"";position:absolute;left:-6px;top:1px;width:9px;height:13px;border-radius:3px;background:linear-gradient(#80521b,#f2ca78 32%,#ffe8ae 46%,#a87430 75%,#5f3d16);box-shadow:inset 2px 0 #80541f,inset -2px 0 #80541f}
 .scroll-rod:after{right:-6px;left:auto}
-.scroll-ink{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 7px;text-align:center;color:#67461f;font:650 12px/1.2 var(--body);font-variant-numeric:tabular-nums}
+.scroll-ink{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px 7px;text-align:center;color:#67461f;font:650 12px/1.2 var(--body);font-variant-numeric:tabular-nums}
 .scroll-ink .positive{color:#11673f}
 .scroll-ink .negative{color:#ab2824}
 .scroll-ink .scroll-ref.tlink{display:flex;align-items:center;min-height:0;max-width:100%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:2px 0;margin:0;background:none;border:none;border-radius:0;box-shadow:none}
 .scroll-ink .scroll-ref :is(.name,.reading-segment-link){font:750 clamp(15px,4vw,18px)/1.22 var(--body);color:#213960;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere;white-space:normal}
+.scroll-ink .scroll-ref :is(.name,.reading-segment-link){box-sizing:border-box;max-width:100%;padding-inline-end:.8em}
+.scroll-ink .scroll-ref :is(.name,.reading-segment-link)::after{content:"";display:inline-block;width:.72em;height:.72em;margin-inline:.08em -.8em;vertical-align:.32em;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23213960' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 13 13 3M4 3h9v9'/%3E%3C/svg%3E")}
 .scroll-ink .scroll-pace{font-size:13px}
 .scroll-pair .scroll-page.reading-page-turn .scroll-ink{animation:rollIn 1s cubic-bezier(.45,0,.2,1) both!important;pointer-events:none}
 .scroll-pair .scroll-page.reading-page-turn .scroll-old{animation-name:rollOut!important}
