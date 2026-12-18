@@ -152,11 +152,11 @@ function mountReadingSpread(page,view,active,preview,next,button,completed){
   // Keep the content in a common safe band of the curved paper. Preserve the
   // two-line status slot in snapshots so the old leaves do not jump on a turn.
   for(const leaf of [active,preview]){
-    if(view.doneToday&&!view.finished)leaf.classList.add("reading-two-line-label");
+
     const content=el("div","reading-book-content");
     content.append(...leaf.childNodes);leaf.append(content);
   }
-  spread.append(active,preview);page.append(spread,button);
+  spread.append(active,preview);page.append(spread);
   if(!snapshot||reduceReadingMotion())return;
   const reverse=!!snapshot.reverse;
   // Even the first mark turns the leaf: the old left stays visible until the
@@ -184,18 +184,17 @@ function mountReadingSpread(page,view,active,preview,next,button,completed){
   turning.addEventListener("animationend",finish,{once:true});turning.addEventListener("animationcancel",finish,{once:true});
   setTimeout(finish,1100);
 }
-function mountCompactReadingUndo(page,view,lastRef,undo){
-  if(!view.doneToday)return;
-  const b=el("button","linkbtn undolink","Отменить");b.type="button";b.setAttribute("aria-label","Отменить последнюю отметку: "+lastRef);b.addEventListener("click",undo);
-  page.classList.add("has-compact-undo");
-  if(!view.finished){
-    const status=el("button","reading-completed-btn","Прочитано ✓");status.type="button";status.disabled=true;
-    status.setAttribute("aria-label","Чтение сегодня выполнено");
-    page.classList.add("reading-two-buttons");page.append(status);
-    const action=page.querySelector(".tbtn");
-    if(action){const ref=page.querySelector(".reading-book-preview .name")?.textContent||"";action.setAttribute("aria-label",readLabel()+" — "+ref)}
+function mountReadingActions(page,view,btn,lastRef,onUndo){
+  const marks=el("div","scroll-mark-actions"+(view.doneToday?" has-undo":""));
+  marks.append(btn);
+  if(view.doneToday){
+    const undo=el("button","undolink reading-undo-btn");undo.type="button";
+    undo.setAttribute("aria-label","Отменить последнюю отметку: "+lastRef);
+    undo.title="Отменить последнюю отметку";
+    undo.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-2"/></svg>';
+    undo.addEventListener("click",onUndo);marks.append(undo);
   }
-  page.append(b);
+  page.append(marks);
 }
 function readingPageLabel(date,t,late){
   return late?"Догнать":date===t?"Сегодня":date===add(t,1)?"Завтра":date>t?"Заранее":"Сегодня";
@@ -220,21 +219,23 @@ function mountMinistryBook(page,S,k,st,view,passage,primary,btn){
   const date=p=>primary?planDate(p):add(S.start,p);
   const leaf=(p,label,preview=false)=>{
     const x=passage(p),cls=(preview?"nextlink later":"tlink")+" reading-book-leaf";
-    const tile=xMsCardLink(primary?undefined:id,k,S,p,x,label,cls);
+    const tile=xMsCardLink(primary?undefined:id,k,S,p,x,label,cls,page.dataset.bookKind!=="life-study");
     if(tile){
       if(preview)tile.querySelectorAll("button").forEach(b=>b.disabled=true);
       return tile;
     }
     const node=readingLeaf(x,cls);
-    node.append(el("span","label",label),...xCardRef(x,S),el("span","sub",xDate(S,p)));
+    node.append(el("span","label",label),...xCardRef(x,S));
+    if(page.dataset.bookKind!=="life-study")node.append(el("span","sub",xDate(S,p)));
     return node;
   };
   const cut=primary?todayP():xCut(id,S);
   const active=leaf(shown,view.finished?"Прочитано":readingPageLabel(date(shown),today(),shown<cut));
   const preview=next<0||view.doneToday?null:leaf(next,date(next)===add(today(),1)?"Завтра":"Следующий",true);
-  const completed=view.doneToday&&!view.finished?leaf(view.last,"Прочитано сегодня"):null;
+  const completed=view.doneToday&&!view.finished?leaf(view.last,"Сегодня"):null;
   mountReadingSpread(page,view,active,preview,next,btn,completed);
-  mountCompactReadingUndo(page,view,view.doneToday?refStr(passage(view.last)):"",()=>primary?undoMark(k,view.last):xUndo(id,k));
+  if(view.doneToday&&!view.finished)page.classList.add("reading-next-active");
+  mountReadingActions(page,view,btn,view.doneToday?refStr(passage(view.last)):"",()=>primary?undoMark(k,view.last):xUndo(id,k));
 }
 function renderReadingSchedule(grid,S,primary){
   const id=S.id,paired=S.keys.length===2,keys=paired?["nt","ot"]:S.keys;
@@ -305,16 +306,7 @@ function renderReadingSchedule(grid,S,primary){
     }
     ink.append(el("div","scroll-pace"+(delta<0?" negative":delta>0?" positive":""),view.finished?"Все отрывки":delta?fmtAhead(delta)+" "+daysWord(Math.abs(delta)):"По плану"));
     page.append(roll);
-    const marks=el("div","scroll-mark-actions"+(view.doneToday?" has-undo":""));
-    marks.append(btn);
-    if(view.doneToday){
-      const undo=el("button","undolink reading-undo-btn");undo.type="button";
-      undo.setAttribute("aria-label","Отменить последнюю отметку: "+refStr(passage(view.last)));
-      undo.title="Отменить последнюю отметку";
-      undo.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-2"/></svg>';
-      undo.addEventListener("click",()=>primary?undoMark(k,view.last):xUndo(id,k));marks.append(undo);
-    }
-    page.append(marks);
+    mountReadingActions(page,view,btn,view.doneToday?refStr(passage(view.last)):"",()=>primary?undoMark(k,view.last):xUndo(id,k));
     const snap=readingPageTurns.get(key);readingPageTurns.delete(key);
     if(!snap?.ink||reduceReadingMotion())continue;
     const old=snap.ink;old.inert=true;old.setAttribute("aria-hidden","true");old.classList.add("scroll-old");
@@ -2624,7 +2616,7 @@ function xMsTogglePage(id,k,page){
   if(part.pages.every(v=>updated.includes(v))){delete st.pg[part.p];if(id===undefined)complete(k,part.p);else xMark(id,k,part.p)}
   else{if(updated.length)st.pg[part.p]=updated;else delete st.pg[part.p];save();render()}
 }
-function xMsCardLink(id,k,S,p,x,label,classes){
+function xMsCardLink(id,k,S,p,x,label,classes,showDate){
   const nums=xMsMessagePages(S,p);if(!nums.length)return null;
   const tile=el("div",classes+" mspage-card");
   const title=el("a","name mspage-name",(x.book||"").replace(/,\s*$/,""));
@@ -2640,7 +2632,8 @@ function xMsCardLink(id,k,S,p,x,label,classes){
     b.addEventListener("click",e=>{e.stopPropagation();xMsTogglePage(id,k,page)});
     strip.append(b);
   });
-  tile.append(el("span","label",label),title,strip,el("span","sub",xDate(S,p)));
+  tile.append(el("span","label",label),title,strip);
+  if(showDate)tile.append(el("span","sub",xDate(S,p)));
   return tile;
 }
 

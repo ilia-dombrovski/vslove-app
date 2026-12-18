@@ -1932,5 +1932,7 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 .scroll-mark-actions>.reading-undo-btn{box-sizing:border-box;display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;align-self:center;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);box-shadow:0 3px 0 color-mix(in srgb,var(--line) 75%,transparent)}
 .scroll-mark-actions>.reading-undo-btn svg{display:block;width:23px;height:23px}
 .scroll-mark-actions>.reading-undo-btn:active{transform:translateY(2px);box-shadow:none}
-.scroll-page.reading-page-turn .scroll-mark-actions>.tbtn{pointer-events:none}
 .single-scroll .xjump{grid-column:1/-1}
+.reading-book-page:not(.scroll-page)>.scroll-mark-actions{width:calc((100% - 5px)/2)}
+.reading-book-page.reading-next-active>.scroll-mark-actions{align-self:flex-end}
+.reading-book-page.reading-page-turn .scroll-mark-actions>.tbtn{pointer-events:none}
