@@ -1916,6 +1916,15 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 @keyframes rollLight{50%{filter:brightness(1.13)}}
 #testaments.scroll-pair .scroll-ref,#testaments.scroll-pair .scroll-ref *{touch-action:pan-y}
 
+/* A single Testament uses two equal scrolls: current and upcoming. */
+.single-testament-page .single-testament-scrolls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;width:100%;min-width:0}
+.single-testament-scrolls .bible-roll{min-width:0}
+.single-testament-scrolls .next-bible-roll{opacity:.83}
+.single-testament-scrolls .next-bible-roll .scroll-ref :is(.name,.reading-segment-link){font-size:clamp(13px,3.7vw,17px)}
+.single-testament-scrolls .next-bible-roll .scroll-status{color:#87673d}
+.single-testament-page>.scroll-mark-actions{width:calc((100% - 5px)/2)}
+.single-testament-page.reading-page-turn .next-bible-roll .scroll-ink{animation:none!important}
+@media(max-width:360px){.single-testament-page .single-testament-scrolls{gap:3px}.single-testament-scrolls .bible-roll{padding-inline:6px}.single-testament-scrolls .scroll-ink{padding-inline:4px}}
 .reading-schedule-grid.scroll-pair.single-scroll{grid-template-columns:minmax(0,1fr)}
 .scroll-pair .tht{flex:1;min-width:0;overflow-wrap:anywhere}
 .scroll-ink .scroll-ref.tlink{flex-direction:column;justify-content:flex-start;gap:3px}
