@@ -1929,19 +1929,10 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 .scroll-mark-actions{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;width:100%;min-width:0;gap:6px}
 .scroll-mark-actions.has-undo{grid-template-columns:minmax(0,1fr) 44px}
 .scroll-mark-actions>.tbtn{box-sizing:border-box;width:100%;min-width:0;height:44px;min-height:44px;padding:4px 5px;font-size:.88rem;line-height:1.15;white-space:normal}
-.scroll-mark-actions>.tbtn .reading-day-step{display:block;font-size:.72rem;font-weight:600;line-height:1.1;margin-top:1px}
+.reading-book-page>.tbtn.has-day-step{padding-block:4px}
+.reading-book-page .tbtn .reading-day-step{display:block;font-size:.72rem;font-weight:600;line-height:1.1;margin-top:1px}
 .scroll-mark-actions>.reading-undo-btn{box-sizing:border-box;display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;align-self:center;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);box-shadow:0 3px 0 color-mix(in srgb,var(--line) 75%,transparent)}
 .scroll-mark-actions>.reading-undo-btn svg{display:block;width:23px;height:23px}
 .scroll-mark-actions>.reading-undo-btn:active{transform:translateY(2px);box-shadow:none}
 .scroll-page.reading-page-turn .scroll-mark-actions>.tbtn{pointer-events:none}
-.single-scroll .scroll-mark-actions{width:calc((100% - 5px)/2)}
-.single-scroll .scroll-mark-actions>.tbtn:not(.done):not(.armed):not(:disabled){background:#dfa45b;color:#302316;border-radius:12px}
-.single-scroll .reading-page-turn .scroll-mark-actions>.tbtn{pointer-events:none}
 .single-scroll .xjump{grid-column:1/-1}
-body[data-page="home"] .single-scroll .reading-book-spread>.reading-book-leaf.mspage-card{grid-template-rows:32px minmax(max-content,1fr) 28px;padding-inline:clamp(10px,3vw,16px);min-height:154px}
-body[data-page="home"] .single-scroll .mspage-card .reading-book-content{align-items:center;text-align:center;justify-content:center;gap:4px}
-body[data-page="home"] .single-scroll .mspage-card .reading-book-content .name{font-size:clamp(.86rem,3.8vw,1.05rem);overflow-wrap:anywhere;white-space:normal}
-body[data-page="home"] .single-scroll .mspage-card .reading-book-content .sub{margin:0}
-.single-scroll .mspage-card .mspage-strip{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;height:auto;max-height:55px;overflow:auto;touch-action:pan-y;scrollbar-width:thin;width:100%}
-.single-scroll .mspage-strip .mspage-box{flex:0 0 26px;width:26px;height:26px;border-radius:6px;border:1px solid #465d6755;background:#ffffff75;color:#263e50;font:650 11px/1 var(--body)}
-.single-scroll .mspage-strip .mspage-box.on{background:#18764f;color:white;border-color:#18764f}
