@@ -2009,3 +2009,18 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 .scroll-pair:not(.single-scroll) .scroll-paper{height:120px;min-height:120px}
 .scroll-pair:not(.single-scroll) .scroll-ink{height:120px;min-height:120px;padding:8px 7px;gap:8px;justify-content:center}
 .scroll-pair:not(.single-scroll) .scroll-next-caption{font-size:10px;line-height:1.15;padding:0 3px}
+
+/* Balanced four-row layout in paired Bible scrolls: status, current link, next passage, pace. */
+.scroll-pair:not(.single-scroll) .scroll-ink:has(.scroll-next-caption){
+  display:grid;grid-template-rows:minmax(18px,auto) minmax(27px,auto) minmax(27px,auto) minmax(18px,auto);
+  align-content:space-evenly;justify-items:center;row-gap:2px;
+  padding:10px 6px;box-sizing:border-box;
+}
+.scroll-pair:not(.single-scroll) .scroll-ink:has(.scroll-next-caption)>.scroll-status,
+.scroll-pair:not(.single-scroll) .scroll-ink:has(.scroll-next-caption)>.scroll-pace{margin:0;align-self:center;line-height:1.15}
+.scroll-pair:not(.single-scroll) .scroll-ink:has(.scroll-next-caption)>.scroll-ref{margin:0;align-self:center;min-height:0;max-width:100%}
+.scroll-pair:not(.single-scroll) .scroll-next-caption{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+ margin:0;padding:0 3px;min-height:27px;max-width:100%;font-size:clamp(10px,2.7vw,12px);line-height:1.15;text-align:center;
+}
+.scroll-pair:not(.single-scroll) .scroll-next-label,.scroll-pair:not(.single-scroll) .scroll-next-reference{display:block;width:100%;text-align:center}
