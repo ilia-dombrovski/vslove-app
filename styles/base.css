@@ -2003,3 +2003,9 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 .scroll-pair .scroll-next-caption{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:4px;row-gap:2px;max-width:100%;padding:0 6px;color:#795f43;font-size:clamp(11px,2.7vw,13px);line-height:1.35;text-align:center;overflow-wrap:anywhere;pointer-events:none}
 .scroll-pair .scroll-next-label{font-weight:500;opacity:.8}
 .scroll-pair .scroll-next-reference{font-weight:600;text-decoration:none}
+
+/* Keep the original compact 138px paired-scroll footprint when showing a preview. */
+.scroll-pair:not(.single-scroll) .bible-roll{height:138px;min-height:138px}
+.scroll-pair:not(.single-scroll) .scroll-paper{height:120px;min-height:120px}
+.scroll-pair:not(.single-scroll) .scroll-ink{height:120px;min-height:120px;padding:12px 7px;gap:3px;justify-content:center}
+.scroll-pair:not(.single-scroll) .scroll-next-caption{font-size:10px;line-height:1.15;padding:0 3px}
