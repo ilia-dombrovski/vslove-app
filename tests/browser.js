@@ -944,6 +944,9 @@
     const control=()=>page().querySelector(".reading-undo-btn");
     const orig=button().textContent;
     const full=button().getBoundingClientRect().width;
+    const normalColor="rgb(223, 164, 91)",normalText="rgb(48, 35, 22)";
+    equal(getComputedStyle(button()).backgroundColor,normalColor);
+    equal(getComputedStyle(button()).color,normalText);
     equal(control(),null);
     button().click();
     equal(button().textContent,"Нажмите ещё раз");
@@ -952,6 +955,8 @@
     button().click();
     equal(app.getState().nt.read,[0]);
     equal(button().textContent,orig);
+    equal(getComputedStyle(button()).backgroundColor,normalColor);
+    equal(getComputedStyle(button()).color,normalText);
     equal(button().disabled,false);
     equal(control().getAttribute("aria-label").startsWith("Отменить последнюю отметку:"),true);
     const left=button().getBoundingClientRect(),right=control().getBoundingClientRect();
