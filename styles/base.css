@@ -1993,3 +1993,8 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 /* Animate both scrolls together, including the outgoing parchment on each. */
 .scroll-pair .single-testament-page.reading-page-turn .next-bible-roll .scroll-ink:not(.scroll-old){animation:rollIn 1s cubic-bezier(.45,0,.2,1) both!important;pointer-events:none}
 .scroll-pair .single-testament-page.reading-page-turn .next-bible-roll .scroll-old{animation:rollOut 1s cubic-bezier(.45,0,.2,1) both!important}
+
+/* Align the reading-graph title with the purple/orange Testament markers. */
+.pacebar.inhero>.pace-heading{align-items:flex-start}
+.pacebar.inhero .pacetitle{display:block;align-self:stretch;width:100%;box-sizing:border-box;text-align:left;margin:0;padding:0}
+.pacebar.inhero .pacepills{align-self:stretch;align-items:flex-start;margin:0;padding:0}
