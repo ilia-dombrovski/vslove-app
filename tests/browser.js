@@ -938,6 +938,41 @@
     element("#testaments .tcard:nth-of-type(2) .undolink").click();equal(refs(),before);
   });
 
+  await run("После подтверждения кнопка делится на Прочитал и квадратную отмену справа",()=>{
+    const page=()=>element("#testaments .tcard:first-of-type .scroll-page");
+    const button=()=>page().querySelector(".tbtn");
+    const control=()=>page().querySelector(".reading-undo-btn");
+    const orig=button().textContent;
+    const full=button().getBoundingClientRect().width;
+    equal(control(),null);
+    button().click();
+    equal(button().textContent,"Нажмите ещё раз");
+    equal(control(),null);
+    equal(app.getState().nt.read,[]);
+    button().click();
+    equal(app.getState().nt.read,[0]);
+    equal(button().textContent,orig);
+    equal(button().disabled,false);
+    equal(control().getAttribute("aria-label").startsWith("Отменить последнюю отметку:"),true);
+    const left=button().getBoundingClientRect(),right=control().getBoundingClientRect();
+    equal(Math.round(right.width),44);
+    equal(Math.round(right.height),44);
+    equal(Math.round(left.height),44);
+    equal(Math.round(left.top),Math.round(right.top));
+    equal(right.left>left.right,true);
+    equal(Math.round(right.right-left.left),Math.round(full));
+    equal(element("#testaments .tcard:nth-of-type(2)").querySelector(".reading-undo-btn"),null);
+    mark(1);
+    equal(app.getState().nt.read,[0,1]);
+    control().click();
+    equal(app.getState().nt.read,[0]);
+    equal(!!control(),true);
+    control().click();
+    equal(app.getState().nt.read,[]);
+    equal(control(),null);
+    equal(Math.round(button().getBoundingClientRect().width),Math.round(full));
+  });
+
   await run("Одиночный свиток показывает следующий отрывок и поддерживает отмену",()=>{
     singleBook();
     const card=()=>element("#xCards .single-bible-card");
@@ -949,6 +984,10 @@
     equal(ref()!==before,true);
     equal(card().querySelector(".scroll-tick").textContent.trim(),"✓");
     equal(card().querySelector(".scroll-page").classList.contains("reading-page-turn"),!window.OgonekProgressVisual.reduceReadingMotion());
+    const markBounds=card().querySelector(".tbtn").getBoundingClientRect(),undoBounds=card().querySelector(".reading-undo-btn").getBoundingClientRect();
+    equal(Math.round(markBounds.top),Math.round(undoBounds.top));
+    equal(Math.round(undoBounds.width),44);
+    equal(Math.round(undoBounds.height),44);
     card().querySelector(".undolink").click();
     equal(ref(),before);
     equal(card().querySelector(".scroll-page").classList.contains("reading-page-reverse"),!window.OgonekProgressVisual.reduceReadingMotion());

@@ -198,12 +198,16 @@ function renderReadingScrolls(grid,S,primary){
       btn.setAttribute("aria-label",readLabel()+" — "+refStr(x));
       confirmTap(btn,"Нажмите ещё раз",()=>primary?complete(k,np,btn):xMark(id,k,np,btn));
     }
-    page.append(roll,btn);
+    const marks=el("div","scroll-mark-actions"+(view.doneToday?" has-undo":""));
+    marks.append(btn);
     if(view.doneToday){
-      const undo=el("button","linkbtn undolink","Отменить");undo.type="button";
+      const undo=el("button","undolink reading-undo-btn");undo.type="button";
       undo.setAttribute("aria-label","Отменить последнюю отметку: "+refStr(passage(view.last)));
-      undo.addEventListener("click",()=>primary?undoMark(k,view.last):xUndo(id,k));page.append(undo);
+      undo.title="Отменить последнюю отметку";
+      undo.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-2"/></svg>';
+      undo.addEventListener("click",()=>primary?undoMark(k,view.last):xUndo(id,k));marks.append(undo);
     }
+    page.append(roll,marks);
     if(!primary&&S.ms&&!done&&np<xCut(id,S)){
       const n=xLateUnits(id,k);
       if(n>1){
