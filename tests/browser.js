@@ -61,7 +61,8 @@
     equal(hint.textContent.includes("за 2 дня"),true);
     const markers=[...document.querySelectorAll("#paceTiles .pacekey")];
     equal(markers.length,2);
-    equal(Math.round(markers[0].getBoundingClientRect().left),Math.round(markers[1].getBoundingClientRect().left));
+    equal(element("#paceCard").parentElement.hidden,true);
+    equal(element("#paceCard").getBoundingClientRect().height,0);
     equal(getComputedStyle(element("#paceCard .pacetitle")).textAlign,"left");
     mark(1);
     equal(num.textContent,"4");
