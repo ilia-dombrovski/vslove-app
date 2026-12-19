@@ -2063,3 +2063,7 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
  body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(.scroll-mark-actions>.tbtn.done)):not(.reading-next-active) .reading-book-spread>.reading-book-active::after,
  body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(.scroll-mark-actions>.tbtn.done)).reading-next-active .reading-book-spread>.reading-book-preview:not(.reading-book-end)::after{animation:scrollHalo 2.6s ease-in-out infinite}
 }
+
+/* All home reading schedules share the same white, bold title. */
+body[data-page="home"] .scroll-pair .reading-testament-head .reading-schedule-title,
+body[data-page="home"] .scroll-pair .reading-testament-head .reading-schedule-title>span{font-family:var(--body);font-size:1.05rem;font-weight:700;color:var(--text);line-height:1.3}
