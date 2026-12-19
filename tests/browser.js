@@ -1346,9 +1346,9 @@
     equal(getComputedStyle(element("#xCards .single-bible-card .reading-schedule-grid")).borderTopStyle,"solid");
     equal(getComputedStyle(element("#xCards .single-bible-card .tcard")).borderTopWidth,"0px");
     equal(getComputedStyle(element(".reading-main-shell")).paddingLeft,"0px");
-    equal(head.querySelector(".reading-schedule-title>span").textContent,"Новый Завет");
-    const titleStyle=getComputedStyle(head.querySelector(".reading-schedule-title>span"));
-    const churchStyle=getComputedStyle(element("#testaments .reading-schedule-title>span"));
+    equal(head.querySelector(".reading-schedule-title>span:last-child").textContent,"Новый Завет");
+    const titleStyle=getComputedStyle(head.querySelector(".reading-schedule-title>span:last-child"));
+    const churchStyle=getComputedStyle(element("#testaments .reading-schedule-title>span:last-child"));
     for(const prop of ["fontWeight","fontSize","color"])equal(titleStyle[prop],churchStyle[prop]);
     equal(head.querySelector(".vbtn").textContent,"❞В статус");
     equal(head.querySelector(".flame"),null);
