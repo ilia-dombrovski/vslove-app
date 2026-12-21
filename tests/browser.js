@@ -1019,6 +1019,7 @@
     const inline=[...document.querySelectorAll("#libraryInline .bboard")].find(x=>x.querySelector(".bplank")?.textContent.includes("Новый Завет"));
     equal(inline.querySelector(".shelf-cycle em").textContent,"2");
     equal(inline.querySelectorAll(".bible-shelfrow .spine.unread").length,27);
+    equal(app.booksCount(),0);
     equal(!!inline.querySelector(".shelf-next-hint"),true);
     const single={...def,id:"my-shelf-book",name:"Матфей",books:["Мф."]};
     const st=app.getState();st.tracks={spb:true,conf:false};st.extra={[single.id]:true};

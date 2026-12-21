@@ -399,7 +399,7 @@ function render(){
   }
   $("calMonth").textContent=now.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
 
-  {const n=booksSummary().length;const icon=icoEl("lib");icon.setAttribute("aria-hidden","true");
+  {const n=shelfVisibleCount();const icon=icoEl("lib");icon.setAttribute("aria-hidden","true");
     $("booksOpen").replaceChildren(icon,"Моя библиотека · Библия "+n+" из 66");
     let ls=0,mo=0;try{const m=msShelf();ls=m.filter(o=>o.B.k==="ls").length;mo=m.length-ls}catch(e){}
     $("libSub").textContent="Жизнеизучение: начато "+ls+" · книги служения: "+mo;const lb=$("libBarI");if(lb)lb.style.width=Math.max(n?3:0,Math.round(n/66*100))+"%";const lnn=$("libBarN");if(lnn)lnn.textContent="Библия · "+n+" из 66"}
@@ -2410,6 +2410,23 @@ function shelfReading(){
   const ministries=new Map();for(const id of new Set([...ministry.keys(),...activeMs.keys()])){const B=msBook(id);ministries.set(String(id),shelfCycles(B.last-B.m[0][0]+1,ministry.get(id)||[]))}
   return {books,testaments,ministries,activeBooks,activeTestaments,activeMs,activeBibleReading};
 }
+// The profile progress and the actual spines use exactly the same current cycle.
+function shelfLitBooks(cycles){
+  const lit=new Set();
+  for(const t of ["ot","nt"]){
+    const L=BOOKS.filter(b=>b.t===t),hist=cycles.testaments.get(t),active=cycles.activeTestaments.get(t),last=hist?.done.at(-1)?.end;
+    const activeNew=active&&last&&(active.S.start>last||active.S.def.custom&&active.S.start>=last)&&L.some(b=>!active.runs.get(b.a)?.done.length);
+    for(const b of L){
+      const h=cycles.books.get(b.a),ab=cycles.activeBooks.get(b.a);
+      let on=hist?.done.length?hist.seen.has(b.a):!!h?.done.length;
+      if(activeNew)on=!!active.runs.get(b.a)?.done.length;
+      else if(ab&&h?.done.length&&(ab.S.start>h.done.at(-1).end||ab.S.def.shelfRepeat&&ab.S.start>=h.done.at(-1).end)&&!ab.progress.done.length)on=false;
+      if(on)lit.add(b.a);
+    }
+  }
+  return lit;
+}
+function shelfVisibleCount(){return shelfLitBooks(shelfReading()).size}
 function shelfCelebrationKey(t){let owner="local";try{owner=localStorage.getItem("ogonek-owner")||"local"}catch(e){}return "vslove-shelf-cycle-"+owner+"-"+t}
 function shelfCelebrationSeen(t,n){
   try{const v=localStorage.getItem(shelfCelebrationKey(t));return v===null?Math.max(0,n-1):Math.min(n,Math.max(0,+v||0))}catch(e){return n}
@@ -2464,7 +2481,7 @@ function openBooks(list,who,ministryBooks,embedded=false){
   }).filter(Boolean).sort((a,b)=>a.last<b.last?1:a.last>b.last?-1:0);
   const byId=new Map(ms.map(o=>[o.id,o])),lsAll=ms.filter(o=>o.B.k==="ls"),oth=ms.filter(o=>o.B.k!=="ls");
   // шкаф: сверху Библия, ниже Жизнеизучение, ниже остальные книги служения
-  const cab=el("div","bcase"),cycles=mine?shelfReading():null;
+  const cab=el("div","bcase"),cycles=mine?shelfReading():null,litBooks=mine?shelfLitBooks(cycles):null;
   let selected=null,popup=null;
   const dismiss=()=>{popup?.remove();popup=null;selected?.classList.remove("shelf-selected");selected?.setAttribute("aria-expanded","false");selected=null};
   const pick=(sp,title,detail,history=[])=>{
@@ -2485,13 +2502,10 @@ function openBooks(list,who,ministryBooks,embedded=false){
     if(history?.done.length){let c; c=counter(history.done.length,()=>pick(c,plate.replace(/^Библия · /,""),"",history.done));pl.append(c);pl.classList.add("has-cycle")}
     if(sub)pl.append(el("span",null,sub));w.append(row,pl);cab.append(w);return w};
   [["ot","Ветхий Завет"],["nt","Новый Завет"]].forEach(([t,title])=>{
-    const L=BOOKS.filter(b=>b.t===t),row=el("div","shelfrow bible-shelfrow"),hist=cycles?.testaments.get(t),active=cycles?.activeTestaments.get(t),last=hist?.done.at(-1)?.end;
-    const activeNew=active&&last&&(active.S.start>last||active.S.def.custom&&active.S.start>=last)&&L.some(b=>!active.runs.get(b.a)?.done.length);
+    const L=BOOKS.filter(b=>b.t===t),row=el("div","shelfrow bible-shelfrow"),hist=cycles?.testaments.get(t);
     let lit=0;const visible=[];
-    L.forEach(b=>{const r=read.get(b.a),h=cycles?.books.get(b.a),ab=cycles?.activeBooks.get(b.a);
-      let on=mine?(hist?.done.length?hist.seen.has(b.a):!!h?.done.length):!!r;
-      if(activeNew)on=!!active.runs.get(b.a)?.done.length;
-      else if(mine&&ab&&h?.done.length&&(ab.S.start>h.done.at(-1).end||ab.S.def.shelfRepeat&&ab.S.start>=h.done.at(-1).end)&&!ab.progress.done.length)on=false;
+    L.forEach(b=>{const r=read.get(b.a),h=cycles?.books.get(b.a);
+      const on=mine?litBooks.has(b.a):!!r;
       if(on)lit++;visible.push(on);
       const sp=el("span","spine"+(on?"":" unread"));sp.style.height=Math.round((26+Math.sqrt(b.v.length)*4.2)*(mine||embedded?1:.80))+"px";if(on)sp.style.backgroundColor=SECCOL[b.s];
       sp.title=b.n;
@@ -5243,7 +5257,7 @@ window.Ogonek={
     const u=applyFreezes();render();if(u)toast("Серия сохранена благодаря чтению заранее");},
   setRemote(fn){remoteSave=fn},
   progressLoaded(){window.__ogLoaded=true;try{applyNoPlan()}catch(e){}setTimeout(()=>{try{churchRepair()}catch(e){}bkRecoverToday()},60)},
-  openPlans:()=>openPlans(), openFinished:(list,who)=>openFinished(list,who), openArchive:()=>openArchive(), openStatistics:()=>openStatistics(), openMyAwards:()=>openMyAwards(), finishedCount:()=>(state.finished||[]).length, openPlanEditor:()=>openPlanEditor(), myPlansCount:()=>myPlanList().length, openBooks:(list,who,ministryBooks)=>openBooks(list,who,ministryBooks), booksCount:()=>booksSummary().length, planId:SCHED.id, planName:SCHED.name, keysAll:["nt","ot"],
+  openPlans:()=>openPlans(), openFinished:(list,who)=>openFinished(list,who), openArchive:()=>openArchive(), openStatistics:()=>openStatistics(), openMyAwards:()=>openMyAwards(), finishedCount:()=>(state.finished||[]).length, openPlanEditor:()=>openPlanEditor(), myPlansCount:()=>myPlanList().length, openBooks:(list,who,ministryBooks)=>openBooks(list,who,ministryBooks), booksCount:shelfVisibleCount, planId:SCHED.id, planName:SCHED.name, keysAll:["nt","ot"],
   genderText, profileGender, myText, readLabel, toast
 };
 

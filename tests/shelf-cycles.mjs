@@ -57,3 +57,16 @@ assert.equal(library.shelfReading().activeBibleReading,true);
 library.state.extra={};
 assert.equal(library.shelfReading().activeBibleReading,false);
 console.log('Active Bible schedule hint regressions passed');
+
+// The profile count resets with both completed testament shelves and then
+// reflects new books rather than historical completions.
+const full={...def,id:'my-all',books:engine.BOOKS.map(b=>b.a)};
+const fullSchedule=engine.buildSched(full);
+const allRead=progress(fullSchedule,'2026-12-21');
+allRead.ot={read:fullSchedule.plan.map((_,i)=>i),log:fullSchedule.plan.map((_,p)=>({p,d:'2026-12-21'}))};
+library.noActive=()=>true;
+library.state={nt:{read:[],log:[]},ot:{read:[],log:[]},plans:{[full.id]:allRead}};
+assert.equal(library.shelfReading().testaments.get('ot').done.length,1);
+assert.equal(library.shelfReading().testaments.get('nt').done.length,1);
+assert.equal(library.shelfVisibleCount(),0);
+console.log('Profile shelf count matches current cycles');
