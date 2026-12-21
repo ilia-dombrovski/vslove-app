@@ -42,3 +42,18 @@ result=library.shelfReading();
 assert.equal(result.testaments.get('nt').done.length,2);
 assert.equal(result.testaments.get('nt').seen.size,0);
 console.log('Real schedule regressions passed');
+// Disabled Bible plans and completed enabled plans do not suppress the hint.
+library.noActive=()=>true;
+assert.equal(library.shelfReading().activeBibleReading,false);
+library.noActive=()=>false;
+const whole=library.SCHED;
+const all=whole.plan.map((_,i)=>i);
+library.state={nt:{read:all,log:[]},ot:{read:all,log:[]},plans:{}};
+assert.equal(library.shelfReading().activeBibleReading,false);
+const single={...def,id:'my-single-book',books:['Мф.']};
+library.state.plans[single.id]={def:single,nt:{read:[],log:[]}};
+library.state.extra={[single.id]:true};
+assert.equal(library.shelfReading().activeBibleReading,true);
+library.state.extra={};
+assert.equal(library.shelfReading().activeBibleReading,false);
+console.log('Active Bible schedule hint regressions passed');

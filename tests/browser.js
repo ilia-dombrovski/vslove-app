@@ -221,7 +221,7 @@
       const finished=[d,d2].map(def=>({id:def.id,def,name:def.name,start:app.today(),end:app.today(),cel:true,gone:true}));
       const key="vslove-shelf-cycle-"+(localStorage.getItem("ogonek-owner")||"local")+"-nt";
       localStorage.setItem(key,"1");
-      app.setState({...app.fresh(),planChosen:true,finished,plans:{[d.id]:completed(d),[d2.id]:completed(d2)}});
+      app.setState({...app.fresh(),planChosen:true,tracks:{spb:false,conf:false},finished,plans:{[d.id]:completed(d),[d2.id]:completed(d2)}});
       window.ogSetPage("awards");
       const board=()=>[...document.querySelectorAll("#libraryInline .bboard")].find(x=>x.querySelector(".bplank")?.textContent.includes("Новый Завет"));
       equal(board().classList.contains("shelf-cycle-completing"),true);
@@ -1001,7 +1001,7 @@
     const plan=engine.buildSched(def),positions=plan.plan.map((_,i)=>i);
     const def2={...def,id:"my-full-nt-history-2"};
     const complete=d=>({def:d,nt:{read:positions,log:positions.map(p=>({p,d:app.today()}))},ot:{read:[],log:[]},frzDays:[]});
-    app.setState({...app.fresh(),planChosen:true,plans:{[def.id]:complete(def),[def2.id]:complete(def2)}});
+    app.setState({...app.fresh(),planChosen:true,tracks:{spb:false,conf:false},plans:{[def.id]:complete(def),[def2.id]:complete(def2)}});
     app.openBooks();
     try {
       const row=[...document.querySelectorAll(".fmodal .bplank")].find(x=>x.textContent.includes("Новый Завет"));
@@ -1020,6 +1020,28 @@
     equal(inline.querySelector(".shelf-cycle em").textContent,"2");
     equal(inline.querySelectorAll(".bible-shelfrow .spine.unread").length,27);
     equal(!!inline.querySelector(".shelf-next-hint"),true);
+    const single={...def,id:"my-shelf-book",name:"Матфей",books:["Мф."]};
+    const st=app.getState();st.tracks={spb:true,conf:false};st.extra={[single.id]:true};
+    st.plans[single.id]={def:single,nt:{read:[],log:[]},ot:{read:[],log:[]},frzDays:[]};
+    app.setState(st);window.ogSetPage("awards");
+    equal(document.querySelector("#libraryInline .shelf-next-hint"),null);
+    equal([...document.querySelectorAll("#libraryInline .bplank")].find(x=>x.textContent.includes("Новый Завет")).querySelector(".shelf-cycle em").textContent,"2");
+  });
+
+  await run("Завершённое расписание видно в списке и можно убрать с главной без потери истории", () => {
+    const id="my-complete-visible",def={id,custom:true,layout:"balanced-v2",name:"Послание Иуды",books:["Иуд."],mode:"seq",by:"chapters",amount:1,start:app.today()};
+    const st=app.fresh();st.planChosen=true;st.extra={[id]:true};st.myScheds={[id]:def};
+    st.plans={[id]:{def,nt:{read:[0],log:[{p:0,d:app.today()}]},ot:{read:[],log:[]},frzDays:[]}};
+    st.finished=[{id,def,name:def.name,start:app.today(),end:app.today(),cel:true}];
+    app.setState(st);window.ogSetPage("plan");
+    const row=[...document.querySelectorAll("#schedList .slrow")].find(b=>b.querySelector(".slcompact-title")?.textContent===def.name);
+    equal(!!row,true);row.click();equal(!!document.querySelector("#schedList .slwrap.open .ssw"),true);
+    window.ogSetPage("home");
+    element('#xCards [data-schedule-id="'+id+'"] .xfin-dismiss').click();
+    equal(document.querySelector('#xCards [data-schedule-id="'+id+'"]'),null);
+    equal(app.getState().finished.find(f=>f.id===id).gone,true);
+    equal(app.getState().plans[id].nt.read,[0]);
+    window.ogSetPage("plan");equal([...document.querySelectorAll("#schedList .slcompact-title")].some(x=>x.textContent===def.name),false);
   });
 
   await run("Викторина открывается после чтения и даёт XP за первую попытку", async () => {
