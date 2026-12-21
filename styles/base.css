@@ -2091,3 +2091,13 @@ body[data-page="home"] .scroll-pair .reading-testament-head .reading-schedule-ti
 .shelf-repeat{display:block;width:100%;margin-top:8px;padding:7px;border:1px solid #bb9457;border-radius:6px;background:#81562b;color:#fff0c7;font:inherit;cursor:pointer}
 @keyframes shelf-pop-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.shelf-cycle em,.shelf-book-cycle,.shelf-popover{animation:none}}
+
+/* Completed testament: sweep of golden light, then a soft reset of the spines. */
+.shelf-cycle-completing .bible-shelfrow .spine{animation:shelf-completion-shine 1.85s ease-in-out both;animation-delay:var(--shelf-delay,0ms)}
+@keyframes shelf-completion-shine{0%,100%{filter:brightness(1);box-shadow:0 0 7px #f4c76f99}45%{filter:brightness(1.65);box-shadow:0 0 12px #fff3bd,0 0 20px #ffc44d}}
+.shelf-cycle-completing.shelf-cycle-fading .bible-shelfrow .spine{animation:none;transition:background-color .9s,box-shadow .9s,filter .9s}
+.shelf-cycle-fading .spine.unread{box-shadow:none;filter:none;background-image:none}
+.shelf-cycle-increment em{animation:shelf-counter-new 1.2s ease-out,shelf-cycle-light 2.8s 1.2s ease-in-out infinite}
+@keyframes shelf-counter-new{0%{opacity:.15;transform:scale(.75)}45%{opacity:1;transform:scale(1.25);text-shadow:0 0 16px #fff3b7,0 0 24px #ffc85d}100%{transform:scale(1)}}
+.shelf-next-hint{margin:8px 0 0;border:0;background:transparent;color:#ffe1a0;font-family:inherit;font-weight:500;font-size:.69rem;line-height:1.35;text-align:center;cursor:pointer;padding:4px 2px}
+@media(prefers-reduced-motion:reduce){.shelf-cycle-completing .spine,.shelf-cycle-increment em{animation:none}.shelf-cycle-fading .spine{transition:none}}

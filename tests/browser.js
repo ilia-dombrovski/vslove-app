@@ -213,6 +213,27 @@
         }
       }finally{mode.apply("advanced")}
     });
+    await run("Второе прочтение Завета зажигает всю полку, затем гасит её и показывает цифру 2",async()=>{
+      const engine=window.OgonekBibleSchedule;
+      const d={id:"my-shelf-motion",custom:true,layout:"balanced-v2",name:"Новый Завет",books:engine.BOOKS.filter(b=>b.t==="nt").map(b=>b.a),mode:"seq",by:"chapters",amount:3,start:app.today()};
+      const d2={...d,id:"my-shelf-motion-2"},positions=engine.buildSched(d).plan.map((_,i)=>i);
+      const completed=def=>({def,nt:{read:positions,log:positions.map(p=>({p,d:app.today()}))},ot:{read:[],log:[]},frzDays:[]});
+      const finished=[d,d2].map(def=>({id:def.id,def,name:def.name,start:app.today(),end:app.today(),cel:true,gone:true}));
+      const key="vslove-shelf-cycle-"+(localStorage.getItem("ogonek-owner")||"local")+"-nt";
+      localStorage.setItem(key,"1");
+      app.setState({...app.fresh(),planChosen:true,finished,plans:{[d.id]:completed(d),[d2.id]:completed(d2)}});
+      window.ogSetPage("awards");
+      const board=()=>[...document.querySelectorAll("#libraryInline .bboard")].find(x=>x.querySelector(".bplank")?.textContent.includes("Новый Завет"));
+      equal(board().classList.contains("shelf-cycle-completing"),true);
+      equal(board().querySelector(".shelf-cycle em").textContent,"1");
+      equal(board().querySelectorAll(".bible-shelfrow .spine.unread").length,0);
+      equal(getComputedStyle(board().querySelector(".spine")).animationName,"shelf-completion-shine");
+      await new Promise(resolve=>setTimeout(resolve,3000));
+      equal(board().querySelector(".shelf-cycle em").textContent,"2");
+      equal(board().querySelectorAll(".bible-shelfrow .spine.unread").length,27);
+      equal(!!board().querySelector(".shelf-next-hint"),true);
+      equal(localStorage.getItem(key),"2");localStorage.removeItem(key);
+    });
     finishReport();
     return;
   }
@@ -978,19 +999,27 @@
     const engine=window.OgonekBibleSchedule;
     const def={id:"my-full-nt-history",custom:true,layout:"balanced-v2",name:"Новый Завет",books:engine.BOOKS.filter(b=>b.t==="nt").map(b=>b.a),mode:"seq",by:"chapters",amount:3,start:app.today()};
     const plan=engine.buildSched(def),positions=plan.plan.map((_,i)=>i);
-    app.setState({...app.fresh(),planChosen:true,plans:{[def.id]:{def,nt:{read:positions,log:positions.map(p=>({p,d:app.today()}))},ot:{read:[],log:[]},frzDays:[]}}});
+    const def2={...def,id:"my-full-nt-history-2"};
+    const complete=d=>({def:d,nt:{read:positions,log:positions.map(p=>({p,d:app.today()}))},ot:{read:[],log:[]},frzDays:[]});
+    app.setState({...app.fresh(),planChosen:true,plans:{[def.id]:complete(def),[def2.id]:complete(def2)}});
     app.openBooks();
     try {
       const row=[...document.querySelectorAll(".fmodal .bplank")].find(x=>x.textContent.includes("Новый Завет"));
-      const button=row.querySelector(".shelf-cycle");equal(!!button,true);
+      const button=row.querySelector(".shelf-cycle");equal(!!button,true);equal(button.querySelector("em").textContent,"2");
+      equal(row.parentElement.querySelectorAll(".bible-shelfrow .spine.unread").length,27);
       button.click();
       const pop=element(".fmodal .bcase .shelf-popover");
       equal(pop.querySelector("strong").textContent,"Новый Завет");
       equal(pop.querySelector("summary").textContent,"История прочтений");
-      equal(pop.querySelector("details").open,true);
+      equal(pop.querySelector("details").open,true);equal(pop.querySelectorAll(".shelf-history>div").length,2);
       equal(pop.querySelector("p"),null);
       equal(pop.querySelector(".shelf-repeat"),null);
     } finally {document.querySelector(".fmodal .bshelf.lib .fclose").click();}
+    window.ogSetPage("awards");
+    const inline=[...document.querySelectorAll("#libraryInline .bboard")].find(x=>x.querySelector(".bplank")?.textContent.includes("Новый Завет"));
+    equal(inline.querySelector(".shelf-cycle em").textContent,"2");
+    equal(inline.querySelectorAll(".bible-shelfrow .spine.unread").length,27);
+    equal(!!inline.querySelector(".shelf-next-hint"),true);
   });
 
   await run("Викторина открывается после чтения и даёт XP за первую попытку", async () => {

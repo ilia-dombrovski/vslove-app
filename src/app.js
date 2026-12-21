@@ -951,7 +951,7 @@ function complete(k,pp,sourceButton){
   const mainReading=isMainFlamePlan(SCHED.id);
   const sparkSource=mainReading?readingSparkSource(sourceButton,$("heroFlame")):null;
   undoSnap={state:JSON.parse(JSON.stringify(state)),k,p};const bkB=bkSnap();
-  const previousPage=nextP(k);
+  const previousPage=nextP(k),shelfBefore=SCHED.ms?null:shelfCounts();
   const t=today(),bothBefore=bothSet().has(t);
   st.log.push({d:t,p}); st.read.push(p);
   try{if(!SCHED.ms)autoRepair()}catch(e){console.warn(e)} // дочитали вчерашнее — серия возвращается до подсчёта праздника
@@ -966,7 +966,7 @@ function complete(k,pp,sourceButton){
   dismissReadingToast();
   if(mainReading)flyReadingSparks(sparkSource,$("heroFlame"),mainFlameLevel());
   try{bkCheck(bkB);bkRecoverToday()}catch(e){console.warn(e)}
-  checkAwards();
+  checkAwards();shelfAfterReading(shelfBefore);
   try{askVerseSoon(k,p,bothNow?700:1400)}catch(e){console.warn(e)}
 }
 function unmark(k,p){
@@ -2330,33 +2330,38 @@ function bibleReadingHistory(validDate){
 // Reading cycles are reconstructed from dated reading marks, never from a
 // schedule title or an assumed historical completion date.
 function shelfCycles(total,events){
-  const done=[],bits=new Uint8Array(total);let n=0,first="";
-  const days=new Map();
+  const done=[],counts=new Uint32Array(total),firsts=[],covered=[],days=new Map();
   for(const e of events){if(!e.d||!Number.isInteger(e.a)||!Number.isInteger(e.z)||e.a<0||e.z>total||e.a>=e.z)continue;
     const key=e.d+"|"+(e.cycle||"");if(!days.has(key))days.set(key,[]);days.get(key).push(e)}
   for(const [key,parts] of [...days].sort((a,b)=>a[0].localeCompare(b[0]))){
-    const d=key.split("|")[0];
-    // Identical or overlapping passages logged by parallel plans on one day
-    // are one reading, not multiple completions.
-    if(!first)first=d;
-    for(const {a,z} of parts)for(let i=a;i<z;i++)if(!bits[i]){bits[i]=1;n++}
-    if(n===total&&total){done.push({start:first,end:d});bits.fill(0);n=0;first=""}
+    const d=key.split("|")[0],touched=new Set();
+    for(const {a,z} of parts)for(let i=a;i<z;i++)touched.add(i);
+    for(const i of touched){const n=++counts[i];if(!firsts[n])firsts[n]=d;covered[n]=(covered[n]||0)+1;
+      if(covered[n]===total)done[n-1]={start:firsts[n],end:d}}
   }
-  return {done,n,first};
+  return {done,n:covered[done.length+1]||0,first:firsts[done.length+1]||""};
 }
+// Combine ordinal readings rather than throwing away extra completed books
+// while waiting for the last book of the previous testament cycle.
 function shelfTestament(ids,books){
-  const events=ids.flatMap(id=>(books.get(id)?.done||[]).map(x=>({...x,id}))).sort((a,b)=>a.end.localeCompare(b.end));
-  const seen=new Map(),done=[];
-  for(const e of events){if(!seen.has(e.id))seen.set(e.id,e);if(seen.size===ids.length){done.push({start:[...seen.values()].map(x=>x.start).sort()[0],end:e.end});seen.clear()}}
+  const histories=ids.map(id=>books.get(id)?.done||[]),n=ids.length?Math.min(...histories.map(h=>h.length)):0,done=[],seen=new Map();
+  for(let i=0;i<n;i++){const pass=histories.map(h=>h[i]);done.push({start:pass.map(x=>x.start).sort()[0],end:pass.map(x=>x.end).sort().at(-1)})}
+  ids.forEach((id,i)=>{if(histories[i].length>n)seen.set(id,histories[i][n])});
   return {done,seen};
 }
+function shelfMergeHistories(global,individual){
+  const independent=individual.flat().sort((a,b)=>a.end.localeCompare(b.end)||a.start.localeCompare(b.start));
+  // Separate completed schedules are distinct readings, even if marked on
+  // the same date. Cross-schedule fragments still count via global coverage.
+  return independent.length>global.done.length?{...global,done:independent}:global;
+}
 function shelfReading(){
-  const sources=[{S:SCHED,st:state,active:!noActive()&&!noPlan()}],books=new Map(),ministry=new Map(),events=new Map(),activeBooks=new Map(),activeTestaments=new Map(),activeMs=new Map();
+  const sources=[{S:SCHED,st:state,active:!noActive()&&!noPlan()}],books=new Map(),ministry=new Map(),events=new Map(),activeBooks=new Map(),activeTestaments=new Map(),activeMs=new Map(),bookRuns=new Map(),sourceBooks=new Map();
   for(const [id,st] of Object.entries(state.plans||{})){if(id===SCHED.id)continue;try{sources.push({S:buildSched(st.def||state.myScheds?.[id]||{id}),st,active:!!state.extra?.[id]})}catch(e){}}
   const push=(map,id,e)=>{if(!map.has(id))map.set(id,[]);map.get(id).push(e)};
   const newest=(m,id,x)=>{if(!m.has(id)||m.get(id).S.start<=x.S.start)m.set(id,x)};
   for(const {S,st,active} of sources){
-    const local=new Map(),scope=new Set();
+    const local=new Map(),scope=new Set(),planned=new Map(),marked=new Map();
     if(S.ms){
       const id=String(S.def.ms),B=msBook(id);if(!B)continue;const base=B.m[0][0],total=B.last-base+1;
       for(const row of st.nt?.log||[]){const r=S.plan[row.p],m=/стр\.\s*(\d+)(?:[–—-](\d+))?/.exec(r?.[1]||"");if(!r?.[6]||!m)continue;
@@ -2365,18 +2370,74 @@ function shelfReading(){
       if(active)newest(activeMs,String(id),{S,progress:shelfCycles(total,local.get(id)||[])});continue;
     }
     for(const k of S.keys){
-      for(const row of S.plan)for(const [id] of dayParts(row,k))if(BOOK[id])scope.add(id);
-      for(const l of st[k]?.log||[])for(const [id,ref] of dayParts(S.plan[l.p],k)){const span=gemSpan(id,ref);if(!span)continue;const e={d:l.d,a:span[0],z:span[1],cycle:S.def.shelfRepeat?S.id:""};push(events,id,e);push(local,id,e)}
+      S.plan.forEach((row,p)=>{for(const [id] of dayParts(row,k))if(BOOK[id]){scope.add(id);if(!planned.has(id))planned.set(id,new Set());planned.get(id).add(k+"|"+p)}});
+      const logs=new Map();for(const l of st[k]?.log||[])if(l.d&&(!logs.has(l.p)||logs.get(l.p).d>l.d))logs.set(l.p,l);
+      for(const l of logs.values())for(const [id,ref] of dayParts(S.plan[l.p],k)){if(!BOOK[id])continue;
+        if(!marked.has(id))marked.set(id,new Set());marked.get(id).add(k+"|"+l.p);const span=gemSpan(id,ref);if(!span)continue;
+        const e={d:l.d,a:span[0],z:span[1],cycle:S.def.shelfRepeat?S.id:""};push(events,id,e);
+        push(local,id,{...e,cycle:String(l.p).padStart(6,"0")+"|"+k})}
     }
+    const runs=new Map();
+    for(const id of scope){const total=GEM_OFFSETS[id].at(-1),entries=local.get(id)||[],progress=shelfCycles(total,entries);
+      // The fixed church schedule is an authoritative assigned reading. A
+      // historical passage typo must not erase a book when every assigned
+      // portion of that book was confirmed.
+      if(S.spb&&!progress.done.length&&entries.length&&[...planned.get(id)].every(p=>marked.get(id)?.has(p))){
+        const dates=entries.map(e=>e.d).sort();progress.done.push({start:dates[0],end:dates.at(-1)});
+      }
+      runs.set(id,progress);if(progress.done.length)push(bookRuns,id,progress.done);
+    }
+    sourceBooks.set(S.id,runs);
     if(active){
-      for(const id of scope){const total=GEM_OFFSETS[id].at(-1);newest(activeBooks,id,{S,progress:shelfCycles(total,local.get(id)||[])})}
-      for(const t of ["ot","nt"]){const ids=BOOKS.filter(b=>b.t===t).map(b=>b.a);if(ids.every(id=>scope.has(id)))newest(activeTestaments,t,{S,local})}
+      for(const id of scope){const total=GEM_OFFSETS[id].at(-1);newest(activeBooks,id,{S,progress:runs.get(id)})}
+      for(const t of ["ot","nt"]){const ids=BOOKS.filter(b=>b.t===t).map(b=>b.a);if(ids.every(id=>scope.has(id)))newest(activeTestaments,t,{S,local,runs})}
     }
   }
-  for(const b of BOOKS)books.set(b.a,shelfCycles(GEM_OFFSETS[b.a].at(-1),events.get(b.a)||[]));
+  // Completed schedule summaries survive removal of their detailed log.
+  // Only restore books whose complete span is actually in that schedule.
+  for(const f of state.finished||[]){if(!f.def||!f.start||!f.end)continue;
+    try{const S=buildSched(f.def);if(S.ms)continue;const prior=sourceBooks.get(S.id),parts=new Map(),current=sources.find(x=>x.S.id===S.id)?.S;
+      const replaced=current&&current.start!==S.start&&current.start>=f.end;
+      for(const k of S.keys)for(const row of S.plan)for(const [id,ref] of dayParts(row,k)){const span=gemSpan(id,ref);if(span)push(parts,id,{d:f.end,a:span[0],z:span[1]})}
+      for(const [id,entries] of parts)if((!prior?.get(id)?.done.length||replaced)&&shelfCycles(GEM_OFFSETS[id].at(-1),entries).done.length)push(bookRuns,id,[{start:f.start,end:f.end,archived:true}])
+    }catch(e){}
+  }
+  for(const b of BOOKS){const global=shelfCycles(GEM_OFFSETS[b.a].at(-1),events.get(b.a)||[]);books.set(b.a,shelfMergeHistories(global,bookRuns.get(b.a)||[]))}
+
   const testaments=new Map(["ot","nt"].map(t=>[t,shelfTestament(BOOKS.filter(b=>b.t===t).map(b=>b.a),books)]));
   const ministries=new Map();for(const id of new Set([...ministry.keys(),...activeMs.keys()])){const B=msBook(id);ministries.set(String(id),shelfCycles(B.last-B.m[0][0]+1,ministry.get(id)||[]))}
   return {books,testaments,ministries,activeBooks,activeTestaments,activeMs};
+}
+function shelfCelebrationKey(t){let owner="local";try{owner=localStorage.getItem("ogonek-owner")||"local"}catch(e){}return "vslove-shelf-cycle-"+owner+"-"+t}
+function shelfCelebrationSeen(t,n){
+  try{const v=localStorage.getItem(shelfCelebrationKey(t));return v===null?Math.max(0,n-1):Math.min(n,Math.max(0,+v||0))}catch(e){return n}
+}
+function shelfRememberCelebration(t,n){try{localStorage.setItem(shelfCelebrationKey(t),String(n))}catch(e){}}
+function shelfCounts(){try{const m=shelfReading().testaments;return {ot:m.get("ot").done.length,nt:m.get("nt").done.length}}catch(e){return null}}
+function shelfAfterReading(before){
+  if(!before)return;const after=shelfCounts();if(!after)return;
+  const changed=["ot","nt"].filter(t=>after[t]>before[t]);if(!changed.length)return;
+  for(const t of changed)shelfRememberCelebration(t,before[t]);
+  // Do not open the library over existing book, award or plan celebrations.
+  let attempts=0;const show=()=>{if(++attempts>100)return;
+    if(document.hidden||bkActive||bkQueue.length||document.querySelector(".fmodal,.celov,.bkcel")||!$("chest").hidden||!$("celebrate").hidden){setTimeout(show,600);return}
+    const now=shelfCounts();if(!now||!changed.some(t=>now[t]>before[t]&&shelfCelebrationSeen(t,now[t])<now[t]))return;
+    if(curPage==="home"||curPage==="awards")setPage("awards");
+  };setTimeout(show,1300)
+}
+function shelfAnimateCompletion(board,t,n,visible,showHint){
+  const counter=board.querySelector(".shelf-cycle"),number=counter?.querySelector("em"),sub=board.querySelector(".bplank>span"),spines=[...board.querySelectorAll(".bible-shelfrow .spine")];
+  const seen=shelfCelebrationSeen(t,n);if(!number||seen>=n){showHint();return}
+  if(reduceMotion()){shelfRememberCelebration(t,n);showHint();return}
+  number.textContent=String(seen);if(!seen)counter.style.visibility="hidden";sub.textContent=spines.length+" из "+spines.length;
+  spines.forEach((sp,i)=>{sp.classList.remove("unread");sp.style.backgroundColor=SECCOL[BOOKS.filter(b=>b.t===t)[i].s];sp.style.setProperty("--shelf-delay",(i*18)+"ms")});
+  board.classList.add("shelf-cycle-completing");
+  setTimeout(()=>{if(!board.isConnected)return;board.classList.add("shelf-cycle-fading");
+    spines.forEach((sp,i)=>{if(!visible[i]){sp.classList.add("unread");sp.style.backgroundColor=""}});
+    setTimeout(()=>{if(!board.isConnected)return;board.classList.remove("shelf-cycle-completing","shelf-cycle-fading");sub.textContent=visible.filter(Boolean).length+" из "+spines.length;
+      number.textContent=String(n);counter.style.visibility="";counter.classList.add("shelf-cycle-increment");shelfRememberCelebration(t,n);showHint();
+    },900)
+  },1900)
 }
 function openBooks(list,who,ministryBooks,embedded=false){
   const mine=!list; list=list||booksSummary();
@@ -2408,7 +2469,7 @@ function openBooks(list,who,ministryBooks,embedded=false){
     if(selected===sp){dismiss();return}dismiss();selected=sp;sp.classList.add("shelf-selected");sp.setAttribute("aria-expanded","true");
     const box=el("div","shelf-popover"),close=el("button","shelf-popover-close","×");close.type="button";close.setAttribute("aria-label","Закрыть");close.onclick=dismiss;
     box.append(close,el("strong",null,title));if(detail)box.append(el("p",null,detail));
-    if(history.length){const h=el("details","shelf-history");h.append(el("summary",null,sp.classList.contains("shelf-cycle")?"История прочтений":"История прочтений · "+history.length));history.slice().reverse().forEach((v,i)=>h.append(el("div",null,(history.length-i)+"-е · "+fmtLong(v.start)+" — "+fmtLong(v.end))));box.append(h);if(sp.classList.contains("shelf-cycle"))h.open=true}
+    if(history.length){const h=el("details","shelf-history");h.append(el("summary",null,sp.classList.contains("shelf-cycle")?"История прочтений":"История прочтений · "+history.length));history.slice().reverse().forEach((v,i)=>h.append(el("div",null,(history.length-i)+"-е · "+fmtLong(v.start)+" — "+fmtLong(v.end)+(v.archived?" (по расписанию)":""))));box.append(h);if(sp.classList.contains("shelf-cycle"))h.open=true}
     cab.append(box);popup=box;const cr=cab.getBoundingClientRect(),ar=sp.getBoundingClientRect();const width=box.offsetWidth;
     const left=Math.max(2,Math.min(ar.left+ar.width/2-cr.left-width/2,cab.clientWidth-width-2));
     box.style.left=left+"px";box.style.setProperty("--arrow",Math.max(10,Math.min(width-10,ar.left+ar.width/2-cr.left-left))+"px");
@@ -2420,21 +2481,24 @@ function openBooks(list,who,ministryBooks,embedded=false){
   const counter=(n,show)=>{const c=el("button","shelf-cycle");c.type="button";c.setAttribute("aria-label","История прочтений: "+n);c.append(el("i","shelf-ornament"),el("em",null,String(n)),el("i","shelf-ornament"));c.onclick=show;return c};
   const board=(plate,sub,row,cls,history=null)=>{const w=el("div","bboard"+(cls?" "+cls:""));const pl=el("div","bplank");pl.append(el("b",null,plate));
     if(history?.done.length){let c; c=counter(history.done.length,()=>pick(c,plate.replace(/^Библия · /,""),"",history.done));pl.append(c);pl.classList.add("has-cycle")}
-    if(sub)pl.append(el("span",null,sub));w.append(row,pl);cab.append(w)};
+    if(sub)pl.append(el("span",null,sub));w.append(row,pl);cab.append(w);return w};
   [["ot","Ветхий Завет"],["nt","Новый Завет"]].forEach(([t,title])=>{
     const L=BOOKS.filter(b=>b.t===t),row=el("div","shelfrow bible-shelfrow"),hist=cycles?.testaments.get(t),active=cycles?.activeTestaments.get(t),last=hist?.done.at(-1)?.end;
-    const activeNew=active&&last&&(active.S.start>last||active.S.def.shelfRepeat&&active.S.start>=last)&&L.some(b=>!shelfCycles(GEM_OFFSETS[b.a].at(-1),active.local.get(b.a)||[]).done.length);
-    let lit=0;
+    const activeNew=active&&last&&(active.S.start>last||active.S.def.custom&&active.S.start>=last)&&L.some(b=>!active.runs.get(b.a)?.done.length);
+    let lit=0;const visible=[];
     L.forEach(b=>{const r=read.get(b.a),h=cycles?.books.get(b.a),ab=cycles?.activeBooks.get(b.a);
-      let on=mine?!!h?.done.length:!!r;
-      if(activeNew)on=!!shelfCycles(GEM_OFFSETS[b.a].at(-1),active.local.get(b.a)||[]).done.length;
+      let on=mine?(hist?.done.length?hist.seen.has(b.a):!!h?.done.length):!!r;
+      if(activeNew)on=!!active.runs.get(b.a)?.done.length;
       else if(mine&&ab&&h?.done.length&&(ab.S.start>h.done.at(-1).end||ab.S.def.shelfRepeat&&ab.S.start>=h.done.at(-1).end)&&!ab.progress.done.length)on=false;
-      if(on)lit++;
+      if(on)lit++;visible.push(on);
       const sp=el("span","spine"+(on?"":" unread"));sp.style.height=Math.round((26+Math.sqrt(b.v.length)*4.2)*(mine||embedded?1:.80))+"px";if(on)sp.style.backgroundColor=SECCOL[b.s];
       sp.title=b.n;
       const n=h?.done.length||0;
       bind(sp,()=>pick(sp,b.n,mine?(n?"Полных прочтений: "+n:"Ещё не прочитана полностью"):(r?"Прочитана "+fmtLong(r[1])+" · "+r[2]+" "+plural(r[2],"раз","раза","раз"):"Ещё не прочитана"),h?.done||[]));row.append(sp)});
-    board("Библия · "+title,lit+" из "+L.length,row,"",hist)});
+    const w=board("Библия · "+title,lit+" из "+L.length,row,"",hist);
+    if(mine&&embedded&&hist?.done.length){const hint=()=>{if(activeNew||w.querySelector(".shelf-next-hint"))return;const b=el("button","shelf-next-hint","Выберите новое расписание во вкладке «Расписания» →");b.type="button";b.onclick=()=>setPage("plan");w.append(b)};
+      shelfAnimateCompletion(w,t,hist.done.length,visible,hint)}
+  });
   const spineMs=(o,B,label,col,name,id)=>{const h=cycles?.ministries.get(String(id)),a=cycles?.activeMs.get(id)||cycles?.activeMs.get(String(id)),last=h?.done.at(-1)?.end;
     const restarting=a&&last&&(a.S.start>last||a.S.def.shelfRepeat&&a.S.start>=last)&&!a.progress.done.length,full=mine?(!!h?.done.length&&!restarting||!!o?.full&&!restarting):!!o?.full;
     const sp=el("span","spine lspine"+(o?(full?" full":""):" unread"));const pages=B?B.last:400;sp.style.height=(B&&B.k!=="ls"?96:Math.round(Math.min(100,46+Math.sqrt(pages)*2.2)))+"px";
@@ -2684,10 +2748,10 @@ function xCount(bible){let d=0,t=0;const left=[];xOn().forEach(id=>{const S=xS(i
   const tt=tracks();if(!bible&&tt.spb&&tt.conf&&confSt().joined&&today()<="2026-10-28"){let all=false;try{const r=confRead();all=CONF_UNITS.every(u=>r.has(u.i))}catch(e){}
     const rd=confSt().log.some(x=>x.d===today());if(!all||rd){t++;if(rd)d++;else left.push("челлендж «Божья гора»")}}
   xCount.left=left;return [d,t]}
-function xMark(id,k,p,sourceButton){const mainReading=isMainFlamePlan(id),sparkSource=mainReading?readingSparkSource(sourceButton,$("heroFlame")):null;const oldPage=xNext(id,k),bkB=bkSnap();try{const S=xS(id);askVerseSoon(k,p,1400,part2(S,k,p),id)}catch(e){}const st=xSt(id);st[k].log.push({d:today(),p});if(!st[k].read.includes(p))st[k].read.push(p);state.xp=(state.xp||0)+5;markReadingPageTurn(id,k,oldPage);save();render();readingPageTurns.delete(id+"|"+k);
+function xMark(id,k,p,sourceButton){const mainReading=isMainFlamePlan(id),sparkSource=mainReading?readingSparkSource(sourceButton,$("heroFlame")):null;const oldPage=xNext(id,k),bkB=bkSnap(),shelfBefore=xS(id)?.ms?null:shelfCounts();try{const S=xS(id);askVerseSoon(k,p,1400,part2(S,k,p),id)}catch(e){}const st=xSt(id);st[k].log.push({d:today(),p});if(!st[k].read.includes(p))st[k].read.push(p);state.xp=(state.xp||0)+5;markReadingPageTurn(id,k,oldPage);save();render();readingPageTurns.delete(id+"|"+k);
   dismissReadingToast();
   if(mainReading)flyReadingSparks(sparkSource,$("heroFlame"),mainFlameLevel());
-  try{bkCheck(bkB);bkRecoverToday()}catch(e){console.warn(e)}}
+  try{bkCheck(bkB);bkRecoverToday()}catch(e){console.warn(e)}shelfAfterReading(shelfBefore)}
 function xUndo(id,k){cancelReadingSparks();const st=xSt(id),l=st[k].log;for(let i=l.length-1;i>=0;i--)if(l[i].d===today()){markReadingPageReverse(id,k);const p=l.splice(i,1)[0].p;if(!l.some(y=>y.p===p))st[k].read=st[k].read.filter(x=>x!==p);break}save();render()}
 function xDate(S,p){return parse(add(S.start,p)).toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"long"})}
 // На главной у Жизнеизучения номер сообщения и страницы — отдельные строки;
