@@ -975,9 +975,10 @@
   });
 
   await run("Счётчик Завета открывает только название и историю", async () => {
-    const church=window.OgonekBibleSchedule.buildSched({id:"spb"});
-    const positions=church.plan.flatMap((row,i)=>row[0]?[i]:[]);
-    app.setState({...app.fresh(),planChosen:true,nt:{read:positions,log:positions.map(p=>({p,d:app.today()}))}});
+    const engine=window.OgonekBibleSchedule;
+    const def={id:"my-full-nt-history",custom:true,layout:"balanced-v2",name:"Новый Завет",books:engine.BOOKS.filter(b=>b.t==="nt").map(b=>b.a),mode:"seq",by:"chapters",amount:3,start:app.today()};
+    const plan=engine.buildSched(def),positions=plan.plan.map((_,i)=>i);
+    app.setState({...app.fresh(),planChosen:true,plans:{[def.id]:{def,nt:{read:positions,log:positions.map(p=>({p,d:app.today()}))},ot:{read:[],log:[]},frzDays:[]}}});
     app.openBooks();
     try {
       const row=[...document.querySelectorAll(".fmodal .bplank")].find(x=>x.textContent.includes("Новый Завет"));
