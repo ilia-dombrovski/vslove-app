@@ -1007,7 +1007,7 @@ function gemLocalMatch(it){
   return {...it,verses};
 }
 const GEM_LEGACY_REFS=["Мф. 5:3","Мф. 5:8","Мф. 16:18","Ин. 14:6","Ин. 15:5","Ин. 1:14","Мф. 1:21","Мф. 2:15","Мф. 3:17","Мф. 4:4","Быт. 1:26","Быт. 2:7","Быт. 3:15"];
-function gemMatchPool(verses,readVerse,used){
+function gemMatchPool(verses,readVerse,used,cycleId=(id)=>id){
   const keyOf=v=>v.book+" "+v.cv;
   const legacyIndex=new Map(GEM_LEGACY_REFS.map((v,i)=>[v,i]));
   const eligible=verses.map((v,i)=>({v,i})).filter(x=>typeof x.v.text==="string"&&x.v.text.trim()&&readVerse(x.v));
@@ -1016,10 +1016,10 @@ function gemMatchPool(verses,readVerse,used){
     if(a===b||a===c||b===c)return;
     const triple=[eligible[a],eligible[b],eligible[c]].sort((x,y)=>x.i-y.i);
     if(new Set(triple.map(x=>x.v.text.trim())).size!==3)return;
-    const key=triple.map(x=>x.i).join("-"),id="match-pdf-v1-"+key;
+    const key=triple.map(x=>x.i).join("-"),baseId="match-pdf-v1-"+key,id=cycleId(baseId,triple.map(x=>x.v.book));
     if(seen.has(id)||used.has(id))return;seen.add(id);
     const old=triple.map(x=>legacyIndex.get(keyOf(x.v)));
-    if(old.every(Number.isInteger)){
+    if(id===baseId&&old.every(Number.isInteger)){
       const k=old.sort((x,y)=>x-y).join("-");
       const legacyId=k==="0-1-2"?"match-v1-0":k==="3-4-5"?"match-v1-1":"match-v2-"+k;
       if(used.has(legacyId))return;
@@ -1064,17 +1064,29 @@ function gemSpan(book,ref){
   const from=o[c1-1]+v1-1,to=o[c2-1]+v2;
   return from<to?[from,to]:null;
 }
+// A new testament cycle unlocks questions only for passages actually reread.
 function gemReadCoverage(){
-  const bits={};
+  const cycles=shelfReading(),bits={},ordinal=Object.fromEntries(["ot","nt"].map(t=>[t,cycles.testaments.get(t).done.length]));
   function scan(sched,st){
     if(!sched||sched.ms||!st)return;
-    for(const k of sched.keys){const bi=k==="nt"?0:2;
-      for(const p of new Set((st[k]&&st[k].read)||[])){
+    const days=new Map();
+    for(const k of sched.keys){
+      const log=new Map((st[k]?.log||[]).map(e=>[e.p,e.d]));
+      for(const p of new Set(st[k]?.read||[])){
         const d=sched.plan[p];if(!d)continue;
-        for(const [book,ref] of dayParts(d,k)){const span=gemSpan(book,ref);if(!span)continue;
-        if(!bits[book])bits[book]=new Uint8Array(GEM_OFFSETS[book][GEM_OFFSETS[book].length-1]);
-        bits[book].fill(1,span[0],span[1]);}
+        const day=log.get(p)||"legacy-"+k+"-"+p;
+        if(!days.has(day))days.set(day,new Map());
+        const covered=days.get(day);
+        for(const [book,ref] of dayParts(d,k)){
+          const span=gemSpan(book,ref);if(!span)continue;
+          if(!covered.has(book))covered.set(book,new Set());
+          const seen=covered.get(book);for(let i=span[0];i<span[1];i++)seen.add(i);
+        }
       }
+    }
+    for(const covered of days.values())for(const [book,seen] of covered){
+      if(!bits[book])bits[book]=new Uint32Array(GEM_OFFSETS[book].at(-1));
+      for(const i of seen)bits[book][i]++;
     }
   }
   scan(SCHED,state);
@@ -1082,12 +1094,17 @@ function gemReadCoverage(){
     if(id===SCHED.id||!st||(!st.def&&id!=="spb"))continue;
     try{scan(buildSched(st.def||{id}),st)}catch(e){}
   }
-  const prefix={};for(const [book,values] of Object.entries(bits)){
-    const missing=new Uint32Array(values.length+1);
-    for(let i=0;i<values.length;i++)missing[i+1]=missing[i]+(values[i]?0:1);
-    prefix[book]=missing;
+  const prefix={};
+  for(const b of BOOKS){
+    const archived=cycles.books.get(b.a)?.done.filter(x=>x.archived).length||0;
+    const values=bits[b.a],required=ordinal[b.t]+1,missing=new Uint32Array(GEM_OFFSETS[b.a].at(-1)+1);
+    for(let i=0;i<missing.length-1;i++)missing[i+1]=missing[i]+((values?.[i]||0)+archived>=required?0:1);
+    prefix[b.a]=missing;
   }
-  return (book,ref)=>{const span=gemSpan(book,ref),p=prefix[book];return !!(span&&p&&p[span[0]]===p[span[1]])};
+  const read=(book,ref)=>{const span=gemSpan(book,ref),p=prefix[book];return !!(span&&p&&p[span[0]]===p[span[1]])};
+  read.cycle=book=>ordinal[BOOK[book]?.t]||0;
+  read.id=(id,books)=>{const tags=[...new Set(books.map(b=>BOOK[b]?.t).filter(Boolean))].sort().map(t=>ordinal[t]?t+ordinal[t]:"").filter(Boolean);return tags.length?id+"~"+tags.join("-"):id};
+  return read;
 }
 function chaptersDone(read=gemReadCoverage()){
   let count=0;for(const b of BOOKS)for(let c=1;c<=b.v.length;c++)if(read(b.a,String(c)))count++;return count;
@@ -1100,19 +1117,19 @@ function gemPool(read=gemReadCoverage()){
       const bi=k==="nt"?0:2,book=d[bi],ref=d[bi+1];
       if(!read(book,ref))continue;
       for(const [b,Q] of [[2,window.QUIZ2_D||{}],[1,window.QUIZ_D||{}]]){
-        const id=b+"-"+k+"-"+p,q=Q[p]&&Q[p][k];
+        const id=read.id?read.id(b+"-"+k+"-"+p,[book]):b+"-"+k+"-"+p,q=Q[p]&&Q[p][k];
         if(Array.isArray(q)&&q.length>=4&&new Set(q.slice(1,4)).size===3&&!used.has(id))out.push({id,b,k,p,sourceRef:{book,ref},q});
       }
     }
   }
   for(const b of BOOKS)for(let c=1;c<=b.v.length;c++){
-    const key=b.t+"|"+b.a+"|"+c,id="3-"+key,q=QCH[key];
+    const key=b.t+"|"+b.a+"|"+c,id=read.id?read.id("3-"+key,[b.a]):"3-"+key,q=QCH[key];
     if(!q||used.has(id)||!read(b.a,String(c)))continue;
     const near=[];for(let d=-4;d<=4;d++){const x=c+d;if(d&&x>=1&&x<=b.v.length)near.push(x)}
     const w=shuffled(near,c*7+b.a.length).slice(0,2);
     if(w.length===2)out.push({id,b:3,chap:{book:b.a,c},q:[q,"Глава "+c,"Глава "+w[0],"Глава "+w[1]]});
   }
-  out.push(...gemMatchPool(GEM_MATCH_VERSES,v=>read(v.book,v.cv),used));
+  out.push(...gemMatchPool(GEM_MATCH_VERSES,v=>read(v.book,v.cv),used,read.id));
   return out;
 }
 function gemIsCurrentTest(run){
@@ -1141,13 +1158,13 @@ function gemPending(){const g=state.gems;return Object.keys(g.review||{}).filter
 function gemButton(label,fn,cls="btn-gem"){const b=el("button",cls,label);b.type="button";b.addEventListener("click",fn);return b}
 const verseKnowledge=window.OgonekVerseKnowledge;
 function knowledgeCount(){return verseKnowledge.count(GEM_MATCH_VERSES,state.verseKnowledge.mastered)}
-function knowledgeAvailableVerses(){
-  const read=gemReadCoverage();
-  return verseKnowledge.bank(GEM_MATCH_VERSES).filter(v=>read(v.book,v.cv)||knowledgeLevel(v)>1);
+function knowledgeAvailableVerses(read=gemReadCoverage()){
+  return verseKnowledge.bank(GEM_MATCH_VERSES).map(v=>({...v,readingCycle:read.cycle(v.book)})).filter(v=>read(v.book,v.cv)||(!v.readingCycle&&knowledgeLevel(v)>1));
 }
 function knowledgeRewardIcon(){const icon=el("span","knowledge-reward-icon");icon.setAttribute("aria-hidden","true");return icon}
+function knowledgeCycleKey(v){const k=verseKnowledge.key(v);return v.readingCycle?k+"~"+v.readingCycle:k}
 function knowledgeLevel(v){
-  const k=verseKnowledge.key(v),p=state.verseKnowledge;
+  const k=knowledgeCycleKey(v),p=state.verseKnowledge;
   if((p.mastered||[]).includes(k))return 4;
   return (p.levels||{})[k]||1;
 }
@@ -1155,9 +1172,10 @@ function knowledgeAdvance(verses,stage){
   const p=state.verseKnowledge;p.levels=p.levels||{};
   let gain=0;
   verses.forEach(v=>{
-    const k=verseKnowledge.key(v);
+    const k=knowledgeCycleKey(v),base=verseKnowledge.key(v);
     if(stage===3){
-      if(!(p.mastered||[]).includes(k)){p.mastered=p.mastered||[];p.mastered.push(k);gain++}
+      p.mastered=p.mastered||[];if(!p.mastered.includes(base)){p.mastered.push(base);gain++}
+      if(!p.mastered.includes(k))p.mastered.push(k);
       delete p.levels[k];
     }else if(knowledgeLevel(v)===stage)p.levels[k]=stage+1;
   });
@@ -1240,7 +1258,7 @@ function knowledgeInput(sheet,r,it){
       const verify=gemButton("Проверить",()=>checkSingle(),"knowledge-single-check");
       function checkSingle(){
         if(input.disabled)return;
-        const key=verseKnowledge.key(v),progress=state.verseKnowledge;
+        const key=knowledgeCycleKey(v),progress=state.verseKnowledge;
         progress.refAttempts=progress.refAttempts||{};
         const ok=knowledgeRef(input.value)===knowledgeRef(v.book+" "+v.cv);
         input.classList.toggle("knowledge-answer-wrong",!ok);
@@ -1418,7 +1436,7 @@ function renderGems(){
   hint.append(sequence);rubyCopy.append(hint);rubyHeading.append(knowledgeRewardIcon(),rubyCopy);
   rubySection.append(rubyHeading);
   const levels=el("div","knowledge-stage-menu");
-  const allVerses=knowledgeAvailableVerses();
+  const allVerses=knowledgeAvailableVerses(read);
   ["Соедини стих и ссылку","Напиши ссылку","Вспомни слова"].forEach((label,i)=>{
     const stage=i+1,count=allVerses.filter(v=>knowledgeLevel(v)===stage).length;
     const button=gemButton("",()=>knowledgeOpenStage(stage),"knowledge-stage-button knowledge-stage-tile gem-tappable-row");
