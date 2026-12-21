@@ -2404,12 +2404,11 @@ function openBooks(list,who,ministryBooks,embedded=false){
   const cab=el("div","bcase"),cycles=mine?shelfReading():null;
   let selected=null,popup=null;
   const dismiss=()=>{popup?.remove();popup=null;selected?.classList.remove("shelf-selected");selected?.setAttribute("aria-expanded","false");selected=null};
-  const pick=(sp,title,detail,history=[],repeat=null)=>{
+  const pick=(sp,title,detail,history=[])=>{
     if(selected===sp){dismiss();return}dismiss();selected=sp;sp.classList.add("shelf-selected");sp.setAttribute("aria-expanded","true");
     const box=el("div","shelf-popover"),close=el("button","shelf-popover-close","×");close.type="button";close.setAttribute("aria-label","Закрыть");close.onclick=dismiss;
-    box.append(close,el("strong",null,title),el("p",null,detail));
-    if(history.length){const h=el("details","shelf-history");h.append(el("summary",null,"История прочтений · "+history.length));history.slice().reverse().forEach((v,i)=>h.append(el("div",null,(history.length-i)+"-е · "+fmtLong(v.start)+" — "+fmtLong(v.end))));box.append(h);if(sp.classList.contains("shelf-cycle"))h.open=true}
-    if(repeat){const btn=el("button","shelf-repeat","Начать новое прочтение");btn.type="button";btn.onclick=()=>{dismiss();repeat()};box.append(btn)}
+    box.append(close,el("strong",null,title));if(detail)box.append(el("p",null,detail));
+    if(history.length){const h=el("details","shelf-history");h.append(el("summary",null,sp.classList.contains("shelf-cycle")?"История прочтений":"История прочтений · "+history.length));history.slice().reverse().forEach((v,i)=>h.append(el("div",null,(history.length-i)+"-е · "+fmtLong(v.start)+" — "+fmtLong(v.end))));box.append(h);if(sp.classList.contains("shelf-cycle"))h.open=true}
     cab.append(box);popup=box;const cr=cab.getBoundingClientRect(),ar=sp.getBoundingClientRect();const width=box.offsetWidth;
     const left=Math.max(2,Math.min(ar.left+ar.width/2-cr.left-width/2,cab.clientWidth-width-2));
     box.style.left=left+"px";box.style.setProperty("--arrow",Math.max(10,Math.min(width-10,ar.left+ar.width/2-cr.left-left))+"px");
@@ -2418,15 +2417,9 @@ function openBooks(list,who,ministryBooks,embedded=false){
   sheet.addEventListener("click",e=>{if(!e.target.closest(".spine,.shelf-popover,.shelf-cycle"))dismiss()});
   sheet.addEventListener("keydown",e=>{if(e.key==="Escape"&&popup){e.stopPropagation();dismiss()}});
   const bind=(sp,show)=>{sp.tabIndex=0;sp.setAttribute("role","button");sp.setAttribute("aria-expanded","false");sp.addEventListener("click",show);sp.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();show()}})};
-  const repeatBible=(ids,title,previous)=>{
-    const d={id:"my-"+Date.now().toString(36),custom:true,shelfRepeat:true,layout:"balanced-v2",name:title,emb:"book",start:today(),books:ids,mode:"seq",by:"chapters",amount:3};
-    if(previous?.by==="chapters"||previous?.by==="verses"){d.by=previous.by;d.amount=previous.amount||3}
-    else if(previous?.by==="end"&&previous.end&&previous.start){d.by="end";d.end=add(today(),Math.max(1,dayNo(previous.end)-dayNo(previous.start)))}
-    close();rereadPlan({def:d});setPage("home");
-  };
   const counter=(n,show)=>{const c=el("button","shelf-cycle");c.type="button";c.setAttribute("aria-label","История прочтений: "+n);c.append(el("i","shelf-ornament"),el("em",null,String(n)),el("i","shelf-ornament"));c.onclick=show;return c};
   const board=(plate,sub,row,cls,history=null)=>{const w=el("div","bboard"+(cls?" "+cls:""));const pl=el("div","bplank");pl.append(el("b",null,plate));
-    if(history?.done.length){let c; c=counter(history.done.length,()=>pick(c,plate,"Полных прочтений: "+history.done.length,history.done,history.repeat));pl.append(c);pl.classList.add("has-cycle")}
+    if(history?.done.length){let c; c=counter(history.done.length,()=>pick(c,plate.replace(/^Библия · /,""),"",history.done));pl.append(c);pl.classList.add("has-cycle")}
     if(sub)pl.append(el("span",null,sub));w.append(row,pl);cab.append(w)};
   [["ot","Ветхий Завет"],["nt","Новый Завет"]].forEach(([t,title])=>{
     const L=BOOKS.filter(b=>b.t===t),row=el("div","shelfrow bible-shelfrow"),hist=cycles?.testaments.get(t),active=cycles?.activeTestaments.get(t),last=hist?.done.at(-1)?.end;
@@ -2441,8 +2434,7 @@ function openBooks(list,who,ministryBooks,embedded=false){
       sp.title=b.n;
       const n=h?.done.length||0;
       bind(sp,()=>pick(sp,b.n,mine?(n?"Полных прочтений: "+n:"Ещё не прочитана полностью"):(r?"Прочитана "+fmtLong(r[1])+" · "+r[2]+" "+plural(r[2],"раз","раза","раз"):"Ещё не прочитана"),h?.done||[]));row.append(sp)});
-    const canRepeat=hist?.done.length&&lit===L.length;
-    board("Библия · "+title,lit+" из "+L.length,row,"",hist&&{done:hist.done,repeat:canRepeat?()=>repeatBible(L.map(b=>b.a),title,active?.S.def):null})});
+    board("Библия · "+title,lit+" из "+L.length,row,"",hist)});
   const spineMs=(o,B,label,col,name,id)=>{const h=cycles?.ministries.get(String(id)),a=cycles?.activeMs.get(id)||cycles?.activeMs.get(String(id)),last=h?.done.at(-1)?.end;
     const restarting=a&&last&&(a.S.start>last||a.S.def.shelfRepeat&&a.S.start>=last)&&!a.progress.done.length,full=mine?(!!h?.done.length&&!restarting||!!o?.full&&!restarting):!!o?.full;
     const sp=el("span","spine lspine"+(o?(full?" full":""):" unread"));const pages=B?B.last:400;sp.style.height=(B&&B.k!=="ls"?96:Math.round(Math.min(100,46+Math.sqrt(pages)*2.2)))+"px";
@@ -2532,7 +2524,7 @@ function retirePlan(id){
 // «Прочитать ещё раз»: та же программа с сегодняшнего дня
 function rereadPlan(f){const o=f.def;if(!o)return;
   if(o.ms&&!(tracks().spb&&!noPlan()&&!noActive())){toast("Сначала включите основное расписание Библии — книга служения читается рядом с ним");return}
-  const d=Object.assign({},o,{id:"my-"+Date.now().toString(36),start:today()});
+  const d=Object.assign({},o,{id:"my-"+Date.now().toString(36),start:today(),shelfRepeat:true});
   if(o.by==="end"&&o.end&&o.start)d.end=add(today(),Math.max(1,dayNo(o.end)-dayNo(o.start)));
   state.planChosen=true;state.myScheds=state.myScheds||{};state.myScheds[d.id]=d;
   if(tracks().spb&&!noPlan()&&!noActive()){state.plans=state.plans||{};state.plans[d.id]={nt:{log:[],read:[]},ot:{log:[],read:[]},frzDays:[],def:d};

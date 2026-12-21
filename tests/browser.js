@@ -974,6 +974,24 @@
     } finally {document.querySelector(".fmodal .bshelf.lib .fclose").click();}
   });
 
+  await run("Счётчик Завета открывает только название и историю", async () => {
+    const church=window.OgonekBibleSchedule.buildSched({id:"spb"});
+    const positions=church.plan.flatMap((row,i)=>row[0]?[i]:[]);
+    app.setState({...app.fresh(),planChosen:true,nt:{read:positions,log:positions.map(p=>({p,d:app.today()}))}});
+    app.openBooks();
+    try {
+      const row=[...document.querySelectorAll(".fmodal .bplank")].find(x=>x.textContent.includes("Новый Завет"));
+      const button=row.querySelector(".shelf-cycle");equal(!!button,true);
+      button.click();
+      const pop=element(".fmodal .bcase .shelf-popover");
+      equal(pop.querySelector("strong").textContent,"Новый Завет");
+      equal(pop.querySelector("summary").textContent,"История прочтений");
+      equal(pop.querySelector("details").open,true);
+      equal(pop.querySelector("p"),null);
+      equal(pop.querySelector(".shelf-repeat"),null);
+    } finally {document.querySelector(".fmodal .bshelf.lib .fclose").click();}
+  });
+
   await run("Викторина открывается после чтения и даёт XP за первую попытку", async () => {
     equal(document.querySelectorAll("#quiz .qopt").length, 0);
     mark(1);
