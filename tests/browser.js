@@ -974,6 +974,25 @@
     } finally {document.querySelector(".fmodal .bshelf.lib .fclose").click();}
   });
 
+  await run("Счётчик Завета открывает только название и историю", async () => {
+    const engine=window.OgonekBibleSchedule;
+    const def={id:"my-full-nt-history",custom:true,layout:"balanced-v2",name:"Новый Завет",books:engine.BOOKS.filter(b=>b.t==="nt").map(b=>b.a),mode:"seq",by:"chapters",amount:3,start:app.today()};
+    const plan=engine.buildSched(def),positions=plan.plan.map((_,i)=>i);
+    app.setState({...app.fresh(),planChosen:true,plans:{[def.id]:{def,nt:{read:positions,log:positions.map(p=>({p,d:app.today()}))},ot:{read:[],log:[]},frzDays:[]}}});
+    app.openBooks();
+    try {
+      const row=[...document.querySelectorAll(".fmodal .bplank")].find(x=>x.textContent.includes("Новый Завет"));
+      const button=row.querySelector(".shelf-cycle");equal(!!button,true);
+      button.click();
+      const pop=element(".fmodal .bcase .shelf-popover");
+      equal(pop.querySelector("strong").textContent,"Новый Завет");
+      equal(pop.querySelector("summary").textContent,"История прочтений");
+      equal(pop.querySelector("details").open,true);
+      equal(pop.querySelector("p"),null);
+      equal(pop.querySelector(".shelf-repeat"),null);
+    } finally {document.querySelector(".fmodal .bshelf.lib .fclose").click();}
+  });
+
   await run("Викторина открывается после чтения и даёт XP за первую попытку", async () => {
     equal(document.querySelectorAll("#quiz .qopt").length, 0);
     mark(1);
