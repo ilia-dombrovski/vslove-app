@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const source=fs.readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
+const code=source.slice(source.indexOf('function shelfCycles('),source.indexOf('function shelfReading('));
+const ctx=vm.createContext({});vm.runInContext(code,ctx);
+const e=(d,a,z,cycle)=>({d,a,z,cycle});
+const cycle=ctx.shelfCycles;
+assert.equal(cycle(4,[e('2026-01-01',0,2),e('2026-01-02',3,4)]).done.length,0);
+const both=[e('2026-01-01',0,2),e('2026-01-02',2,4),e('2026-01-03',0,4)];
+assert.equal(cycle(4,both).done.length,2);
+assert.equal(cycle(4,[...both,e('2026-01-03',0,4)]).done.length,2);
+assert.equal(cycle(4,[e('2026-01-01',0,4),e('2026-01-01',0,4,'repeat')]).done.length,2);
+assert.equal(cycle(4,[...both,e('2026-01-04',0,1)]).n,1);
+const books=new Map([['a',cycle(4,both)],['b',cycle(2,[e('2026-01-04',0,2),e('2026-01-05',0,2)])]]);
+assert.equal(ctx.shelfTestament(['a','b'],books).done.length,1);
+assert.equal(ctx.shelfTestament(['a','b'],books).done[0].end,'2026-01-04');
+console.log('Shelf cycle tests passed');
