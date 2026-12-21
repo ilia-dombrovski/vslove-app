@@ -1046,6 +1046,16 @@
     window.ogSetPage("awards");
     const inline=[...document.querySelectorAll("#libraryInline .bboard")].find(x=>x.querySelector(".bplank")?.textContent.includes("Новый Завет"));
     equal(inline.querySelector(".shelf-cycle em").textContent,"2");
+    const plank=inline.querySelector(".bplank"),title=plank.querySelector("b"),counter=plank.querySelector(".shelf-cycle"),progress=plank.querySelector(":scope > span");
+    const oldPlank=plank.cloneNode(true);oldPlank.style.alignItems="baseline";
+    const oldTitle=oldPlank.querySelector("b");oldTitle.style.fontSize="clamp(.53rem,2.1vw,.72rem)";oldTitle.style.lineHeight="1.15";
+    plank.after(oldPlank);
+    try{
+      equal(parseFloat(getComputedStyle(title).fontSize)>parseFloat(getComputedStyle(oldTitle).fontSize),true);
+      equal(plank.getBoundingClientRect().height<=oldPlank.getBoundingClientRect().height+.1,true);
+      equal(title.getBoundingClientRect().right<=counter.getBoundingClientRect().left,true);
+      equal(counter.getBoundingClientRect().right<=progress.getBoundingClientRect().left,true);
+    }finally{oldPlank.remove()}
     equal(inline.querySelectorAll(".bible-shelfrow .spine.unread").length,27);
     equal(app.booksCount(),0);
     equal(!!inline.querySelector(".shelf-next-hint"),true);
