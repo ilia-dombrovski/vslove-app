@@ -83,3 +83,18 @@ assert.equal(read('Мф.','1'),true);
 assert.equal(read('Мф.','2'),false);
 assert.equal(read('Быт.','1'),false);
 console.log('Questions unlock again only for reread passages, including same-day repeats');
+// The book celebration uses the library's completion history, not a plan title
+// or a once-per-book/day flag.
+library.msShelf=()=>[];
+vm.runInContext(source.slice(source.indexOf('function bkEvents('),source.indexOf('function bkSnap(')),library);
+const old=library.bkEvents();
+const oldMatthew=old.find(o=>o.bible==='Мф.');
+assert.equal(vm.runInContext('bkKey({bible:"Мф.",cycle:1})',library),'b@Мф.');
+assert.equal(vm.runInContext('bkKey({bible:"Мф.",cycle:2})',library),'b@Мф.@2');
+assert.equal(oldMatthew.cycle,1);
+const fullRepeat=engine.buildSched(repeat);
+library.state.plans[repeat.id]=progress(fullRepeat,'2026-12-21');
+const bothMatthew=library.bkEvents().filter(o=>o.bible==='Мф.');
+assert.equal(bothMatthew.length,2);
+assert.equal(bothMatthew[1].cycle,2);
+console.log('Book celebrations have distinct keys for repeat readings');

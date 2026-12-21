@@ -5116,25 +5116,40 @@ function globeWatch(){
   syncGlobeNav();
 }
 /* ---------- книга дочитана: праздник с открывающейся книгой и полкой ---------- */
-function bkSnap(){const s=new Set();try{booksFinished().forEach(x=>s.add(x.a+"@"+x.d+"@"+x.plan))}catch(e){}try{msShelf().forEach(o=>{if(o.full)s.add("ms@"+o.id)})}catch(e){}return s}
+// Use the very same completed reading cycles as the library. Each separate
+// completion gets its own celebration, even on the same calendar day.
+function bkEvents(cycles=shelfReading()){
+  const out=[];
+  for(const b of BOOKS){
+    const done=cycles.books.get(b.a)?.done||[];
+    done.forEach((v,i)=>out.push({bible:b.a,d:v.end,cycle:i+1}));
+  }
+  const ms=new Map(msShelf().map(o=>[String(o.id),o]));
+  for(const [id,h] of cycles.ministries){
+    const B=msBook(id);if(!B)continue;
+    const o=ms.get(id)||{id,B,total:B.m.length,full:true};
+    h.done.forEach((v,i)=>out.push({ms:{...o,first:v.start,last:v.end,full:true},d:v.end,cycle:i+1}));
+  }
+  // Old paper-book records may have no complete page logs.
+  for(const [id,o] of ms)if(o.full&&!cycles.ministries.get(id)?.done.length)out.push({ms:o,d:o.last,cycle:1});
+  return out;
+}
+const bkKey=o=>(o.bible?"b@"+o.bible:"ms@"+o.ms.id)+(o.cycle>1?"@"+o.cycle:"");
+function bkSnap(){try{return new Set(bkEvents().map(bkKey))}catch(e){console.warn(e);return new Set()}}
 function bkSeen(){
   const d=today();
-  // The old format marked rewards as shown before the animation actually ran.
-  // Reconcile today once; keep all existing reading records unchanged.
+  // Keep the first-cycle keys compatible with previously acknowledged animations.
   if(!state.bkCel||state.bkCel.d!==d||state.bkCel.v!==2||!Array.isArray(state.bkCel.k))state.bkCel={d,v:2,k:[]};
   return state.bkCel.k;
 }
-const bkKey=o=>o.bible?"b@"+o.bible:"ms@"+o.ms.id;
 function bkCheck(before,todayOnly=false){
-  const done=booksFinished(),ms=msShelf(),seen=new Set(bkSeen());
+  const done=bkEvents(),seen=new Set(bkSeen());
   for(const o of bkQueue)seen.add(bkKey(o));
   if(bkActive)seen.add(bkKey(bkActive));
-  const add=o=>{const key=bkKey(o);if(!seen.has(key)){seen.add(key);bkQueue.push(o)}};
-  // Canonical Bible order, not the order in which the plan's tracks were scanned.
-  done.filter(x=>(!todayOnly||x.d===today())&&!before.has(x.a+"@"+x.d+"@"+x.plan))
-    .sort((a,b)=>BOOKS.findIndex(x=>x.a===a.a)-BOOKS.findIndex(x=>x.a===b.a))
-    .forEach(x=>add({bible:x.a,d:x.d,plan:x.plan}));
-  ms.filter(o=>o.full&&(!todayOnly||o.last===today())&&!before.has("ms@"+o.id)).forEach(o=>add({ms:o}));
+  for(const o of done){
+    const key=bkKey(o);
+    if((!todayOnly||o.d===today())&&!before.has(key)&&!seen.has(key)){seen.add(key);bkQueue.push(o)}
+  }
   bkSchedule();
 }
 function bkRecoverToday(){try{bkCheck(new Set(),true)}catch(e){console.warn(e)}}
@@ -5146,7 +5161,7 @@ function bkDrain(){
   if(bkActive)return;
   // Undo or a state refresh can invalidate a queued celebration.
   const current=bkSnap(),seen=bkSeen();
-  bkQueue=bkQueue.filter(o=>!seen.includes(bkKey(o))&&current.has(o.bible?o.bible+"@"+o.d+"@"+o.plan:"ms@"+o.ms.id));
+  bkQueue=bkQueue.filter(o=>!seen.includes(bkKey(o))&&current.has(bkKey(o)));
   if(!bkQueue.length){showChest();celebrateNext();return}
   if(document.hidden||document.documentElement.classList.contains("auth-starting")||!$("celebrate").hidden||!$("chest").hidden||[...document.querySelectorAll(".fmodal,.celov,.bkcel")].some(n=>!n.hidden&&getComputedStyle(n).display!=="none")){bkSchedule(400);return}
   const o=bkActive=bkQueue.shift();
@@ -5163,7 +5178,10 @@ function bkDrain(){
 function bookCelebrate(o,after,remaining=0){
   const still=reduceMotion();
   let title,kind,sub,cover,initials,shelf=[],stats=[],word;
-  if(o.bible){const b=BOOK[o.bible]||{n:o.bible,v:[],t:"nt"},have=new Set(booksSummary().map(x=>x[0])),idx=BOOKS.findIndex(x=>x.a===o.bible);
+  if(o.bible){const b=BOOK[o.bible]||{n:o.bible,v:[],t:"nt"},cycles=shelfReading(),have=shelfLitBooks(cycles),idx=BOOKS.findIndex(x=>x.a===o.bible);
+    const testament=cycles.testaments.get(b.t),last=testament?.done.at(-1);
+    // Show the completed testament before its separate reset animation.
+    if(last?.end===o.d&&o.cycle===testament.done.length)for(const x of BOOKS)if(x.t===b.t)have.add(x.a);
     for(const pending of bkQueue)if(pending.bible)have.delete(pending.bible);
     title=b.n;kind="Книга Библии прочитана!";initials=b.n.replace(/^Евангелие по /,"По ");cover=b.t==="ot"?["#7a3f1f","#b5703a"]:["#1f3a78","#3f67b8"];
     const n=have.size;sub="Книга "+(have.has(o.bible)?n:n+1)+" из 66 на вашей полке";word="";
