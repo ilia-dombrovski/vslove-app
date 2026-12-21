@@ -965,6 +965,7 @@
       spine.click();
       const pop=element(".fmodal .bcase .shelf-popover");
       equal(pop.textContent.includes("Полных прочтений: 1"),true);
+      equal(pop.querySelector(".shelf-repeat"),null);
       equal(spine.getAttribute("aria-expanded"),"true");
       pop.querySelector("summary").click();
       equal(pop.querySelector("details").open,true);

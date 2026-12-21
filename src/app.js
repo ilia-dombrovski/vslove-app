@@ -2440,8 +2440,7 @@ function openBooks(list,who,ministryBooks,embedded=false){
       const sp=el("span","spine"+(on?"":" unread"));sp.style.height=Math.round((26+Math.sqrt(b.v.length)*4.2)*(mine||embedded?1:.80))+"px";if(on)sp.style.backgroundColor=SECCOL[b.s];
       sp.title=b.n;
       const n=h?.done.length||0;
-      const repeat=mine&&n&&on?()=>repeatBible([b.a],b.n,ab?.S.def):null;
-      bind(sp,()=>pick(sp,b.n,mine?(n?"Полных прочтений: "+n:"Ещё не прочитана полностью"):(r?"Прочитана "+fmtLong(r[1])+" · "+r[2]+" "+plural(r[2],"раз","раза","раз"):"Ещё не прочитана"),h?.done||[],repeat));row.append(sp)});
+      bind(sp,()=>pick(sp,b.n,mine?(n?"Полных прочтений: "+n:"Ещё не прочитана полностью"):(r?"Прочитана "+fmtLong(r[1])+" · "+r[2]+" "+plural(r[2],"раз","раза","раз"):"Ещё не прочитана"),h?.done||[]));row.append(sp)});
     const canRepeat=hist?.done.length&&lit===L.length;
     board("Библия · "+title,lit+" из "+L.length,row,"",hist&&{done:hist.done,repeat:canRepeat?()=>repeatBible(L.map(b=>b.a),title,active?.S.def):null})});
   const spineMs=(o,B,label,col,name,id)=>{const h=cycles?.ministries.get(String(id)),a=cycles?.activeMs.get(id)||cycles?.activeMs.get(String(id)),last=h?.done.at(-1)?.end;
@@ -2451,8 +2450,7 @@ function openBooks(list,who,ministryBooks,embedded=false){
     sp.append(el("i",null,label));sp.title=name;
     const what=B&&B.k!=="ls"?"глав":"сообщений",n=h?.done.length||0;
     if(n){const badge=el("small","shelf-book-cycle",String(n));sp.append(badge)}
-    const repeat=mine&&n&&full?()=>{close();const d={...(a?.S.def||{}),custom:true,shelfRepeat:true,ms:id,name:B.t,emb:"scroll",from:1,paper:false,pw:a?.S.def.pw||2,start:a?.S.def.start||today()};rereadPlan({def:d});setPage("home")}:null;
-    bind(sp,()=>pick(sp,name,n?"Полных прочтений: "+n:o?"Прочитано "+o.n+" из "+o.total+" "+what:"Ещё не начата",h?.done||[],repeat));return sp};
+    bind(sp,()=>pick(sp,name,n?"Полных прочтений: "+n:o?"Прочитано "+o.n+" из "+o.total+" "+what:"Ещё не начата",h?.done||[]));return sp};
   if(mine){
     const LSS=["Быт","Исх","Лев","Чис","Втор","Нав–Руфь","1–2 Цар","3–4 Цар","Пар–Есф","Иов","Пс","Притч–Еккл","Песн","Ис","Иер","Иез","Дан","Мал. пр","Мф","Мк","Лк","Ин","Деян","Рим","1 Кор","2 Кор","Гал","Еф","Флп","Кол","1–2 Фес","Тим–Флм","Евр","Иак","1 Пет","2 Пет","Ин–Иуд","Откр"];
     [[0,18,"Ветхий Завет","#b8722c"],[18,38,"Новый Завет","#3b6fb0"]].forEach(([a,z,t,col])=>{
