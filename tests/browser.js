@@ -1794,6 +1794,20 @@
     equal(app.getState().bkCel.k.filter(k=>k.startsWith("b@")),["b@Флм.","b@2 Ин."]);
   });
 
+  await run("Повторное прочтение одной книги в тот же день снова запускает эффект", async () => {
+    const d={name:"Повторное чтение",custom:true,layout:"balanced-v2",books:["Флм.","Откр."],start:app.today(),mode:"seq",by:"chapters",amount:1};
+    const waitForBook=async()=>{for(let i=0;i<200;i++){const node=document.querySelector(".bkcel");if(node?.querySelector("h2")?.textContent==="Филимону")return node;await new Promise(r=>setTimeout(r,25))}throw Error("Нет эффекта прочитанной книги")};
+    for(const [id,key] of [["my-effect-first","b@Флм."],["my-effect-second","b@Флм.@2"]]){
+      window.ogPlanAdd({...d,id});window.ogPlanMark(id);
+      const book=await waitForBook();
+      equal(app.getState().bkCel.k.includes(key),false);
+      book.querySelector(".bknext").click();
+      for(let i=0;i<150&&book.isConnected;i++)await new Promise(r=>setTimeout(r,25));
+      equal(app.getState().bkCel.k.includes(key),true);
+    }
+    equal(app.getState().bkCel.k.filter(k=>k.startsWith("b@Флм.")),["b@Флм.","b@Флм.@2"]);
+  });
+
   await run("Пропущенные поздравления восстанавливаются без сброса прочитанного", async () => {
     const id="test-recover-books",def={id,name:"Прочитано ранее",layout:"balanced-v2",books:["Флм.","2 Ин.","Откр."],start:app.today(),mode:"seq",by:"chapters",amount:3};
     const date=app.today(),s=app.getState();s.plans={[id]:{def,nt:{read:[0],log:[{p:0,d:date}]},ot:{read:[],log:[]},frzDays:[]}};s.myScheds={[id]:def};
