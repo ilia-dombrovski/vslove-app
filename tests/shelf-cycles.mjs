@@ -13,6 +13,32 @@ assert.equal(cycle(4,[...both,e('2026-01-03',0,4)]).done.length,2);
 assert.equal(cycle(4,[e('2026-01-01',0,4),e('2026-01-01',0,4,'repeat')]).done.length,2);
 assert.equal(cycle(4,[...both,e('2026-01-04',0,1)]).n,1);
 const books=new Map([['a',cycle(4,both)],['b',cycle(2,[e('2026-01-04',0,2),e('2026-01-05',0,2)])]]);
-assert.equal(ctx.shelfTestament(['a','b'],books).done.length,1);
+assert.equal(ctx.shelfTestament(['a','b'],books).done.length,2);
 assert.equal(ctx.shelfTestament(['a','b'],books).done[0].end,'2026-01-04');
+assert.equal(ctx.shelfTestament(['a','b'],books).done[1].end,'2026-01-05');
+// Reading one section twice before finishing the other is retained.
+const surplus=cycle(4,[e('2026-01-01',0,2),e('2026-01-02',0,2),e('2026-01-03',2,4),e('2026-01-04',2,4)]);
+assert.equal(surplus.done.length,2);
+// Two independently completed schedules on one date must not collapse.
+const one=cycle(4,[e('2026-01-01',0,4)]);
+assert.equal(ctx.shelfMergeHistories(one,[one.done,one.done]).done.length,2);
+assert.equal(ctx.shelfMergeHistories(surplus,[one.done]).done.length,2);
 console.log('Shelf cycle tests passed');
+// Real church schedule followed by a full personal schedule, as well as two
+// complete independently marked personal plans, must both give two cycles.
+const library=vm.createContext({window:{},noActive:()=>false,noPlan:()=>false});
+vm.runInContext(fs.readFileSync(new URL('../src/bible-schedule.js',import.meta.url),'utf8'),library);
+const engine=library.window.OgonekBibleSchedule;
+vm.runInContext('const {BOOKS,BOOK,dayParts,buildSched}=window.OgonekBibleSchedule;'+source.slice(source.indexOf('const GEM_OFFSETS='),source.indexOf('function gemReadCoverage()'))+source.slice(source.indexOf('function shelfCycles('),source.indexOf('function shelfCelebrationKey(')),library);
+const def={id:'my-full-nt-history',custom:true,layout:'balanced-v2',name:'Новый Завет',books:engine.BOOKS.filter(b=>b.t==='nt').map(b=>b.a),mode:'seq',by:'chapters',amount:3,start:'2026-12-21'};
+const progress=(S,date)=>({def:S.def,nt:{read:S.plan.map((_,i)=>i),log:S.plan.map((_,p)=>({p,d:date}))},ot:{log:[],read:[]}});
+library.SCHED=engine.buildSched({id:'spb'});
+library.state={...progress(library.SCHED,'2026-12-20'),plans:{[def.id]:progress(engine.buildSched(def),'2026-12-21')}};
+let result=library.shelfReading();
+assert.equal(result.testaments.get('nt').done.length,2);
+assert.equal(result.testaments.get('nt').seen.size,0);
+library.state={nt:{log:[],read:[]},ot:{log:[],read:[]},plans:{[def.id]:progress(engine.buildSched(def),'2026-12-21'),other:progress(engine.buildSched({...def,id:'other'}),'2026-12-21')}};
+result=library.shelfReading();
+assert.equal(result.testaments.get('nt').done.length,2);
+assert.equal(result.testaments.get('nt').seen.size,0);
+console.log('Real schedule regressions passed');
