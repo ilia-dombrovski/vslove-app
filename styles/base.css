@@ -2067,3 +2067,27 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 /* All home reading schedules share the same white, bold title. */
 body[data-page="home"] .scroll-pair .reading-testament-head .reading-schedule-title,
 body[data-page="home"] .scroll-pair .reading-testament-head .reading-schedule-title>span{font-family:var(--body);font-size:1.05rem;font-weight:700;color:var(--text);line-height:1.3}
+
+/* Reading history is anchored to the selected spine/plank, not below the cabinet. */
+.lib .bcase{position:relative;overflow:visible}
+.lib .spine.shelf-selected{transform:translateY(-4px);outline:1px solid #ffe4a0;z-index:2}
+.lib .bplank.has-cycle{gap:3px}
+.lib .bplank.has-cycle>b{white-space:nowrap;letter-spacing:0;font-size:clamp(.53rem,2.1vw,.72rem)}
+.shelf-cycle{display:inline-flex!important;align-items:center;justify-content:center;gap:2px;flex:none;padding:0 2px;border:0;background:none;color:#ffe29a;cursor:pointer;font:700 .88rem/1 var(--display);white-space:nowrap}
+.shelf-cycle em{font-style:normal;animation:shelf-cycle-light 2.8s ease-in-out infinite}
+.shelf-ornament{display:inline-block;width:6px;height:5px;border-top:1px solid #d6ae65;border-bottom:1px solid #d6ae65;transform:rotate(-25deg);border-radius:50%}
+.shelf-ornament:last-child{transform:rotate(25deg)}
+.shelf-book-cycle{position:absolute;top:3px;left:0;right:0;text-align:center;color:#ffe29a;font:700 .73rem/1 var(--display);animation:shelf-cycle-light 2.8s ease-in-out infinite}
+@keyframes shelf-cycle-light{0%,100%{text-shadow:0 0 4px #f4bc4c}50%{text-shadow:0 0 5px #fff4bc,0 0 12px #fbc14d}}
+.shelf-popover{position:absolute;z-index:20;width:min(220px,calc(100% - 8px));box-sizing:border-box;padding:12px;border:1px solid #e6b96d;border-radius:10px;background:linear-gradient(145deg,#674328,#392314);box-shadow:0 7px 24px #29150699;color:#fff0d6;font-size:.8rem;animation:shelf-pop-in .2s ease-out;overflow-wrap:anywhere}
+.shelf-popover strong{font-family:var(--display);font-size:1rem;display:block;padding-right:18px;color:#ffe19b}
+.shelf-popover p{margin:6px 0;color:#ffe19b}
+.shelf-popover:after{content:"";position:absolute;bottom:-6px;left:calc(var(--arrow) - 5px);width:10px;height:10px;background:#392314;border-right:1px solid #e6b96d;border-bottom:1px solid #e6b96d;transform:rotate(45deg)}
+.shelf-popover.below:after{top:-6px;bottom:auto;transform:rotate(225deg);background:#674328}
+.shelf-popover-close{position:absolute;right:7px;top:4px;padding:2px 6px;border:0;background:none;color:#ffe19b;font-size:1.2rem;cursor:pointer}
+.shelf-history{max-height:160px;overflow:auto;color:#f4d8ac;font-size:.72rem}
+.shelf-history summary{cursor:pointer;color:#ffe19b;padding:4px 0}
+.shelf-history div{padding:3px 0}
+.shelf-repeat{display:block;width:100%;margin-top:8px;padding:7px;border:1px solid #bb9457;border-radius:6px;background:#81562b;color:#fff0c7;font:inherit;cursor:pointer}
+@keyframes shelf-pop-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.shelf-cycle em,.shelf-book-cycle,.shelf-popover{animation:none}}

@@ -949,10 +949,28 @@
       const genesisSpine = element('.fmodal .bshelf.lib .spine[title="Бытие"]');
       equal(genesisSpine.classList.contains("unread"), false);
       genesisSpine.click();
-      equal(element(".fmodal .bshelf.lib .libinfo").textContent.includes("прочитана"), true);
+      equal(element(".fmodal .bshelf.lib .shelf-popover").textContent.toLowerCase().includes("прочитана"), true);
     } finally {
       document.querySelector(".fmodal .bshelf.lib .fclose").click();
     }
+  });
+
+  await run("История прочтения раскрывается из корешка книги", async () => {
+    const church=window.OgonekBibleSchedule.buildSched({id:"spb"});
+    const positions=church.plan.flatMap((row,i)=>row[2]==="Быт."?[i]:[]);
+    app.setState({...app.fresh(),planChosen:true,ot:{read:positions,log:positions.map(p=>({p,d:app.today()}))}});
+    app.openBooks();
+    try {
+      const spine=element('.fmodal .bshelf.lib .spine[title="Бытие"]');
+      spine.click();
+      const pop=element(".fmodal .bcase .shelf-popover");
+      equal(pop.textContent.includes("Полных прочтений: 1"),true);
+      equal(spine.getAttribute("aria-expanded"),"true");
+      pop.querySelector("summary").click();
+      equal(pop.querySelector("details").open,true);
+      pop.querySelector(".shelf-popover-close").click();
+      equal(document.querySelector(".fmodal .shelf-popover"),null);
+    } finally {document.querySelector(".fmodal .bshelf.lib .fclose").click();}
   });
 
   await run("Викторина открывается после чтения и даёт XP за первую попытку", async () => {
