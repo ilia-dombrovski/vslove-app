@@ -760,6 +760,34 @@
     }finally{document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));window.ogSetPage("home")}
   });
 
+  await run("В новом круге тесты и стихи открываются заново, прежние награды сохраняются", () => {
+    const engine=window.OgonekBibleSchedule;
+    const def={id:"my-learn-nt",name:"Новый Завет",custom:true,layout:"balanced-v2",books:engine.BOOKS.filter(b=>b.t==="nt").map(b=>b.a),mode:"seq",by:"chapters",amount:3,start:app.today()};
+    const p=engine.buildSched(def).plan.map((_,i)=>i),saved=app.fresh();
+    saved.planChosen=true;saved.gems.n=35;
+    const studied=window.OgonekImportantVerses.find(v=>v.book==="Мф."&&parseInt(v.cv)<=10);
+    saved.verseKnowledge.mastered=[window.OgonekVerseKnowledge.key(studied)];
+    saved.plans={[def.id]:{def,nt:{read:p,log:p.map(p=>({p,d:app.today()}))},ot:{read:[],log:[]},frzDays:[]}};
+    saved.finished=[{id:def.id,def,name:def.name,start:app.today(),end:app.today(),cel:true,gone:true}];
+    app.setState(saved);
+    equal(window.__gemDebug.chaptersDone(),0);
+    equal(element("#rubyChipText").textContent,"1");
+    const next={...def,id:"my-learn-again",name:"Матфей",books:["Мф."],amount:1};
+    const st=app.getState();st.plans[next.id]={def:next,nt:{read:Array.from({length:10},(_,i)=>i),log:Array.from({length:10},(_,p)=>({p,d:app.today()}))},ot:{read:[],log:[]},frzDays:[]};st.extra={[next.id]:true};
+    app.setState(st);
+    equal(window.__gemDebug.chaptersDone(),10);
+    equal(app.getState().gems.n,35);
+    element("#gemChip").click();
+    try{
+      equal(Number(element(".knowledge-stage-amount").textContent)>0,true);
+      element(".knowledge-stage-tile").click();
+      const round=app.getState().verseKnowledge.progress.verses;
+      equal(round.every(v=>v.book==="Мф."&&v.readingCycle===1&&parseInt(v.cv)<=10),true);
+      element(".gem-knowledge-sheet .fclose").click();
+      equal(element("#rubyChipText").textContent,"1");
+    }finally{document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));window.ogSetPage("home")}
+  });
+
   await run("Объёмный алмаз открывает меню, затем выбранный тест", () => {
     const plan=window.OgonekBibleSchedule.buildSched({id:"spb"});
     const progress={read:plan.plan.map((_,i)=>i),log:[]};

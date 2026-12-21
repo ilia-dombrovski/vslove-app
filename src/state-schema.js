@@ -7,7 +7,7 @@ function fresh(){return {v:3,start:today(),nt:{log:[],read:[]},ot:{log:[],read:[
 function migrate(s){
   if(!s||typeof s!=="object")return fresh();
   s=fixAbbr(s);
-  if(s.v===3){const f=Object.assign(fresh(),s);f.gems=Object.assign(fresh().gems,s.gems||{});f.verseKnowledge={mastered:[...new Set((Array.isArray(s.verseKnowledge?.mastered)?s.verseKnowledge.mastered:[]).filter(x=>typeof x==="string"))]};return f}
+  if(s.v===3){const f=Object.assign(fresh(),s);f.gems=Object.assign(fresh().gems,s.gems||{});f.verseKnowledge={...(s.verseKnowledge&&typeof s.verseKnowledge==="object"?s.verseKnowledge:{}),mastered:[...new Set((Array.isArray(s.verseKnowledge?.mastered)?s.verseKnowledge.mastered:[]).filter(x=>typeof x==="string"))]};return f}
   if(s.v===2){const f=Object.assign(fresh(),s);f.v=3;KEYS.forEach(k=>{const log=(s[k]&&s[k].log)||[];f[k]={log,read:[...new Set(log.map(x=>x.p))]}});return f}
   if(s.v===1){ // old format: one mark per day for both testaments
     const log=(s.comp||[]).map(c=>({d:c.d,p:c.p}));
