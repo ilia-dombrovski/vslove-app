@@ -269,7 +269,8 @@ function renderReadingSchedule(grid,S,primary){
     const btn=el("button","tbtn",view.finished?"Прочитано ✓":readLabel());btn.type="button";
     if(view.finished){btn.disabled=true;btn.classList.add("done")}
     else{
-      if(!view.doneToday)btn.classList.add("nudge");
+      if(view.doneToday)btn.classList.add("reading-confirmed-today");
+      else btn.classList.add("nudge");
       const advanced=new Set(todays.map(e=>e.p)).size;
       const step=advanced?"+"+advanced+" "+daysWord(advanced):"";
       if(step){btn.classList.add("has-day-step");btn.append(el("span","reading-day-step",step))}

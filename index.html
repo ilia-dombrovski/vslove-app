@@ -304,13 +304,13 @@
 <link rel="stylesheet" href="styles/reading-statistics.css?v=20261205-statistics">
 <script src="src/reading-statistics.js?v=20261205-statistics"></script>
 <script src="src/verse-knowledge.js?v=20261216-compact-verse-knowledge"></script>
-<script src="src/app.js?v=20261221-book-celebration-cycles"></script>
+<script src="src/app.js?v=20261222-green-reading-button"></script>
 <script src="src/reading-groups.js?v=20261211-group-delete"></script>
 <script src="globe.js?v=20261217-simple-book-card"></script>
 <script type="module" src="auth.js?v=20261216-friend-locality" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261221221500";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261222071000";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
@@ -363,7 +363,12 @@ body[data-page="home"] .reading-book-spread .reading-book-leaf .sub,body[data-pa
 body[data-page="home"] .reading-book-spread>.reading-book-leaf .reading-page-check{top:0;right:0;font-weight:600}
 body[data-page="home"] .reading-multi-leaf .reading-segment-link{font-weight:500}
 body[data-page="home"] .reading-book-page:not(.scroll-page) .scroll-mark-actions>.tbtn{font-weight:500;box-shadow:none;border-radius:12px}
-body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn:not(.done):not(.armed):not(:disabled){background:#dfa45b;color:#302316}
+body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn:not(.done):not(.armed):not(.reading-confirmed-today):not(:disabled){background:#dfa45b;color:#302316}
+body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn:is(.armed,.reading-confirmed-today,.done){background:#58c786;color:#123b25}
+body[data-page="home"] .scroll-page .scroll-mark-actions>.tbtn:is(.armed,.reading-confirmed-today,.done){box-shadow:0 3px 0 #258351}
+body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn.armed{animation:reading-green-confirm 1s ease-in-out infinite}
+@keyframes reading-green-confirm{0%,100%{outline:3px solid transparent;outline-offset:2px}50%{outline:3px solid #58c786;outline-offset:2px}}
+@media(prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn.armed{animation:none}}
 body[data-page="home"] .reading-book-page .undolink,body[data-page="home"] .reading-ahead-hint{font-weight:400}
 body[data-page="home"] #groupCard .rgttl h2,body[data-page="home"] #groupCard .rgtitle h2,body[data-page="home"] #groupCard .rgfirebtn b{font-weight:600}
 body[data-page="home"] #groupCard .rgbookln,body[data-page="home"] #groupCard .rgkind,body[data-page="home"] #groupCard .rgp{font-weight:400}
