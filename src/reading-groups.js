@@ -4,10 +4,11 @@ const O=()=>window.Ogonek, GK="ogonek-fires-demo6";
 /* DEMO — только демо-страница (вымышленные друзья, всё в браузере). На сайте группы живут в Firestore (groups/{КОД}), сеть подключает auth.js через window.ogGroupsNet */
 const DEMO=!!window.__ogDemo;
 let NET=null, MYUID=null, NAMES={}, PHOTOS={};
+const pendingRead=new Map();
 const PAL=["#2f9e6b","#d05a8c","#c98a12","#3f7fd6","#7a5cc4","#d9532c","#1f8a9e","#8a6d3b"];
 function colorOf(id){let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))>>>0;return PAL[h%PAL.length]}
 const uidOf=id=>id==="me"?MYUID:id, idOf=u=>u===MYUID?"me":u;
-function put(patch){if(DEMO||!NET||!G)return Promise.resolve();return NET.update(G.code,patch).catch(e=>{console.warn(e);try{O().toast("Не удалось сохранить в группе. Проверьте интернет.")}catch(_){}})}
+function put(patch,onError){if(DEMO||!NET||!G)return Promise.resolve();return NET.update(G.code,patch).catch(e=>{if(onError)onError();console.warn(e);try{O().toast("Не удалось сохранить в группе. Проверьте интернет.")}catch(_){}})}
 /* документ Firestore → внутренний вид группы */
 function fromDoc(d){
   const t=today(),fresh=d.day===t,reads=fresh?(d.reads||{}):{},vs=fresh?(d.verses||{}):{};
@@ -270,17 +271,26 @@ function markRead(){
 /* моя отметка и мой стих — в документ группы, чтобы видели друзья */
 function syncRead(F){
   if(DEMO||!NET||!F||!F._doc)return;const k=G;G=F;
-  const any=planToday().any,d=F._doc,t=today(),fresh=d.day===t,mine=fresh&&d.reads&&d.reads[MYUID];
+  const any=planToday().any,d=F._doc,t=today(),fresh=d.day===t,serverMine=!!(fresh&&d.reads&&d.reads[MYUID]);
+  let pending=pendingRead.get(F.code);
+  if(pending&&(pending.day!==t||(pending.acked&&pending.any===serverMine))){pendingRead.delete(F.code);pending=null}
+  // A fast Undo must cancel a mark even before its Firestore snapshot arrives.
+  const mine=pending?pending.any:serverMine;
   const nt=any&&F.plan.kind!=="ms"?myNote():null,mv=fresh&&d.verses&&d.verses[MYUID];
   let patch=null;
-  if(any&&!mine)patch=fresh?{["reads."+MYUID]:F.myTime||hm()}:{day:t,reads:{[MYUID]:F.myTime||hm()},verses:{},cheers:{}};
+  if(any&&!mine)patch=(fresh||pending)?{["reads."+MYUID]:F.myTime||hm()}:{day:t,reads:{[MYUID]:F.myTime||hm()},verses:{},cheers:{}};
   if(!any&&mine)patch={["reads."+MYUID]:NET.del()};
   if(nt&&(!mv||mv.v!==nt.v||mv.w!==(nt.w||""))){patch=patch||{};if(patch.day)patch.verses={[MYUID]:{v:nt.v,w:nt.w||""}};else if(fresh)patch["verses."+MYUID]={v:nt.v,w:nt.w||""}}
-  if(patch&&Object.keys(patch).length)put(patch);G=k;
+  if(patch&&Object.keys(patch).length){
+    if(any!==mine&&F.plan.kind==="ms"){
+      const code=F.code,token={day:t,any,acked:false};pendingRead.set(code,token);
+      put(patch,()=>{if(pendingRead.get(code)===token)pendingRead.delete(code)}).then(()=>{if(pendingRead.get(code)===token)token.acked=true});
+    }else put(patch)
+  }G=k;
 }
 function undoRead(){
   if(G.plan.kind==="church"){try{window.ogChurchUndo()}catch(e){}}else{try{window.ogPlanUndo(planId())}catch(e){}}
-  G.myTime=null;store();syncRead(G);renderAll();try{O().toast("Отметка снята")}catch(e){}
+  G.myTime=null;store();renderAll();syncRead(G);try{O().toast("Отметка снята")}catch(e){}
 }
 function postsToday(){const V=verses(),out=[];joined().forEach(m=>{if(!readOf(m))return;let p=null;if(m.id==="me"){const nt=myNote();if(nt)p={v:nt.v,w:nt.w||""}}else p=V[m.id];if(p&&p.v)out.push({m,p})});return out}
 function versesRow(){
@@ -305,7 +315,7 @@ function renderAll(){
   /* не пересоздаём карточки, если их набор не поменялся — только содержимое */
   const codes=FIRES.map(f=>f.code).join();
   if($c.dataset.codes!==codes){$c.innerHTML=FIRES.map(f=>`<section class="card grp" data-fire="${esc(f.code)}"></section>`).join("");$c.dataset.codes=codes}
-  FIRES.forEach(f=>{G=f;const el=$c.querySelector(`[data-fire="${f.code}"]`);if(el)el.innerHTML=cardHtml()});
+  FIRES.forEach(f=>{G=f;const el=$c.querySelector(`[data-fire="${f.code}"]`);if(el){const html=cardHtml();if(el._rgHTML!==html){el.innerHTML=html;el._rgHTML=html}}});
   G=FIRES.includes(keep)?keep:FIRES[0];
 }
 const render=renderAll;
@@ -686,11 +696,11 @@ let seenCall={};
 window.ogGroupsNet=function(net,joinCode){
   if(DEMO)return;
   if(NET&&NET.stop)try{NET.stop()}catch(e){}
-  NET=net;MYUID=net?net.uid:null;FIRES=[];G=null;
+  NET=net;MYUID=net?net.uid:null;FIRES=[];G=null;pendingRead.clear();
   if(!net){render();try{window.ogRefresh&&window.ogRefresh()}catch(e){}return}
   NAMES[net.uid]=net.name();PHOTOS[net.uid]=net.photo||"";
   NET.stop=net.watchMine(docs=>{
-    const keep=G&&G.code,was=FIRES.map(f=>({code:f.code,name:f.name}));FIRES=docs.map(fromDoc);
+    const keep=G&&G.code,was=FIRES.map(f=>({code:f.code,name:f.name}));const before=JSON.stringify(window.ogFireList());FIRES=docs.map(fromDoc);
     /* группу удалил создатель (или меня в ней больше нет) — убрать её чтение */
     was.forEach(w=>{if(!docs.some(d=>d.code===w.code)){try{window.ogPlanRemove("fire-"+w.code)}catch(e){}}});G=FIRES.find(f=>f.code===keep)||FIRES[0]||null;
     /* расписание группы у меня — такое же, как у создателя */
@@ -700,7 +710,7 @@ window.ogGroupsNet=function(net,joinCode){
       /* мне звонят */
       const L=f.live;if(L&&L.by!=="me"&&!L.in.includes("me")&&!seenCall[f.code+L.t]&&Date.now()-L.t<10*6e4){seenCall[f.code+L.t]=1;incoming(f,L.by)}});
     FIRES.forEach(f=>syncRead(f));
-    render();try{window.ogRefresh&&window.ogRefresh()}catch(e){}
+    render();if(before!==JSON.stringify(window.ogFireList()))try{window.ogRefresh&&window.ogRefresh()}catch(e){}
   });
   if(joinCode)setTimeout(()=>joinReal(joinCode),600);
   /* приглашения от друзей из «В Слове» */
