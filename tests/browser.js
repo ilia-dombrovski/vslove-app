@@ -1112,6 +1112,7 @@
       for(const [theme,color] of [["light","rgb(133, 82, 13)"],["dark","rgb(243, 202, 121)"]]){
         root.setAttribute("data-theme",theme);
         const font=getComputedStyle(document.body).fontFamily;
+        equal(font.includes("Alegreya"),true);
         for(const target of ["#quizTitle","#quiz .qtext","#quiz .qopt","#pathCard h2","#pzMe","#testaments .reading-schedule-title"]){
           equal(getComputedStyle(element(target)).fontFamily,font);
         }

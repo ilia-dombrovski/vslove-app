@@ -2,6 +2,7 @@
    the reading/completion animations deliberately keep their own geometry. */
 :root {
   /* A single type family for headings, body copy, controls and SVG labels. */
+  --body: "Alegreya", Georgia, "Times New Roman", serif;
   --display: var(--body);
   --ui-question: #85520d;
   --ui-card-radius: 16px;
