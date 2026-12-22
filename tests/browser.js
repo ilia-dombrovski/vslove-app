@@ -1293,8 +1293,12 @@
     equal(getComputedStyle(button()).color,normalText);
     equal(control(),null);
     button().click();
-    equal(button().textContent,"Нажмите ещё раз");
-    equal(getComputedStyle(button()).backgroundColor,green);
+    const checkConfirmation=()=>{
+      equal(button().textContent,"Нажмите ещё раз");
+      equal(getComputedStyle(button()).backgroundColor,"rgb(255, 255, 255)");
+      equal(getComputedStyle(button()).color,"rgb(32, 48, 68)");
+    };
+    checkConfirmation();
     equal(control(),null);
     equal(app.getState().nt.read,[]);
     button().click();
@@ -1321,7 +1325,7 @@
     equal(Math.round(right.right-left.left),Math.round(full));
     equal(element("#testaments .tcard:nth-of-type(2)").querySelector(".reading-undo-btn"),null);
     button().click();
-    equal(getComputedStyle(button()).backgroundColor,green);
+    checkConfirmation();
     button().click();
     equal(app.getState().nt.read,[0,1]);
     equal(getComputedStyle(button()).backgroundColor,green);
