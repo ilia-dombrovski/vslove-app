@@ -10,7 +10,7 @@ const writes=[],cards=[],timers=[],notices=[];
 let fail=false,day="2026-11-20",cloudProfileReady=true;
 const friendPreviews = { friend: { n: "Друг", p: "" } };
 const build=new Function("writes","cards","timers","notices","isFail","getReady","friendCardIndex",`
-  let pubTimer=null,presenceSequence=0,presencePending=false,globeHide=false;
+  const myProfile={}; let pubTimer=null,presenceSequence=0,presencePending=false,globeHide=false;
   let presenceRevision=0,localProgress=null;
   let progressVerified=true,profileReady=true,lastFof="";
   const storage=new Map(), progressPendingKey=uid=>"ogonek-reading-pending-"+uid;
@@ -161,3 +161,12 @@ assert.doesNotMatch(diagnostic,/(?:F\.setDoc|F\.writeBatch|F\.deleteDoc)\(/,
   "Sync diagnosis must never change user data");
 console.log("PASS read-only diagnosis compares Genesis/Exodus without changing progress");
 console.log("PASS atomic 3-way reading sync and recovery of locally newer passage");
+
+const deleted=Symbol("delete");
+const privacyHelpers=new Function("F",source.slice(source.indexOf("  function hideGlobe("),source.indexOf("  async function savePrivacy("))+"return {redact,hideGlobe}")({deleteField:()=>deleted});
+for(const audience of ["friends","private"])assert.equal(privacyHelpers.hideGlobe({privacy:{audience}}),true);
+assert.equal(privacyHelpers.hideGlobe({privacy:{audience:"public"}}),false);
+assert.equal(privacyHelpers.hideGlobe({privacy:{activity:true}}),true);
+const filtered=privacyHelpers.redact({name:"A",books:[1],gems:3,streak:8,ntRef:"A"},{activity:true,gems:true,streak:true,shelf:true},{});
+for(const key of ["books","gems","streak","ntRef","otLast","notes","globeSchedule","heroFlameDay","ministryBooks"])assert.equal(filtered[key],deleted);
+assert.equal(filtered.name,"A");

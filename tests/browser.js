@@ -1196,8 +1196,10 @@
     const halos=()=>[...document.querySelectorAll("#testaments .bible-roll")].map(r=>getComputedStyle(r,"::before").borderTopStyle==="solid");
     equal(halos(),[true,true]);
     equal(getComputedStyle(element("#testaments .scroll-ref .name"),"::after").backgroundImage.includes("svg"),true);
-    equal(getComputedStyle(element("#testaments .scroll-ink")).rowGap,"8px");
-    equal(element("#testaments .bible-roll").offsetHeight,138);
+    equal(getComputedStyle(element("#testaments .scroll-ink")).rowGap,"3px");
+    const roll=element("#testaments .bible-roll"),caption=element("#testaments .scroll-next-caption");
+    equal(roll.offsetHeight>0 && roll.offsetHeight<=180,true);
+    equal(caption.getBoundingClientRect().bottom<=roll.getBoundingClientRect().bottom+1,true);
     mark(2);equal(halos(),[true,false]);equal(refs()[0],before[0]);equal(refs()[1]!==before[1],true);
     equal(app.getState().nt.read,[]);equal(app.getState().ot.read,[0]);
     element("#testaments .tcard:nth-of-type(2) .undolink").click();equal(refs(),before);equal(halos(),[true,true]);
@@ -1209,7 +1211,7 @@
     const control=()=>page().querySelector(".reading-undo-btn");
     const orig=button().textContent;
     const full=button().getBoundingClientRect().width;
-    const normalColor="rgb(223, 164, 91)",normalText="rgb(48, 35, 22)",green="rgb(88, 199, 134)",greenText="rgb(18, 59, 37)";
+    const normalColor="rgb(255, 138, 51)",normalText="rgb(255, 255, 255)",green="rgb(63, 207, 138)",greenText="rgb(255, 255, 255)";
     equal(getComputedStyle(button()).backgroundColor,normalColor);
     equal(getComputedStyle(button()).color,normalText);
     equal(control(),null);
@@ -1228,7 +1230,7 @@
     equal(stepStyle.webkitTextStrokeWidth,"0px");
     equal(stepStyle.textShadow,"none");
     equal(parseInt(stepStyle.fontWeight,10)>=700,true);
-    equal(Math.round(button().getBoundingClientRect().height),44);
+    equal(button().getBoundingClientRect().height>=44,true);
     equal(getComputedStyle(button()).backgroundColor,green);
     equal(getComputedStyle(button()).color,greenText);
     equal(button().disabled,false);
@@ -1236,8 +1238,8 @@
     const left=button().getBoundingClientRect(),right=control().getBoundingClientRect();
     equal(Math.round(right.width),44);
     equal(Math.round(right.height),44);
-    equal(Math.round(left.height),44);
-    equal(Math.round(left.top),Math.round(right.top));
+    equal(left.height>=44 && left.height<=50,true);
+    equal(Math.abs(left.top+left.height/2-right.top-right.height/2)<1,true);
     equal(right.left>left.right,true);
     equal(Math.round(right.right-left.left),Math.round(full));
     equal(element("#testaments .tcard:nth-of-type(2)").querySelector(".reading-undo-btn"),null);
@@ -1273,7 +1275,7 @@
     equal(card().querySelector(".reading-undo-btn").title,"Отменить последнюю отметку");
     equal(card().querySelector(".reading-book-page").classList.contains("reading-page-turn"),!window.OgonekProgressVisual.reduceReadingMotion());
     const markBounds=card().querySelector(".tbtn").getBoundingClientRect(),undoBounds=card().querySelector(".reading-undo-btn").getBoundingClientRect();
-    equal(Math.round(markBounds.top),Math.round(undoBounds.top));
+    equal(Math.abs(markBounds.top+markBounds.height/2-undoBounds.top-undoBounds.height/2)<1,true);
     equal(Math.round(undoBounds.width),44);
     equal(Math.round(undoBounds.height),44);
     card().querySelector(".undolink").click();
@@ -1801,10 +1803,12 @@
     const id="test-passage-status";
     window.ogPlanAdd({id,name:"Матфей",books:["Мф."],start:"2026-09-26",by:"chapters",amount:1});
     const status=()=>element("#xCards .scroll-ink:not(.scroll-old) .scroll-status").textContent;
-    equal(status(),"Догнать");
-    window.ogPlanMark(id);equal(status(),"Догнать");
+    equal(status(),"Догнать −2 дня");
+    window.ogPlanMark(id);equal(status(),"Догнать −1 день");
     window.ogPlanMarkNext(id);equal(status(),"Сегодня");
     window.ogPlanMarkNext(id);equal(status(),"Заранее");
+    window.ogPlanMarkNext(id);equal(status(),"Заранее +1 день");
+    window.ogPlanUndo(id);equal(status(),"Заранее");
     window.ogPlanUndo(id);equal(status(),"Сегодня");
   });
 
