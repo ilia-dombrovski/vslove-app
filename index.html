@@ -311,7 +311,7 @@
 <script type="module" src="auth.js?v=20261222-globe-encouragement" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261222183500";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261222183600";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
@@ -415,7 +415,7 @@ body[data-page="home"] .reading-book-page .tbtn .reading-day-step{font-size:0.92
 body[data-page="home"] #quizCard .qtext{font-size:1.3225rem}
 body[data-page="home"] #noPlanCard{font-size:1.15rem}
 body[data-page="home"] .scroll-pair .reading-testament-head .reading-schedule-title>span:last-child{font-size:inherit;white-space:normal}
-body[data-page="home"] .scroll-pair:not(.single-scroll) .scroll-ink:has(.scroll-next-caption){height:auto;min-height:120px;row-gap:5px}
+body[data-page="home"] .scroll-pair:not(.single-scroll) :is(.scroll-paper,.scroll-ink):has(.scroll-next-caption){height:auto;row-gap:5px}
 body[data-page="home"] .scroll-pair .scroll-next-caption{white-space:normal;overflow-wrap:anywhere}
 body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn{height:auto;min-height:44px;overflow-wrap:anywhere}
 @media(max-width:360px){body[data-page="home"] .reading-actions :is(.vbtn,.xmapbtn){font-size:.782rem}}
