@@ -1650,6 +1650,17 @@
         window.ogSetPage("home");
         equal(invisible(element("#testaments")),true);
         equal(invisible(element("#quizCard")),true);
+        for(const section of [element("#quizCard"),element("#pathCard")]){
+          const style=getComputedStyle(section),divider=getComputedStyle(section,"::before");
+          equal(style.backgroundColor,"rgba(0, 0, 0, 0)");
+          equal(style.borderTopWidth,"0px");
+          equal(style.borderTopLeftRadius,"0px");
+          equal(divider.content.includes("~"),true);
+          equal(divider.backgroundImage.includes("linear-gradient"),true);
+          equal(divider.pointerEvents,"none");
+        }
+        equal(getComputedStyle(element("#pathCard .pathbox")).overflowY,"auto");
+        equal(getComputedStyle(element("#pathCard .pathbox")).backgroundColor,"rgba(0, 0, 0, 0)");
         equal(getComputedStyle(element("#testaments")).borderTopLeftRadius,"16px");
         equal(invisible(fixture.querySelector(".rs-metric")),true);
         equal(invisible(fixture.querySelector(".grp")),true);
