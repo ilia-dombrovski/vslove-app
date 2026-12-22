@@ -311,7 +311,7 @@
 <script type="module" src="auth.js?v=20261222-globe-encouragement" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261222182100";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261222183500";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
@@ -388,6 +388,37 @@ body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(.scro
 body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(.scroll-mark-actions>.tbtn.done)):not(.reading-next-active) .reading-book-spread>.reading-book-active:active::after,body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(.scroll-mark-actions>.tbtn.done)).reading-next-active .reading-book-spread>.reading-book-preview:not(.reading-book-end):active::after{filter:drop-shadow(0 0 5px #69a8ff)}
 body[data-page="home"] .reading-book-spread>.reading-book-leaf:focus-visible{outline:2px solid #6aaaff;outline-offset:-3px}
 
+
+/* Home text at 115% of the original responsive sizes. */
+body[data-page="home"] .app>.top .brand h1{font-size:clamp(1.38rem,6.67vw,1.84rem)}
+body[data-page="home"] .top #gemChip .home-gem-counts{font-size:0.828rem}
+body[data-page="home"] .top .loginTop{font-size:1.035rem}
+body[data-page="home"] .top .chip:not(#gemChip){font-size:0.943rem}
+body[data-page="home"] .reading-hero-shell .hero.withpace .streak-num{font-size:2.53rem}
+body[data-page="home"] .reading-hero-shell .hero.withpace .streak-word{font-size:1.012rem}
+body[data-page="home"] .reading-hero-shell .hero-sub{font-size:0.9775rem}
+body[data-page="home"] .reading-hero-shell .pacebar.inhero .pacetitle{font-size:0.897rem}
+body[data-page="home"] .reading-hero-shell .pacebar.inhero .pacepill{font-size:1.012rem}
+body[data-page="home"] .reading-schedule-title{font-size:1.2995rem}
+body[data-page="home"] .reading-testament-head .reading-schedule-title{font-size:clamp(0.9545rem,4.462vw,1.2075rem)}
+body[data-page="home"] .scroll-pair .reading-testament-head .reading-schedule-title{font-size:1.2075rem}
+body[data-page="home"] .reading-actions :is(.vbtn,.xmapbtn){font-size:0.8395rem}
+body[data-page="home"] .scroll-pair .scroll-ink{font-size:14.6625px}
+body[data-page="home"] .scroll-pair .scroll-ink .scroll-pace{font-size:15.87px}
+body[data-page="home"] .scroll-pair :is(.single-testament-scrolls .scroll-ink,.scroll-ink) .scroll-ref :is(.name,.reading-segment-link){font-size:clamp(18.4px,4.8875vw,21.85px)}
+body[data-page="home"] .scroll-pair:not(.single-scroll) .scroll-next-caption{font-size:clamp(14.6625px,3.91vw,17.10625px)}
+body[data-page="home"] .reading-book-spread .reading-book-leaf .name{font-size:clamp(1.173rem,5.497vw,1.61rem)}
+body[data-page="home"] .reading-book-spread .reading-book-leaf .label{font-size:0.828rem}
+body[data-page="home"] .reading-book-spread .reading-book-leaf :is(.sub,.mst){font-size:0.9085rem}
+body[data-page="home"] .scroll-mark-actions>.tbtn{font-size:1.012rem}
+body[data-page="home"] .reading-book-page .tbtn .reading-day-step{font-size:0.92rem}
+body[data-page="home"] #quizCard .qtext{font-size:1.3225rem}
+body[data-page="home"] #noPlanCard{font-size:1.15rem}
+body[data-page="home"] .scroll-pair .reading-testament-head .reading-schedule-title>span:last-child{font-size:inherit;white-space:normal}
+body[data-page="home"] .scroll-pair:not(.single-scroll) .scroll-ink:has(.scroll-next-caption){height:auto;min-height:120px;row-gap:5px}
+body[data-page="home"] .scroll-pair .scroll-next-caption{white-space:normal;overflow-wrap:anywhere}
+body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn{height:auto;min-height:44px;overflow-wrap:anywhere}
+@media(max-width:360px){body[data-page="home"] .reading-actions :is(.vbtn,.xmapbtn){font-size:.782rem}}
 /* Gem menu only, keeping quiz layouts independent. */
 .gem-menu-sheet .gem-menu-head h2{font-size:clamp(1.2rem,5.3vw,1.35rem)}
 .gem-menu-sheet .gem-section-copy h3{font-size:1.16rem}
