@@ -269,11 +269,21 @@ body[data-page="home"] #groupCard .grp .rgnext {
 #path > .pathsvg {
   margin-inline:auto;
 }
+#quizCard .reading-head {
+  flex-wrap:nowrap;
+  gap:6px;
+  align-items:baseline;
+}
 #quizTitle {
+  flex:1;
   min-width:0;
+  font-size:clamp(1rem,4.4vw,1.25rem);
   overflow-wrap:anywhere;
+  text-wrap:wrap;
 }
 #quizCount {
+  flex:none;
+  font-size:.78rem;
   white-space:nowrap;
 }
 
