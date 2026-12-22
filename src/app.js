@@ -4767,6 +4767,10 @@ function openStatistics(showAwards=false){
   // including repeats on the same day and across different schedules.
   const cycles=shelfReading(),sortByEnd=(a,b)=>(b.history.at(-1)?.end||"").localeCompare(a.history.at(-1)?.end||"");
   const books=[...cycles.books].filter(([,h])=>h.done.length).map(([a,h])=>({a,history:h.done})).sort(sortByEnd);
+  // A full Bible pass requires one complete reading of each of the 66 books.
+  // Additional readings of individual books count toward the next pass.
+  const bibleCycle=shelfTestament(BOOKS.map(b=>b.a),cycles.books),fullPasses=bibleCycle.done.length,currentBooks=bibleCycle.seen.size;
+  const biblePercent=Math.round(currentBooks/BOOKS.length*100),cycleTitle=(fullPasses+1)+"-е прочтение Библии";
   const completedMinistry=new Map();
   for(const [id,h] of cycles.ministries)if(h.done.length){const B=msBook(id);if(B)completedMinistry.set(String(id),{B,history:h.done})}
   // Older ministry records may contain completed messages but lack a dated
@@ -4778,9 +4782,14 @@ function openStatistics(showAwards=false){
   const ministry=[...completedMinistry.values()].sort(sortByEnd);
   const metrics=el("div","rs-metrics");
   function tile(icon,value,label){const t=el("div","rs-metric");t.append(icoEl(icon),el("b",null,String(value)),el("span",null,label));return t}
-  metrics.append(tile("flame",streak(),"Дней подряд"),tile("star",Math.max(streak(),Number(state.best)||0),"Лучшая серия"),tile("book",books.length+" / 66","Книг Библии"),tile("scroll",ministry.length,"Книг служения"));sheet.append(metrics);
-  const progress=el("section","rs-section"),pt=el("div","rs-progress-head");pt.append(el("h3",null,"Прочитано в Библии"),el("b",null,Math.round(books.length/66*100)+"%"));
-  const track=el("div","rs-progress-track"),fill=el("i");fill.style.width=(books.length/66*100)+"%";track.append(fill);progress.append(pt,track);sheet.append(progress);
+  const bibleTile=tile("book",currentBooks+" / "+BOOKS.length,"Книг Библии");bibleTile.classList.add("rs-bible-metric");
+  metrics.append(tile("flame",streak(),"Дней подряд"),tile("star",Math.max(streak(),Number(state.best)||0),"Лучшая серия"),bibleTile,tile("scroll",ministry.length,"Книг служения"));sheet.append(metrics);
+  const progress=el("section","rs-section rs-bible-cycle"),pt=el("div","rs-progress-head");pt.append(el("h3",null,cycleTitle),el("b",null,biblePercent+"%"));
+  const track=el("div","rs-progress-track"),fill=el("i");fill.style.width=biblePercent+"%";track.append(fill);
+  track.setAttribute("role","progressbar");track.setAttribute("aria-label",cycleTitle);track.setAttribute("aria-valuemin","0");track.setAttribute("aria-valuemax",String(BOOKS.length));track.setAttribute("aria-valuenow",String(currentBooks));
+  progress.append(pt,track);
+  if(fullPasses)progress.append(el("p","rs-completed-passes","Полных прочтений: "+fullPasses));
+  sheet.append(progress);
   const chart=el("section","rs-section"),ch=el("div","rs-chart-head"),tabs=el("div","rs-tabs");ch.append(el("h3",null,"Темп чтения"),tabs);chart.append(ch);
   const graph=el("div","rs-graph"),legend=el("div","rs-legend"),totals=el("div","rs-totals"),caption=el("p","rs-caption"),detail=el("p","rs-chart-detail");detail.setAttribute("aria-live","polite");chart.append(totals,graph,legend,detail,caption);sheet.append(chart);
   for(const [type,label] of [["bible","Библия"],["ministry","Книги служения"]]){const item=el("span");item.append(el("i","rs-dot "+type),el("span",null,label));legend.append(item)}
