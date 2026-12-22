@@ -740,6 +740,7 @@
       equal(app.getState().verseKnowledge.mastered.length,5);
       equal(app.getState().gems.n,18);
       equal(element("#rubyChipText").textContent,"5");
+      equal(app.summary().rubies,5);
       app.setState(app.getState());
       equal(element("#rubyChipText").textContent,"5");
       const learnedShortcut=[...document.querySelectorAll(".gem-knowledge-sheet button")].find(b=>b.textContent==="Мои стихи");

@@ -3717,6 +3717,7 @@ function summary(){
   });
   out.awards=awards().filter(a=>a.ok).map(a=>a.id);
   out.gems=state.gems.n;
+  out.rubies=knowledgeCount();
   // расписание: друзья видят, по какому плану вы читаете и какие у вас отрывки
   out.plan=SCHED.id; out.planName=SCHED.name; out.keys=KEYS.slice();
   out.paceMeta={asOf:today(),start:PLAN_START,total:DAYS,daily:!SCHED.ms};
