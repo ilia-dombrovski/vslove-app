@@ -203,3 +203,57 @@ body .gmodal .gbtn {border-radius:var(--ui-control-radius)}
 body :is(.fsheet,.rgsheet,.gsheet) {border-top-left-radius:var(--ui-sheet-radius);border-top-right-radius:var(--ui-sheet-radius)}
 
 body .shelf-popover {border-color:color-mix(in srgb,#e6b96d 45%,transparent);border-radius:var(--ui-control-radius)}
+
+/* Home is a continuous page: use a quiet typographic separator instead of
+   wrapping every section in a separate rectangle. Only actual controls
+   retain their own filled surfaces. */
+body[data-page="home"] {
+  --section-divider-line:color-mix(in srgb,var(--muted) 38%,transparent);
+  --section-divider-mark:color-mix(in srgb,var(--muted) 72%,transparent);
+}
+body[data-page="home"] :is(#quizCard,#pathCard,#groupCard .grp) {
+  background:transparent;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  padding:0;
+  gap:14px;
+}
+body[data-page="home"] :is(#quizCard,#pathCard,#groupCard .grp)::before {
+  content:"~";
+  content:"~" / "";
+  position:static;
+  display:block;
+  flex:none;
+  align-self:stretch;
+  width:100%;
+  height:20px;
+  margin:2px 0 0;
+  color:var(--section-divider-mark);
+  font:500 1.2rem/20px var(--display);
+  text-align:center;
+  background:
+    linear-gradient(to right,transparent,var(--section-divider-line)) left center/calc(50% - 16px) 1px no-repeat,
+    linear-gradient(to left,transparent,var(--section-divider-line)) right center/calc(50% - 16px) 1px no-repeat;
+  pointer-events:none;
+}
+body[data-page="home"] #quizCard .qcard {
+  background:transparent;
+  border:0;
+  border-radius:0;
+  padding:0;
+  gap:10px;
+}
+body[data-page="home"] #pathCard .pathbox:not(.cpbox) {
+  background:transparent;
+  border:0;
+  border-radius:0;
+}
+body[data-page="home"] #pathCard .pzoom .btn,
+body[data-page="home"] #groupCard .grp .rgmore {
+  background:var(--surface);
+  border-color:transparent;
+}
+body[data-page="home"] #groupCard .grp .rgnext {
+  background:transparent;
+}
