@@ -132,5 +132,18 @@ try {
    assert.deepEqual(snap.data(),{home:1,globe:2,library:1,path:1,schedule:1,friends:1});
  });
  console.log("PASS private aggregate counters: increment only, no client reads");
+ await assertSucceeds(setDoc(doc(a,"profiles/a"),{friends:["b"],privacy:{audience:"friends"}},{merge:true}));
+ await assertSucceeds(getDoc(doc(b,"profiles/a")));
+ await assertFails(getDoc(doc(c,"profiles/a")));
+ const hide=writeBatch(a);
+ hide.set(doc(a,"profiles/a"),{privacy:{audience:"private"}},{merge:true});
+ hide.set(doc(a,"privacyVersion/a"),{v:1});
+ hide.delete(doc(a,"globe/a"));
+ await assertSucceeds(hide.commit());
+ await assertSucceeds(getDoc(doc(a,"profiles/a")));
+ await assertFails(getDoc(doc(b,"profiles/a")));
+ await assertFails(getDoc(doc(b,"cards/a")));
+ await assertFails(setDoc(doc(a,"globe/a"),globe));
+ await assertFails(setDoc(doc(c,"profiles/a"),{followers:["c"]},{merge:true}));
  console.log("PASS Firestore emulator: ownership, globe sync, encouragement, invitation and inbox access");
 } finally {await env.cleanup()}

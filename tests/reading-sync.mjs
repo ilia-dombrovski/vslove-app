@@ -10,7 +10,7 @@ const writes=[],cards=[],timers=[],notices=[];
 let fail=false,day="2026-11-20",cloudProfileReady=true;
 const friendPreviews = { friend: { n: "Друг", p: "" } };
 const build=new Function("writes","cards","timers","notices","isFail","getReady","friendCardIndex",`
-  let pubTimer=null,presenceSequence=0,presencePending=false,globeHide=false;
+  const myProfile={}; let pubTimer=null,presenceSequence=0,presencePending=false,globeHide=false;
   let presenceRevision=0,localProgress=null;
   let progressVerified=true,profileReady=true,lastFof="";
   const storage=new Map(), progressPendingKey=uid=>"ogonek-reading-pending-"+uid;

@@ -247,7 +247,7 @@ async function main() {
     for (const uid of reqs) if (!requestCardsReady.has(uid) && cardCache[uid]) requestCardsReady.add(uid);
     return friendLoadExpired || reqs.every(uid=>requestCardsReady.has(uid));
   }
-  const friendCardIndex = () => buildFriendPreviews(myFriends, friendData, friendPreviews);
+  const friendCardIndex = () => ({}); // Never republish another reader’s identity.
   const friendUpdates = createCoalescedUpdate(() => { if (!me) return; renderFriends(); if (globeList && window.OgonekGlobe && window.OgonekGlobe.isOpen()) refreshGlobeList(); publishFriendCards(); }, cb => setTimeout(cb, 50), clearTimeout);
   function publishFriendCards() {
     if (!myRef || !friendsLoaded || !fofChanged()) return;
@@ -268,7 +268,8 @@ async function main() {
     if (!me || me.uid !== user.uid) return;
     const data = snap.exists() ? snap.data() : null;
     myProfile=Object.assign({},data||{});applyProfileMode(data,user.uid);
-    globeHide = !!(data && data.globeHide);
+    if(!data)myProfile.privacy={audience:"friends"};
+    globeHide = hideGlobe(myProfile);
     myNick = (data && data.nick) || ""; myNameSet = !!(data && (data.nameSet || data.nick));
     if (data && data.code) myCode = data.code;
     // Start friend subscriptions independently of reading recovery.
@@ -288,7 +289,7 @@ async function main() {
       }).catch(() => false);
       if (ok) {
         myCode = code;
-        await F.setDoc(profileRef, { code, friends: (data && data.friends) || [], name: user.displayName || "Читатель", photo: user.photoURL || "" }, { merge: true });
+        await F.setDoc(profileRef, { ...(!data?{privacy:{audience:"friends"}}:{}), code, friends: (data && data.friends) || [], name: user.displayName || "Читатель", photo: user.photoURL || "" }, { merge: true });
         return;
       }
     }
@@ -328,6 +329,77 @@ async function main() {
     if(!wasKnown&&me?.uid===uid)refreshPush(false);
   }
   function closeReaderMode(){document.querySelector(".reader-mode-modal")?.remove();modeChoiceUid="";}
+  const audiences = { public:"Все пользователи", friends:"Только друзья", private:"Личное чтение" };
+  function audienceSelect(value) {
+    const select=el("select");
+    select.setAttribute("aria-label","Кто видит мой профиль");
+    select.style.cssText="width:100%;padding:12px;border-radius:14px;background:#1a293d;color:white;font:inherit;border:1px solid #7892ae";
+    for(const [key,title] of Object.entries(audiences)) select.add(new Option(title,key));
+    select.value=value;
+    return select;
+  }
+  function hideGlobe(p) {
+    return !!p.globeHide || !!p.privacy?.activity || (p.privacy?.audience || "public")!=="public";
+  }
+  // Remove old values as well, since the profile is written with merge.
+  function redact(data,p,old) {
+    const drop=k=>{data[k]=F.deleteField()};
+    if(p.shelf) ["books","ministryBooks","plansDone"].forEach(drop);
+    if(p.gems) ["gems","rubies"].forEach(drop);
+    if(p.streak) ["streak","best"].forEach(drop);
+    if(p.activity) "notes conf globeSchedule heroFlameDay flameDay plan planName paceMeta keys noPlan chosen xp level plansDone updated".split(" ").forEach(drop);
+    if(p.activity||p.streak||p.gems||p.shelf) drop("awards");
+    for(const k of new Set(["nt","ot",...(old.keys||[]),...(data.keys instanceof Array?data.keys:[])])){
+      if(p.streak)drop(k+"Streak");
+      if(p.activity)for(const suffix of ["Next","Read","Last","Ahead","Ref","Url","Label","Days"])drop(k+suffix);
+    }
+    return data;
+  }
+  async function savePrivacy(uid,p,extra={}) {
+    if(me?.uid!==uid||!profileReady)throw Error("Profile unavailable");
+    const batch=F.writeBatch(db);
+    const update=redact({...extra,privacy:p,globeHide:!!p.globe,fof:{}},p,myProfile);
+    batch.set(myRef,update,{merge:true});
+    // Older rules deny this marker, so the UI cannot confirm an unprotected save.
+    batch.set(F.doc(db,"privacyVersion",uid),{v:1});
+    batch.delete(F.doc(db,"globe",uid));
+    await batch.commit();
+    if(me?.uid!==uid)return;
+    myProfile={...myProfile,privacy:p,globeHide:!!p.globe};
+    globeHide=hideGlobe(myProfile);
+    publishSummary(true);
+  }
+  function openPrivacy(){
+    if(!me||!profileReady)return O().toast("Дождитесь загрузки профиля");
+    const uid=me.uid,p=myProfile.privacy||{},modal=el("div","fmodal privacy-modal"),sheet=el("div","fsheet reader-mode-sheet");
+    const head=el("div","fhead"),x=el("button","fclose","×"),save=el("button","btn-main","Сохранить");
+    x.setAttribute("aria-label","Закрыть");x.onclick=()=>modal.remove();
+    head.append(el("h2",null,"Конфиденциальность"),x);
+    const audience=audienceSelect(p.audience||"public"),note=el("p","hint"),fields=el("div"),inputs={};
+    sheet.append(head,el("strong",null,"Кто видит мой профиль"),audience,note,fields,save);
+    for(const [key,label] of Object.entries({streak:"Серия и рекорд",shelf:"Книжная полка",gems:"Драгоценные камни",activity:"Активность чтения и Путь",globe:"Показывать на Глобусе",city:"Мой город для друзей"})){
+      const row=el("label"),box=inputs[key]=el("input");
+      row.style.cssText="display:flex;justify-content:space-between;align-items:center;padding:11px 0";
+      box.type="checkbox";box.checked=key==="globe"?!myProfile.globeHide:!p[key];box.style.cssText="width:21px;height:21px;accent-color:#69bdff";
+      row.append(label,box);fields.append(row);
+    }
+    function refresh(){
+      fields.hidden=audience.value==="private";
+      note.textContent=fields.hidden?"Ваш профиль виден только вам. Заявки и воодушевления отключены. Участники ваших групп по-прежнему видят вас в группе.":audience.value==="friends"?"Другие читатели могут найти вас по коду или почте и увидеть имя и фото. На общем Глобусе вас не будет.":"Выберите, что показывать другим читателям. Без активности профиль не появится на Глобусе.";
+      inputs.globe.parentElement.hidden=audience.value!=="public"||!inputs.activity.checked;
+      inputs.globe.parentElement.style.display=inputs.globe.parentElement.hidden?"none":"flex";
+    }
+    audience.onchange=inputs.activity.onchange=refresh;refresh();
+    save.onclick=async()=>{
+      save.disabled=x.disabled=true;save.textContent="Сохраняю…";
+      try{
+        const settings={audience:audience.value};
+        for(const [key,box] of Object.entries(inputs))settings[key]=!box.checked;
+        await savePrivacy(uid,settings);modal.remove();O().toast("Настройки сохранены");
+      }catch(e){save.disabled=x.disabled=false;save.textContent="Повторить";note.textContent="Не удалось сохранить. Проверьте подключение и повторите попытку."}
+    };
+    modal.append(sheet);document.body.append(modal);audience.focus();
+  }
   function openReaderMode(first){
     if(!me||document.querySelector(".reader-mode-modal")||!readerMode())return;
     const uid=me.uid;modeChoiceUid=uid;
@@ -344,12 +416,15 @@ async function main() {
       b.setAttribute("aria-pressed",String(selected===id));choices.push([id,b]);
       b.onclick=()=>{if(modeSaving)return;selected=id;choices.forEach(([v,c])=>c.setAttribute("aria-pressed",String(v===id)));go.disabled=false};sheet.append(b);
     }
+    const visibility=first?audienceSelect(myProfile.privacy?.audience||"friends"):null;
+    if(first)sheet.append(el("strong",null,"Кто видит мой профиль"),visibility);
     const note=el("p","hint reader-mode-note","Режим можно изменить в профиле. Прогресс сохраняется.");
     go.onclick=async()=>{
       if(!selected||modeSaving||me?.uid!==uid)return;
       modeSaving=true;go.disabled=true;choices.forEach(([,b])=>b.disabled=true);go.textContent="Сохраняю…";
       try{
-        await F.setDoc(F.doc(db,"profiles",uid),{readerMode:selected},{merge:true});
+        if(first)await savePrivacy(uid,{...myProfile.privacy,audience:visibility.value,globe:!!myProfile.globeHide},{readerMode:selected});
+        else await F.setDoc(F.doc(db,"profiles",uid),{readerMode:selected},{merge:true});
         if(me?.uid!==uid)return;
         myProfile=Object.assign({},myProfile,{readerMode:selected});
         setReaderMode(selected,uid);closeReaderMode();O().toast(selected==="classic"?"Классический режим":"Продвинутый режим");
@@ -496,7 +571,8 @@ async function main() {
       if (myCode) profileUpdate.code = myCode; // never erase codes when initialization fails
       // A single atomic batch prevents today's globe flame from getting ahead
       // of yesterday's reading chapters in the friend-facing profile.
-      const commitPending = commitReadingPresence(s, profileUpdate, snapshot);
+      const filtered = myProfile.privacy ? redact({...profileUpdate},myProfile.privacy,myProfile) : profileUpdate;
+      const commitPending = commitReadingPresence(s, filtered, snapshot);
       F.setDoc(F.doc(db, "cards", publisherUid), { name: myName(), photo: myPhoto() }).catch((e) => console.warn(e));
       return commitPending.then((ok) => {
         if (me && me.uid === publisherUid && sequence === presenceSequence) {
@@ -555,7 +631,12 @@ async function main() {
           }
           // Render and publish the friend cards once per burst of snapshots.
         },
-        (e) => { if (!me || me.uid !== viewer || !friendUnsubs[uid]) return; console.warn("Friend subscription failed", e); delete friendData[uid]; friendUnavailable.add(uid); friendUpdates.request(); });
+        (e) => { if (!me || me.uid !== viewer || !friendUnsubs[uid]) return; if(e.code==="permission-denied"){
+            delete friendPreviews[uid];delete cardCache[uid];serverVerifiedFriends.delete(uid);
+            if(activeProfileId===uid)closeProfile();
+            if(friendUnsubs[uid]){friendUnsubs[uid]();delete friendUnsubs[uid]}
+          }
+          console.warn("Friend subscription failed", e); delete friendData[uid]; friendUnavailable.add(uid); friendUpdates.request(); });
     });
     friendsLoaded = true;
     friendUpdates.request();
@@ -751,7 +832,7 @@ async function main() {
     const mid = el("div"); mid.style.minWidth = "0";
     mid.append(el("div", "fname", isMe ? "Вы" : (d.name || "Читатель")));
     const lit = profileReadToday(d, isMe ? me.uid : uid, t);
-    fKeys(d).forEach((k) => {
+    if(!d.privacy?.activity)fKeys(d).forEach((k) => {
       const line = el("div", "fline");
       const readToday = d[k + "Last"] === t;
       line.append(el("span", null, fShort(d, k) + ": " + (fDone(d, k) ? "пройден" : fRef(d, k))));
@@ -761,7 +842,7 @@ async function main() {
     const right = el("div", "fstreak");
     right.append(flameSvg(lit), el("span", null, String(d.streak || 0)));
     right.setAttribute("aria-label", "Серия: " + (d.streak || 0) + " " + O().daysWord(d.streak || 0));
-    row.append(av, mid, right);
+    row.append(av, mid);if(!d.privacy?.streak)row.append(right);
     // Keep the compact action separate from the profile's keyboard target.
     const action = !isMe && compactFriendAction(uid, d);
     const open = () => openProfile(isMe ? "me" : uid);
@@ -910,7 +991,7 @@ async function main() {
         if (!current()) return;
         d = sn.exists() ? sn.data() : null;
       } catch (e) { console.warn(e); }
-      if (!d) { failed("Не удалось открыть профиль. Проверьте интернет."); return; }
+      if (!d) { failed("Профиль закрыт или недоступен."); return; }
     }
     if (!current()) return;
     const previousModal = loadingModal || document.querySelector(".fmodal:not(.fall)");
@@ -1067,6 +1148,7 @@ async function main() {
       [d.best || 0, "Рекорд дней", "awards"],
       [d.gems || 0, O().plural(d.gems || 0, "алмаз", "алмаза", "алмазов"), "gem"]
     ].forEach(([value, label, icon]) => {
+      if(icon==="gem"?d.privacy?.gems:d.privacy?.streak)return;
       const cell = el("div", "fstat");
       cell.append(statIcon(icon), el("b", null, String(value)), el("span", "fstat-label", label));
       stats.append(cell);
@@ -1181,10 +1263,15 @@ async function main() {
       friendLocality=window.OgonekGlobe.createFriendLocalityLabel();
       sheet.append(friendLocality.element);
     }
-    sheet.append(stats, shelfBtn);
+    if(isMe){
+      const privacy=el("button","bsbtn profile-shelf","Конфиденциальность · "+audiences[myProfile.privacy?.audience||"public"]);
+      privacy.onclick=()=>{closeProfile();openPrivacy()};sheet.append(privacy);
+    }
+    if(stats.childElementCount) sheet.append(stats);
+    if(!d.privacy?.shelf)sheet.append(shelfBtn);
     // Собственное расписание уже показано на главной и в разделе расписаний.
     // В чужом профиле оставляем отрывки, чтобы друзья видели прогресс.
-    if (!isMe) sheet.append(reading);
+    if (!isMe&&!d.privacy?.activity) sheet.append(reading);
     const act = !isMe && friendAction(id, d);
     if (act) sheet.append(act);
     else if (!isMe && myFriends.includes(id) && !litToday(d) && !litToday(O().summary())) sheet.append(el("p", "hint", "Прочитайте сегодняшний отрывок — и сможете воодушевить друга."));
@@ -1204,9 +1291,10 @@ async function main() {
       sheet.append(fof);
       others.slice(0, 50).forEach(async (u) => {
         const row = el("div", "ffrow"); fof.append(row);
-        const known = (d.fof && d.fof[u]) || {}, mine = friendData[u] || {};
+        const known = {}, mine = friendData[u] || {};
         let c = cardCache[u] || (known.n ? {name:known.n,photo:known.p} : mine);
         if (!c.name) c = await cardOf(u);
+        if(!c.name){row.remove();return}
         const nm = c.name || known.n || mine.name || "", ph = c.photo || known.p || mine.photo || "";
         row.append(avatarEl(nm, ph, 34), el("span", null, nm || "Читатель"));
         row.style.cursor = "pointer"; row.title = "Открыть профиль";
@@ -1397,7 +1485,7 @@ async function main() {
     return host;
   }
   function sortedRows() {
-    const rows = myFriends.map(u => {
+    const rows = myFriends.filter(u=>!friendUnavailable.has(u)).map(u => {
       const d = friendData[u], preview = friendPreviews[u] || {};
       return {d:d || {name:preview.n || "Читатель",photo:preview.p || ""}, me:false, uid:u, pending:!d || !serverVerifiedFriends.has(u)};
     });
@@ -1483,7 +1571,7 @@ async function main() {
 
   /* ---------- глобус читателей ---------- */
   // globe/{uid}: имя, фото, книга, которую человек читает сейчас, огонёк и серия. Видят все вошедшие; можно скрыть себя.
-  function globeDoc(s) { return globeFrom(s, myName(), myPhotoS(), myFriends.length); }
+  function globeDoc(s) { return globeFrom(myProfile.privacy?.streak?{...s,streak:0}:s, myName(), myPhotoS(), myFriends.length); }
   // запись для глобуса из сводки (своей или друга из его профиля)
   // ещё не начал читать: новая версия пишет noPlan / chosen; у старой версии смотрим, что ничего не прочитано
   function stillChoosing(s) {
@@ -1625,7 +1713,7 @@ async function main() {
     globeDocs.forEach((p) => { if (p.id !== me.uid) byId.set(p.id, Object.assign({}, p, { rel: relOf(p.id) })); });
     Object.keys(friendData).forEach((uid) => {
       const d = friendData[uid]; if (!d) return;
-      if (d.globeHide) { byId.delete(uid); return; }
+      if (hideGlobe(d)) { byId.delete(uid); return; }
       const live = byId.get(uid);
       if (live?.b === -1 && !live.spots?.some(spot => spot && spot.b >= 0)) {
         const position = G.schedulePosition(readingSchedule(d), O().today());
@@ -1672,9 +1760,11 @@ async function main() {
       onProfile: (id) => openProfile(id === me.uid ? "me" : id),
       friendAction: (p) => friendAction(p.id, serverVerifiedFriends.has(p.id) ? friendData[p.id] : null, true),
       onToggle: async () => {
+        if(hideGlobe({...myProfile,globeHide:false})){openPrivacy();return false}
         globeHide = !globeHide;
         try {
-          await F.setDoc(myRef, { globeHide }, { merge: true });
+          if(myProfile.privacy)await savePrivacy(me.uid,{...myProfile.privacy,globe:globeHide});
+          else await F.setDoc(myRef, { globeHide }, { merge: true });
           publishGlobe(O().summary());
           refreshLocalities();
           O().toast(globeHide ? "Вы скрыты с глобуса" : "Теперь вас видно на глобусе");
@@ -1895,7 +1985,7 @@ async function main() {
       } else drawAll();
     }
     // на пути — только друзья
-    const pathPeople = myFriends.filter((u) => friendData[u]).map((u) => ({ id: u, name: friendData[u].name, photo: friendData[u].photo, gender: friendData[u].gender, nt: friendData[u].ntNext || 0, ot: friendData[u].otNext || 0, conf: friendData[u].conf || null, notes: Array.isArray(friendData[u].notes) ? friendData[u].notes.slice(0, 10) : [], plan: friendData[u].plan || "spb", keys: friendData[u].keys, refs: (Array.isArray(friendData[u].keys) && friendData[u].keys.length ? friendData[u].keys : ["nt", "ot"]).map((k) => friendData[u][k + "Ref"] || null) }));
+    const pathPeople = myFriends.filter((u) => friendData[u]&&!friendData[u].privacy?.activity).map((u) => ({ id: u, name: friendData[u].name, photo: friendData[u].photo, gender: friendData[u].gender, nt: friendData[u].ntNext || 0, ot: friendData[u].otNext || 0, conf: friendData[u].conf || null, notes: Array.isArray(friendData[u].notes) ? friendData[u].notes.slice(0, 10) : [], plan: friendData[u].plan || "spb", keys: friendData[u].keys, refs: (Array.isArray(friendData[u].keys) && friendData[u].keys.length ? friendData[u].keys : ["nt", "ot"]).map((k) => friendData[u][k + "Ref"] || null) }));
     const pathSignature = JSON.stringify(pathPeople);
     if (pathSignature !== lastPathPeople) { lastPathPeople = pathSignature; O().setPathPeople(pathPeople); }
   }
@@ -2169,7 +2259,10 @@ async function main() {
     mode.querySelector(".umt").append(el("small","reader-mode-menu-sub",window.VSloveReaderMode?.isClassic()?"Классический":"Продвинутый"));
     mode.onclick=()=>{closeUserMenu();openReaderMode(false)};
     if(!ownLocality&&!window.VSloveReaderMode?.isClassic())about.append(el("span","newbadge","Новое"));
-    m.append(who,about,mode,bell,statistics);if(!window.VSloveReaderMode?.isClassic())m.append(awards);m.append(out);
+    const privacy=item(" reader-mode-menu","readerClassic","Конфиденциальность");
+    privacy.querySelector(".umt").append(el("small","reader-mode-menu-sub",audiences[myProfile.privacy?.audience||"public"]));
+    privacy.onclick=()=>{closeUserMenu();openPrivacy()};
+    m.append(who,about,privacy,mode,bell,statistics);if(!window.VSloveReaderMode?.isClassic())m.append(awards);m.append(out);
     const r = top.getBoundingClientRect();
     m.style.top = (r.bottom + window.scrollY + 6) + "px";
     m.style.right = Math.max(8, document.documentElement.clientWidth - r.right) + "px";
@@ -2346,6 +2439,7 @@ async function main() {
     if ($("fsInput")) $("fsInput").value = "";
     if ($("fsRes")) { $("fsRes").hidden = true; $("fsRes").replaceChildren(); }
     if ($("fsearch")) { const clear = $("fsearch").querySelector(".fsclear"); if(clear) clear.hidden=true; }
+    document.querySelector(".privacy-modal")?.remove();
     closeReaderMode();readerModeKnown=false;
     myProfile = {}; myCode = ""; myNick = ""; myNameSet = false; cloudHasPlan = false;
     window.__ogLoaded = false;
@@ -2438,8 +2532,8 @@ async function main() {
           else if (snap.exists() && !genderAsked) { genderAsked = true; const ask = () => { if (document.body.classList.contains("onbon") || window.__onbActive) return setTimeout(ask, 2000); if (!myG() && window.ogAskGender) window.ogAskGender(); }; setTimeout(ask, 1500); } }
         myFollowers = myProfile.followers || []; myDeclined = myProfile.declined || [];
         if ((myProfile.nick || "") !== myNick) { myNick = myProfile.nick || ""; setTopName(); }
-        const hideChanged = !!myProfile.globeHide !== globeHide;
-        if (hideChanged) { globeHide = !!myProfile.globeHide; if (window.OgonekGlobe) window.OgonekGlobe.setVisible(!globeHide); }
+        const hideChanged = hideGlobe(myProfile) !== globeHide;
+        if (hideChanged) { globeHide = hideGlobe(myProfile); if (window.OgonekGlobe) window.OgonekGlobe.setVisible(!globeHide); }
         // A server-confirmed profile snapshot also recovers the privacy choice.
         if (!profileReady && snap.exists() && !snap.metadata.fromCache) {
           myNameSet = !!(myProfile.nameSet || myProfile.nick);
