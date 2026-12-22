@@ -4749,7 +4749,7 @@ document.addEventListener("click",e=>{
 },true);
 
 /* Personal reading statistics: the same private view in both modes. */
-function openStatistics(){
+function openStatistics(showAwards=false){
   if(document.querySelector(".reading-statistics"))return;
   const engine=window.VSloveReadingStatistics;if(!engine)return;
   const modal=el("div","fmodal"),sheet=el("div","fsheet reading-statistics");
@@ -4763,9 +4763,19 @@ function openStatistics(){
     try{sources.push({schedule:buildSched(progress.def||state.myScheds?.[id]||{id}),progress})}catch(e){}
   }
   const events=engine.collect(sources,date);
-  const completed=new Map();
-  booksFinished().forEach(b=>{const prev=completed.get(b.a);if(!prev)completed.set(b.a,{...b,n:1});else{prev.n++;if(b.d>prev.d)prev.d=b.d}});
-  const books=[...completed.values()].sort((a,b)=>b.d.localeCompare(a.d)),ministry=msShelf().filter(b=>b.full);
+  // The library and statistics must use the same completed-reading histories,
+  // including repeats on the same day and across different schedules.
+  const cycles=shelfReading(),sortByEnd=(a,b)=>(b.history.at(-1)?.end||"").localeCompare(a.history.at(-1)?.end||"");
+  const books=[...cycles.books].filter(([,h])=>h.done.length).map(([a,h])=>({a,history:h.done})).sort(sortByEnd);
+  const completedMinistry=new Map();
+  for(const [id,h] of cycles.ministries)if(h.done.length){const B=msBook(id);if(B)completedMinistry.set(String(id),{B,history:h.done})}
+  // Older ministry records may contain completed messages but lack a dated
+  // full-book cycle. Keep the completion, without inventing a missing date.
+  for(const b of msShelf())if(b.full&&!completedMinistry.has(String(b.id))){
+    const dates=[...b.finishedDates.values()].sort();
+    completedMinistry.set(String(b.id),{B:b.B,history:[{end:b.finishedDates.size===b.total?(dates.at(-1)||""):""}]});
+  }
+  const ministry=[...completedMinistry.values()].sort(sortByEnd);
   const metrics=el("div","rs-metrics");
   function tile(icon,value,label){const t=el("div","rs-metric");t.append(icoEl(icon),el("b",null,String(value)),el("span",null,label));return t}
   metrics.append(tile("flame",streak(),"Дней подряд"),tile("star",Math.max(streak(),Number(state.best)||0),"Лучшая серия"),tile("book",books.length+" / 66","Книг Библии"),tile("scroll",ministry.length,"Книг служения"));sheet.append(metrics);
@@ -4801,14 +4811,29 @@ function openStatistics(){
   }
   for(const n of [7,30,90]){const b=el("button",null,n+" д.");b.type="button";b.dataset.days=String(n);b.setAttribute("aria-label","За "+n+" дней");b.onclick=()=>{period=n;draw()};tabs.append(b)}
   draw();
+  if(!window.VSloveReaderMode?.isClassic()){
+    const section=el("details","rs-section rs-awards"),hd=el("summary","rs-book-head"),total=awards(),won=total.filter(a=>a.ok).length;
+    hd.append(icoEl("awards"),el("h3",null,"Награды"),el("span","rs-count",won+" из "+total.length),el("span","chev"));section.append(hd);
+    const badges=$("badges");
+    if(badges){const copy=badges.cloneNode(true);copy.removeAttribute("id");section.append(copy)}
+    else section.append(el("p","rs-caption","Награды появятся здесь после чтения."));
+    section.open=showAwards===true;sheet.append(section);
+  }
   function bookList(title,items,make){
     const sec=el("details","rs-section rs-books");const hd=el("summary","rs-book-head");hd.append(el("h3",null,title),el("span","rs-count",String(items.length)),el("span","chev"));sec.append(hd);const body=el("div","rs-book-list");
     if(!items.length)body.append(el("p","rs-caption","Пока нет завершённых книг."));
-    for(const b of items){const row=el("div","rs-book-row");const txt=el("div"),v=make(b);txt.append(el("b",null,v.name),el("small",null,v.description));row.append(icoEl(v.icon),txt,el("span","rs-done","✓"));body.append(row)}
+    for(const b of items){
+      const entry=el("details","rs-book-entry"),row=el("summary","rs-book-row"),v=make(b),n=b.history.length;
+      const count=el("span","rs-count",n+" "+plural(n,"раз","раза","раз"));
+      row.append(icoEl(v.icon),el("b",null,v.name),count,el("span","chev"));entry.append(row);
+      const dates=el("div","rs-book-dates");
+      for(const h of b.history.slice().reverse())dates.append(el("div",null,h.end?fmtLong(h.end)+(h.archived?" (по расписанию)":""):"Дата не сохранена"));
+      entry.append(dates);body.append(entry);
+    }
     sec.append(body);sheet.append(sec);return sec;
   }
-  bookList("Прочитанные книги Библии",books,b=>({name:FULL[b.a]||b.a,description:(b.d?fmtLong(b.d):"Дата не указана")+(b.n>1?" · "+b.n+" раз":""),icon:"readerClassic"})).open=true;
-  bookList("Прочитанные книги служения",ministry,b=>({name:b.B.t,description:b.last?"Последняя отметка: "+fmtLong(b.last):"Прочитано",icon:"scroll"}));
+  bookList("Прочитанные книги Библии",books,b=>({name:FULL[b.a]||b.a,icon:"readerClassic"}));
+  bookList("Прочитанные книги служения",ministry,b=>({name:b.B.t,icon:"scroll"}));
   const history=el("button","rs-history");history.type="button";history.append(icoEl("plan"),el("span",null,"Завершённые расписания"),el("span","rs-count",String(finishedPlans().length)),el("span","chev"));history.onclick=()=>{close();openArchive()};sheet.append(history);
   sheet.append(el("p","rs-caption","Статистика рассчитана по сохранённым отметкам. Одинаковые отрывки, отмеченные в разных расписаниях в один день, учитываются один раз."));
   modal.append(sheet);document.body.append(modal);
@@ -4827,23 +4852,8 @@ function openArchive(){
     const b=el("button","fdre","Открыть");b.type="button";b.addEventListener("click",()=>{const m=sh.closest(".fmodal");if(m)m.remove();openConf("read")});
     li.append(ic,tx,b);ul.append(li);sh.append(ul)}}catch(e){console.warn(e)}
 }
-/* Награды доступны из меню имени пользователя, рядом с Архивом. */
-function openMyAwards(){if(window.VSloveReaderMode?.isClassic())return;
-  const modal=el("div","fmodal"),sheet=el("div","fsheet awards-sheet");
-  const close=()=>{modal.remove();document.removeEventListener("keydown",esc)};
-  const esc=e=>{if(e.key==="Escape")close()};
-  modal.addEventListener("click",e=>{if(e.target===modal)close()});
-  document.addEventListener("keydown",esc);
-  const head=el("div","fhead"),x=el("button","fclose","×");
-  x.type="button";x.setAttribute("aria-label","Закрыть");x.addEventListener("click",close);
-  head.append(el("h2",null,"Мои награды"),x);
-  const total=awards(),won=total.filter(o=>o.ok).length;
-  sheet.append(head,el("p","hint","Получено "+won+" из "+total.length));
-  const badges=$("badges");
-  if(badges){const copy=badges.cloneNode(true);copy.removeAttribute("id");sheet.append(copy)}
-  else sheet.append(el("p","hint","Награды появятся здесь после чтения."));
-  modal.append(sheet);document.body.append(modal);
-}
+/* Legacy entry points also lead to the awards section in statistics. */
+function openMyAwards(){if(!window.VSloveReaderMode?.isClassic())openStatistics(true)}
 /* «Библиотека»: Мои книги → Достижения → Как читать Библию — одинаковые строки с иконками */
 function libLayout(){
   if(libLayout.done)return;libLayout.done=true;

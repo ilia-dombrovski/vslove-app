@@ -2247,8 +2247,6 @@ async function main() {
     bell.addEventListener("click", () => { closeUserMenu(); openNotifySettings(); });
     const statistics = item("", "stats", "Статистика");
     statistics.addEventListener("click", () => { closeUserMenu(); O().openStatistics?.(); });
-    const awards = item("", "awards", "Награды");
-    awards.addEventListener("click", () => { closeUserMenu(); if(O().openMyAwards) O().openMyAwards(); });
     const out = item(" danger", "exit", "Выйти"), outT = out.querySelector(".umt");
     out.addEventListener("click", () => {
       if (out.dataset.armed) { closeUserMenu(); O().setRemote(null); O().onSave = null; A.signOut(auth); return; }
@@ -2262,7 +2260,7 @@ async function main() {
     const privacy=item(" reader-mode-menu","readerClassic","Конфиденциальность");
     privacy.querySelector(".umt").append(el("small","reader-mode-menu-sub",audiences[myProfile.privacy?.audience||"public"]));
     privacy.onclick=()=>{closeUserMenu();openPrivacy()};
-    m.append(who,about,privacy,mode,bell,statistics);if(!window.VSloveReaderMode?.isClassic())m.append(awards);m.append(out);
+    m.append(who,about,privacy,mode,bell,statistics,out);
     const r = top.getBoundingClientRect();
     m.style.top = (r.bottom + window.scrollY + 6) + "px";
     m.style.right = Math.max(8, document.documentElement.clientWidth - r.right) + "px";
