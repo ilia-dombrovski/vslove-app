@@ -1485,8 +1485,13 @@
   await run("Карточка книги на глобусе показывает только название, если читателей нет", async () => {
     const globe=window.OgonekGlobe;
     globe.open({people:[]});
+    const context=element(".gstage canvas").getContext("2d"),originalFill=context.fillText,fonts=[];
+    context.fillText=function(text,...args){if(/[А-Яа-яЁё]/.test(text))fonts.push(this.font);return originalFill.call(this,text,...args)};
     try{
       await new Promise(resolve=>setTimeout(resolve,300));
+      equal(fonts.length>0,true);
+      equal(fonts.every(font=>font.includes("Alegreya")),true);
+      equal(getComputedStyle(element(".gmodal .gchip")).fontFamily,getComputedStyle(document.body).fontFamily);
       const canvas=element(".gstage canvas"),rect=canvas.getBoundingClientRect();
       let name="";
       for(let y=.2;y<=.8&&!name;y+=.1)for(let x=.2;x<=.8&&!name;x+=.1){
