@@ -216,6 +216,17 @@ function readingMapKey(id,k){return id+"|"+k}
 function readingScheduleIcon(id,def){
   const icon=icoEl(id==="spb"?"flame":myEmb(def));icon.classList.add("reading-schedule-icon");icon.setAttribute("aria-hidden","true");return icon;
 }
+function enableScrollTap(roll,link){
+  const first=link.matches("a[href]")?link:link.querySelector("a[href]");
+  if(!first)return;
+  roll.classList.add("scroll-tappable");
+  roll.addEventListener("click",event=>{
+    if(event.defaultPrevented||event.target.closest("a,button")||roll.closest(".reading-page-turn"))return;
+    if(window.getSelection()?.isCollapsed===false)return;
+    first.click();
+  });
+}
+
 function readingScheduleTitle(id,name,def){
   const h=el("h2","reading-schedule-title");h.append(readingScheduleIcon(id,def),el("span",null,name));return h;
 }
@@ -316,7 +327,7 @@ function renderReadingSchedule(grid,S,primary){
     }
     ink.append(status);
     if(x.book){
-      const link=readingLeaf(x,"tlink scroll-ref");link.append(...leafRefs(x));ink.append(link);
+      const link=readingLeaf(x,"tlink scroll-ref");link.append(...leafRefs(x));ink.append(link);enableScrollTap(roll,link);
     }
     if(paired&&!view.finished){
       const nextIndex=nextReadingPreview(view.shown,S.plan.length,n=>{
@@ -326,9 +337,7 @@ function renderReadingSchedule(grid,S,primary){
       if(nextIndex>=0){
         const nextPart=passage(nextIndex);
         const hint=el("div","scroll-next-caption");
-        const nextLink=readingLeaf(nextPart,"tlink scroll-ref scroll-next-reference");
-        nextLink.append(...leafRefs(nextPart));
-        hint.append(el("span","scroll-next-label","Следующий: "),nextLink);
+        hint.append(el("span","scroll-next-label","Следующий: "),el("span","scroll-next-reference",refStr(nextPart)));
         ink.append(hint);
       }
     }
@@ -348,7 +357,7 @@ function renderReadingSchedule(grid,S,primary){
         const nextPart=passage(nextIndex);
         const link=readingLeaf(nextPart,"tlink scroll-ref");
         link.append(...leafRefs(nextPart));
-        nextInk.append(link);
+        nextInk.append(link);enableScrollTap(nextRoll,link);
       }else nextInk.append(el("div","scroll-pace","Все отрывки"));
       nextPaper.append(nextInk);
       nextRoll.append(el("i","scroll-rod"),nextPaper,el("i","scroll-rod"));
