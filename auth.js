@@ -600,6 +600,15 @@ async function main() {
     });
     return kind ? actionButton(uid, d, kind) : null;
   }
+  function compactFriendAction(uid, d) {
+    const action = friendAction(uid, d, true);
+    if (!action) return null;
+    const sent = sentToday(uid, "cheer"), full = !sent && left("cheer") === 0;
+    action.lastChild.textContent = sent ? "Отправлено ✓" : full ? "Лимит" : "Воодушевить";
+    action.setAttribute("aria-label", (sent ? KIND.cheer.done : full ? KIND.cheer.full : KIND.cheer.btn) + " · " + (d.name || "Друг"));
+    action.title = sent ? KIND.cheer.done : full ? KIND.cheer.full : KIND.cheer.btn;
+    return action;
+  }
   function bookSvg() {
     const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true");
@@ -754,18 +763,13 @@ async function main() {
     right.setAttribute("aria-label", "Серия: " + (d.streak || 0) + " " + O().daysWord(d.streak || 0));
     row.append(av, mid, right);
     // Keep the compact action separate from the profile's keyboard target.
-    const action = !isMe && friendAction(uid, d, true);
+    const action = !isMe && compactFriendAction(uid, d);
     const open = () => openProfile(isMe ? "me" : uid);
     const title = isMe ? "Мой профиль" : "Открыть профиль";
     row.title = title;
     row.addEventListener("click", (e) => { if (!e.target.closest("button")) open(); });
     if (action) {
       action.classList.add("friend-cheer-small");
-      const sent = sentToday(uid, "cheer"), full = !sent && left("cheer") === 0;
-      const label = sent ? "Отправлено ✓" : full ? "Лимит" : "Воодушевить";
-      action.lastChild.textContent = label;
-      action.setAttribute("aria-label", (sent ? KIND.cheer.done : full ? KIND.cheer.full : KIND.cheer.btn) + " · " + (d.name || "Друг"));
-      action.title = sent ? KIND.cheer.done : full ? KIND.cheer.full : KIND.cheer.btn;
       row.classList.add("friend-with-cheer");
       row.setAttribute("role", "group");
       mid.tabIndex = 0; mid.setAttribute("role", "button"); mid.setAttribute("aria-label", title + " · " + (d.name || "Читатель"));
@@ -1208,7 +1212,11 @@ async function main() {
         row.style.cursor = "pointer"; row.title = "Открыть профиль";
         row.addEventListener("click", (e) => { if (!e.target.closest("button")) openProfile(u); });
         if (!nm) { const h = el("small", "hint", "имя появится, когда он откроет «В Слове»"); h.style.margin = "0"; row.querySelector("span").append(document.createElement("br"), h); }
-        if (myFriends.includes(u) || myFollowing.includes(u)) { const b = el("span", "hint", myFriends.includes(u) ? "Уже друзья" : "Заявка отправлена"); b.style.flex = "none"; row.append(b); }
+        if (myFriends.includes(u) || myFollowing.includes(u)) {
+          const action = compactFriendAction(u, serverVerifiedFriends.has(u) ? friendData[u] : null);
+          if (action) row.append(action);
+          else { const b = el("span", "hint", myFriends.includes(u) ? "Уже друзья" : "Заявка отправлена"); b.style.flex = "none"; row.append(b); }
+        }
         else {
           const b = el("button", "btn btn-xp", "Добавить"); b.type = "button";
           b.addEventListener("click", async () => { b.disabled = true; const ok = await addFriendUid(u); b.textContent = ok ? "Заявка ✓" : "Добавить"; b.disabled = ok; });
@@ -1302,7 +1310,8 @@ async function main() {
     if (!host || (!compact && allTab !== "readers") || !me) return;
     const count = host.querySelector(".reader-count"), list = host.querySelector(".reader-list");
     const friendSet = new Set(myFriends), followingSet = new Set(myFollowing), pendingSet = new Set(pendingRequests());
-    const signature = JSON.stringify([readerState === "error" ? "error" : readerHasCache ? "list" : "loading", readerSearch, readerRows, myFriends, myFollowing, myFollowers, myDeclined]);
+    const friendActionState = compact ? myFriends.map(uid => compactFriendAction(uid, serverVerifiedFriends.has(uid) ? friendData[uid] : null)?.outerHTML || "") : [];
+    const signature = JSON.stringify([readerState === "error" ? "error" : readerHasCache ? "list" : "loading", readerSearch, readerRows, myFriends, myFollowing, myFollowers, myDeclined, friendActionState]);
     const otherCount = readerRows.filter(p=>p.uid!==me.uid&&!friendSet.has(p.uid)).length;
     count.textContent = readerState === "loading" ? "Загрузка читателей…" :
       readerState === "error" ? "Список недоступен" :
@@ -1343,7 +1352,7 @@ async function main() {
       profile.append(avatarEl(p.name,p.photo,40),details);
       profile.addEventListener("click",()=>openProfile(p.uid,false,false,p));
       row.append(profile);
-      if (friendSet.has(p.uid)) row.append(el("span","reader-status friend","В друзьях"));
+      if (friendSet.has(p.uid)) row.append(compactFriendAction(p.uid, serverVerifiedFriends.has(p.uid) ? friendData[p.uid] : null) || el("span","reader-status friend","В друзьях"));
       else if (followingSet.has(p.uid)) row.append(el("span","reader-status","Заявка отправлена"));
       else {
         const pending = pendingSet.has(p.uid);

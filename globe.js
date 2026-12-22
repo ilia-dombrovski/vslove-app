@@ -270,6 +270,7 @@
 .gmodal .gline{font-size:.86rem;color:#a9b0d6}
 .gmodal .gfl{margin-left:auto;text-align:center;font-weight:700;color:#7e86b8}.gmodal .gfl.on{color:#ffb020}
 .gmodal .gacts{display:flex;gap:8px;margin-top:10px}.gmodal .gacts .gbtn{flex:1}
+body.globe-open .toast{z-index:45}
 .gmodal .gcard>.globe-friend-action{width:100%;margin-top:8px;min-height:44px}
 .gmodal .gppl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .gmodal .gcard[hidden]{display:none}
