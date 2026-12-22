@@ -1075,6 +1075,35 @@
     }finally{document.querySelector(".reading-statistics .fclose")?.click()}
   });
 
+  await run("Статистика показывает текущий круг Библии вместо постоянных 66 из 66", () => {
+    const engine=window.OgonekBibleSchedule,all=engine.BOOKS.map(b=>b.a),plans={};
+    const complete=(id,books,date)=>{
+      const def={id,name:"Прочтение "+id,custom:true,layout:"balanced-v2",books,mode:"seq",by:"chapters",amount:40,start:date};
+      const schedule=engine.buildSched(def),progress={def,nt:{read:[],log:[]},ot:{read:[],log:[]},frzDays:[]};
+      for(const k of schedule.keys){
+        const read=schedule.plan.flatMap((row,p)=>engine.dayParts(row,k).length?[p]:[]);
+        progress[k]={read,log:read.map(p=>({p,d:date}))};
+      }
+      plans[id]=progress;
+    };
+    const check=(cycle,count,pct,completed)=>{
+      app.setState({...app.fresh(),planChosen:true,tracks:{spb:false,conf:false},plans});
+      app.openStatistics();
+      try{
+        equal(element(".rs-bible-metric>b").textContent,count+" / 66");
+        equal(element(".rs-bible-cycle h3").textContent,cycle+"-е прочтение Библии");
+        equal(element(".rs-bible-cycle .rs-progress-head>b").textContent,pct+"%");
+        equal(element(".rs-bible-cycle [role=progressbar]").getAttribute("aria-valuenow"),String(count));
+        equal(document.querySelector(".rs-completed-passes")?.textContent||"",completed?"Полных прочтений: "+completed:"");
+      }finally{element(".reading-statistics .fclose").click();}
+    };
+    check(1,0,0,0);
+    complete("my-stats-bible-1",all,"2026-09-24");check(2,0,0,1);
+    complete("my-stats-bible-2",all,"2026-09-25");check(3,0,0,2);
+    complete("my-stats-bible-gal-1",["Гал."],"2026-09-26");check(3,1,2,2);
+    complete("my-stats-bible-gal-2",["Гал."],"2026-09-27");check(3,1,2,2);
+  });
+
   await run("Счётчик Завета открывает только название и историю", async () => {
     const engine=window.OgonekBibleSchedule;
     const def={id:"my-full-nt-history",custom:true,layout:"balanced-v2",name:"Новый Завет",books:engine.BOOKS.filter(b=>b.t==="nt").map(b=>b.a),mode:"seq",by:"chapters",amount:3,start:app.today()};

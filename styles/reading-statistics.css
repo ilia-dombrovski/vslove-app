@@ -48,3 +48,5 @@
 .rs-awards .rs-book-head>.ico{width:28px;height:30px;flex:none}
 .rs-awards .rs-book-head>.ico svg{width:100%;height:100%;display:block}
 .rs-awards .badges{margin-top:12px}
+
+.rs-completed-passes{margin:8px 0 0;color:var(--muted);font-size:.85rem;line-height:1.35}
