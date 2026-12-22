@@ -1806,7 +1806,9 @@
     equal(status(),"Догнать −2 дня");
     window.ogPlanMark(id);equal(status(),"Догнать −1 день");
     window.ogPlanMarkNext(id);equal(status(),"Сегодня");
+    window.ogPlanMarkNext(id);equal(status(),"Заранее");
     window.ogPlanMarkNext(id);equal(status(),"Заранее +1 день");
+    window.ogPlanUndo(id);equal(status(),"Заранее");
     window.ogPlanUndo(id);equal(status(),"Сегодня");
   });
 
