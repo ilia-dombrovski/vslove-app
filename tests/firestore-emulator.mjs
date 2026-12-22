@@ -40,11 +40,12 @@ try {
  await assertSucceeds(getDoc(cityB)); // Profile locality is independent of globe visibility.
  await assertSucceeds(deleteDoc(doc(a,"globe/a")));
  assert.equal((await assertSucceeds(getDoc(cityB))).data().city,"moscow");
- await assertSucceeds(setDoc(doc(a,"globe/a"),globe));
+ await assertFails(setDoc(doc(a,"globe/a"),globe));
  await assertSucceeds(setDoc(doc(b,"profiles/b"),{friends:[]},{merge:true}));
  await assertFails(getDoc(cityB));
  await assertSucceeds(setDoc(doc(b,"profiles/b"),{friends:["a"]},{merge:true}));
  await assertSucceeds(setDoc(doc(a,"profiles/a"),{globeHide:false},{merge:true}));
+ await assertSucceeds(setDoc(doc(a,"globe/a"),globe));
  await assertSucceeds(setDoc(cityA,{city:"moscow",show:false}));
  await assertFails(getDoc(cityB));
  await assertSucceeds(deleteDoc(cityA));

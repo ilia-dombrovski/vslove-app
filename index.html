@@ -428,15 +428,18 @@ body[data-page="home"] .scroll-tappable{cursor:pointer;touch-action:manipulation
 body[data-page="home"] .scroll-pair .scroll-ink:has(>.scroll-progress-line){
  container-type:inline-size;width:100%;box-sizing:border-box
 }
-body[data-page="home"] .scroll-pair .scroll-ink>.scroll-progress-line{
- white-space:nowrap;line-height:1.15;transform:translateY(-5px);margin:0;
+body[data-page="home"] #app .scroll-pair .scroll-ink>.scroll-progress-line{
+ white-space:nowrap;line-height:1.15;transform:none;margin:0 0 8px;
  font-size:13px;font-size:min(15px,10.3cqi);letter-spacing:-.02em
+}
+body[data-page="home"] #app .scroll-pair .scroll-ink:not(:has(.scroll-next-caption))>.scroll-progress-line{
+ transform:translateY(-4px)
 }
 body[data-page="home"] .scroll-pair .scroll-ink>.long-pace{font-size:min(14px,9.3cqi)}
 body[data-page="home"] .scroll-pair:not(.single-scroll) .bible-roll:has(.scroll-next-caption){height:auto}
 body[data-page="home"] .scroll-pair:not(.single-scroll) .scroll-ink:has(.scroll-next-caption){
  display:flex;flex-direction:column;justify-content:center;align-items:center;
- height:auto;gap:3px;padding:8px 6px
+ height:auto;gap:3px;padding:10px 6px
 }
 body[data-page="home"] .scroll-pair .scroll-ink:has(.scroll-next-caption) .scroll-ref.tlink{
  display:flex;flex-direction:column;align-items:center;gap:3px;min-height:0;padding:0;margin:0;width:100%
