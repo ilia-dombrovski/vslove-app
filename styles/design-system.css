@@ -257,3 +257,15 @@ body[data-page="home"] #groupCard .grp .rgmore {
 body[data-page="home"] #groupCard .grp .rgnext {
   background:transparent;
 }
+
+/* Keep the scaled drawing centered when it fits; oversized SVGs still scroll. */
+#path > .pathsvg {
+  margin-inline:auto;
+}
+#quizTitle {
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+#quizCount {
+  white-space:nowrap;
+}

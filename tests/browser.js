@@ -1086,8 +1086,11 @@
 
   await run("Викторина открывается после чтения и даёт XP за первую попытку", async () => {
     equal(document.querySelectorAll("#quiz .qopt").length, 0);
+    equal(element("#quizTitle").textContent,"Вопросы");
     mark(1);
     mark(2);
+    equal(element("#quizTitle").textContent,"Вопросы: "+app.refOfPlan("spb","nt",0));
+    equal(document.querySelector("#quiz .qref"),null);
 
     const xp = app.getState().xp;
     const questions = window.QUIZ_D[0];
@@ -1098,11 +1101,32 @@
     equal(app.getState().quiz["nt-0"].first, false);
     equal(app.getState().xp, xp);
     await new Promise(resolve => setTimeout(resolve, 2100));
+    equal(element("#quizTitle").textContent,"Вопросы: "+app.refOfPlan("spb","ot",0));
     answer("ot-0", questions.ot[1]);
     equal(app.getState().quiz["ot-0"].first, true);
     equal(app.getState().xp, xp + 5);
     answer("ot-0", questions.ot[1]);
     equal(app.getState().xp, xp + 5);
+  });
+
+  await run("Путь центрируется при уменьшении и сохраняет прокрутку при увеличении", () => {
+    const pb=element("#pathBox");
+    const level=element("#pzLevel");
+    try {
+      level.click();
+      for(let i=0;i<5;i++)element("#pzOut").click();
+      equal(level.textContent,"50%");
+      const svg=element("#path > .pathsvg"), area=pb.getBoundingClientRect(), drawing=svg.getBoundingClientRect();
+      equal(drawing.width<area.width,true);
+      equal(Math.abs((drawing.left+drawing.right-area.left-area.right)/2)<2,true);
+      equal(pb.scrollWidth<=pb.clientWidth+1,true);
+      level.click();
+      element("#pzIn").click();
+      equal(level.textContent,"125%");
+      equal(pb.scrollWidth>pb.clientWidth,true);
+      pb.scrollLeft=pb.scrollWidth;
+      equal(pb.scrollLeft>0,true);
+    } finally {level.click()}
   });
 
   function singleBook(){

@@ -478,9 +478,8 @@ const CROSS_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l1
 /* questions for every read passage, oldest first; answered today stay visible */
 let quizShow=6;
 function quizCard(k,p){
-  const x=part(k,p), q=QUIZ[p]&&QUIZ[p][k], id=k+"-"+p, ki=KEYS.indexOf(k);
+  const q=QUIZ[p]&&QUIZ[p][k], id=k+"-"+p, ki=KEYS.indexOf(k);
   const card=el("div","qcard");card.dataset.id=id;
-  card.append(el("div","qref",T[k].label+" · "+refStr(x)+" · "+dayLabel(p)));
   card.append(el("div","qtext",q[0]));
   const res=quizRes(id), solved=!!(res&&res.ok), wrong=(res&&res.wrong)||[], opts=el("div","qopts");
   shuffled([q[1],q[2],q[3]],p*2+ki+1).forEach(o=>{
@@ -510,6 +509,7 @@ function renderQuiz(){
   const box=$("quiz"), items=pendingQuiz();
   $("quizCount").textContent=items.length?"Осталось: "+items.length:"";
   const cur=quizPinned||items[0];
+  $("quizTitle").textContent=cur?"Вопросы: "+refStr(part(cur.k,cur.p)):"Вопросы";
   const key=cur?cur.k+"-"+cur.p:"none";
   const fresh=box.dataset.cur!==key; box.dataset.cur=key; box.textContent="";
   if(!cur){const any=state.nt.read.length+state.ot.read.length;box.append(el("p","hint",any?"Все вопросы отвечены. Новый вопрос появится после следующего прочитанного отрывка.":"Вопросы появятся после того, как вы прочитаете отрывок."));return}
