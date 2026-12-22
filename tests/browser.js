@@ -1118,7 +1118,7 @@
       equal(level.textContent,"50%");
       const svg=element("#path > .pathsvg"), area=pb.getBoundingClientRect(), drawing=svg.getBoundingClientRect();
       equal(drawing.width<area.width,true);
-      equal(Math.abs((drawing.left+drawing.right-area.left-area.right)/2)<2,true);
+      equal(Math.abs((drawing.left+drawing.right)/2-(area.left+pb.clientLeft+pb.clientWidth/2))<2,true);
       equal(pb.scrollWidth<=pb.clientWidth+1,true);
       level.click();
       element("#pzIn").click();
