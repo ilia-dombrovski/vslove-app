@@ -371,7 +371,7 @@ async function main() {
   }
   function openPrivacy(){
     if(!me||!profileReady)return O().toast("Дождитесь загрузки профиля");
-    const uid=me.uid,p=myProfile.privacy||{},modal=el("div","fmodal privacy-modal"),sheet=el("div","fsheet reader-mode-sheet");
+    const uid=me.uid,p=myProfile.privacy||{},modal=el("div","fmodal reader-mode-modal privacy-modal"),sheet=el("div","fsheet reader-mode-sheet");
     const head=el("div","fhead"),x=el("button","fclose","×"),save=el("button","btn-main","Сохранить");
     x.setAttribute("aria-label","Закрыть");x.onclick=()=>modal.remove();
     head.append(el("h2",null,"Конфиденциальность"),x);
@@ -619,7 +619,7 @@ async function main() {
           if (!me || me.uid !== viewer || !friendUnsubs[uid]) return;
           // An older cached snapshot must not replace a profile already
           // confirmed from Firestore's server on this phone.
-          if (snap.metadata && snap.metadata.fromCache && serverVerifiedFriends.has(uid)) return;
+          if (snap.metadata && snap.metadata.fromCache) return;
           if (snap.metadata && !snap.metadata.fromCache) serverVerifiedFriends.add(uid);
           const before = friendData[uid];
           if (snap.exists()) { friendData[uid] = snap.data(); friendUnavailable.delete(uid); }
@@ -673,7 +673,7 @@ async function main() {
   const myG = () => { try { return (window.ogGender && window.ogGender()) || ""; } catch (e) { return ""; } };
   const sameSex = (d) => { const g = myG(), h = d && d.gender; return !g || !h || g === h; };
   function friendAction(uid, d, cheerOnly = false) {
-    if (!me || !d || uid === me.uid) return null;
+    if (!me || !d || uid === me.uid || myProfile.privacy?.audience==="private" || myProfile.privacy?.activity || d.privacy?.activity) return null;
     const kind = friendEncouragementKind({
       friend: myFriends.includes(uid), classic: !!window.VSloveReaderMode?.isClassic(),
       sameSex: sameSex(d), readToday: profileReadToday(d, uid, O().today()),
@@ -1291,11 +1291,10 @@ async function main() {
       sheet.append(fof);
       others.slice(0, 50).forEach(async (u) => {
         const row = el("div", "ffrow"); fof.append(row);
-        const known = {}, mine = friendData[u] || {};
-        let c = cardCache[u] || (known.n ? {name:known.n,photo:known.p} : mine);
-        if (!c.name) c = await cardOf(u);
-        if(!c.name){row.remove();return}
-        const nm = c.name || known.n || mine.name || "", ph = c.photo || known.p || mine.photo || "";
+        let card;
+        try { card=await F.getDocFromServer(F.doc(db,"cards",u)); } catch {}
+        if(!card?.exists()){row.remove();return}
+        const {name:nm,photo:ph}=card.data();
         row.append(avatarEl(nm, ph, 34), el("span", null, nm || "Читатель"));
         row.style.cursor = "pointer"; row.title = "Открыть профиль";
         row.addEventListener("click", (e) => { if (!e.target.closest("button")) openProfile(u); });
@@ -1399,7 +1398,7 @@ async function main() {
     const count = host.querySelector(".reader-count"), list = host.querySelector(".reader-list");
     const friendSet = new Set(myFriends), followingSet = new Set(myFollowing), pendingSet = new Set(pendingRequests());
     const friendActionState = compact ? myFriends.map(uid => compactFriendAction(uid, serverVerifiedFriends.has(uid) ? friendData[uid] : null)?.outerHTML || "") : [];
-    const signature = JSON.stringify([readerState === "error" ? "error" : readerHasCache ? "list" : "loading", readerSearch, readerRows, myFriends, myFollowing, myFollowers, myDeclined, friendActionState]);
+    const signature = JSON.stringify([readerState === "error" ? "error" : readerHasCache ? "list" : "loading", readerSearch, readerRows, myFriends.map(uid=>[uid,friendData[uid]?.name,friendData[uid]?.photo,friendData[uid]?.planName]), myFollowing, myFollowers, myDeclined, friendActionState]);
     const otherCount = readerRows.filter(p=>p.uid!==me.uid&&!friendSet.has(p.uid)).length;
     count.textContent = readerState === "loading" ? "Загрузка читателей…" :
       readerState === "error" ? "Список недоступен" :
@@ -1422,7 +1421,7 @@ async function main() {
     if (compact) {
       // Only public readers and already-known friends: respect globe privacy.
       const publicIds = new Set(source.map(p => p.uid));
-      for (const uid of myFriends) if (!publicIds.has(uid)) {
+      for (const uid of myFriends) if (!publicIds.has(uid) && serverVerifiedFriends.has(uid) && friendData[uid]) {
         const d = friendData[uid] || {}, preview = friendPreviews[uid] || {};
         source.push({uid, name:d.name || preview.n || "Читатель", photo:d.photo || preview.p || "", plan:d.planName || ""});
       }
@@ -1486,7 +1485,7 @@ async function main() {
   }
   function sortedRows() {
     const rows = myFriends.filter(u=>!friendUnavailable.has(u)).map(u => {
-      const d = friendData[u], preview = friendPreviews[u] || {};
+      const d = friendData[u], preview = serverVerifiedFriends.has(u) && friendPreviews[u] || {};
       return {d:d || {name:preview.n || "Читатель",photo:preview.p || ""}, me:false, uid:u, pending:!d || !serverVerifiedFriends.has(u)};
     });
     rows.sort((a,b) => Number(!!a.pending)-Number(!!b.pending) || (b.d.streak || 0)-(a.d.streak || 0));
@@ -1778,7 +1777,8 @@ async function main() {
     // The previous getDocs call returned a one-time snapshot; live updates
     // now arrive while the globe is open, including on other people's phones.
     const q = F.query(F.collection(db, "globe"), F.limit(1000));
-    globeUnsub = F.onSnapshot(q, (snap) => {
+    globeUnsub = F.onSnapshot(q, {includeMetadataChanges:true}, (snap) => {
+      if(snap.metadata?.fromCache)return;
       const previousIds = new Set(globeDocs.map(p => p.id));
       globeDocs = [];
       snap.forEach((d) => {
