@@ -311,7 +311,7 @@
 <script type="module" src="auth.js?v=20261222-privacy" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261222214000";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261222214100";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
@@ -452,6 +452,21 @@ body[data-page="home"] .scroll-pair:not(.single-scroll) .scroll-next-caption{
  margin:2px 0 0;overflow:visible
 }
 body[data-page="home"] .scroll-pair .scroll-next-label{font-size:14px;line-height:1.15}
+
+/* Larger numbered pages in ministry and Life-study books. */
+body[data-page="home"] .reading-book-page:is([data-book-kind="ministry"],[data-book-kind="life-study"]) .reading-book-spread>.reading-book-leaf{
+ min-height:152px;grid-template-rows:minmax(22px,19fr) minmax(max-content,64fr) minmax(20px,17fr)
+}
+body[data-page="home"] .reading-book-leaf .mspage-strip{
+ display:flex;align-items:center;width:100%;min-width:0;max-width:100%;
+ gap:3px;height:36px;flex-shrink:0;margin-top:3px;overflow-x:auto;overflow-y:hidden;
+ scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x pan-y
+}
+body[data-page="home"] .reading-book-leaf .mspage-box{
+ box-sizing:border-box;flex:0 0 auto;width:auto;min-width:clamp(30px,calc(25% - 2.25px),36px);
+ height:34px;padding:0 2px;border-radius:10px;font-size:14px;font-weight:700;
+ font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap
+}
 
 /* Gem menu only, keeping quiz layouts independent. */
 .gem-menu-sheet .gem-menu-head h2{font-size:clamp(1.2rem,5.3vw,1.35rem)}
