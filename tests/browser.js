@@ -1408,6 +1408,27 @@
     }finally{globe.close()}
   });
 
+  await run("Воодушевление доступно на карточке друга на глобусе и обновляет состояние", () => {
+    const globe=window.OgonekGlobe, book=globe.bookIndex("Мф.");
+    const friend={id:"regression-friend",name:"Друг",rel:"friend",b:book,lit:"",seen:app.today(),note:"Мф. 1:1",nd:app.today()};
+    let selected="", sent=false;
+    const friendAction=p=>{
+      const b=document.createElement("button");b.className="cheerbtn";b.textContent=sent?"Отправлено":"Воодушевить";b.disabled=sent;
+      b.onclick=()=>{selected=p.id;sent=true;globe.setPeople([friend]);};return b;
+    };
+    globe.open({people:[friend],friendAction});
+    try{
+      [...document.querySelectorAll(".gchips .gchip")].find(b=>b.textContent.trim().includes("Стихи")).click();
+      const action=element(".gcard .globe-friend-action");
+      equal(action.textContent,"Воодушевить");
+      action.click();
+      equal(selected,friend.id);
+      equal(element(".gcard .globe-friend-action").disabled,true);
+      globe.setPeople([{...friend,rel:""}]);
+      equal(document.querySelector(".gcard .globe-friend-action"),null);
+    }finally{globe.close();}
+  });
+
   await run("Вчерашний огонёк на глобусе погас, а сегодняшний горит", () => {
     const globe = window.OgonekGlobe;
     const now = new Date(), past = new Date(now); past.setDate(past.getDate() - 1);

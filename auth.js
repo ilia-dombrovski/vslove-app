@@ -1,7 +1,7 @@
 // Вход через Google (Firebase Authentication), прогресс и друзья (Cloud Firestore).
 import { createSectionCounts, watchPathCard } from "./src/section-counts.js?v=2";
 import { firebaseConfig } from "./firebase-config.js?v=20261203-first-party";
-import { createEncouragementService } from "./src/encouragement-service.js?v=gender-copy-1";
+import { createEncouragementService, friendEncouragementKind } from "./src/encouragement-service.js?v=20261222-globe-encouragement";
 import { createFriendActions, pendingFriendRequests, createCoalescedUpdate, buildFriendPreviews, friendListPhase, createProfileNavigation } from "./src/friend-actions.js?v=20261127-profile-open";
 import { createEncouragementConfig } from "./src/encouragement-config.js?v=flame-words-1";
 import { createFriendLookup } from "./src/friend-lookup.js?v=refactor10";
@@ -591,11 +591,23 @@ async function main() {
   // пол: братья — братьям, сёстры — сёстрам; пока кто-то не выбрал пол — как раньше
   const myG = () => { try { return (window.ogGender && window.ogGender()) || ""; } catch (e) { return ""; } };
   const sameSex = (d) => { const g = myG(), h = d && d.gender; return !g || !h || g === h; };
-  function friendAction(uid, d) {
-    if (!sameSex(d) || profileReadToday(d, uid, O().today())) return null;
-    if (canCheer(d)) return actionButton(uid, d, "cheer");
-    if (canInvite(d)) return actionButton(uid, d, "invite");
-    return null;
+  function friendAction(uid, d, cheerOnly = false) {
+    if (!me || !d || uid === me.uid) return null;
+    const kind = friendEncouragementKind({
+      friend: myFriends.includes(uid), classic: !!window.VSloveReaderMode?.isClassic(),
+      sameSex: sameSex(d), readToday: profileReadToday(d, uid, O().today()),
+      canCheer: canCheer(d), canInvite: canInvite(d), cheerOnly
+    });
+    return kind ? actionButton(uid, d, kind) : null;
+  }
+  function compactFriendAction(uid, d) {
+    const action = friendAction(uid, d, true);
+    if (!action) return null;
+    const sent = sentToday(uid, "cheer"), full = !sent && left("cheer") === 0;
+    action.lastChild.textContent = sent ? "Отправлено ✓" : full ? "Лимит" : "Воодушевить";
+    action.setAttribute("aria-label", (sent ? KIND.cheer.done : full ? KIND.cheer.full : KIND.cheer.btn) + " · " + (d.name || "Друг"));
+    action.title = sent ? KIND.cheer.done : full ? KIND.cheer.full : KIND.cheer.btn;
+    return action;
   }
   function bookSvg() {
     const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -606,7 +618,8 @@ async function main() {
 
   function openPicker(uid, d, kind) {
     const K = KIND[kind];
-    if (!sentToday(uid, kind) && left(kind) === 0) { O().toast(K.full); return; }
+    if (sentToday(uid, kind)) { O().toast(K.again); return; }
+    if (left(kind) === 0) { O().toast(K.full); return; }
     closeProfile();
     const modal = el("div", "fmodal"), sheet = el("div", "fsheet");
     sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-modal", "true");
@@ -623,7 +636,7 @@ async function main() {
         list.querySelectorAll("button").forEach((b) => { b.disabled = true; });
         const ok = await sendMsg(uid, i, kind);
         closeProfile();
-        if (ok) { renderFriends(); try { navigator.vibrate && navigator.vibrate([30, 40, 30]); } catch (e) {} }
+        if (ok) { renderFriends(); refreshGlobeList(); try { navigator.vibrate && navigator.vibrate([30, 40, 30]); } catch (e) {} }
       });
       list.append(o);
     });
@@ -750,19 +763,13 @@ async function main() {
     right.setAttribute("aria-label", "Серия: " + (d.streak || 0) + " " + O().daysWord(d.streak || 0));
     row.append(av, mid, right);
     // Keep the compact action separate from the profile's keyboard target.
-    const eligible = !isMe && myFriends.includes(uid) && !window.VSloveReaderMode?.isClassic() && sameSex(d) && !lit && canCheer(d);
+    const action = !isMe && compactFriendAction(uid, d);
     const open = () => openProfile(isMe ? "me" : uid);
     const title = isMe ? "Мой профиль" : "Открыть профиль";
     row.title = title;
     row.addEventListener("click", (e) => { if (!e.target.closest("button")) open(); });
-    if (eligible) {
-      const action = actionButton(uid, d, "cheer");
+    if (action) {
       action.classList.add("friend-cheer-small");
-      const sent = sentToday(uid, "cheer"), full = !sent && left("cheer") === 0;
-      const label = sent ? "Отправлено ✓" : full ? "Лимит" : "Воодушевить";
-      action.lastChild.textContent = label;
-      action.setAttribute("aria-label", (sent ? KIND.cheer.done : full ? KIND.cheer.full : KIND.cheer.btn) + " · " + (d.name || "Друг"));
-      action.title = sent ? KIND.cheer.done : full ? KIND.cheer.full : KIND.cheer.btn;
       row.classList.add("friend-with-cheer");
       row.setAttribute("role", "group");
       mid.tabIndex = 0; mid.setAttribute("role", "button"); mid.setAttribute("aria-label", title + " · " + (d.name || "Читатель"));
@@ -885,6 +892,7 @@ async function main() {
           friendData[id] = d;
           serverVerifiedFriends.add(id);
           renderFriends();
+          refreshGlobeList();
         } else {
           failed("Профиль пока недоступен.");
           return;
@@ -918,11 +926,13 @@ async function main() {
           const publicData = snap.data();
           globeReadCache[id] = { lit: publicData.lit || "", seen: publicData.seen || "",
             spots: Array.isArray(publicData.spots) ? publicData.spots : [] };
-        } else delete globeReadCache[id];
+        } else globeReadCache[id] = null;
         const newStatus = profileReadToday(person, id, day);
         if (oldStatus !== newStatus) {
           renderFriends();
-          if (activeProfileId === id && document.querySelector(".fmodal")) openProfile(id, false, true);
+          refreshGlobeList();
+          const shown = document.querySelector(".profile-view");
+          if (activeProfileId === id && shown && shown.dataset.readToday !== String(newStatus)) openProfile(id, false, true);
         }
       }).catch((e) => console.warn("Could not verify globe day", e));
     }
@@ -1175,7 +1185,7 @@ async function main() {
     // Собственное расписание уже показано на главной и в разделе расписаний.
     // В чужом профиле оставляем отрывки, чтобы друзья видели прогресс.
     if (!isMe) sheet.append(reading);
-    const act = !isMe && myFriends.includes(id) && friendAction(id, d);
+    const act = !isMe && friendAction(id, d);
     if (act) sheet.append(act);
     else if (!isMe && myFriends.includes(id) && !litToday(d) && !litToday(O().summary())) sheet.append(el("p", "hint", "Прочитайте сегодняшний отрывок — и сможете воодушевить друга."));
     // стихи, которые затронули (из сводки профиля)
@@ -1202,7 +1212,11 @@ async function main() {
         row.style.cursor = "pointer"; row.title = "Открыть профиль";
         row.addEventListener("click", (e) => { if (!e.target.closest("button")) openProfile(u); });
         if (!nm) { const h = el("small", "hint", "имя появится, когда он откроет «В Слове»"); h.style.margin = "0"; row.querySelector("span").append(document.createElement("br"), h); }
-        if (myFriends.includes(u) || myFollowing.includes(u)) { const b = el("span", "hint", myFriends.includes(u) ? "Уже друзья" : "Заявка отправлена"); b.style.flex = "none"; row.append(b); }
+        if (myFriends.includes(u) || myFollowing.includes(u)) {
+          const action = compactFriendAction(u, serverVerifiedFriends.has(u) ? friendData[u] : null);
+          if (action) row.append(action);
+          else { const b = el("span", "hint", myFriends.includes(u) ? "Уже друзья" : "Заявка отправлена"); b.style.flex = "none"; row.append(b); }
+        }
         else {
           const b = el("button", "btn btn-xp", "Добавить"); b.type = "button";
           b.addEventListener("click", async () => { b.disabled = true; const ok = await addFriendUid(u); b.textContent = ok ? "Заявка ✓" : "Добавить"; b.disabled = ok; });
@@ -1296,7 +1310,8 @@ async function main() {
     if (!host || (!compact && allTab !== "readers") || !me) return;
     const count = host.querySelector(".reader-count"), list = host.querySelector(".reader-list");
     const friendSet = new Set(myFriends), followingSet = new Set(myFollowing), pendingSet = new Set(pendingRequests());
-    const signature = JSON.stringify([readerState === "error" ? "error" : readerHasCache ? "list" : "loading", readerSearch, readerRows, myFriends, myFollowing, myFollowers, myDeclined]);
+    const friendActionState = compact ? myFriends.map(uid => compactFriendAction(uid, serverVerifiedFriends.has(uid) ? friendData[uid] : null)?.outerHTML || "") : [];
+    const signature = JSON.stringify([readerState === "error" ? "error" : readerHasCache ? "list" : "loading", readerSearch, readerRows, myFriends, myFollowing, myFollowers, myDeclined, friendActionState]);
     const otherCount = readerRows.filter(p=>p.uid!==me.uid&&!friendSet.has(p.uid)).length;
     count.textContent = readerState === "loading" ? "Загрузка читателей…" :
       readerState === "error" ? "Список недоступен" :
@@ -1337,7 +1352,7 @@ async function main() {
       profile.append(avatarEl(p.name,p.photo,40),details);
       profile.addEventListener("click",()=>openProfile(p.uid,false,false,p));
       row.append(profile);
-      if (friendSet.has(p.uid)) row.append(el("span","reader-status friend","В друзьях"));
+      if (friendSet.has(p.uid)) row.append(compactFriendAction(p.uid, serverVerifiedFriends.has(p.uid) ? friendData[p.uid] : null) || el("span","reader-status friend","В друзьях"));
       else if (followingSet.has(p.uid)) row.append(el("span","reader-status","Заявка отправлена"));
       else {
         const pending = pendingSet.has(p.uid);
@@ -1590,7 +1605,7 @@ async function main() {
     });
   }
   function profileReadToday(profile, uid, day) {
-    const live = globeDocs.find((p) => p.id === uid) || globeReadCache[uid];
+    const live = Object.prototype.hasOwnProperty.call(globeReadCache, uid) ? globeReadCache[uid] : globeDocs.find((p) => p.id === uid);
     return fProfileReadToday(profile, day, live || null);
   }
   function stopGlobeLive() {
@@ -1655,6 +1670,7 @@ async function main() {
       people: [mine], visible: !globeHide, loading: true, onClose: stopGlobeLive,
       onAdd: async (id) => { const ok = await addFriendUid(id); if (!ok) return false; return myFollowers.includes(id) ? "friend" : "pending"; },
       onProfile: (id) => openProfile(id === me.uid ? "me" : id),
+      friendAction: (p) => friendAction(p.id, serverVerifiedFriends.has(p.id) ? friendData[p.id] : null, true),
       onToggle: async () => {
         globeHide = !globeHide;
         try {
@@ -1689,8 +1705,10 @@ async function main() {
         });
       });
       const ids = new Set(globeDocs.map(p => p.id));
-      previousIds.forEach(id => { if (!ids.has(id)) delete globeReadCache[id]; });
-      globeDocs.forEach(p => { globeReadCache[p.id] = p; });
+      if (!snap.metadata?.fromCache) previousIds.forEach(id => { if (!ids.has(id)) globeReadCache[id] = null; });
+      globeDocs.forEach(p => {
+        if (!snap.metadata?.fromCache || !Object.prototype.hasOwnProperty.call(globeReadCache, p.id)) globeReadCache[p.id] = p;
+      });
       refreshGlobeList();
       renderFriends();
     }, (e) => {

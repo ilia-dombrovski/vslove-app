@@ -4,7 +4,7 @@ async function load(name){return import("data:text/javascript;base64,"+Buffer.fr
 globalThis.window={Ogonek:{planId:"spb",DAYS:364}};
 const {fLit,fProfileReadToday,fScheduleReadToday,fLiveAhead}=await load("friend-progress");
 const {createEncouragementConfig}=await load("encouragement-config");
-const {createEncouragementService}=await load("encouragement-service");
+const {createEncouragementService,friendEncouragementKind}=await load("encouragement-service");
 const {createFriendActions,pendingFriendRequests,createCoalescedUpdate,buildFriendPreviews,friendListPhase,createProfileNavigation}=await load("friend-actions");
 {const nav=createProfileNavigation(),a=nav.begin(),b=nav.begin();assert.equal(nav.current(a),false);assert.equal(nav.current(b),true);nav.cancel();assert.equal(nav.current(b),false);}
 assert.equal(friendListPhase(false,[],new Set([]),new Set([]),false),"loading");
@@ -32,6 +32,13 @@ assert.deepEqual(pendingFriendRequests(["sonya","anna","anna","me"],["sonya"],[]
 assert.deepEqual(pendingFriendRequests(["sonya"],[],["sonya"],"me"),[]);
 assert.deepEqual(pendingFriendRequests(["sonya"],[],[],"me"),["sonya"]);
 const {KIND}=createEncouragementConfig();
+const eligible={friend:true,classic:false,sameSex:true,readToday:false,canCheer:true,canInvite:false};
+assert.equal(friendEncouragementKind(eligible),"cheer");
+assert.equal(friendEncouragementKind({...eligible,cheerOnly:true}),"cheer");
+for(const change of [{friend:false},{classic:true},{sameSex:false},{readToday:true}])
+  assert.equal(friendEncouragementKind({...eligible,...change}),null);
+assert.equal(friendEncouragementKind({...eligible,canCheer:false,canInvite:true}),"invite");
+assert.equal(friendEncouragementKind({...eligible,canCheer:false,canInvite:true,cheerOnly:true}),null);
 assert.equal(fLit({heroFlameDay:"2026-11-20",globeSchedule:{passages:[{last:"2026-11-20"},{last:""}]}},"2026-11-20"),true);
 assert.equal(fLit({heroFlameDay:"",globeSchedule:{passages:[{last:"2026-11-20"}]}},"2026-11-20"),false);
 assert.equal(fLit({globeSchedule:{passages:[{last:"2026-11-20"},{last:""}]}},"2026-11-20"),true);
@@ -93,8 +100,13 @@ assert.deepEqual(writes[0],["profiles/a",{flameDay:day},{merge:true}]);
 assert.equal(writes[1][0],"cheers/b/inbox/a_"+day);
 assert.equal(s.sentToday("b","cheer"),true);
 assert.equal(s.left("cheer"),1);
+const afterSend=writes.length;
+assert.equal(await s.sendMsg("b",0,"cheer"),false);
+assert.equal(writes.length,afterSend);
 profile.cheer.u.push("c");
 assert.equal(s.left("cheer"),0);
+assert.equal(await s.sendMsg("d",0,"cheer"),false);
+assert.equal(writes.length,afterSend);
 day="2026-11-21";
 assert.equal(s.left("cheer"),2);
 peerRead=true;
