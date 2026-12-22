@@ -1,0 +1,205 @@
+/* One visual language for UI chrome. Illustrated books, shelves, gems, and
+   the reading/completion animations deliberately keep their own geometry. */
+:root {
+  --ui-card-radius: 16px;
+  --ui-control-radius: 12px;
+  --ui-sheet-radius: 20px;
+  --ui-divider: color-mix(in srgb, var(--line) 55%, transparent);
+  --ui-selected: color-mix(in srgb, var(--link) 14%, var(--bg));
+  --ui-accent-fill: color-mix(in srgb, var(--flame) 12%, var(--bg));
+  --ui-control-outline: 1px;
+}
+
+/* Typography: display face for headings, body face for controls and data. */
+h1,h2,.fsheet h2,.rgsheet h2 {
+  font-family: var(--display);
+  font-weight: 700;
+}
+body :where(button,input,select,textarea) {font-family:var(--body)}
+body :is(.fname,.reader-name,.slcompact-title,.sldraft-title,
+  .reading-schedule-title,.fstat b,.rs-metric>b,.rs-totals b,.profile-shelf-count,
+  .gem-section-heading,.gname,.rgtitle,.pitem) {
+  font-family: var(--body);
+}
+body :is(.fname,.reader-name,.slcompact-title,.sldraft-title,.gem-section-heading,.gname) {
+  font-weight: 700;
+}
+body :is(.hint,.fline,.reader-plan,.rs-caption,.rs-legend,.sldraft-count,.daynum) {
+  color: var(--muted);
+}
+
+/* Quiet surfaces, not nested outlines. Keep layout borders transparent to
+   preserve existing dimensions and prevent shifts on state changes. */
+body :is(.card,.auth-card,.guidebanner,.qcard,.badge,.pathbox,.libcard,.library-verses,
+  .lgroup,.pacetip,.pacebar,.frow,.frel,.freqs,.fsres,.usermenu,.gemtop,.gems,
+  .rs-metric,.rs-section,.rs-history,.rgbox,.rgbook,.cbar,.ctoday,.conf,.chcard,.chitem,
+  .cprow,.tcard2,.tmem,.apptabs,.xmap,.undocard,.bkstats>div,.sldrafts,.sldraft-row) {
+  border-color: transparent;
+  border-radius: var(--ui-card-radius);
+}
+body .card.libcard, body .library-verses, body .profile-shelf {
+  border-color: transparent;
+  border-radius: var(--ui-card-radius);
+}
+body :is(.frow,.rs-metric,.rs-section,.rs-history,.sldraft-row,.rgbox,.cprow) {
+  background-color: var(--bg);
+}
+body :is(.fstat,.fabout,.ffrow,.friend,.reader-row,.rs-book-row) {
+  border-radius: var(--ui-control-radius);
+}
+body :is(.friend,.reader-row,.ffrow):not(.me) {border-color:transparent}
+body .fall :is(.friend,.reader-row,.ffrow) {
+  border:0;
+  border-bottom:1px solid var(--ui-divider);
+  border-radius:0;
+  background:transparent;
+}
+body .fall :is(.friend,.reader-row,.ffrow):last-child {border-bottom:0}
+#friendsCard .friend,#friendsCard .reader-row,#friendsCard .fsrow,#friendsCard .freq {
+  border-bottom-color:var(--ui-divider);
+  border-radius:0;
+}
+#friendsCard .friends-tabs { border-bottom-color:var(--ui-divider); }
+body :is(.fallTop,.folsbox,.rs-book-row,.slsection-groups,.slgroup-detail,.slcompact-overview,
+  .sldrafts-body,.slft,.rgrows,.tfeed) {border-color:var(--ui-divider)}
+body .lgroup>*+* {border-top-color:var(--ui-divider)!important}
+
+/* Main reading: no outline around the scroll/book assembly. Leave the blue
+   "read now" halo and orange/green mark button unchanged. */
+body[data-page="home"] #testaments.reading-schedule-grid,
+body[data-page="home"] .reading-extra-shell>.reading-schedule-grid {
+  border-color: transparent;
+  border-radius:var(--ui-card-radius);
+}
+body .scroll-mark-actions>.reading-undo-btn {
+  border-color:transparent;
+  border-radius:var(--ui-control-radius);
+  box-shadow:0 2px 0 color-mix(in srgb,var(--line) 60%,transparent);
+}
+body :is(.xmapbtn,.vbtn):not(.on):not(.glow):not(.off) {border-width:var(--ui-control-outline)}
+body :is(.xmapbtn,.vbtn.off):not(.on):not(.glow) {
+  border-color:transparent;
+  background-color:var(--surface);
+}
+
+/* Schedule lists: primary state is shown by the existing star and a soft
+   tint, rather than a second rectangle around the entire schedule. */
+#schedList :is(.slcompact,.slgroup-compact) {
+  border-color:transparent;
+  border-radius:var(--ui-control-radius);
+}
+#schedList .slcompact.slmain {
+  border-color:transparent;
+  background:var(--ui-accent-fill);
+}
+#schedList .sladd-action {
+  border:1px solid transparent;
+  border-radius:var(--ui-control-radius);
+  background:var(--ui-accent-fill);
+}
+#schedList :is(.slcompact-overview,.slgroup-detail,.slsection-groups) {border-color:var(--ui-divider)}
+#scheduleDraftBody .sldraft-row {border-color:transparent;border-radius:var(--ui-control-radius)}
+
+/* Normal buttons and form controls use one corner family. Selected,
+   invalid, confirmed, or armed controls keep a thin, meaningful outline.
+   Inputs retain an understated outline and visible keyboard focus. */
+body :is(.btn,.btn-main,.cheerbtn,.cheeropt,.pitem,.pbook-c,.pday,.wopt,.wconf,.pact,
+  .reader-mode-choice,.rgbtn,.rgseg button,.rgpace button,.rgkind button,.rgbsec button,
+  .rgdays button,.rgphr button,.rgblist button,.qopt,.knowledge-answer-input,
+  .knowledge-stage-button,.knowledge-single-check,.onb .ocard,.onb .otime,
+  .onb .ogsex,.gbtn,.xmc,.xmpgc,.mspage-box,.cell,.vchip,.ftab) {
+  border-radius:var(--ui-control-radius);
+  border-width:var(--ui-control-outline);
+}
+/* Inline matching selections use inline border colors and still win. */
+body :is(.btn,.cheeropt,.pitem,.pbook-c,.pday,.wopt,.wconf,.reader-mode-choice,
+  .rgbtn.sec,.rgseg button,.rgpace button,.rgkind button,.rgbsec button,.rgdays button,
+  .rgphr button,.rgblist button,.qopt,.ftab,.vchip,.onb .ocard,.onb .otime,.onb .ogsex):where(
+  :not(.on,.active,.selected,.right,.wrong,.done,.armed,.arm,.need,.bad,.saved,.copied,
+  .own,.ch,.church-active,.cur,.ptr,.glow,.pick,[data-armed],[aria-pressed="true"],[aria-selected="true"])
+) {border-color:transparent}
+body :is(.copyfield,.auth-input,.nickin,.reader-search,.fsinput,.rginput,.vin,.vwords,
+  .knowledge-answer-input,.pfield input,.pnrow input,.rnrow input,.rgtime input,
+  .tname input,.tjrow input,textarea) {
+  border-radius:var(--ui-control-radius);
+  border-width:var(--ui-control-outline);
+}
+body :is(.copyfield,.auth-input,.nickin,.reader-search,.fsinput,.rginput,.vin,.vwords,
+  .knowledge-answer-input,.pfield input,.pnrow input,.rnrow input,.rgtime input,
+  .tname input,.tjrow input,textarea):not(:focus):where(:not(.bad,.need,.need input,.knowledge-answer-right,.knowledge-answer-wrong)) {
+  border-color:var(--ui-divider);
+}
+#wkSel,#friendCode {border-radius:var(--ui-control-radius);border-width:1px;border-color:var(--ui-divider)}
+body :is(button,a,summary,input,select,textarea,[role="button"]):focus-visible {
+  outline:2px solid var(--link);
+  outline-offset:2px;
+}
+body :is(.cheerbtn,.friend .friend-cheer-small) {
+  border-color:transparent;
+}
+body :is(.cheerbtn,.friend .friend-cheer-small):disabled {border-color:transparent}
+body :is(.pnew,.ntadd,.slmkmain,.pact,.pedit,.pdel):where(:not(.on,.armed,.ptr,[data-armed])) {border-width:1px;border-color:transparent;background-color:var(--ui-accent-fill)}
+body :is(.pdel,.sdel,.rg-delete) {color:#e5484d}
+body .chev {border-color:transparent;background-color:var(--bg)}
+#loginTop.user {border-width:1px;border-radius:999px}
+body .botnav {border-top:1px solid var(--ui-divider)}
+body .botnav .bn {border-width:1px;border-radius:var(--ui-control-radius)}
+body .botnav .bn.on {border-color:var(--link);background:var(--link-soft)}
+
+/* Groups, paths and progress: the existing color/type, badges and textual
+   status remain; neutral containers no longer compete with them. */
+body .grp {
+  border-color:transparent;
+  border-radius:var(--ui-card-radius);
+}
+body .grp .rgtoday2 {border-color:transparent;border-radius:var(--ui-control-radius)}
+body :is(.rgnext,.rgtoday,.rgautoname,.rginvbar,.rgopt,.rgaddbook,.rgfirenew) {
+  border-color:transparent;
+  border-radius:var(--ui-control-radius);
+  background-color:var(--bg);
+}
+body :is(.xmc,.cell,.msday,.mspage-box):where(:not(.done,.part,.late,.held,.half,.frozen,.today,.now,.on,.rev)) {
+  border-color:transparent;
+}
+body :is(.cday,.cgame,.tile,.mset,.trkitem,.tsitem):where(:not(.now,.on,.done,.good,.bad,.tok,.tno,.turn,.inv)) {
+  border-color:transparent;
+}
+
+/* Gem menus: remove nested boxes without removing the current-test cue,
+   correct/incorrect feedback, matching lines, or reward animations. */
+body .gem-menu-sheet .gem-unified-section {
+  border-color:transparent!important;
+  border-radius:var(--ui-card-radius)!important;
+}
+body .gem-menu-sheet .gem-ruby-section :is(.knowledge-stage-tile,.knowledge-learned-link) {
+  border-color:transparent!important;
+  border-radius:var(--ui-control-radius)!important;
+}
+body .gem-menu-sheet .gem-diamond-section :is(.gem-possible-reward,.gem-completed-reward) {
+  border-width:1px!important;
+}
+body :is(.gem-knowledge-card,.gem-reward-section,.knowledge-learned-verse,.gems .gem-reward-table) {
+  border-color:transparent;
+  border-radius:var(--ui-card-radius);
+}
+body .knowledge-answer-card:not(.knowledge-card-correct) {
+  border-color:transparent;
+  border-radius:var(--ui-card-radius);
+}
+body .knowledge-steps span:not(.current):not(.complete) {border-color:transparent}
+body .knowledge-stage-button {border-color:transparent}
+body .library-verses-list .knowledge-learned-verse {border-color:transparent}
+
+/* Globe CSS is injected at runtime: these selectors intentionally have
+   greater specificity than its normal declarations. Keep the active filter. */
+body .gmodal :is(.gcard,.gmodes) {
+  border-color:transparent;
+  border-radius:var(--ui-card-radius);
+}
+body .gmodal :is(.gbtn,.gchip,.gzoom button,.gcx):not(.main):not(.on) {border-color:transparent}
+body .gmodal .gchip:not(.on) {background-color:rgba(255,255,255,.07)}
+body .gmodal .gchip.on {border-width:1px}
+body .gmodal .gbtn {border-radius:var(--ui-control-radius)}
+body :is(.fsheet,.rgsheet,.gsheet) {border-top-left-radius:var(--ui-sheet-radius);border-top-right-radius:var(--ui-sheet-radius)}
+
+body .shelf-popover {border-color:color-mix(in srgb,#e6b96d 45%,transparent);border-radius:var(--ui-control-radius)}

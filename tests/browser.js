@@ -500,6 +500,7 @@
       profileItem.click();
       await waitFor(() => child.document.querySelector(".profile-view"));
       const profile = child.document.querySelector(".profile-view");
+      equal(child.getComputedStyle(profile.querySelector(".profile-shelf")).borderTopColor,"rgba(0, 0, 0, 0)");
       const name = profile.querySelector(".fhead .profile-name-action");
       const editor = profile.querySelector(".profile-name-editor"), input = editor.querySelector("input");
       const save = editor.querySelector("button[type=submit]"), cancel = editor.querySelector("button[type=button]");
@@ -1421,6 +1422,7 @@
     try{
       [...document.querySelectorAll(".gchips .gchip")].find(b=>b.textContent.trim().includes("Стихи")).click();
       const action=element(".gcard .globe-friend-action");
+      equal(getComputedStyle(element(".gcard")).borderTopColor,"rgba(0, 0, 0, 0)");
       equal(action.textContent,"Воодушевить");
       action.click();
       equal(selected,friend.id);
@@ -1633,13 +1635,53 @@
     card().querySelector(".xmapbtn").click();
   });
 
-  await run("Новое расписание двух Заветов имеет одну общую рамку", () => {
+  await run("Единый стиль: лишние рамки скрыты, состояние и фокус видны в обеих темах", () => {
+    const root=document.documentElement, previous=root.getAttribute("data-theme");
+    const invisible=node=>{
+      const style=getComputedStyle(node);
+      return style.borderTopWidth==="0px"||style.borderTopColor==="rgba(0, 0, 0, 0)";
+    };
+    const fixture=document.createElement("div");
+    fixture.innerHTML='<div class="rs-metric"></div><div class="grp"></div><button class="qopt">Ответ</button><button class="qopt right">Верно</button><button class="qopt wrong">Неверно</button><input class="knowledge-answer-input knowledge-answer-wrong"><button class="reader-mode-choice" aria-pressed="true">Выбран</button>';
+    document.body.append(fixture);
+    try {
+      for(const theme of ["light","dark"]){
+        root.setAttribute("data-theme",theme);
+        window.ogSetPage("home");
+        equal(invisible(element("#testaments")),true);
+        equal(invisible(element("#quizCard")),true);
+        equal(getComputedStyle(element("#testaments")).borderTopLeftRadius,"16px");
+        equal(invisible(fixture.querySelector(".rs-metric")),true);
+        equal(invisible(fixture.querySelector(".grp")),true);
+        equal(invisible(fixture.querySelector(".qopt")),true);
+        equal(getComputedStyle(fixture.querySelector(".qopt")).borderTopLeftRadius,"12px");
+        equal(invisible(fixture.querySelector(".qopt.right")),false);
+        equal(invisible(fixture.querySelector(".qopt.wrong")),false);
+        equal(invisible(fixture.querySelector("input")),false);
+        equal(invisible(fixture.querySelector(".reader-mode-choice")),false);
+        equal(invisible(element(".botnav .bn.on")),false);
+        window.ogSetPage("plan");
+        equal(invisible(element("#schedule")),true);
+        equal(invisible(element("#schedList .slcompact")),true);
+        equal(invisible(element("#schedList .sladd-action")),true);
+        window.ogSetPage("awards");
+        equal(invisible(element("#libraryInline .bcase")),false);
+        equal(invisible(element("#libraryInline .library-verses")),true);
+      }
+    }finally{
+      fixture.remove();
+      if(previous===null)root.removeAttribute("data-theme");else root.setAttribute("data-theme",previous);
+      window.ogSetPage("home");
+    }
+  });
+
+  await run("Новое расписание двух Заветов имеет единый контейнер без видимой рамки", () => {
     window.ogPlanAdd({id:"test-shared-frame",name:"Два Завета",books:["Быт.","Мф."],start:app.today(),mode:"par",by:"chapters",amount:1});
     const grid=element("#xCards .reading-schedule-grid");
     equal(grid.querySelectorAll(".tcard").length,2);
     equal(grid.querySelector(".reading-schedule-title").textContent,"Два Завета");
     equal(!!grid.querySelector(".reading-schedule-title .reading-schedule-icon svg"),true);
-    equal(getComputedStyle(grid).borderTopStyle,"solid");
+    equal(getComputedStyle(grid).borderTopColor,"rgba(0, 0, 0, 0)");
     equal([...grid.querySelectorAll(".tcard")].every(c=>getComputedStyle(c).borderTopWidth==="0px"),true);
     equal(Math.round(grid.getBoundingClientRect().width),Math.round(element("#testaments").getBoundingClientRect().width));
     const statuses=()=>[...document.querySelectorAll("#xCards .scroll-ink:not(.scroll-old) .scroll-status")].map(s=>s.textContent);
