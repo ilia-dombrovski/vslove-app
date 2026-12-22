@@ -1272,6 +1272,20 @@
 
   await run("Компактная главная сохраняет размер книги и доступные кнопки", () => {
     const hero=element(".reading-hero-shell"),appBox=element(".app");
+    const flame=element("#heroFlame"),streak=element("#streak");
+    equal(getComputedStyle(flame).scale,"1.1");
+    const scaled=flame.getBoundingClientRect(),heroHeight=hero.getBoundingClientRect().height,
+      streakX=streak.getBoundingClientRect().left,layoutWidth=flame.clientWidth,layoutHeight=flame.clientHeight;
+    try {
+      flame.style.scale="none";
+      const nominal=flame.getBoundingClientRect();
+      equal(Math.abs(scaled.width-nominal.width*1.1)<.25,true);
+      equal(Math.abs(scaled.height-nominal.height*1.1)<.25,true);
+      equal(hero.getBoundingClientRect().height,heroHeight);
+      equal(streak.getBoundingClientRect().left,streakX);
+      equal(flame.clientWidth,layoutWidth);
+      equal(flame.clientHeight,layoutHeight);
+    } finally {flame.style.removeProperty("scale")}
     const page=element("#testaments .scroll-page");
     equal(page.querySelector(".bible-roll").offsetHeight,138);
 

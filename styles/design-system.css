@@ -324,3 +324,7 @@ body .gem-current-test-progress {font-size:1.125rem}
 .lib-compact .bplank > span {line-height:15.6px}
 .lib .bplank.has-cycle > b,.shelf-cycle,.shelf-ornament {line-height:14.08px}
 .shelf-book-cycle {line-height:11.68px}
+
+/* Slightly larger flame art only: no change to the hero's layout box.
+   Individual scale composes with the existing ignition transform. */
+#heroFlame {scale:1.10}
