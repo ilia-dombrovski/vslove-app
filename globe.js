@@ -209,7 +209,7 @@
 .globebtn{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(120deg,#0b1030,#1a2a6a);color:#eef0fa;text-align:left;cursor:pointer}
 .globebtn b{display:block;font-size:.98rem}.globebtn small{display:block;font-size:.8rem;color:#b9c2ee;margin-top:2px}
 .gbplanet{flex:none;width:52px;height:52px;background:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PGNsaXBQYXRoIGlkPSJjIj48Y2lyY2xlIGN4PSIzMiIgY3k9IjM0IiByPSIyMiIvPjwvY2xpcFBhdGg+PC9kZWZzPjxjaXJjbGUgY3g9IjMyIiBjeT0iMzQiIHI9IjIyIiBmaWxsPSIjMmY2ZmQ2Ii8+PGcgY2xpcC1wYXRoPSJ1cmwoI2MpIj48cGF0aCBmaWxsPSIjY2RiMTc0IiBkPSJNMTAgMjJjNi01IDE0LTQgMTYgMSAxIDQtMyA2LTEgMTAgMiAzIDYgNCA1IDktMSA0LTYgNC04IDktMy01LTktNi0xMS0xMi0yLTYgMy04IDEtMTJ6Ii8+PHBhdGggZmlsbD0iIzVkYjA3OCIgZD0iTTM2IDE2YzctMSAxNCAzIDE4IDktMyAyLTYgMC04IDItMiAzIDEgNy0yIDktMyAyLTYtMS04IDEtMiAzIDAgNy0zIDgtMi00LTUtNi00LTExIDAtNSA1LTYgNC0xMC0xLTMtMy01IDMtOHoiLz48cGF0aCBmaWxsPSIjNWRiMDc4IiBkPSJNNDIgNDRjNC0yIDggMCA5IDMtMiA0LTYgNi0xMCA2IDAtMy0yLTYgMS05eiIvPjwvZz48cGF0aCBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuMTgiIGQ9Ik0zMiAxMmEyMiAyMiAwIDAgMC0xOSAxMWM2LTUgMTUtNyAyNC01IDQgMSA4IDMgMTEgNkEyMiAyMiAwIDAgMCAzMiAxMnoiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNiAzMCkgc2NhbGUoLjE2KSI+PHBhdGggZmlsbD0iI2ZmN2ExYSIgZD0iTTMzIDJjMyAxNSAxOSAyNCAxOSA0NmEyMCAyMCAwIDAgMS00MCAwYzAtMTEgNi0xNyAxMC0yMSAwIDggNCAxMyA5IDEzLTMtMTMtMS0yNiAyLTM4eiIvPjxwYXRoIGZpbGw9IiNmZmM1M2QiIGQ9Ik0zMiA0MGM0IDggMTAgMTEgMTAgMjFhMTAgMTAgMCAwIDEtMjAgMGMwLTYgMy05IDYtMTIgMCA0IDIgNyA1IDctMi01LTItMTEtMS0xNnoiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDAgMTgpIHNjYWxlKC4xNikiPjxwYXRoIGZpbGw9IiNmZjdhMWEiIGQ9Ik0zMyAyYzMgMTUgMTkgMjQgMTkgNDZhMjAgMjAgMCAwIDEtNDAgMGMwLTExIDYtMTcgMTAtMjEgMCA4IDQgMTMgOSAxMy0zLTEzLTEtMjYgMi0zOHoiLz48cGF0aCBmaWxsPSIjZmZjNTNkIiBkPSJNMzIgNDBjNCA4IDEwIDExIDEwIDIxYTEwIDEwIDAgMCAxLTIwIDBjMC02IDMtOSA2LTEyIDAgNCAyIDcgNSA3LTItNS0yLTExLTEtMTZ6Ii8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDM2IDQwKSBzY2FsZSguMTMpIj48cGF0aCBmaWxsPSIjZmY3YTFhIiBkPSJNMzMgMmMzIDE1IDE5IDI0IDE5IDQ2YTIwIDIwIDAgMCAxLTQwIDBjMC0xMSA2LTE3IDEwLTIxIDAgOCA0IDEzIDkgMTMtMy0xMy0xLTI2IDItMzh6Ii8+PHBhdGggZmlsbD0iI2ZmYzUzZCIgZD0iTTMyIDQwYzQgOCAxMCAxMSAxMCAyMWExMCAxMCAwIDAgMS0yMCAwYzAtNiAzLTkgNi0xMiAwIDQgMiA3IDUgNy0yLTUtMi0xMS0xLTE2eiIvPjwvZz48cGF0aCBmaWxsPSIjZmZmIiBkPSJNOCA4bDEgMi41IDIuNSAxLTIuNSAxTDggMTVsLTEtMi41LTIuNS0xIDIuNS0xeiIvPjxjaXJjbGUgY3g9IjU3IiBjeT0iNTYiIHI9IjEuNSIgZmlsbD0iI2ZmZiIvPjwvc3ZnPg==") center/contain no-repeat;filter:drop-shadow(0 2px 0 rgba(0,0,0,.25))}
-.gmodal{position:fixed;inset:0;z-index:34;display:flex;flex-direction:column;background:#05071a;color:#eef0fa;padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(10px + env(safe-area-inset-bottom,0px));gap:8px}
+.gmodal{font-family:var(--body,"Alegreya",Georgia,"Times New Roman",serif);position:fixed;inset:0;z-index:34;display:flex;flex-direction:column;background:#05071a;color:#eef0fa;padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(10px + env(safe-area-inset-bottom,0px));gap:8px}
 .gmodal,.gmodal *{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .gmodal .gtop{display:flex;align-items:center;gap:10px}
 .gmodal .gtop h2{margin:0;font-size:1.15rem;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -295,6 +295,9 @@ body.globe-open .toast{z-index:45}
 
   /* ---------- состояние окна ---------- */
   const COL = ["#D85A30", "#534AB7", "#0F6E56", "#993556", "#185FA5", "#854F0B", "#3B6D11"];
+  // Canvas does not inherit CSS fonts; read the shared UI typeface once per opening.
+  const appFontFamily = () => getComputedStyle(document.body).fontFamily || '"Alegreya", Georgia, "Times New Roman", serif';
+  let globeFont = '"Alegreya", Georgia, "Times New Roman", serif';
   let opts = null, people = [], root = null, cv = null, ctx = null, raf = 0, W = 0, H = 0, dpr = 1, ro = null;
   let anim = null, OS = 0, yaw = 0, pitch = 0, ty = 0, tp = 0, zoom = 1, tz = 1, vx = 0, vy = 0, fly = false, sel = null, selB = null, filt = "all", t = 0, drag = false, lastT = 0, idleT = 0;
   let clusters = [];
@@ -460,7 +463,7 @@ body.globe-open .toast{z-index:45}
     }
     const labels=[];
     function drawCityLabel(label,x,y,color,fontSize=11){
-      ctx.font="600 "+fontSize+"px system-ui,sans-serif";ctx.textAlign="center";
+      ctx.font="600 "+fontSize+"px " + globeFont;ctx.textAlign="center";
       const w=ctx.measureText(label).width+8,ht=fontSize+7;
       const candidates=[[x,y+18],[x,y-12],[x+w/2+7,y+4],[x-w/2-7,y+4],[x,y+34]];
       for(const [lx,ly] of candidates){
@@ -588,7 +591,7 @@ body.globe-open .toast{z-index:45}
       }
     }
     // названия книг
-    ctx.textAlign = "center"; const fs = Math.round(11 + 1.2 * Math.min(zoom, 2)); ctx.font = "600 " + fs + "px system-ui,sans-serif";
+    ctx.textAlign = "center"; const fs = Math.round(12 + 1.2 * Math.min(zoom, 2)); ctx.font = "700 " + fs + "px " + globeFont;
     // подписи без наложения: сначала выбранная и крупные книги, мелкие — если есть место
     ctx.lineJoin = "round"; ctx.miterLimit = 2;
     const taken = [];
@@ -599,7 +602,7 @@ body.globe-open .toast{z-index:45}
       const oy = o === ICE || o === otherPlans ? o.sy + R * 0.085 : o.sy, w = ctx.measureText(o.name).width + 6, x0 = o.sx - w / 2, y0 = oy + 2, r = [x0, y0, x0 + w, y0 + fs + 4];
       if (taken.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) return;
       taken.push(r);
-      const a = Math.min(1, (o.z - 0.35) / 0.35); ctx.lineWidth = 3; ctx.strokeStyle = "rgba(4,8,30," + (0.7 * a) + ")"; ctx.strokeText(o.name, o.sx, oy + fs + 2); ctx.fillStyle = o === ICE ? "rgba(191,243,232," + a + ")" : "rgba(240,244,255," + a + ")"; ctx.fillText(o.name, o.sx, oy + fs + 2);
+      const a = Math.min(1, (o.z - 0.35) / 0.35); ctx.lineWidth = 2.4; ctx.strokeStyle = "rgba(4,8,30," + (0.7 * a) + ")"; ctx.strokeText(o.name, o.sx, oy + fs + 2); ctx.fillStyle = o === ICE ? "rgba(191,243,232," + a + ")" : "rgba(240,244,255," + a + ")"; ctx.fillText(o.name, o.sx, oy + fs + 2);
     });
     // люди. Где плотно — собираем в «костёр» с числом людей; при приближении костры распадаются на отдельных людей.
     // Я и выбранный человек всегда стоят отдельно.
@@ -623,12 +626,12 @@ body.globe-open .toast{z-index:45}
       ctx.globalAlpha = (c.any ? 1 : 0.22) * Math.min(1, c.z * 3);
       if (c.lit) flame(c.x, c.y, s, 1 + 0.1 * Math.sin(t * 9 + c.lead.ph)); else sleepFlame(c.x, c.y, s * 0.9, 1);
       const n = c.m.filter((q) => !q.twin).length || c.m.length, vmode = filt === "verse", txt = (vmode ? "❞ " : "") + n;
-      ctx.font = "800 " + Math.round(11 * Math.min(1.3, s)) + "px system-ui,sans-serif"; ctx.textAlign = "center";
+      ctx.font = "800 " + Math.round(11 * Math.min(1.3, s)) + "px " + globeFont; ctx.textAlign = "center";
       const w = Math.max(18, ctx.measureText(txt).width + 10), h = 16 * Math.min(1.3, s), px = c.x + 9 * s, py = c.y + 2 * s;
       ctx.fillStyle = vmode ? "#ffb020" : c.lit ? "#ff8a1f" : "#3a4270"; ctx.strokeStyle = "#0b1030"; ctx.lineWidth = 1.5;
       ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(px, py, w, h, h / 2); else ctx.rect(px, py, w, h); ctx.fill(); ctx.stroke();
       ctx.fillStyle = "#fff"; ctx.fillText(txt, px + w / 2, py + h * 0.74);
-      if (false) { const bx = c.x + 10 * s, by = c.y - 19 * s, br = 6 * s; ctx.fillStyle = "#ffb020"; ctx.strokeStyle = "#0b1030"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(bx, by, br, 0, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#fff"; ctx.font = "900 " + Math.round(9 * s) + "px system-ui,sans-serif"; ctx.fillText("❞", bx, by + 3.3 * s); }
+      if (false) { const bx = c.x + 10 * s, by = c.y - 19 * s, br = 6 * s; ctx.fillStyle = "#ffb020"; ctx.strokeStyle = "#0b1030"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(bx, by, br, 0, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#fff"; ctx.font = "900 " + Math.round(9 * s) + "px " + globeFont; ctx.fillText("❞", bx, by + 3.3 * s); }
       ctx.globalAlpha = 1;
     });
     // отдельные люди
@@ -637,7 +640,7 @@ body.globe-open .toast{z-index:45}
       ctx.globalAlpha = (match(p) ? 1 : 0.22) * Math.min(1, p.z * 3);
       if (p.fire) drawReaderFlame(ctx, p.sx, p.sy, s, t, p.ph);
       else sleepFlame(p.sx, p.sy, s * 0.9, 1 + 0.04 * Math.sin(t * 1.6 + p.ph));
-      if (hasVerse(p) && !p.twin && (filt === "verse" || p === sel || p.rel === "me" || p.rel === "friend" || zoom >= 3)) { const bx = p.sx + 10 * s, by = p.sy - 19 * s, br = 6.5 * s; ctx.fillStyle = "#ffb020"; ctx.strokeStyle = "#0b1030"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(bx, by, br, 0, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#fff"; ctx.font = "900 " + Math.round(10 * s) + "px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.fillText("❞", bx, by + 3.6 * s); }
+      if (hasVerse(p) && !p.twin && (filt === "verse" || p === sel || p.rel === "me" || p.rel === "friend" || zoom >= 3)) { const bx = p.sx + 10 * s, by = p.sy - 19 * s, br = 6.5 * s; ctx.fillStyle = "#ffb020"; ctx.strokeStyle = "#0b1030"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(bx, by, br, 0, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#fff"; ctx.font = "900 " + Math.round(10 * s) + "px " + globeFont; ctx.textAlign = "center"; ctx.fillText("❞", bx, by + 3.6 * s); }
       ctx.globalAlpha = 1;
     });
   }
@@ -850,6 +853,7 @@ body.globe-open .toast{z-index:45}
     zm.append(zi, zo); stage.append(zm, el("div", "gstat"), el("div", "ghint", "Крутите в любую сторону · нажмите на человека"));
     root.append(topb,chips,stage,el("div", "gcard"));
     document.body.append(root);
+    globeFont = appFontFamily();
     ctx = cv.getContext("2d");
     // без увеличения страницы двойным нажатием (iPhone) и щипком
     let lastTouch = 0;
@@ -1112,6 +1116,7 @@ body.globe-open .toast{z-index:45}
     const maxZoom = 5, hit = [], landHits = [];
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const wrap = angle => ((angle + Math.PI) % TAU + TAU) % TAU - Math.PI;
+    const routeFont = appFontFamily();
     const canvasContext = canvas.getContext("2d");
     if (!canvasContext) return () => {};
     const draw = () => {
@@ -1210,10 +1215,10 @@ body.globe-open .toast{z-index:45}
         const markedBooks = new Set(entries.filter(e=>e.kind==="bible").map(e=>e.v));
         const visibleBooks = books.map(b => ({b,p:project(b.c)}))
           .sort((a,b)=>Number(markedBooks.has(b.b.c))-Number(markedBooks.has(a.b.c))||b.b.cells.length-a.b.cells.length);
-        const font=zoom>2?13:11;
-        ctx.font="650 "+font+"px system-ui,sans-serif";
+        const font=zoom>2?14:12;
+        ctx.font="700 "+font+"px " + routeFont;
         ctx.textAlign="center";ctx.textBaseline="alphabetic";
-        ctx.lineJoin="round";ctx.lineWidth=2.7;
+        ctx.lineJoin="round";ctx.lineWidth=2.3;
         ctx.strokeStyle="rgba(4,10,27,.8)";ctx.fillStyle="#f3f6ff";
         for(const {b,p} of visibleBooks){
           const [x,y]=p;
@@ -1316,7 +1321,10 @@ body.globe-open .toast{z-index:45}
     const observer=window.ResizeObserver?new ResizeObserver(resize):null;
     if(observer)observer.observe(stage);else window.addEventListener("resize",resize);
     requestAnimationFrame(resize);
+    // Static route maps also need a redraw once the shared webfont loads.
+    document.fonts?.addEventListener("loadingdone",draw);
     return ()=>{
+      document.fonts?.removeEventListener("loadingdone",draw);
       alive=false;if(observer)observer.disconnect();else window.removeEventListener("resize",resize);
       stage.remove();
     };

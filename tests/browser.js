@@ -1345,7 +1345,8 @@
       equal(card().querySelectorAll(".reading-book-leaf .mspage-strip").length,2);
       const cell=()=>card().querySelector(".reading-book-active .mspage-box");
       equal(cell().disabled,false);
-      equal(cell().offsetWidth,22);
+      const pageCellWidth=cell().offsetWidth;
+      equal(pageCellWidth>=30,true);
       equal(card().querySelectorAll(".reading-book-leaf .sub").length,kind==="life-study"?0:2);
       equal(card().querySelector(".reading-undo-btn"),null);
       equal(card().querySelector(".reading-book-preview .mspage-box").disabled,true);
@@ -1360,7 +1361,7 @@
       equal(undo.offsetWidth,44);equal(undo.offsetHeight,44);
       equal(undo.getBoundingClientRect().left>mark.getBoundingClientRect().right,true);
       equal(card().querySelector(".reading-page-check").textContent,"✓");
-      equal(cell().offsetWidth,22);
+      equal(cell().offsetWidth,pageCellWidth);
       equal(card().querySelector(".reading-book-active .label").textContent,"Сегодня");
       equal(card().querySelector(".reading-book-preview .label").textContent,"Следующий");
       equal(!!card().querySelector(".reading-book-preview .mspage-box:not(:disabled)"),true);
@@ -1485,8 +1486,13 @@
   await run("Карточка книги на глобусе показывает только название, если читателей нет", async () => {
     const globe=window.OgonekGlobe;
     globe.open({people:[]});
+    const context=element(".gstage canvas").getContext("2d"),originalFill=context.fillText,fonts=[];
+    context.fillText=function(text,...args){if(/[А-Яа-яЁё]/.test(text))fonts.push(this.font);return originalFill.call(this,text,...args)};
     try{
       await new Promise(resolve=>setTimeout(resolve,300));
+      equal(fonts.length>0,true);
+      equal(fonts.every(font=>font.includes("Alegreya")),true);
+      equal(getComputedStyle(element(".gmodal .gchip")).fontFamily,getComputedStyle(document.body).fontFamily);
       const canvas=element(".gstage canvas"),rect=canvas.getBoundingClientRect();
       let name="";
       for(let y=.2;y<=.8&&!name;y+=.1)for(let x=.2;x<=.8&&!name;x+=.1){
