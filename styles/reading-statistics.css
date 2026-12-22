@@ -34,3 +34,17 @@
 .rs-book-row b{font-size:.9rem}.rs-book-row small{font-size:.76rem;color:var(--muted)}
 .rs-done{color:var(--ok);font-weight:800}.rs-history{width:100%;min-height:52px;color:var(--ink);font:inherit;text-align:left;font-weight:700}
 .rs-book-head>.chev,.rs-history>.chev{flex:none}
+
+/* Nested native disclosures: both book lists and every reading history
+   start collapsed; only the chosen book's completion dates take space. */
+.rs-book-entry{min-width:0;border-top:1px solid var(--line)}
+.rs-book-entry>.rs-book-row{border:0;cursor:pointer;list-style:none;border-radius:0;min-height:44px}
+.rs-book-entry>.rs-book-row::-webkit-details-marker{display:none}
+.rs-book-row>b{flex:1;min-width:0;overflow-wrap:anywhere;font-size:1rem}
+.rs-book-entry .rs-count{white-space:nowrap;flex:none}
+.rs-book-entry>.rs-book-row>.chev,.rs-book-head>.chev{flex:none;transform:none}
+.rs-book-entry[open]>.rs-book-row>.chev,.rs-books[open]>.rs-book-head>.chev,.rs-awards[open]>.rs-book-head>.chev{transform:rotate(180deg)}
+.rs-book-dates{padding:0 6px 12px 37px;display:grid;gap:8px;font-size:.95rem;color:var(--muted)}
+.rs-awards .rs-book-head>.ico{width:28px;height:30px;flex:none}
+.rs-awards .rs-book-head>.ico svg{width:100%;height:100%;display:block}
+.rs-awards .badges{margin-top:12px}

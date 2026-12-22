@@ -1046,6 +1046,35 @@
     } finally {document.querySelector(".fmodal .bshelf.lib .fclose").click();}
   });
 
+  await run("Статистика скрывает книги при входе и показывает все даты повторного прочтения", () => {
+    const engine=window.OgonekBibleSchedule;
+    const dates=["2026-09-24","2026-09-25","2026-09-26","2026-09-26"];
+    const plans={};
+    for(const [i,d] of dates.entries()){
+      const def={id:"my-stats-gal-"+i,name:"Галатам",custom:true,layout:"balanced-v2",books:["Гал."],mode:"seq",by:"chapters",amount:6,start:d};
+      const read=engine.buildSched(def).plan.map((_,p)=>p);
+      plans[def.id]={def,nt:{read,log:read.map(p=>({p,d}))},ot:{read:[],log:[]},frzDays:[]};
+    }
+    app.setState({...app.fresh(),planChosen:true,tracks:{spb:false,conf:false},plans});
+    app.openStatistics();
+    try{
+      const sections=[...document.querySelectorAll(".reading-statistics .rs-books")];
+      equal(sections.length,2);equal(sections.every(x=>!x.open),true);
+      const awards=element(".reading-statistics .rs-awards");
+      equal(awards.querySelector("h3").textContent,"Награды");equal(awards.open,false);
+      awards.querySelector("summary").click();equal(awards.open,true);
+      equal(!!awards.querySelector(".badges .badge"),true);
+      sections[0].querySelector("summary").click();equal(sections[0].open,true);
+      const gal=[...sections[0].querySelectorAll(".rs-book-entry")].find(x=>x.querySelector("b").textContent==="Галатам");
+      equal(!!gal,true);equal(gal.open,false);equal(gal.querySelector(".rs-count").textContent,"4 раза");
+      gal.querySelector("summary").click();equal(gal.open,true);
+      equal([...gal.querySelectorAll(".rs-book-dates>div")].map(x=>x.textContent),dates.slice().reverse().map(d=>new Date(d+"T12:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"long",year:"numeric"})));
+      gal.querySelector("summary").click();equal(gal.open,false);
+      element(".reading-statistics .fclose").click();app.openStatistics();
+      equal([...document.querySelectorAll(".reading-statistics .rs-books")].every(x=>!x.open),true);
+    }finally{document.querySelector(".reading-statistics .fclose")?.click()}
+  });
+
   await run("Счётчик Завета открывает только название и историю", async () => {
     const engine=window.OgonekBibleSchedule;
     const def={id:"my-full-nt-history",custom:true,layout:"balanced-v2",name:"Новый Завет",books:engine.BOOKS.filter(b=>b.t==="nt").map(b=>b.a),mode:"seq",by:"chapters",amount:3,start:app.today()};
