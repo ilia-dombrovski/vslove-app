@@ -1946,7 +1946,7 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 .scroll-mark-actions{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;width:100%;min-width:0;gap:6px}
 .scroll-mark-actions.has-undo{grid-template-columns:minmax(0,1fr) 44px}
 .scroll-mark-actions>.tbtn{box-sizing:border-box;width:100%;min-width:0;height:44px;min-height:44px;padding:4px 5px;font-size:.88rem;line-height:1.15;white-space:normal}
-.reading-book-page .tbtn .reading-day-step{display:block;font-size:.72rem;font-weight:600;line-height:1.1;margin-top:1px;color:#084a28}
+.reading-book-page .tbtn .reading-day-step{display:block;width:max-content;max-width:100%;margin:1px auto 0;padding:1px 6px;border-radius:999px;background:#124829;color:#caff85;font-size:.76rem;font-weight:750;line-height:1.1;white-space:nowrap}
 .scroll-mark-actions>.reading-undo-btn{box-sizing:border-box;display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;align-self:center;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);box-shadow:0 3px 0 color-mix(in srgb,var(--line) 75%,transparent)}
 .scroll-mark-actions>.reading-undo-btn svg{display:block;width:23px;height:23px}
 .scroll-mark-actions>.reading-undo-btn:active{transform:translateY(2px);box-shadow:none}
@@ -1974,7 +1974,7 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 .scroll-pair .scroll-ink .scroll-ref.tlink{font-weight:600}
 .scroll-pair .scroll-ink .scroll-ref.tlink :is(b,strong){font-weight:600}
 .scroll-pair .reading-book-leaf :is(.name,b,strong){font-weight:600}
-.scroll-pair .reading-testament-card :is(.label,.reading-day-step){font-weight:600}
+.scroll-pair .reading-testament-card .label{font-weight:600}
 
 /* Visual testament order without changing DOM sequence used by reading state and accessibility. */
 .scroll-pair:not(.single-scroll)>.reading-ot-card{grid-column:1;grid-row:2}
