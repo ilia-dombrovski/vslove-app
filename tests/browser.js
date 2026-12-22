@@ -892,6 +892,28 @@
     }finally{document.querySelectorAll(".rgmodal").forEach(m=>m.remove());window.ogGroupsNet(null)}
   });
 
+  await run("Отмена чтения книги служения в группе сразу возвращает страницу даже без ответа сети", async () => {
+    const id="fire-MSUNDO", group={code:"MSUNDO",name:"Книга в группе",owner:"reader",members:["reader"],day:app.today(),plan:{kind:"ms",def:{id,name:"Книга в группе",ms:559,start:app.today(),by:"pages",ppd:1}}};
+    const writes=[];let watch;
+    window.ogGroupsNet({uid:"reader",name:()=>"Читатель",watchMine:cb=>{watch=cb;cb([group])},del:()=>"DELETE",update:(code,patch)=>{writes.push(patch);return new Promise(()=>{})}});
+    try{
+      const selector="#groupCard [data-fire=MSUNDO]", refs=()=>[...document.querySelectorAll(selector+" .rgtoday2 .rglink2")].map(e=>e.textContent);
+      const original=refs();equal(original.length>0,true);
+      element(selector+" .rgmark").click();
+      equal(!!document.querySelector(selector+" .rgundo"),true);
+      element(selector+" .rgundo").click();
+      equal(refs(),original);equal(!!document.querySelector(selector+" .rgmark"),true);
+      equal(document.querySelector(selector+" .rgnext"),null);
+      equal(window.ogPlanToday(id).any,false);
+      equal(writes.filter(p=>p["reads.reader"]==="DELETE").length,1);
+      const button=element(selector+" .rgmark");
+      watch([{...group,reads:{reader:"12:00"}}]);
+      equal(refs(),original);equal(element(selector+" .rgmark")===button,true);
+      await new Promise(resolve=>setTimeout(resolve,150));
+      equal(refs(),original);equal(element(selector+" .rgmark")===button,true);
+    }finally{window.ogGroupsNet(null)}
+  });
+
   await run("Подтверждение чтения запускает салют как при сохранении профиля", () => {
     const button=element("#testaments .tcard .tbtn");
     const animate=button.getBoundingClientRect().width>0&&!window.OgonekProgressVisual.reduceReadingMotion();

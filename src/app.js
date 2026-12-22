@@ -75,15 +75,18 @@ let state=fresh();
 try{state=migrate(JSON.parse(localStorage.getItem(KEY)||"null"))}catch(e){}
 let remoteSave=null;
 let localReadingReady=false;
-function save(){
+function saveLocalState(pending=false){
   try{
     localStorage.setItem(KEY,JSON.stringify(state));
     // A returning reader can save before the cloud save handler is installed.
-    if(localReadingReady&&!remoteSave){
+    if(pending||(localReadingReady&&!remoteSave)){
       const owner=localStorage.getItem("ogonek-owner");
       if(owner)localStorage.setItem("ogonek-reading-pending-"+owner,"1");
     }
   }catch(e){}
+}
+function save(){
+  saveLocalState();
   const p=remoteSave?remoteSave(JSON.parse(JSON.stringify(state))):null;
   if(window.Ogonek&&window.Ogonek.onSave)try{window.Ogonek.onSave()}catch(e){}
   if(window.ogGroupRender)try{window.ogGroupRender()}catch(e){}
@@ -2790,7 +2793,20 @@ function xMark(id,k,p,sourceButton){const mainReading=isMainFlamePlan(id),sparkS
   dismissReadingToast();
   if(mainReading)flyReadingSparks(sparkSource,$("heroFlame"),mainFlameLevel());
   try{bkCheck(bkB);bkRecoverToday()}catch(e){console.warn(e)}shelfAfterReading(shelfBefore)}
-function xUndo(id,k){cancelReadingSparks();const st=xSt(id),l=st[k].log;for(let i=l.length-1;i>=0;i--)if(l[i].d===today()){markReadingPageReverse(id,k);const p=l.splice(i,1)[0].p;if(!l.some(y=>y.p===p))st[k].read=st[k].read.filter(x=>x!==p);break}save();render()}
+function xUndoLocal(id,k,animate=true){const st=xSt(id),l=st[k].log;for(let i=l.length-1;i>=0;i--)if(l[i].d===today()){if(animate)markReadingPageReverse(id,k);const p=l.splice(i,1)[0].p;if(!l.some(y=>y.p===p))st[k].read=st[k].read.filter(x=>x!==p);return true}return false}
+function xUndo(id,k){cancelReadingSparks();xUndoLocal(id,k);save();render()}
+// A group card is updated from local progress before the expensive profile,
+// library and path refresh. Persist immediately, even if the device goes offline.
+let groupUndoRefresh=null;
+function refreshAfterGroupUndo(){
+  saveLocalState(true);
+  if(groupUndoRefresh&&groupUndoRefresh.state===state)return;
+  const job={state};groupUndoRefresh=job;
+  const finish=()=>{if(groupUndoRefresh!==job)return;groupUndoRefresh=null;if(state!==job.state)return;save();render()};
+  // The timer is a fallback for background tabs where animation frames stop.
+  setTimeout(finish,120);
+  requestAnimationFrame(()=>requestAnimationFrame(finish));
+}
 function xDate(S,p){return parse(add(S.start,p)).toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"long"})}
 // На главной у Жизнеизучения номер сообщения и страницы — отдельные строки;
 // заголовок сообщения не показываем, дату оставляем без изменений.
@@ -5271,7 +5287,11 @@ window.ogRefresh=()=>{try{render()}catch(e){}};
 window.ogPlanMark=id=>{const S=xS(id);if(!S)return;S.keys.forEach(k=>{if(xToday(id,k).length)return;const p=xNext(id,k);if(p<S.plan.length&&part2(S,k,p).book)xMark(id,k,p)})};
 window.ogPlanNext=id=>{try{const S=xS(id);if(!S)return null;const refs=[],urls=[];S.keys.forEach(k=>{const p=xNext(id,k);if(p>=S.plan.length)return;const x=part2(S,k,p);if(!x.book)return;passageSegments(x).forEach(y=>{refs.push(refStr(y));urls.push(chapterUrl(y))})});return refs.length?{refs,urls}:null}catch(e){return null}};
 window.ogPlanMarkNext=id=>{const S=xS(id);if(!S)return;S.keys.forEach(k=>{const p=xNext(id,k);if(p<S.plan.length&&part2(S,k,p).book)xMark(id,k,p)})};
-window.ogPlanUndo=id=>{const S=xS(id);if(!S)return;S.keys.forEach(k=>{if(xToday(id,k).length)xUndo(id,k)})};
+window.ogPlanUndo=id=>{const S=xS(id);if(!S)return;
+  if(!isGroupSchedule(id)){S.keys.forEach(k=>{if(xToday(id,k).length)xUndo(id,k)});return}
+  cancelReadingSparks();let changed=false;S.keys.forEach(k=>{changed=xUndoLocal(id,k,false)||changed});
+  if(changed)refreshAfterGroupUndo();
+};
 window.ogChurchMark=()=>{KEYS.forEach(k=>{if(!(state[k].log||[]).some(l=>l.d===today())&&nextP(k)<DAYS)complete(k)})};
 window.ogChurchUndo=()=>{KEYS.forEach(k=>{(state[k].log||[]).filter(l=>l.d===today()).map(l=>l.p).forEach(p=>unmark(k,p))})};
 window.ogChurch=()=>{if(!churchOn())enableChurch()};
