@@ -1140,15 +1140,17 @@ async function main() {
       icon.setAttribute("aria-hidden", "true");
       if (name === "flame") icon.append(flameSvg(readToday));
       else if (name === "gem") icon.append(el("span", "gemicon"));
+      else if (name === "ruby") icon.append(el("span", "knowledge-reward-icon"));
       else icon.innerHTML = window.OgonekIcons.ICO[name];
       return icon;
     };
     [
       [streak, O().plural(streak, "день подряд", "дня подряд", "дней подряд"), "flame"],
       [d.best || 0, "Рекорд дней", "awards"],
-      [d.gems || 0, O().plural(d.gems || 0, "алмаз", "алмаза", "алмазов"), "gem"]
+      [d.gems || 0, O().plural(d.gems || 0, "алмаз", "алмаза", "алмазов"), "gem"],
+      [d.rubies ?? "—", d.rubies == null ? "Рубины" : O().plural(d.rubies, "рубин", "рубина", "рубинов"), "ruby"]
     ].forEach(([value, label, icon]) => {
-      if(icon==="gem"?d.privacy?.gems:d.privacy?.streak)return;
+      if ((icon === "gem" || icon === "ruby") ? d.privacy?.gems : d.privacy?.streak) return;
       const cell = el("div", "fstat");
       cell.append(statIcon(icon), el("b", null, String(value)), el("span", "fstat-label", label));
       stats.append(cell);
