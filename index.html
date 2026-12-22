@@ -40,7 +40,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Golos+Text:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800;900&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="styles/base.css?v=20261222-cream-day-step">
 
 <link rel="stylesheet" href="styles/reading-map.css?v=20261218-full-map">
@@ -302,7 +302,7 @@
 <script src="src/reading-progress.js?v=20261203-reading-ahead"></script>
 <script src="src/important-verses.js?v=20261214-complete-1185"></script>
 <link rel="stylesheet" href="styles/reading-statistics.css?v=20261205-statistics">
-<link rel="stylesheet" href="styles/design-system.css?v=20261222-center-path-quiz">
+<link rel="stylesheet" href="styles/design-system.css?v=20261222-unified-type">
 <script src="src/reading-statistics.js?v=20261205-statistics"></script>
 <script src="src/verse-knowledge.js?v=20261216-compact-verse-knowledge"></script>
 <script src="src/app.js?v=20261222-center-path-quiz"></script>
@@ -311,7 +311,7 @@
 <script type="module" src="auth.js?v=20261222-globe-encouragement" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261222113000";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261222114000";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
@@ -330,7 +330,7 @@ body[data-page="home"] .reading-hero-shell .pacebar.inhero .pacetitle{font-weigh
 body[data-page="home"] .reading-hero-shell .pacebar.inhero .pacepill{border:0;background:transparent;padding:1px 0;font-size:.88rem;justify-content:flex-start;gap:4px}
 body[data-page="home"] .reading-hero-shell .pacepill .pk,body[data-page="home"] .reading-hero-shell .pacepill b{font-weight:500}
 body[data-page="home"] #testaments.reading-schedule-grid,body[data-page="home"] .reading-extra-shell>.reading-schedule-grid{background:transparent;border-color:transparent;padding:4px 2px 8px;gap:9px}
-body[data-page="home"] .reading-schedule-title{font-size:1.13rem;font-weight:600;line-height:1.3}
+body[data-page="home"] .reading-schedule-title{font-size:1.13rem;font-weight:700;line-height:1.3}
 body[data-page="home"] #testaments .thead .tht b,body[data-page="home"] .reading-extra-shell .thead .tht b{font-weight:400;color:var(--muted);font-size:.92rem}
 body[data-page="home"] .reading-testament-head .reading-schedule-title{flex:1;min-width:0;gap:5px;font-size:clamp(.83rem,3.65vw,1.05rem);line-height:1.2}
 body[data-page="home"] .reading-testament-head .reading-schedule-title>span:last-child{font:inherit;color:inherit;overflow-wrap:anywhere}
@@ -363,7 +363,7 @@ body[data-page="home"] .reading-book-spread .reading-book-leaf .label{font-weigh
 body[data-page="home"] .reading-book-spread .reading-book-leaf .sub,body[data-page="home"] .reading-book-spread .reading-book-leaf .mst{font-weight:400;font-size:.79rem;line-height:1.3}
 body[data-page="home"] .reading-book-spread>.reading-book-leaf .reading-page-check{top:0;right:0;font-weight:600}
 body[data-page="home"] .reading-multi-leaf .reading-segment-link{font-weight:500}
-body[data-page="home"] .reading-book-page:not(.scroll-page) .scroll-mark-actions>.tbtn{font-weight:500;box-shadow:none;border-radius:12px}
+body[data-page="home"] .reading-book-page:not(.scroll-page) .scroll-mark-actions>.tbtn{font-weight:700;box-shadow:none;border-radius:12px}
 body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn:not(.done):not(.armed):not(.reading-confirmed-today):not(:disabled){background:#dfa45b;color:#302316}
 body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn:is(.armed,.reading-confirmed-today,.done){background:#58c786;color:#123b25}
 body[data-page="home"] .scroll-page .scroll-mark-actions>.tbtn:is(.armed,.reading-confirmed-today,.done){box-shadow:0 3px 0 #258351}
@@ -371,7 +371,7 @@ body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn.armed{anima
 @keyframes reading-green-confirm{0%,100%{outline:3px solid transparent;outline-offset:2px}50%{outline:3px solid #58c786;outline-offset:2px}}
 @media(prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn.armed{animation:none}}
 body[data-page="home"] .reading-book-page .undolink,body[data-page="home"] .reading-ahead-hint{font-weight:400}
-body[data-page="home"] #groupCard .rgttl h2,body[data-page="home"] #groupCard .rgtitle h2,body[data-page="home"] #groupCard .rgfirebtn b{font-weight:600}
+body[data-page="home"] #groupCard .rgttl h2,body[data-page="home"] #groupCard .rgtitle h2,body[data-page="home"] #groupCard .rgfirebtn b{font-weight:700}
 body[data-page="home"] #groupCard .rgbookln,body[data-page="home"] #groupCard .rgkind,body[data-page="home"] #groupCard .rgp{font-weight:400}
 @media(max-width:480px){body[data-page="home"] .app{gap:10px}body[data-page="home"] .app>section.card.reading-hero-shell{padding:4px 2px;gap:4px}}
 @media(max-width:350px){body[data-page="home"] .reading-book-spread>.reading-book-leaf{padding-inline:11px}}

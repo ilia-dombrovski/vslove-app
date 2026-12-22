@@ -1091,6 +1091,20 @@
     mark(2);
     equal(element("#quizTitle").textContent,"Вопросы: "+app.refOfPlan("spb","nt",0));
     equal(document.querySelector("#quiz .qref"),null);
+    const root=document.documentElement, previous=root.getAttribute("data-theme");
+    try {
+      for(const [theme,color] of [["light","rgb(133, 82, 13)"],["dark","rgb(243, 202, 121)"]]){
+        root.setAttribute("data-theme",theme);
+        const font=getComputedStyle(document.body).fontFamily;
+        for(const target of ["#quizTitle","#quiz .qtext","#quiz .qopt","#pathCard h2","#pzMe","#testaments .reading-schedule-title"]){
+          equal(getComputedStyle(element(target)).fontFamily,font);
+        }
+        equal(getComputedStyle(element("#quiz .qtext")).color,color);
+        equal(getComputedStyle(element("#quizTitle")).color===color,false);
+        equal(getComputedStyle(element("#quiz .qopt")).color===color,false);
+      }
+    } finally {if(previous===null)root.removeAttribute("data-theme");else root.setAttribute("data-theme",previous)}
+
 
     const xp = app.getState().xp;
     const questions = window.QUIZ_D[0];
