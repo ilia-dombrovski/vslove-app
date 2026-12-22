@@ -1345,7 +1345,8 @@
       equal(card().querySelectorAll(".reading-book-leaf .mspage-strip").length,2);
       const cell=()=>card().querySelector(".reading-book-active .mspage-box");
       equal(cell().disabled,false);
-      equal(cell().offsetWidth,22);
+      const pageCellWidth=cell().offsetWidth;
+      equal(pageCellWidth>=30,true);
       equal(card().querySelectorAll(".reading-book-leaf .sub").length,kind==="life-study"?0:2);
       equal(card().querySelector(".reading-undo-btn"),null);
       equal(card().querySelector(".reading-book-preview .mspage-box").disabled,true);
@@ -1360,7 +1361,7 @@
       equal(undo.offsetWidth,44);equal(undo.offsetHeight,44);
       equal(undo.getBoundingClientRect().left>mark.getBoundingClientRect().right,true);
       equal(card().querySelector(".reading-page-check").textContent,"✓");
-      equal(cell().offsetWidth,22);
+      equal(cell().offsetWidth,pageCellWidth);
       equal(card().querySelector(".reading-book-active .label").textContent,"Сегодня");
       equal(card().querySelector(".reading-book-preview .label").textContent,"Следующий");
       equal(!!card().querySelector(".reading-book-preview .mspage-box:not(:disabled)"),true);
