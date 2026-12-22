@@ -507,7 +507,10 @@ function pendingQuiz(){
 function renderQuiz(){
   if(!state.quiz)state.quiz={};
   const box=$("quiz"), items=pendingQuiz();
-  $("quizCount").textContent=items.length?"Осталось: "+items.length:"";
+  const count=$("quizCount");
+  count.textContent=items.length?"ещё "+items.length:"";
+  count.hidden=!items.length;
+  count.setAttribute("aria-label","Осталось вопросов: "+items.length);
   const cur=quizPinned||items[0];
   $("quizTitle").textContent=cur?"Вопросы: "+refStr(part(cur.k,cur.p)):"Вопросы";
   const key=cur?cur.k+"-"+cur.p:"none";

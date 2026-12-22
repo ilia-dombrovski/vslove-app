@@ -1087,10 +1087,26 @@
   await run("Викторина открывается после чтения и даёт XP за первую попытку", async () => {
     equal(document.querySelectorAll("#quiz .qopt").length, 0);
     equal(element("#quizTitle").textContent,"Вопросы");
+    equal(element("#quizCount").hidden,true);
     mark(1);
     mark(2);
     equal(element("#quizTitle").textContent,"Вопросы: "+app.refOfPlan("spb","nt",0));
     equal(document.querySelector("#quiz .qref"),null);
+    const count=element("#quizCount"), title=element("#quizTitle"), heading=title.parentElement;
+    equal(count.textContent,"ещё 2");
+    equal(count.hidden,false);
+    equal(getComputedStyle(heading).flexWrap,"nowrap");
+    const oldTitle=title.textContent,oldCount=count.textContent,oldWidth=heading.style.width;
+    try {
+      heading.style.width="300px";
+      title.textContent="Вопросы: Быт. 8:4–22";
+      count.textContent="ещё 133";
+      const r=document.createRange();r.selectNodeContents(title);
+      equal(r.getClientRects().length,1);
+      const a=title.getBoundingClientRect(),b=count.getBoundingClientRect();
+      equal(a.right<=b.left&&b.right<=heading.getBoundingClientRect().right+1,true);
+    } finally {heading.style.width=oldWidth;title.textContent=oldTitle;count.textContent=oldCount}
+
     const root=document.documentElement, previous=root.getAttribute("data-theme");
     try {
       for(const [theme,color] of [["light","rgb(133, 82, 13)"],["dark","rgb(243, 202, 121)"]]){
