@@ -270,6 +270,7 @@
 .gmodal .gline{font-size:.86rem;color:#a9b0d6}
 .gmodal .gfl{margin-left:auto;text-align:center;font-weight:700;color:#7e86b8}.gmodal .gfl.on{color:#ffb020}
 .gmodal .gacts{display:flex;gap:8px;margin-top:10px}.gmodal .gacts .gbtn{flex:1}
+.gmodal .gcard>.globe-friend-action{width:100%;margin-top:8px;min-height:44px}
 .gmodal .gppl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .gmodal .gcard[hidden]{display:none}
 .gmodal .gcx{position:sticky;top:0;float:right;z-index:2;margin:-2px -4px 4px 10px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:#222a55;color:#eef0fa;font-size:1rem;line-height:1;cursor:pointer;display:grid;place-items:center}
@@ -731,6 +732,11 @@
       else if (p.rel === "friend") acts.append(Object.assign(btn("✓ Вы друзья"), { disabled: true }));
       const pr = btn(p.rel === "me" ? "Мой профиль" : "Профиль"); pr.addEventListener("click", () => opts && opts.onProfile && opts.onProfile(p.id)); acts.append(pr);
       cd.append(acts);
+      const action = p.rel === "friend" && opts?.friendAction?.(p);
+      if (action) {
+        action.classList.add("globe-friend-action");
+        cd.append(action);
+      }
       // скрыть себя с глобуса — в своей карточке («Я»)
       if (p.rel === "me" && opts && opts.onToggle) {
         const on = !!opts.visible, tb = btn(on ? "Скрыть меня с глобуса" : "Показать меня на глобусе");

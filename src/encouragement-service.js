@@ -1,3 +1,11 @@
+// Shared eligibility for profile, friends list and globe; keep sending rules unchanged.
+export function friendEncouragementKind({friend, classic, sameSex, readToday, canCheer, canInvite, cheerOnly}){
+  if (!friend || classic || !sameSex || readToday) return null;
+  if (canCheer) return "cheer";
+  if (!cheerOnly && canInvite) return "invite";
+  return null;
+}
+
 export function createEncouragementService({KIND,lsGet,lsSet,O,F,db,fLit,fProfileReadToday,getProfile,setProfile,getRef,getMe,myName,myPhoto}){
   const sentMap = (kind) => { try { return JSON.parse(lsGet(KIND[kind].key) || "{}"); } catch (e) { return {}; } };
   // кому я отправил сегодня: этот браузер + профиль (чтобы лимит работал на всех устройствах)
@@ -24,6 +32,8 @@ export function createEncouragementService({KIND,lsGet,lsSet,O,F,db,fLit,fProfil
 
   async function sendMsg(uid, i, kind) {
     const K = KIND[kind], day = O().today();
+    if (sentToday(uid, kind)) { O().toast(K.again); return false; }
+    if (left(kind) === 0) { O().toast(K.full); return false; }
     const data = { from: getMe().uid, name: String(myName() || "Друг").slice(0, 60), photo: myPhoto(), msg: i, day, at: F.serverTimestamp() };
     if (kind !== "cheer") data.kind = kind;
     const suffix = { invite: "_inv", conf: "_conf", confjoin: "_cjoin" }[kind] || "";
