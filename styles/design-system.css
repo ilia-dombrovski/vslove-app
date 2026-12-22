@@ -1,6 +1,7 @@
 /* One visual language for UI chrome. Illustrated books, shelves, gems, and
    the reading/completion animations deliberately keep their own geometry. */
 :root {
+  font-size:106.25%;
   /* A single type family for headings, body copy, controls and SVG labels. */
   --body: "Alegreya", Georgia, "Times New Roman", serif;
   --display: var(--body);
@@ -15,6 +16,7 @@
 }
 
 /* Shared typography: hierarchy is expressed through size and weight, not a second font. */
+body {font-size:1rem}
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) { --ui-question: #f3ca79; }
 }
@@ -279,8 +281,8 @@ body[data-page="home"] #groupCard .grp .rgnext {
 #quizTitle {
   flex:1;
   min-width:0;
-  font-size:clamp(.95rem,4.4vw,1.25rem);
-  font-size:clamp(.95rem,5.1cqw,1.25rem);
+  font-size:clamp(.95rem,4.65vw,1.25rem);
+  font-size:clamp(.95rem,5.35cqw,1.25rem);
   overflow-wrap:anywhere;
   text-wrap:wrap;
 }
@@ -295,3 +297,30 @@ body[data-page="home"] #groupCard .grp .rgnext {
   color:var(--ui-question);
   font-weight:600;
 }
+
+/* Enlarge fixed-size reading labels as well, without enlarging the art. */
+body[data-page="home"] .scroll-pair .scroll-ink .scroll-ref :is(.name,.reading-segment-link),
+body[data-page="home"] .scroll-pair .single-testament-scrolls .scroll-ink .scroll-ref :is(.name,.reading-segment-link) {
+  font-size:clamp(16px,4.25vw,19px);
+}
+.scroll-ink {font-size:12.75px}
+.scroll-ink .scroll-pace {font-size:13.8px}
+.scroll-pair:not(.single-scroll) .scroll-next-caption {font-size:clamp(12.75px,3.4vw,14.875px)}
+body .reader-mode-choice strong,body .gem-current-test-label,
+body :is(.fsinput,.vin,.vwords) {font-size:1rem}
+body :is(.reader-mode-choice small,.reader-mode-sheet > .hint,.reader-mode-menu-sub) {font-size:.8125rem}
+body :is(.gem-current-test-hint,.gem-possible-hint,.fsrow .fsnote) {font-size:.75rem}
+body .gem-current-test-progress {font-size:1.125rem}
+#path :is(.pnode text,.pweek,.pname,.pless,.pplanflag text,.cpath .cpn,.cpath .cpst,.cpath .cpi) {font-size:11.7px}
+#path :is(.pname.small,.cpath .pname.small,.cpath .cpl) {font-size:10.1px}
+#path .pinit {font-size:14.875px}
+#path :is(.pstart .pstartsub,.pplanflag .pplansub) {font-size:11.15px}
+#path :is(.pstart text,.pmore text,.pnote text,.cpath .cpft) {font-size:12.75px}
+
+/* Larger shelf lettering in the original plank line boxes. */
+.bplank > b {line-height:13.248px;letter-spacing:.045em}
+.bplank > span {line-height:17.28px;letter-spacing:.025em}
+.lib-compact .bplank > b {line-height:11.96px}
+.lib-compact .bplank > span {line-height:15.6px}
+.lib .bplank.has-cycle > b,.shelf-cycle,.shelf-ornament {line-height:14.08px}
+.shelf-book-cycle {line-height:11.68px}

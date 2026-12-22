@@ -1087,6 +1087,8 @@
   await run("Викторина открывается после чтения и даёт XP за первую попытку", async () => {
     equal(document.querySelectorAll("#quiz .qopt").length, 0);
     equal(element("#quizTitle").textContent,"Вопросы");
+    equal(getComputedStyle(document.documentElement).fontSize,"17px");
+    equal(getComputedStyle(document.body).fontSize,"17px");
     equal(element("#quizCount").hidden,true);
     mark(1);
     mark(2);
