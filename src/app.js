@@ -309,7 +309,12 @@ function renderReadingSchedule(grid,S,primary){
     const date=primary?planDate(view.shown):add(S.start,view.shown);
     const current=today();
     const labelText=view.finished?"Завершено":date<current?"Догнать":date>current?"Заранее":"Сегодня";
-    ink.append(el("div","scroll-status"+(view.finished?" positive":date<current?" negative":""),labelText));
+    const status=el("div","scroll-status scroll-progress-line"+(view.finished?" positive":delta<0?" negative":delta>0?" positive":""),labelText);
+    if(!view.finished&&delta){
+      status.append(document.createTextNode(" "+fmtAhead(delta)+" "+daysWord(Math.abs(delta))));
+      if(Math.abs(delta)>=100)status.classList.add("long-pace");
+    }
+    ink.append(status);
     if(x.book){
       const link=readingLeaf(x,"tlink scroll-ref");link.append(...leafRefs(x));ink.append(link);
     }
@@ -319,11 +324,14 @@ function renderReadingSchedule(grid,S,primary){
         return !!item.book&&!(st.read||[]).includes(n)&&!(st.skip||[]).includes(n);
       });
       if(nextIndex>=0){
-        const nextRef=refStr(passage(nextIndex));
-        if(nextRef){const hint=el("div","scroll-next-caption");hint.append(el("span","scroll-next-label","Следующий: "),el("span","scroll-next-reference",nextRef));ink.append(hint)}
+        const nextPart=passage(nextIndex);
+        const hint=el("div","scroll-next-caption");
+        const nextLink=readingLeaf(nextPart,"tlink scroll-ref scroll-next-reference");
+        nextLink.append(...leafRefs(nextPart));
+        hint.append(el("span","scroll-next-label","Следующий: "),nextLink);
+        ink.append(hint);
       }
     }
-    ink.append(el("div","scroll-pace"+(delta<0?" negative":delta>0?" positive":""),view.finished?"Все отрывки":delta?fmtAhead(delta)+" "+daysWord(Math.abs(delta)):"По плану"));
     // One Testament: two matching scrolls, today's passage and the next one.
     // The next unread passage becomes the left scroll after marking; no second
     // Testament or second progress track is created.
