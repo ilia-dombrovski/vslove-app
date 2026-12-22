@@ -495,20 +495,18 @@ function quizRes(id){
 }
 const CHECK_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const CROSS_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
-/* questions for every read passage, oldest first; answered today stay visible */
-let quizShow=6;
-function quizCard(k,p){
-  const q=QUIZ[p]&&QUIZ[p][k], id=k+"-"+p, ki=KEYS.indexOf(k);
+function quizCard(item){
+  const {q,id,seed}=item;
   const card=el("div","qcard");card.dataset.id=id;
   card.append(el("div","qtext",q[0]));
   const res=quizRes(id), solved=!!(res&&res.ok), wrong=(res&&res.wrong)||[], opts=el("div","qopts");
-  shuffled([q[1],q[2],q[3]],p*2+ki+1).forEach(o=>{
+  shuffled([q[1],q[2],q[3]],seed).forEach(o=>{
     const b=el("button","qopt");b.type="button";
     const mark=el("span","qmark");b.append(el("span",null,o),mark);
     if(solved&&o===q[1]){b.classList.add("right");mark.innerHTML=CHECK_SVG}
     if(wrong.includes(o)){b.classList.add("wrong");mark.innerHTML=CROSS_SVG}
     if(solved||wrong.includes(o))b.disabled=true;
-    else b.addEventListener("click",()=>answerQuiz(k,p,o,q));
+    else b.addEventListener("click",()=>answerQuiz(item,o));
     opts.append(b);
   });
   card.append(opts);
@@ -518,11 +516,24 @@ function quizCard(k,p){
 let quizPinned=null, quizTimer=null; // answered question stays 2 s, then the next one takes its place
 function pendingQuiz(){
   const items=[];
-  KEYS.forEach(k=>state[k].read.forEach(p=>{
-    if(!(QUIZ[p]&&QUIZ[p][k]))return;
-    const r=quizRes(k+"-"+p); if(!r||!r.ok)items.push({k,p});
+  KEYS.forEach((k,ki)=>state[k].read.forEach(p=>{
+    const q=QUIZ[p]?.[k],id=k+"-"+p;
+    if(q&&!quizRes(id)?.ok)items.push({k,p,q,id,seed:p*2+ki+1});
   }));
-  return items.sort((a,b)=>a.p-b.p||KEYS.indexOf(a.k)-KEYS.indexOf(b.k));
+  items.sort((a,b)=>a.p-b.p||KEYS.indexOf(a.k)-KEYS.indexOf(b.k));
+  if(!SCHED.spb||!Object.keys(QCH).length)return items;
+  // Use the same chapter coverage as diamonds, but keep independent answers.
+  const solved=Object.keys(state.quiz).filter(id=>quizRes(id)?.ok);
+  const chapters=chapterQuestions(gemReadCoverage(),new Set(solved));
+  if(chapters.length){
+    // Mix in chapters even if the reader has a long backlog of passage questions.
+    const first=2-solved.length%3;
+    chapters.forEach((item,i)=>{
+      item.seed=item.chap.c*13+item.chap.book.length;
+      items.splice(first+i*3,0,item);
+    });
+  }
+  return items;
 }
 function renderQuiz(){
   if(!state.quiz)state.quiz={};
@@ -532,11 +543,11 @@ function renderQuiz(){
   count.hidden=!items.length;
   count.setAttribute("aria-label","Осталось вопросов: "+items.length);
   const cur=quizPinned||items[0];
-  $("quizTitle").textContent=cur?"Вопросы: "+refStr(part(cur.k,cur.p)):"Вопросы";
-  const key=cur?cur.k+"-"+cur.p:"none";
+  $("quizTitle").textContent=cur&&!cur.chap?"Вопросы: "+refStr(part(cur.k,cur.p)):"Вопросы";
+  const key=cur?.id||"none";
   const fresh=box.dataset.cur!==key; box.dataset.cur=key; box.textContent="";
   if(!cur){const any=state.nt.read.length+state.ot.read.length;box.append(el("p","hint",any?"Все вопросы отвечены. Новый вопрос появится после следующего прочитанного отрывка.":"Вопросы появятся после того, как вы прочитаете отрывок."));return}
-  const card=quizCard(cur.k,cur.p); if(fresh)card.classList.add("qin"); box.append(card);
+  const card=quizCard(cur); if(fresh)card.classList.add("qin"); box.append(card);
 }
 function quizReaction(id,ok){
   const card=document.querySelector('#quiz .qcard[data-id="'+id+'"]'); if(!card)return;
@@ -548,15 +559,15 @@ function quizReaction(id,ok){
   if(ok){const r=card.getBoundingClientRect();burst(r.left+r.width/2,r.top+40,36)}
   setTimeout(()=>{v.hidden=true},1800);
 }
-function answerQuiz(k,p,pick,q){
-  const id=k+"-"+p, prev=quizRes(id)||{ok:false,first:false,wrong:[]};
+function answerQuiz(item,pick){
+  const {id,q}=item, prev=quizRes(id)||{ok:false,first:false,wrong:[]};
   if(prev.ok||prev.wrong.includes(pick))return;
   const ok=pick===q[1], firstTry=prev.wrong.length===0;
   const next={ok,first:ok&&firstTry,wrong:ok?prev.wrong:prev.wrong.concat([pick])};if(ok)next.d=today();
   state.quiz[id]=next;
   if(next.first)state.xp+=XP_QUIZ;
   vibrate(ok?[40,30,40]:[160]);
-  if(ok){clearTimeout(quizTimer);quizPinned={k,p};quizTimer=setTimeout(()=>{quizPinned=null;renderQuiz()},2000)}
+  if(ok){clearTimeout(quizTimer);quizPinned=item;quizTimer=setTimeout(()=>{quizPinned=null;renderQuiz()},2000)}
   save();render();quizReaction(id,ok);
 
   checkAwards();
@@ -1133,6 +1144,17 @@ function gemReadCoverage(){
 function chaptersDone(read=gemReadCoverage()){
   let count=0;for(const b of BOOKS)for(let c=1;c<=b.v.length;c++)if(read(b.a,String(c)))count++;return count;
 }
+function chapterQuestions(read,used){
+  const out=[];
+  for(const b of BOOKS)for(let c=1;c<=b.v.length;c++){
+    const key=b.t+"|"+b.a+"|"+c,id=read.id?read.id("3-"+key,[b.a]):"3-"+key,q=QCH[key];
+    if(!q||used.has(id)||!read(b.a,String(c)))continue;
+    const near=[];for(let d=-4;d<=4;d++){const x=c+d;if(d&&x>=1&&x<=b.v.length)near.push(x)}
+    const w=shuffled(near,c*7+b.a.length).slice(0,2);
+    if(w.length===2)out.push({id,b:3,chap:{book:b.a,c},q:[q,"Глава "+c,"Глава "+w[0],"Глава "+w[1]]});
+  }
+  return out;
+}
 function gemPool(read=gemReadCoverage()){
   const used=new Set(state.gems.used),out=[];
   for(let p=0;p<PLAN_SPB.length;p++){
@@ -1146,13 +1168,7 @@ function gemPool(read=gemReadCoverage()){
       }
     }
   }
-  for(const b of BOOKS)for(let c=1;c<=b.v.length;c++){
-    const key=b.t+"|"+b.a+"|"+c,id=read.id?read.id("3-"+key,[b.a]):"3-"+key,q=QCH[key];
-    if(!q||used.has(id)||!read(b.a,String(c)))continue;
-    const near=[];for(let d=-4;d<=4;d++){const x=c+d;if(d&&x>=1&&x<=b.v.length)near.push(x)}
-    const w=shuffled(near,c*7+b.a.length).slice(0,2);
-    if(w.length===2)out.push({id,b:3,chap:{book:b.a,c},q:[q,"Глава "+c,"Глава "+w[0],"Глава "+w[1]]});
-  }
+  out.push(...chapterQuestions(read,used));
   out.push(...gemMatchPool(GEM_MATCH_VERSES,v=>read(v.book,v.cv),used,read.id));
   return out;
 }

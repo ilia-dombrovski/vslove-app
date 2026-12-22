@@ -1164,6 +1164,24 @@
     window.ogSetPage("plan");equal([...document.querySelectorAll("#schedList .slcompact-title")].some(x=>x.textContent===def.name),false);
   });
 
+  await run("Вопрос по главе без ссылки появляется только после последнего стиха",()=>{
+    const s={...app.fresh(),planChosen:true};
+    s.ot.read=[0,1];s.quiz={"ot-0":{ok:true},"ot-1":{ok:true}};
+    app.setState(s);
+    equal(document.querySelector("#quiz .qcard"),null);
+    s.ot.read.push(2);s.quiz["ot-2"]={ok:true};app.setState(s);
+    const id="3-ot|Быт.|1";
+    equal(element("#quizTitle").textContent,"Вопросы");
+    equal(element("#quiz .qtext").textContent,window.QCH["ot|Быт.|1"]);
+    equal(element("#quizCount").textContent,"ещё 1");
+    equal(document.querySelectorAll("#quiz .qopt").length,3);
+    equal(document.querySelector("#quiz a, #quiz .qref"),null);
+    const wrong=[...document.querySelectorAll("#quiz .qopt")].find(b=>b.textContent!=="Глава 1");
+    wrong.click();
+    equal(app.getState().quiz[id].wrong.length,1);
+    equal(app.getState().gems.used,[]);
+  });
+
   await run("Викторина открывается после чтения и даёт XP за первую попытку", async () => {
     equal(document.querySelectorAll("#quiz .qopt").length, 0);
     equal(element("#quizTitle").textContent,"Вопросы");
