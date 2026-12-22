@@ -305,13 +305,13 @@
 <link rel="stylesheet" href="styles/design-system.css?v=20261222-larger-flame">
 <script src="src/reading-statistics.js?v=20261205-statistics"></script>
 <script src="src/verse-knowledge.js?v=20261216-compact-verse-knowledge"></script>
-<script src="src/app.js?v=20261222-scroll-pace-links"></script>
+<script src="src/app.js?v=20261222-tap-scroll"></script>
 <script src="src/reading-groups.js?v=20261222-instant-group-undo"></script>
 <script src="globe.js?v=20261222-globe-encouragement"></script>
 <script type="module" src="auth.js?v=20261222-globe-encouragement" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261222184200";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261222185300";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
@@ -399,9 +399,6 @@ body[data-page="home"] .reading-hero-shell .hero.withpace .streak-word{font-size
 body[data-page="home"] .reading-hero-shell .hero-sub{font-size:0.9775rem}
 body[data-page="home"] .reading-hero-shell .pacebar.inhero .pacetitle{font-size:0.897rem}
 body[data-page="home"] .reading-hero-shell .pacebar.inhero .pacepill{font-size:1.012rem}
-body[data-page="home"] .reading-schedule-title{font-size:1.2995rem}
-body[data-page="home"] .reading-testament-head .reading-schedule-title{font-size:clamp(0.9545rem,4.462vw,1.2075rem)}
-body[data-page="home"] .scroll-pair .reading-testament-head .reading-schedule-title{font-size:1.2075rem}
 body[data-page="home"] .reading-actions :is(.vbtn,.xmapbtn){font-size:0.8395rem}
 body[data-page="home"] .scroll-pair .scroll-ink{font-size:14.6625px}
 body[data-page="home"] .scroll-pair .scroll-ink .scroll-pace{font-size:15.87px}
@@ -420,17 +417,19 @@ body[data-page="home"] .scroll-pair .scroll-next-caption{white-space:normal;over
 body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn{height:auto;min-height:44px;overflow-wrap:anywhere}
 @media(max-width:360px){body[data-page="home"] .reading-actions :is(.vbtn,.xmapbtn){font-size:.782rem}}
 /* A single progress line leaves room for both passage links. */
-body[data-page="home"] .app .reading-testament-head .reading-schedule-title{
- font-size:clamp(15px,4.2vw,17px);line-height:1.22
+body[data-page="home"] #app{--schedule-heading-size:clamp(15px,4.2vw,17px)}
+body[data-page="home"] #app .reading-schedule-title,
+body[data-page="home"] #app .reading-schedule-title>span:last-child,
+body[data-page="home"] #app .grp .rgtitle h2{
+ font:700 var(--schedule-heading-size)/1.22 var(--body);white-space:normal;
+ text-wrap:balance;overflow-wrap:anywhere;-webkit-text-size-adjust:100%
 }
-body[data-page="home"] .app .reading-testament-head .reading-schedule-title>span:last-child{
- font-size:inherit;line-height:inherit;white-space:normal;text-wrap:balance
-}
+body[data-page="home"] .scroll-tappable{cursor:pointer;touch-action:manipulation}
 body[data-page="home"] .scroll-pair .scroll-ink:has(>.scroll-progress-line){
  container-type:inline-size;width:100%;box-sizing:border-box
 }
 body[data-page="home"] .scroll-pair .scroll-ink>.scroll-progress-line{
- white-space:nowrap;line-height:1.15;transform:none;margin:0;
+ white-space:nowrap;line-height:1.15;transform:translateY(-5px);margin:0;
  font-size:13px;font-size:min(15px,10.3cqi);letter-spacing:-.02em
 }
 body[data-page="home"] .scroll-pair .scroll-ink>.long-pace{font-size:min(14px,9.3cqi)}
@@ -446,7 +445,7 @@ body[data-page="home"] .scroll-pair .scroll-ink:has(.scroll-next-caption) .scrol
  min-height:24px;line-height:1.2
 }
 body[data-page="home"] .scroll-pair:not(.single-scroll) .scroll-next-caption{
- pointer-events:auto;flex-wrap:nowrap;gap:1px;width:100%;box-sizing:border-box;padding:0;
+ pointer-events:none;flex-wrap:nowrap;gap:1px;width:100%;box-sizing:border-box;padding:0;
  margin:2px 0 0;overflow:visible
 }
 body[data-page="home"] .scroll-pair .scroll-next-label{font-size:14px;line-height:1.15}
