@@ -1,6 +1,9 @@
 /* One visual language for UI chrome. Illustrated books, shelves, gems, and
    the reading/completion animations deliberately keep their own geometry. */
 :root {
+  /* A single type family for headings, body copy, controls and SVG labels. */
+  --display: var(--body);
+  --ui-question: #85520d;
   --ui-card-radius: 16px;
   --ui-control-radius: 12px;
   --ui-sheet-radius: 20px;
@@ -10,9 +13,13 @@
   --ui-control-outline: 1px;
 }
 
-/* Typography: display face for headings, body face for controls and data. */
-h1,h2,.fsheet h2,.rgsheet h2 {
-  font-family: var(--display);
+/* Shared typography: hierarchy is expressed through size and weight, not a second font. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --ui-question: #f3ca79; }
+}
+:root[data-theme="dark"] { --ui-question: #f3ca79; }
+h1,h2,.fsheet h2,.rgsheet h2,.npcard h2 {
+  font-family: var(--body);
   font-weight: 700;
 }
 body :where(button,input,select,textarea) {font-family:var(--body)}
@@ -268,4 +275,10 @@ body[data-page="home"] #groupCard .grp .rgnext {
 }
 #quizCount {
   white-space:nowrap;
+}
+
+/* Separate the prompt from the title and answer choices without adding a box. */
+#quizCard #quiz .qtext {
+  color:var(--ui-question);
+  font-weight:600;
 }
