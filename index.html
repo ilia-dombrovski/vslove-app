@@ -364,11 +364,11 @@ body[data-page="home"] .reading-book-spread .reading-book-leaf .sub,body[data-pa
 body[data-page="home"] .reading-book-spread>.reading-book-leaf .reading-page-check{top:0;right:0;font-weight:600}
 body[data-page="home"] .reading-multi-leaf .reading-segment-link{font-weight:500}
 body[data-page="home"] .reading-book-page:not(.scroll-page) .scroll-mark-actions>.tbtn{font-weight:700;box-shadow:none;border-radius:12px}
-body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn:not(.done):not(.armed):not(.reading-confirmed-today):not(:disabled){background:#dfa45b;color:#302316}
-body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn:is(.armed,.reading-confirmed-today,.done){background:#58c786;color:#123b25}
-body[data-page="home"] .scroll-page .scroll-mark-actions>.tbtn:is(.armed,.reading-confirmed-today,.done){box-shadow:0 3px 0 #258351}
+body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn:not(.done):not(.armed):not(.reading-confirmed-today):not(:disabled){background:#ff8a33;color:#fff;box-shadow:0 3px 0 #99531f}
+body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn:is(.armed,.reading-confirmed-today,.done){background:#3fcf8a;color:#fff;box-shadow:0 3px 0 #267c53}
+
 body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn.armed{animation:reading-green-confirm 1s ease-in-out infinite}
-@keyframes reading-green-confirm{0%,100%{outline:3px solid transparent;outline-offset:2px}50%{outline:3px solid #58c786;outline-offset:2px}}
+@keyframes reading-green-confirm{0%,100%{outline:3px solid transparent;outline-offset:2px}50%{outline:3px solid #3fcf8a;outline-offset:2px}}
 @media(prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn.armed{animation:none}}
 body[data-page="home"] .reading-book-page .undolink,body[data-page="home"] .reading-ahead-hint{font-weight:400}
 body[data-page="home"] #groupCard .rgttl h2,body[data-page="home"] #groupCard .rgtitle h2,body[data-page="home"] #groupCard .rgfirebtn b{font-weight:700}
@@ -387,6 +387,19 @@ body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(.scro
 body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(.scroll-mark-actions>.tbtn.done)).reading-next-active .reading-book-spread>.reading-book-preview:not(.reading-book-end){--active-leaf-outline:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cg%20transform%3D%22translate(100%200)%20scale(-1%201)%22%3E%3Cpath%20d%3D%22M99%2014.5%20C77%206.7%2047%204.2%2024%205.7%20Q7%206.7%207%2023%20V73%20Q7%2088%2024%2089.5%20C52%2089.5%2080%2088.5%2099%2094%20Z%22%20fill%3D%22none%22%20stroke%3D%22%2352b8ff%22%20stroke-opacity%3D%22.62%22%20stroke-width%3D%222.4%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M99%2014.5%20C77%206.7%2047%204.2%2024%205.7%20Q7%206.7%207%2023%20V73%20Q7%2088%2024%2089.5%20C52%2089.5%2080%2088.5%2099%2094%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23e1faff%22%20stroke-width%3D%22.95%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
 body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(.scroll-mark-actions>.tbtn.done)):not(.reading-next-active) .reading-book-spread>.reading-book-active:active::after,body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(.scroll-mark-actions>.tbtn.done)).reading-next-active .reading-book-spread>.reading-book-preview:not(.reading-book-end):active::after{filter:drop-shadow(0 0 5px #69a8ff)}
 body[data-page="home"] .reading-book-spread>.reading-book-leaf:focus-visible{outline:2px solid #6aaaff;outline-offset:-3px}
+
+/* Gem menu only, keeping quiz layouts independent. */
+.gem-menu-sheet .gem-menu-head h2{font-size:clamp(1.2rem,5.3vw,1.35rem)}
+.gem-menu-sheet .gem-section-copy h3{font-size:1.16rem}
+.gem-menu-sheet .gem-section-copy p{font-size:.85rem}
+.gem-menu-sheet .gem-four .lstep>span{font-size:clamp(.78rem,3.55vw,.87rem)}
+.gem-menu-sheet.gems .gem-four .lstep b{font-size:1.16rem}
+.gem-menu-sheet.gems .gem-actions .gem-small-action,.gem-menu-sheet .gem-small-action,.gem-menu-sheet .gem-help summary{font-size:.91rem}
+.gem-menu-sheet .knowledge-stage-copy b{font-size:clamp(.91rem,4.1vw,1rem)}
+.gem-menu-sheet .knowledge-stage-copy small{font-size:.8rem}
+.gem-menu-sheet .knowledge-stage-copy{overflow-wrap:anywhere}
+.gem-menu-sheet .knowledge-stage-amount{font-size:.96rem}
+@media(max-width:360px){.gem-menu-sheet .gem-ruby-section .ruby-stage-hint{flex-wrap:wrap}}
 </style>
 </body>
 </html>
