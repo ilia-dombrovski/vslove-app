@@ -1893,7 +1893,7 @@
     const status=()=>element("#xCards .scroll-ink:not(.scroll-old) .scroll-status").textContent;
     const paceColor=()=>getComputedStyle(element("#xCards .scroll-ink:not(.scroll-old) .scroll-status")).color;
     equal(status(),"Догнать −2 дня");
-    equal(paceColor(),"rgb(255, 136, 126)");
+    equal(paceColor(),"rgb(255, 86, 92)");
     window.ogPlanMark(id);equal(status(),"Догнать −1 день");
     window.ogPlanMarkNext(id);equal(status(),"Сегодня");
     window.ogPlanMarkNext(id);equal(status(),"Заранее");
