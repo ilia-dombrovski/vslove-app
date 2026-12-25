@@ -311,7 +311,7 @@
 <script type="module" src="auth.js?v=20261222-profile-rubies" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261225124900";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261225131500";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
@@ -521,7 +521,7 @@ body[data-page="home"] .scroll-pair .bible-card-title{
 body[data-page="home"] .scroll-pair .scroll-ink,
 body[data-page="home"] .scroll-pair .scroll-ink .scroll-status,
 body[data-page="home"] .scroll-pair .scroll-ink .scroll-next-caption{color:#bac2dd}
-body[data-page="home"] .scroll-pair .scroll-ink .scroll-status.negative{color:#ff887e;font-weight:800}
+body[data-page="home"] .scroll-pair .scroll-ink .scroll-status.negative{color:#ff565c;font-weight:800}
 body[data-page="home"] .scroll-pair .scroll-ink .scroll-status.positive{color:var(--reading-gain);font-weight:800}
 body[data-page="home"] .scroll-pair .scroll-ink .scroll-ref :is(.name,.reading-segment-link){color:#82b8ff;text-decoration:none}
 body[data-page="home"] .scroll-pair .scroll-ink .scroll-ref :is(.name,.reading-segment-link)::after{filter:brightness(0) invert(80%)}
