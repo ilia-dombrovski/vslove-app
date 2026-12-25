@@ -193,10 +193,6 @@ function mountReadingSpread(page,view,active,preview,next,button,completed){
 }
 function mountReadingActions(page,view,btn,lastRef,onUndo){
   const marks=el("div","scroll-mark-actions"+(view.doneToday?" has-undo":""));
-  if(btn.classList.contains("nextmark")){
-    const done=el("button","reading-done-mark","Прочитано ✓");
-    done.type="button";done.disabled=true;marks.append(done);
-  }
   marks.append(btn);
   if(view.doneToday){
     const undo=el("button","undolink reading-undo-btn");undo.type="button";
@@ -288,16 +284,14 @@ function renderReadingSchedule(grid,S,primary){
     if(view.finished){btn.disabled=true;btn.classList.add("done")}
     else{
       if(view.doneToday){
-        btn.classList.add("nextmark");
-        const fire=document.createElementNS("http://www.w3.org/2000/svg","svg");
-        fire.setAttribute("viewBox","0 0 64 80");fire.setAttribute("aria-hidden","true");fire.innerHTML=FLAME;
-        btn.append(fire);
+        btn.classList.add("reading-done-mark");
+        btn.textContent="Прочитано ✓";
       }
       else btn.classList.add("nudge");
       const advanced=new Set(todays.map(e=>e.p)).size;
       const step=advanced?"+"+advanced+" "+daysWord(advanced):"";
       if(step){btn.classList.add("has-day-step");btn.append(el("span","reading-day-step",step))}
-      btn.setAttribute("aria-label",readLabel()+" — "+refStr(x)+(step?"; сегодня "+step:""));
+      btn.setAttribute("aria-label",(view.doneToday?"Прочитано. Отметить следующий отрывок":readLabel())+" — "+refStr(x)+(step?"; сегодня "+step:""));
       confirmTap(btn,"Нажмите ещё раз",()=>primary?complete(k,np,btn):xMark(id,k,np,btn));
     }
     if(S.ms){
