@@ -316,7 +316,8 @@ function renderReadingSchedule(grid,S,primary){
     page.classList.add("scroll-page");
     const roll=el("div","bible-roll"),paper=el("div","scroll-paper"),ink=el("div","scroll-ink");
     if(!done&&x.book)roll.classList.add("needs-reading");
-    roll.append(el("i","scroll-rod"),paper,el("i","scroll-rod"));paper.append(ink);
+    if(paired)roll.append(el("div","bible-card-title",label));
+    roll.append(paper);paper.append(ink);
     const date=primary?planDate(view.shown):add(S.start,view.shown);
     const current=today();
     const labelText=view.finished?"Завершено":date<current?"Догнать":date>current?"Заранее":"Сегодня";
@@ -360,7 +361,7 @@ function renderReadingSchedule(grid,S,primary){
         nextInk.append(link);enableScrollTap(nextRoll,link);
       }else nextInk.append(el("div","scroll-pace","Все отрывки"));
       nextPaper.append(nextInk);
-      nextRoll.append(el("i","scroll-rod"),nextPaper,el("i","scroll-rod"));
+      nextRoll.append(nextPaper);
       nextRoll.setAttribute("aria-label",nextIndex<0?"Конец расписания":"Следующий отрывок");
       pair.append(roll,nextRoll);
       page.append(pair);
