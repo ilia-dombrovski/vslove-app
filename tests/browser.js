@@ -1296,8 +1296,8 @@
     const button=()=>page().querySelector(".tbtn");
     const control=()=>page().querySelector(".reading-undo-btn");
     const ring=()=>getComputedStyle(button(),"::after").borderTopStyle;
-    equal(ring(),"solid");
-    equal(getComputedStyle(button(),"::after").borderTopColor,"rgb(139, 222, 255)");
+    equal(ring(),"none");
+    equal(getComputedStyle(button()).animationName,"none");
     const orig=button().textContent;
     const full=button().getBoundingClientRect().width;
     const normalColor="rgb(255, 138, 51)",normalText="rgb(255, 255, 255)",green="rgb(63, 207, 138)",greenText="rgb(255, 255, 255)";
