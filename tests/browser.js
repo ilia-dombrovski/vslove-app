@@ -1297,7 +1297,7 @@
     const control=()=>page().querySelector(".reading-undo-btn");
     const ring=()=>getComputedStyle(button(),"::after").borderTopStyle;
     equal(ring(),"none");
-    equal(getComputedStyle(button()).animationName,"none");
+    if(matchMedia("(prefers-reduced-motion:no-preference)").matches)equal(getComputedStyle(button()).animationName,"nudge");
     const orig=button().textContent;
     const full=button().getBoundingClientRect().width;
     const normalColor="rgb(255, 138, 51)",normalText="rgb(255, 255, 255)",green="rgb(63, 207, 138)",greenText="rgb(255, 255, 255)";
@@ -1308,7 +1308,7 @@
     equal(button().textContent,"Нажмите ещё раз");
     equal(getComputedStyle(button()).backgroundColor,"rgb(255, 255, 255)");
     equal(getComputedStyle(button()).color,"rgb(16, 19, 39)");
-    equal(getComputedStyle(button()).animationName,"none");
+    if(matchMedia("(prefers-reduced-motion:no-preference)").matches)equal(getComputedStyle(button()).animationName,"armpulse");
     await new Promise(resolve=>setTimeout(resolve,4100));
     equal(button().textContent,orig);
     equal(getComputedStyle(button()).backgroundColor,normalColor);
@@ -1318,7 +1318,13 @@
     button().click();
     equal(app.getState().nt.read,[0]);
     equal(ring(),"none");
+    const doneMark=()=>page().querySelector(".reading-done-mark");
+    equal(doneMark().disabled,true);
+    equal(doneMark().textContent,"Прочитано ✓");
     equal(button().firstChild.textContent,orig);
+    equal(!!button().querySelector("svg"),true);
+    equal(getComputedStyle(button()).backgroundColor,normalColor);
+    equal(button().getBoundingClientRect().top>doneMark().getBoundingClientRect().bottom,true);
     equal(button().querySelector(".reading-day-step").textContent,"+1 день");
     const stepStyle=getComputedStyle(button().querySelector(".reading-day-step"));
     equal(stepStyle.color,"rgb(86, 255, 148)");
@@ -1330,11 +1336,11 @@
     equal(stepStyle.textShadow,"none");
     equal(parseInt(stepStyle.fontWeight,10)>=700,true);
     equal(button().getBoundingClientRect().height>=44,true);
-    equal(getComputedStyle(button()).backgroundColor,green);
-    equal(getComputedStyle(button()).color,greenText);
+    equal(getComputedStyle(doneMark()).backgroundColor,green);
+    equal(getComputedStyle(doneMark()).color,greenText);
     equal(button().disabled,false);
     equal(control().getAttribute("aria-label").startsWith("Отменить последнюю отметку:"),true);
-    const left=button().getBoundingClientRect(),right=control().getBoundingClientRect();
+    const left=doneMark().getBoundingClientRect(),right=control().getBoundingClientRect();
     equal(Math.round(right.width),44);
     equal(Math.round(right.height),44);
     equal(left.height>=44 && left.height<=50,true);
@@ -1347,11 +1353,11 @@
     equal(button().textContent,"Нажмите ещё раз");
     button().click();
     equal(app.getState().nt.read,[0,1]);
-    equal(getComputedStyle(button()).backgroundColor,green);
+    equal(getComputedStyle(doneMark()).backgroundColor,green);
     equal(button().querySelector(".reading-day-step").textContent,"+2 дня");
     control().click();
     equal(app.getState().nt.read,[0]);
-    equal(getComputedStyle(button()).backgroundColor,green);
+    equal(getComputedStyle(doneMark()).backgroundColor,green);
     equal(button().querySelector(".reading-day-step").textContent,"+1 день");
     equal(!!control(),true);
     control().click();
@@ -1374,7 +1380,7 @@
     equal(card().querySelector(".bible-roll.needs-reading"),null);
     equal(card().querySelector(".reading-undo-btn").title,"Отменить последнюю отметку");
     equal(card().querySelector(".reading-book-page").classList.contains("reading-page-turn"),!window.OgonekProgressVisual.reduceReadingMotion());
-    const markBounds=card().querySelector(".tbtn").getBoundingClientRect(),undoBounds=card().querySelector(".reading-undo-btn").getBoundingClientRect();
+    const markBounds=card().querySelector(".reading-done-mark").getBoundingClientRect(),undoBounds=card().querySelector(".reading-undo-btn").getBoundingClientRect();
     equal(Math.abs(markBounds.top+markBounds.height/2-undoBounds.top-undoBounds.height/2)<1,true);
     equal(Math.round(undoBounds.width),44);
     equal(Math.round(undoBounds.height),44);
@@ -1458,7 +1464,7 @@
       equal(paper(),orig);
       equal(card().querySelector(".reading-completed-btn"),null);
       equal(card().querySelectorAll(".tbtn").length,1);
-      const undo=card().querySelector(".reading-undo-btn"),mark=card().querySelector(".tbtn");
+      const undo=card().querySelector(".reading-undo-btn"),mark=card().querySelector(".reading-done-mark");
       equal(undo.offsetWidth,44);equal(undo.offsetHeight,44);
       equal(undo.getBoundingClientRect().left>mark.getBoundingClientRect().right,true);
       equal(card().querySelector(".reading-page-check").textContent,"✓");
