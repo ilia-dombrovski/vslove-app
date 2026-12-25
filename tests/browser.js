@@ -1274,6 +1274,7 @@
     const before=refs();equal(before.length,2);
     const halos=()=>[...document.querySelectorAll("#testaments .bible-roll")].map(r=>getComputedStyle(r,"::before").borderTopStyle==="solid");
     equal(halos(),[true,true]);
+    equal(getComputedStyle(element("#testaments .scroll-ref .name")).textDecorationLine,"underline");
     equal(getComputedStyle(element("#testaments .scroll-ref .name"),"::after").backgroundImage.includes("svg"),true);
     equal(getComputedStyle(element("#testaments .scroll-ink")).rowGap,"3px");
     const roll=element("#testaments .bible-roll"),caption=element("#testaments .scroll-next-caption");
