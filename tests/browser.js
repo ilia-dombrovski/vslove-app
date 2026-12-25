@@ -1319,12 +1319,10 @@
     equal(app.getState().nt.read,[0]);
     equal(ring(),"none");
     const doneMark=()=>page().querySelector(".reading-done-mark");
-    equal(doneMark().disabled,true);
-    equal(doneMark().textContent,"Прочитано ✓");
-    equal(button().firstChild.textContent,orig);
-    equal(!!button().querySelector("svg"),true);
-    equal(getComputedStyle(button()).backgroundColor,normalColor);
-    equal(button().getBoundingClientRect().top>doneMark().getBoundingClientRect().bottom,true);
+    equal(doneMark()===button(),true);
+    equal(button().firstChild.textContent,"Прочитано ✓");
+    equal(page().querySelectorAll(".scroll-mark-actions>button:not(.reading-undo-btn)").length,1);
+    equal(page().querySelector(".nextmark"),null);
     equal(button().querySelector(".reading-day-step").textContent,"+1 день");
     const stepStyle=getComputedStyle(button().querySelector(".reading-day-step"));
     equal(stepStyle.color,"rgb(86, 255, 148)");
