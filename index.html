@@ -305,13 +305,13 @@
 <link rel="stylesheet" href="styles/design-system.css?v=20261222-larger-flame">
 <script src="src/reading-statistics.js?v=20261205-statistics"></script>
 <script src="src/verse-knowledge.js?v=20261216-compact-verse-knowledge"></script>
-<script src="src/app.js?v=20261225-main-button"></script>
+<script src="src/app.js?v=20261225-one-button"></script>
 <script src="src/reading-groups.js?v=20261222-instant-group-undo"></script>
 <script src="globe.js?v=20261222-shared-font"></script>
 <script type="module" src="auth.js?v=20261222-profile-rubies" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261225150200";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261225171500";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
@@ -364,7 +364,7 @@ body[data-page="home"] .reading-book-spread .reading-book-leaf .sub,body[data-pa
 body[data-page="home"] .reading-book-spread>.reading-book-leaf .reading-page-check{top:0;right:0;font-weight:600}
 body[data-page="home"] .reading-multi-leaf .reading-segment-link{font-weight:500}
 body[data-page="home"] .reading-book-page:not(.scroll-page) .scroll-mark-actions>.tbtn{font-weight:700;box-shadow:none;border-radius:12px}
-body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn:not(.done):not(.armed):not(:disabled){background:#ff8a33;color:#fff;box-shadow:0 3px 0 #99531f}
+body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn:not(.done):not(.reading-done-mark):not(.armed):not(:disabled){background:#ff8a33;color:#fff;box-shadow:0 3px 0 #99531f}
 body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn.done{background:#3fcf8a;color:#fff;box-shadow:0 3px 0 #267c53}
 
 body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn.armed{background:#fff;color:#101327;box-shadow:0 3px 0 #aab1c9}
@@ -535,14 +535,12 @@ body[data-page="home"] .scroll-pair:not(.single-scroll) .bible-roll .scroll-pape
 body[data-page="home"] .scroll-pair:not(.single-scroll) .bible-roll .scroll-paper>.scroll-ink{
   padding-block:5px
 }
-.scroll-mark-actions>.reading-done-mark{
+body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn.reading-done-mark:not(.armed){
   grid-area:1/1;min-width:0;min-height:44px;padding:4px 2px;border-radius:12px;
   background:#3fcf8a;color:#fff;box-shadow:0 3px 0 #267c53;opacity:1;
   font-size:clamp(.78rem,3.55vw,1rem);font-weight:700;line-height:1.15;overflow-wrap:anywhere
 }
 .scroll-mark-actions>.reading-undo-btn{grid-area:1/2}
-.scroll-mark-actions>.tbtn.nextmark{grid-column:1/-1;grid-row:2;margin-top:3px}
-.scroll-mark-actions>.nextmark svg{order:-1}
 @media(prefers-reduced-motion:no-preference){
   body[data-page="home"] .scroll-mark-actions>.tbtn.nudge:not(.armed){animation:nudge 1.6s ease-in-out infinite}
   body[data-page="home"] .scroll-mark-actions>.tbtn.armed{animation:armpulse 1s ease-in-out infinite}
