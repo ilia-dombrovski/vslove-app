@@ -93,6 +93,8 @@
       const turning = page();
       equal(turning.classList.contains("reading-page-turn"), true);
       equal(getComputedStyle(turning.querySelector(".scroll-ink")).animationName,"rollIn");
+      const slide=turning.querySelector(".scroll-ink").getAnimations().find(a=>a.animationName==="rollIn");
+      equal(slide.effect.getKeyframes()[0].transform.includes("translateX"),true);
       equal(getComputedStyle(turning.querySelector(".scroll-old")).animationName,"rollOut");
       equal(turning.querySelector(".scroll-old .name").textContent,first);
       equal(element("#testaments .tcard:nth-of-type(2) .scroll-ref .name").textContent,other);
@@ -1889,11 +1891,14 @@
     const id="test-passage-status";
     window.ogPlanAdd({id,name:"Матфей",books:["Мф."],start:"2026-09-26",by:"chapters",amount:1});
     const status=()=>element("#xCards .scroll-ink:not(.scroll-old) .scroll-status").textContent;
+    const paceColor=()=>getComputedStyle(element("#xCards .scroll-ink:not(.scroll-old) .scroll-status")).color;
     equal(status(),"Догнать −2 дня");
+    equal(paceColor(),"rgb(255, 136, 126)");
     window.ogPlanMark(id);equal(status(),"Догнать −1 день");
     window.ogPlanMarkNext(id);equal(status(),"Сегодня");
     window.ogPlanMarkNext(id);equal(status(),"Заранее");
     window.ogPlanMarkNext(id);equal(status(),"Заранее +1 день");
+    equal(paceColor(),"rgb(86, 255, 148)");
     window.ogPlanUndo(id);equal(status(),"Заранее");
     window.ogPlanUndo(id);equal(status(),"Сегодня");
   });
