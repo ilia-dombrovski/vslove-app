@@ -1274,6 +1274,11 @@
     const before=refs();equal(before.length,2);
     const halos=()=>[...document.querySelectorAll("#testaments .bible-roll")].map(r=>getComputedStyle(r,"::before").borderTopStyle==="solid");
     equal(halos(),[true,true]);
+    for(const card of document.querySelectorAll("#testaments .bible-roll")){
+      const edge=getComputedStyle(card,"::before");
+      equal(edge.borderTopColor,"rgb(139, 222, 255)");
+      if(matchMedia("(prefers-reduced-motion:no-preference)").matches)equal(edge.animationName,"scrollHalo");
+    }
     equal(getComputedStyle(element("#testaments .scroll-ref .name")).textDecorationLine,"underline");
     equal(getComputedStyle(element("#testaments .scroll-ref .name"),"::after").backgroundImage.includes("svg"),true);
     equal(getComputedStyle(element("#testaments .scroll-ink")).rowGap,"3px");
@@ -1290,6 +1295,9 @@
     const page=()=>element("#testaments .tcard:first-of-type .scroll-page");
     const button=()=>page().querySelector(".tbtn");
     const control=()=>page().querySelector(".reading-undo-btn");
+    const ring=()=>getComputedStyle(button(),"::after").borderTopStyle;
+    equal(ring(),"solid");
+    equal(getComputedStyle(button(),"::after").borderTopColor,"rgb(139, 222, 255)");
     const orig=button().textContent;
     const full=button().getBoundingClientRect().width;
     const normalColor="rgb(255, 138, 51)",normalText="rgb(255, 255, 255)",green="rgb(63, 207, 138)",greenText="rgb(255, 255, 255)";
@@ -1303,6 +1311,7 @@
     equal(app.getState().nt.read,[]);
     button().click();
     equal(app.getState().nt.read,[0]);
+    equal(ring(),"none");
     equal(button().firstChild.textContent,orig);
     equal(button().querySelector(".reading-day-step").textContent,"+1 день");
     const stepStyle=getComputedStyle(button().querySelector(".reading-day-step"));
