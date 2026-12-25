@@ -326,7 +326,6 @@ function renderReadingSchedule(grid,S,primary){
       status.append(document.createTextNode(" "+fmtAhead(delta)+" "+daysWord(Math.abs(delta))));
       if(Math.abs(delta)>=100)status.classList.add("long-pace");
     }
-    ink.append(status);
     if(x.book){
       const link=readingLeaf(x,"tlink scroll-ref");link.append(...leafRefs(x));ink.append(link);enableScrollTap(roll,link);
     }
@@ -342,6 +341,7 @@ function renderReadingSchedule(grid,S,primary){
         ink.append(hint);
       }
     }
+    ink.append(status);
     // One Testament: two matching scrolls, today's passage and the next one.
     // The next unread passage becomes the left scroll after marking; no second
     // Testament or second progress track is created.
@@ -359,6 +359,7 @@ function renderReadingSchedule(grid,S,primary){
         const link=readingLeaf(nextPart,"tlink scroll-ref");
         link.append(...leafRefs(nextPart));
         nextInk.append(link);enableScrollTap(nextRoll,link);
+        if(delta)nextInk.append(status);
       }else nextInk.append(el("div","scroll-pace","Все отрывки"));
       nextPaper.append(nextInk);
       nextRoll.append(nextPaper);

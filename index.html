@@ -305,13 +305,13 @@
 <link rel="stylesheet" href="styles/design-system.css?v=20261222-larger-flame">
 <script src="src/reading-statistics.js?v=20261205-statistics"></script>
 <script src="src/verse-knowledge.js?v=20261216-compact-verse-knowledge"></script>
-<script src="src/app.js?v=20261225-slide"></script>
+<script src="src/app.js?v=20261225-pace"></script>
 <script src="src/reading-groups.js?v=20261222-instant-group-undo"></script>
 <script src="globe.js?v=20261222-shared-font"></script>
 <script type="module" src="auth.js?v=20261222-profile-rubies" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261225131500";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261225134800";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
@@ -449,11 +449,15 @@ body[data-page="home"] .scroll-pair .scroll-ink:has(>.scroll-progress-line){
  container-type:inline-size;width:100%;box-sizing:border-box
 }
 body[data-page="home"] #app .scroll-pair .scroll-ink>.scroll-progress-line{
- white-space:nowrap;line-height:1.15;transform:none;margin:0 0 8px;
+ white-space:nowrap;line-height:1.15;transform:none;margin:6px 0 0;
  font-size:13px;font-size:min(15px,10.3cqi);letter-spacing:-.02em
 }
-body[data-page="home"] #app .scroll-pair .scroll-ink:not(:has(.scroll-next-caption))>.scroll-progress-line{
- transform:translateY(-4px)
+body[data-page="home"] .reading-hero-shell .hero .streakline{
+ display:flex;flex-flow:column nowrap;align-items:flex-start;gap:2px
+}
+body[data-page="home"] .reading-hero-shell .hero .streak-word{line-height:1.15}
+body[data-page="home"] .single-testament-scrolls .next-bible-roll .scroll-ink:has(.scroll-progress-line){
+ padding-block:8px;gap:5px
 }
 body[data-page="home"] .scroll-pair .scroll-ink>.long-pace{font-size:min(14px,9.3cqi)}
 body[data-page="home"] .scroll-pair:not(.single-scroll) .bible-roll:has(.scroll-next-caption){height:auto}

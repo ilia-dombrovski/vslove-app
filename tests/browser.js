@@ -1277,6 +1277,7 @@
     equal(getComputedStyle(element("#testaments .scroll-ref .name"),"::after").backgroundImage.includes("svg"),true);
     equal(getComputedStyle(element("#testaments .scroll-ink")).rowGap,"3px");
     const roll=element("#testaments .bible-roll"),caption=element("#testaments .scroll-next-caption");
+    equal(roll.querySelector(".scroll-progress-line").getBoundingClientRect().top>=caption.getBoundingClientRect().bottom,true);
     equal(roll.offsetHeight>0 && roll.offsetHeight<=180,true);
     equal(caption.getBoundingClientRect().bottom<=roll.getBoundingClientRect().bottom+1,true);
     mark(2);equal(halos(),[true,false]);equal(refs()[0],before[0]);equal(refs()[1]!==before[1],true);
@@ -1393,6 +1394,7 @@
       equal(flame.clientHeight,layoutHeight);
     } finally {flame.style.removeProperty("scale")}
     const page=element("#testaments .scroll-page");
+    equal(element("#streakWord").getBoundingClientRect().top>=streak.getBoundingClientRect().bottom,true);
     equal(page.querySelector(".bible-roll").offsetHeight,138);
 
     equal(parseFloat(getComputedStyle(page.querySelector(".tbtn")).minHeight)>=44,true);
@@ -1878,7 +1880,7 @@
     equal(getComputedStyle(grid).borderTopColor,"rgba(0, 0, 0, 0)");
     equal([...grid.querySelectorAll(".tcard")].every(c=>getComputedStyle(c).borderTopWidth==="0px"),true);
     equal(Math.round(grid.getBoundingClientRect().width),Math.round(element("#testaments").getBoundingClientRect().width));
-    const statuses=()=>[...document.querySelectorAll("#xCards .scroll-ink:not(.scroll-old) .scroll-status")].map(s=>s.textContent);
+    const statuses=()=>[...document.querySelectorAll("#xCards .scroll-ink:not(.scroll-old) .scroll-progress-line")].map(s=>s.textContent);
     equal(statuses(),["Сегодня","Сегодня"]);
     window.ogPlanMark("test-shared-frame");
     equal(statuses(),["Заранее","Заранее"]);
@@ -1890,9 +1892,10 @@
   await run("Свиток показывает дату непрочитанного отрывка при отставании",()=>{
     const id="test-passage-status";
     window.ogPlanAdd({id,name:"Матфей",books:["Мф."],start:"2026-09-26",by:"chapters",amount:1});
-    const status=()=>element("#xCards .scroll-ink:not(.scroll-old) .scroll-status").textContent;
-    const paceColor=()=>getComputedStyle(element("#xCards .scroll-ink:not(.scroll-old) .scroll-status")).color;
+    const status=()=>element("#xCards .scroll-ink:not(.scroll-old) .scroll-progress-line").textContent;
+    const paceColor=()=>getComputedStyle(element("#xCards .scroll-ink:not(.scroll-old) .scroll-progress-line")).color;
     equal(status(),"Догнать −2 дня");
+    equal(element("#xCards .next-bible-roll .scroll-progress-line").previousElementSibling.classList.contains("scroll-ref"),true);
     equal(paceColor(),"rgb(255, 86, 92)");
     window.ogPlanMark(id);equal(status(),"Догнать −1 день");
     window.ogPlanMarkNext(id);equal(status(),"Сегодня");
