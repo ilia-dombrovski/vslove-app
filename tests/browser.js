@@ -830,7 +830,8 @@
     equal(element("#testaments .tbtn").firstChild.textContent, "Прочитал");
     equal(element("#howReadLabel").textContent, "Прочитал");
     mark(1);
-    equal(element("#testaments .tbtn").firstChild.textContent, "Прочитал");
+    equal(element("#testaments .tbtn").firstChild.textContent, "Прочитано ✓");
+      equal(element("#testaments .tbtn.nudge").firstChild.textContent, "Прочитал");
   });
 
   await run("Вход, пол в профиле и выход сразу обновляют подписи", () => {
@@ -855,16 +856,20 @@
         for (const selector of labels) equal(element(selector).textContent, label);
       }
       mark(1);
-      equal(element("#testaments .tbtn").firstChild.textContent, "Прочитал");
+      equal(element("#testaments .tbtn").firstChild.textContent, "Прочитано ✓");
+      equal(element("#testaments .tbtn.nudge").firstChild.textContent, "Прочитал");
       window.ogGenderLocal("f");
-      equal(element("#testaments .tbtn").firstChild.textContent, "Прочитала");
+      equal(element("#testaments .tbtn").firstChild.textContent, "Прочитано ✓");
+      equal(element("#testaments .tbtn.nudge").firstChild.textContent, "Прочитала");
       logged = false;
       window.ogRefresh();
-      equal(element("#testaments .tbtn").firstChild.textContent, "Прочитал");
+      equal(element("#testaments .tbtn").firstChild.textContent, "Прочитано ✓");
+      equal(element("#testaments .tbtn.nudge").firstChild.textContent, "Прочитал");
       equal(element("#howReadLabel").textContent, "Прочитал");
       logged = true;
       window.__ogResetGender();
-      equal(element("#testaments .tbtn").firstChild.textContent, "Прочитал");
+      equal(element("#testaments .tbtn").firstChild.textContent, "Прочитано ✓");
+      equal(element("#testaments .tbtn.nudge").firstChild.textContent, "Прочитал");
     } finally {
       window.ogGroupsNet(null);
       delete window.ogAuthInfo;
@@ -1319,12 +1324,10 @@
     equal(app.getState().nt.read,[0]);
     equal(ring(),"none");
     const doneMark=()=>page().querySelector(".reading-done-mark");
-    equal(doneMark().disabled,true);
-    equal(doneMark().textContent,"Прочитано ✓");
-    equal(button().firstChild.textContent,orig);
-    equal(!!button().querySelector("svg"),true);
-    equal(getComputedStyle(button()).backgroundColor,normalColor);
-    equal(button().getBoundingClientRect().top>doneMark().getBoundingClientRect().bottom,true);
+    equal(doneMark()===button(),true);
+    equal(button().firstChild.textContent,"Прочитано ✓");
+    equal(page().querySelectorAll(".scroll-mark-actions>button:not(.reading-undo-btn)").length,1);
+    equal(page().querySelector(".nextmark"),null);
     equal(button().querySelector(".reading-day-step").textContent,"+1 день");
     const stepStyle=getComputedStyle(button().querySelector(".reading-day-step"));
     equal(stepStyle.color,"rgb(86, 255, 148)");
