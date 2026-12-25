@@ -1302,7 +1302,10 @@
     equal(button().firstChild.textContent,orig);
     equal(button().querySelector(".reading-day-step").textContent,"+1 день");
     const stepStyle=getComputedStyle(button().querySelector(".reading-day-step"));
-    equal(stepStyle.color,"rgb(255, 244, 199)");
+    equal(stepStyle.color,"rgb(86, 255, 148)");
+    const dayRect=button().querySelector(".reading-day-step").getBoundingClientRect();
+    equal(dayRect.top>button().getBoundingClientRect().bottom,true);
+    equal(dayRect.bottom<=button().parentElement.getBoundingClientRect().bottom+1,true);
     equal(stepStyle.backgroundColor,"rgba(0, 0, 0, 0)");
     equal(stepStyle.webkitTextStrokeWidth,"0px");
     equal(stepStyle.textShadow,"none");
