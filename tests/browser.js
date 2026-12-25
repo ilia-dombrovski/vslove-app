@@ -830,7 +830,8 @@
     equal(element("#testaments .tbtn").firstChild.textContent, "Прочитал");
     equal(element("#howReadLabel").textContent, "Прочитал");
     mark(1);
-    equal(element("#testaments .tbtn").firstChild.textContent, "Прочитал");
+    equal(element("#testaments .tbtn").firstChild.textContent, "Прочитано ✓");
+      equal(element("#testaments .tbtn.nudge").firstChild.textContent, "Прочитал");
   });
 
   await run("Вход, пол в профиле и выход сразу обновляют подписи", () => {
@@ -855,16 +856,20 @@
         for (const selector of labels) equal(element(selector).textContent, label);
       }
       mark(1);
-      equal(element("#testaments .tbtn").firstChild.textContent, "Прочитал");
+      equal(element("#testaments .tbtn").firstChild.textContent, "Прочитано ✓");
+      equal(element("#testaments .tbtn.nudge").firstChild.textContent, "Прочитал");
       window.ogGenderLocal("f");
-      equal(element("#testaments .tbtn").firstChild.textContent, "Прочитала");
+      equal(element("#testaments .tbtn").firstChild.textContent, "Прочитано ✓");
+      equal(element("#testaments .tbtn.nudge").firstChild.textContent, "Прочитала");
       logged = false;
       window.ogRefresh();
-      equal(element("#testaments .tbtn").firstChild.textContent, "Прочитал");
+      equal(element("#testaments .tbtn").firstChild.textContent, "Прочитано ✓");
+      equal(element("#testaments .tbtn.nudge").firstChild.textContent, "Прочитал");
       equal(element("#howReadLabel").textContent, "Прочитал");
       logged = true;
       window.__ogResetGender();
-      equal(element("#testaments .tbtn").firstChild.textContent, "Прочитал");
+      equal(element("#testaments .tbtn").firstChild.textContent, "Прочитано ✓");
+      equal(element("#testaments .tbtn.nudge").firstChild.textContent, "Прочитал");
     } finally {
       window.ogGroupsNet(null);
       delete window.ogAuthInfo;
