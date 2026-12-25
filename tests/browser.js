@@ -1291,7 +1291,7 @@
     element("#testaments .tcard:nth-of-type(2) .undolink").click();equal(refs(),before);equal(halos(),[true,true]);
   });
 
-  await run("После подтверждения кнопка делится на Прочитал и квадратную отмену справа",()=>{
+  await run("После подтверждения кнопка делится на Прочитал и квадратную отмену справа",async()=>{
     const page=()=>element("#testaments .tcard:first-of-type .scroll-page");
     const button=()=>page().querySelector(".tbtn");
     const control=()=>page().querySelector(".reading-undo-btn");
@@ -1306,7 +1306,13 @@
     equal(control(),null);
     button().click();
     equal(button().textContent,"Нажмите ещё раз");
-    equal(getComputedStyle(button()).backgroundColor,green);
+    equal(getComputedStyle(button()).backgroundColor,"rgb(255, 255, 255)");
+    equal(getComputedStyle(button()).color,"rgb(16, 19, 39)");
+    equal(getComputedStyle(button()).animationName,"none");
+    await new Promise(resolve=>setTimeout(resolve,4100));
+    equal(button().textContent,orig);
+    equal(getComputedStyle(button()).backgroundColor,normalColor);
+    button().click();
     equal(control(),null);
     equal(app.getState().nt.read,[]);
     button().click();
@@ -1337,7 +1343,8 @@
     equal(Math.round(right.right-left.left),Math.round(full));
     equal(element("#testaments .tcard:nth-of-type(2)").querySelector(".reading-undo-btn"),null);
     button().click();
-    equal(getComputedStyle(button()).backgroundColor,green);
+    equal(getComputedStyle(button()).backgroundColor,"rgb(255, 255, 255)");
+    equal(button().textContent,"Нажмите ещё раз");
     button().click();
     equal(app.getState().nt.read,[0,1]);
     equal(getComputedStyle(button()).backgroundColor,green);
