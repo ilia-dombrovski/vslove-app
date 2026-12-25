@@ -311,7 +311,7 @@
 <script type="module" src="auth.js?v=20261222-profile-rubies" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261222214800";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261225121800";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
@@ -408,7 +408,27 @@ body[data-page="home"] .reading-book-spread .reading-book-leaf .name{font-size:c
 body[data-page="home"] .reading-book-spread .reading-book-leaf .label{font-size:0.828rem}
 body[data-page="home"] .reading-book-spread .reading-book-leaf :is(.sub,.mst){font-size:0.9085rem}
 body[data-page="home"] .scroll-mark-actions>.tbtn{font-size:1.012rem}
-body[data-page="home"] .reading-book-page .tbtn .reading-day-step{font-size:0.92rem}
+/* Keep today's count below the button and the undo control aligned. */
+body[data-page="home"] .reading-book-page .scroll-mark-actions:has(>.has-day-step){
+  padding-bottom:calc(1.2rem + 9px);
+  box-sizing:border-box;
+}
+body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn.has-day-step{
+  position:relative;
+  overflow:visible;
+}
+body[data-page="home"] .reading-book-page .tbtn .reading-day-step{
+  position:absolute;
+  top:calc(100% + 9px);
+  left:50%;
+  transform:translateX(-50%);
+  margin:0;
+  color:#56ff94;
+  font-size:1rem;
+  line-height:1.2;
+  font-weight:800;
+  pointer-events:none;
+}
 body[data-page="home"] #quizCard .qtext{font-size:1.3225rem}
 body[data-page="home"] #noPlanCard{font-size:1.15rem}
 body[data-page="home"] .scroll-pair .reading-testament-head .reading-schedule-title>span:last-child{font-size:inherit;white-space:normal}
