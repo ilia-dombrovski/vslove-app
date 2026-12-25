@@ -305,13 +305,13 @@
 <link rel="stylesheet" href="styles/design-system.css?v=20261222-larger-flame">
 <script src="src/reading-statistics.js?v=20261205-statistics"></script>
 <script src="src/verse-knowledge.js?v=20261216-compact-verse-knowledge"></script>
-<script src="src/app.js?v=20261222-profile-rubies"></script>
+<script src="src/app.js?v=20261225-slide"></script>
 <script src="src/reading-groups.js?v=20261222-instant-group-undo"></script>
 <script src="globe.js?v=20261222-shared-font"></script>
 <script type="module" src="auth.js?v=20261222-profile-rubies" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261225121800";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261225124900";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
@@ -423,7 +423,7 @@ body[data-page="home"] .reading-book-page .tbtn .reading-day-step{
   left:50%;
   transform:translateX(-50%);
   margin:0;
-  color:#56ff94;
+  color:var(--reading-gain);
   font-size:1rem;
   line-height:1.2;
   font-weight:800;
@@ -500,6 +500,38 @@ body[data-page="home"] .reading-book-leaf .mspage-box{
 .gem-menu-sheet .knowledge-stage-copy{overflow-wrap:anywhere}
 .gem-menu-sheet .knowledge-stage-amount{font-size:.96rem}
 @media(max-width:360px){.gem-menu-sheet .gem-ruby-section .ruby-stage-hint{flex-wrap:wrap}}
+body[data-page="home"]{--reading-gain:#56ff94}
+
+/* Bible cards: slide only the passages, keeping the controls stationary. */
+@keyframes rollIn{from{transform:translateX(var(--roll-offset,100%));opacity:.3}to{transform:translateX(0);opacity:1}}
+@keyframes rollOut{from{transform:translateX(0);opacity:1}to{transform:translateX(calc(-1 * var(--roll-offset,100%)));opacity:.3}}
+body[data-page="home"] .scroll-pair .bible-roll{
+  padding:0;filter:none;background:#1a2039;border-radius:16px;overflow:hidden;
+  box-shadow:inset 0 0 0 1px #39425f
+}
+body[data-page="home"] .scroll-pair .bible-roll.needs-reading::before{
+  inset:0;border:1px solid #649ce4;border-radius:inherit;box-shadow:none;animation:none
+}
+body[data-page="home"] .scroll-pair .scroll-rod,
+body[data-page="home"] .scroll-pair .scroll-paper::after{display:none}
+body[data-page="home"] .scroll-pair .scroll-paper{background:linear-gradient(#26315333,transparent)}
+body[data-page="home"] .scroll-pair .bible-card-title{
+  padding:7px 4px 0;text-align:center;color:#eef0fc;font-size:1rem;font-weight:700;line-height:19px
+}
+body[data-page="home"] .scroll-pair .scroll-ink,
+body[data-page="home"] .scroll-pair .scroll-ink .scroll-status,
+body[data-page="home"] .scroll-pair .scroll-ink .scroll-next-caption{color:#bac2dd}
+body[data-page="home"] .scroll-pair .scroll-ink .scroll-status.negative{color:#ff887e;font-weight:800}
+body[data-page="home"] .scroll-pair .scroll-ink .scroll-status.positive{color:var(--reading-gain);font-weight:800}
+body[data-page="home"] .scroll-pair .scroll-ink .scroll-ref :is(.name,.reading-segment-link){color:#82b8ff;text-decoration:none}
+body[data-page="home"] .scroll-pair .scroll-ink .scroll-ref :is(.name,.reading-segment-link)::after{filter:brightness(0) invert(80%)}
+body[data-page="home"] .scroll-pair:not(.single-scroll) .bible-roll .scroll-paper,
+body[data-page="home"] .scroll-pair:not(.single-scroll) .bible-roll .scroll-paper>.scroll-ink:not(.scroll-old){
+  height:auto;min-height:112px
+}
+body[data-page="home"] .scroll-pair:not(.single-scroll) .bible-roll .scroll-paper>.scroll-ink{
+  padding-block:5px
+}
 </style>
 </body>
 </html>
