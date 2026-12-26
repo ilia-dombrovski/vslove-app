@@ -354,3 +354,19 @@ font-family:var(--body);font-size:1.0625rem;border-color:transparent;border-radi
 :is(#schedule,#scheduleDraftCard,.plans) :is(.btn,.btn-main,.pitem,.pbook-c,.pday,.wopt,.pfield input,.pnrow input,.rnrow input){border-radius:var(--ui-control-radius);border-width:1px}
 :is(#schedule,#scheduleDraftCard,.plans) :is(.btn,.pitem,.pbook-c,.pday,.wopt):not(.on,.active,.selected,.armed,.need,.church-active,[aria-pressed="true"]){border-color:transparent}
 .plans .psheet{border-radius:20px}
+
+/* Bible book picker only. */
+:is(#schedule,#scheduleDraftCard,.plans) .pbchips > .pbook-c {
+  font-size:1rem;
+  line-height:1.25;
+  min-height:40px;
+  max-width:100%;
+  overflow-wrap:anywhere;
+  padding:7px 10px;
+  color:var(--ink);
+  border:1px solid color-mix(in srgb,var(--ink) 44%,transparent);
+}
+:is(#schedule,#scheduleDraftCard,.plans) .pbchips > .pbook-c.on {
+  border-color:var(--c);
+  box-shadow:inset 0 0 0 1px var(--c);
+}
