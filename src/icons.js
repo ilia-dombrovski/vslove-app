@@ -2,6 +2,8 @@ window.OgonekIcons = (function(){
 /* icons */
 /* ---------- Иконки в стиле огонька: плоские, двухцветные, с мягкой тенью снизу ---------- */
 const ICO={
+ stats:'<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="7" y="7" width="50" height="50" rx="12" fill="#263951"/><rect x="15" y="34" width="9" height="15" rx="3" fill="#ff9a3c"/><rect x="28" y="25" width="9" height="24" rx="3" fill="#68a8ff"/><rect x="41" y="15" width="9" height="34" rx="3" fill="#3ecb82"/><path d="M14 52h37" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/></svg>',
+ readerClassic:'<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 15C24 9 13 9 5 13v38c9-4 19-4 27 2 8-6 18-6 27-2V13c-8-4-19-4-27 2Z" fill="#94643f"/><path d="M32 15C24 9 15 9 9 12v34c8-3 15-2 23 3V15Z" fill="#fff3d9"/><path d="M32 15c8-6 17-6 23-3v34c-8-3-15-2-23 3V15Z" fill="#e8d8b7"/><path d="M32 16v33M15 22h11m-11 7h11m-11 7h8m15-14h11m-11 7h11m-11 7h8" stroke="#ad9374" stroke-width="2.3" stroke-linecap="round" fill="none"/><path d="M44 11h6v15l-3-3-3 3Z" fill="#c68e2b"/></svg>',
  user:'<svg viewBox="0 0 64 64"><circle cx="32" cy="21" r="12" fill="#ff9a3c"/><path fill="#ff7a1a" d="M9 58c0-13 10-23 23-23s23 10 23 23z"/><path d="M26 16a8 8 0 0 1 9-4" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".45"/></svg>',
  bell:'<svg viewBox="0 0 64 64"><rect x="29" y="3" width="6" height="8" rx="3" fill="#e8a520"/><path fill="#ffc53d" d="M32 8c-11 0-19 9-19 20v12l-6 8h50l-6-8V28c0-11-8-20-19-20z"/><path fill="#e8a520" d="M7 48h50v3a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3z"/><circle cx="32" cy="57" r="5" fill="#ff7a1a"/><path d="M21 28a11 11 0 0 1 7-11" stroke="#fff" stroke-width="3.5" stroke-linecap="round" fill="none" opacity=".5"/></svg>',
  exit:'<svg viewBox="0 0 64 64"><rect x="9" y="6" width="30" height="52" rx="4" fill="#8a72f0"/><path fill="#6b4fd8" d="M9 10l18 6v44l-14-2a4 4 0 0 1-4-4z"/><circle cx="22" cy="35" r="2.5" fill="#ffc53d"/><path d="M35 32h21m-8-8 8 8-8 8" stroke="#e5484d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
@@ -33,5 +35,14 @@ Object.assign(ICO,{
  compass:'<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="#2a3a66"/><circle cx="32" cy="32" r="22" fill="#e8eef6"/><path fill="#ff5b3b" d="M32 12l7 20H25z"/><path fill="#6b7a90" d="M32 52l-7-20h14z"/><circle cx="32" cy="32" r="4" fill="#2a3a66"/></svg>'
 });
 const EMBLEMS=["book","flame","sun","mount","tree","sprout","wheat","star","lamp","drop","heart","scroll"];
-return {ICO,EMBLEMS};
+// Overflow emblems stay stable across devices even after the standard palette is exhausted.
+function iconSvg(key){
+  if(typeof key!=="string")return "";
+  if(Object.prototype.hasOwnProperty.call(ICO,key))return ICO[key];
+  const m=/^autoBible([1-9][0-9]{0,8})$/.exec(key);if(!m)return "";
+  const n=Number(m[1]),h=Math.round(n*137.508)%360;
+  const text=String(n),size=text.length>3?12:text.length>2?15:21;
+  return '<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="7" y="6" width="50" height="52" rx="12" fill="hsl('+h+' 48% 39%)"/><path d="M32 17c-7-5-14-5-20-2v21c7-3 13-2 20 2 7-4 13-5 20-2V15c-6-3-13-3-20 2z" fill="#fff3d9"/><path d="M32 17v21" stroke="#ad9374" stroke-width="2"/><text x="32" y="52" text-anchor="middle" fill="#fff" font-size="'+size+'" font-family="system-ui,sans-serif" font-weight="700">'+text+'</text></svg>';
+}
+return {ICO,EMBLEMS,iconSvg};
 })();

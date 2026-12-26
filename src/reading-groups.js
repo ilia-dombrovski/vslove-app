@@ -636,7 +636,8 @@ $c.addEventListener("click",e=>{
   if(g==="join")return join();
 });
 /* вход из вкладки «Расписания» */
-window.ogFireList=()=>FIRES.map(f=>{G=f;return {code:f.code,name:f.name,n:joined().length,inv:invited().length,size:MAX(),own:f.owner==="me",what:planDesc(f.plan)}});
+window.ogFireList=()=>{const keep=G;try{return FIRES.map(f=>{G=f;return {code:f.code,name:f.name,n:joined().length,inv:invited().length,size:MAX(),own:f.owner==="me",what:planDesc(f.plan)}})}finally{G=keep}};
+window.ogFireEdit=code=>{if(pick(code)&&G.owner==="me")setup(true)};
 window.ogFireMenu=code=>{if(pick(code))menu()};
 window.ogFireNew=()=>{if(!DEMO&&!NET){O().toast("Войдите через Google (кнопка вверху), чтобы создать группу");const b=document.getElementById("loginTop");if(b&&!b.hidden)b.click();return}setup(false)};
 window.ogFireInfo=()=>FIRES.length?{n:FIRES.length}:null;

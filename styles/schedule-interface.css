@@ -241,3 +241,116 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 @keyframes ptrring{0%{opacity:.9;transform:scale(.9)}100%{opacity:0;transform:scale(1.25)}}
 @keyframes ptrglow{0%,100%{box-shadow:0 0 0 0 rgba(255,122,26,0)}50%{box-shadow:0 0 0 6px rgba(255,122,26,.25)}}
 @media (prefers-reduced-motion:reduce){.ptrdot,.ptrtip,.bntip,.bn.need::before,.pact.ptr,.bsbtn.ptr,.umitem.ptr::after,.bsbtn.ptr::after{animation:none!important}}
+
+/* Ready-made church plan is always visible, including when already enabled. */
+.wopt.church-option{border-color:color-mix(in srgb,var(--ok) 55%,var(--line));align-items:center}
+.wopt.church-option.church-active{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 7%,var(--surface));opacity:1;cursor:default;box-shadow:none}
+.wopt.church-option .ptxt>.church-status{color:var(--ok);font-weight:700;font-size:.84rem;margin-top:3px}
+
+/* Compact schedule list: actions first, details only on demand. */
+#schedList .slcompact-add{display:grid;gap:8px;margin:0 0 16px}
+#schedList .sladd-action{display:flex;align-items:center;gap:10px;min-height:52px;width:100%;margin:0;padding:11px 12px;border:1px dashed color-mix(in srgb,var(--flame) 65%,var(--line));border-radius:11px;background:transparent;color:var(--flame);font:inherit;font-weight:700;font-size:1rem;text-align:left;cursor:pointer}
+#schedList .sladd-plus{font-size:1.5rem;line-height:1;width:24px;text-align:center;flex:none}
+#schedList .slcompact{border-radius:12px;margin:0 0 6px;border-color:var(--line);background:var(--bg)}
+#schedList .slcompact.slmain{border-color:color-mix(in srgb,var(--flame) 55%,var(--line))}
+#schedList .slcompact .slrow{display:grid;grid-template-columns:34px minmax(0,1fr) 16px 21px;align-items:center;gap:10px;min-height:56px;padding:10px 11px;border:0;border-radius:12px;background:transparent;color:var(--ink);font:inherit;position:static;box-shadow:none;width:100%}
+#schedList .slcompact .slrow>.ico,#schedList .slgroup-summary>.ico{display:grid;place-items:center;width:33px;height:33px;min-width:0;flex:none}
+#schedList .slcompact .slrow>.ico svg,#schedList .slgroup-summary>.ico svg{display:block;width:100%;height:100%}
+#schedList .slcompact-title{display:block;font-weight:700;font-size:1.02rem;line-height:1.35;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+#schedList .slcompact-mainmark{color:var(--flame);font-size:.83rem;line-height:1}
+#schedList .slcompact-mainmark.empty{visibility:hidden}
+#schedList .slcompact .slrow .sgo,#schedList .slgroup-summary .sgo{display:grid;place-items:center;width:20px;height:24px;border-radius:0;background:transparent;box-shadow:none;color:var(--muted)}
+#schedList .slcompact .slrow .sgo svg,#schedList .slgroup-summary .sgo svg{width:15px;height:15px}
+#schedList .slcompact.open .slrow .sgo,#schedList .slgroup-compact[open] .sgo{transform:rotate(90deg)}
+#schedList .slcompact-overview{display:flex;align-items:center;gap:9px;padding:8px 12px;border-top:1px solid var(--line)}
+#schedList .slcompact-detail{flex:1;min-width:0;display:grid;gap:4px}
+#schedList .slcompact-detail .stl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#schedList .slcompact-detail .ssub{font-size:.82rem;color:var(--muted)}
+#schedList .slcompact-detail .stoday{display:flex;flex-wrap:wrap;gap:4px;margin:0}
+#schedList .slmain-label{font-size:.72rem;color:var(--flame);font-weight:700}
+#schedList .slcompact-setmain{display:block;margin:4px 12px 8px auto;padding:7px 12px}
+#schedList .slcompact .slft{padding:9px 12px}
+#schedList .slcompact #schedDet{border-radius:0 0 12px 12px}
+#schedList .slgroup-compact{border:1px solid var(--line);border-radius:12px;background:var(--bg);margin-bottom:6px;overflow:hidden}
+#schedList .slgroup-summary{display:grid;grid-template-columns:34px minmax(0,1fr) 21px;align-items:center;gap:10px;padding:10px 11px;min-height:56px;cursor:pointer;list-style:none}
+#schedList .slgroup-summary::-webkit-details-marker{display:none}
+#schedList .slgroup-detail{padding:10px 12px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:.84rem;color:var(--muted)}
+
+/* Separate personal plans, group plans, and collapsed personal drafts. */
+#schedList .slsection-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 2px 8px;font-family:var(--body);font-size:1rem;font-weight:700;line-height:1.35;color:var(--ink)}
+#schedList .slsection-count{font-family:var(--body);font-size:.8rem;color:var(--muted);font-weight:600}
+#schedList .slsection-groups{border-top:1px solid var(--line);padding-top:15px;margin-top:18px}
+#schedList .slgroup-actions{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+#schedList .slgroup-actions .btn{flex:1 1 120px;min-height:44px}
+.sldrafts{border:1px solid var(--line);border-radius:12px;background:var(--bg);margin-top:14px;min-width:0}
+.sldrafts-summary{display:grid;grid-template-columns:minmax(0,1fr) auto 20px;align-items:center;gap:10px;padding:12px;min-height:52px;list-style:none;cursor:pointer}
+.sldrafts-summary::-webkit-details-marker{display:none}
+.sldrafts-title{font-size:1rem;font-weight:700;line-height:1.3}
+.sldrafts-count{color:var(--muted);font-size:.82rem}
+.sldrafts-summary .sgo{display:grid;place-items:center;width:20px;height:24px}
+.sldrafts-summary .sgo svg{width:16px;height:16px}
+.sldrafts[open]>.sldrafts-summary .sgo{transform:rotate(90deg)}
+.sldrafts-body{border-top:1px solid var(--line);padding:8px;display:grid;gap:8px}
+.sldraft-row{border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px;min-width:0}
+.sldraft-name{display:flex;align-items:center;gap:9px;min-width:0}
+.sldraft-name>.ico{display:grid;place-items:center;width:30px;height:30px;flex:none}
+.sldraft-name>.ico svg{width:100%;height:100%}
+.sldraft-text{min-width:0;display:grid;gap:2px;overflow-wrap:anywhere}
+.sldraft-text small{color:var(--muted);font-size:.8rem}
+.sldraft-controls{display:flex;flex-wrap:wrap;gap:6px}
+.sldraft-controls .btn{flex:1 1 110px;min-height:44px;font-size:.85rem}
+.sldraft-controls .sldraft-delete{color:#e5484d}
+
+/* Match the standalone Calendar accordion, with draft contents inside. */
+#scheduleDraftCard .foldhead h2{min-width:0;overflow-wrap:normal}
+#scheduleDraftBody{gap:8px}
+#scheduleDraftBody .sldraft-row{background:var(--bg)}
+
+/* A right-side vertical pointer, outside the scrolling content and above it. */
+.plans .psheet.plan-guide-editor{box-sizing:border-box;padding-right:42px}
+.plans .plan-scroll-guide{position:absolute;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;width:32px;padding:9px 5px;border:1px solid #ff9a3c;border-radius:12px;background:#ff8a32;color:#171321;box-shadow:0 3px 12px #0005;font:inherit;font-weight:700;cursor:pointer;touch-action:manipulation}
+.plans .plan-scroll-guide[hidden]{display:none!important}
+.plans .plan-scroll-label{writing-mode:vertical-rl;font-size:12px;line-height:1.15;white-space:nowrap}
+.plans .plan-scroll-icon{display:block;width:21px;height:25px;flex:none}
+.plans .plan-scroll-icon svg{display:block;width:100%;height:100%}
+.plans .plan-scroll-guide:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+/* Whole-Bible selection is a genuine button, not an overlay on two tabs. */
+.ptest.ptest-select{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.ptest-select .pt-full{grid-column:1/-1}
+.ptest-select .pchip{min-width:0;margin:0;padding:9px 5px}
+.classic-plan-preview{display:flex;align-items:center;gap:8px;min-width:0;margin-bottom:5px}
+.classic-plan-preview .ico{display:block;width:28px;height:28px;flex:0 0 28px}
+.classic-plan-preview .ico svg{display:block;width:100%;height:100%}
+.classic-plan-preview b{min-width:0;overflow-wrap:anywhere}
+:is(#schedule,#scheduleDraftCard,.plans){
+  --body: "Alegreya", Georgia, "Times New Roman", serif;
+  --display: var(--body);
+  --ui-card-radius: 16px;
+  --ui-control-radius: 12px;
+  --ui-sheet-radius: 20px;
+  --ui-divider: color-mix(in srgb, var(--line) 55%, transparent);
+  --ui-selected: color-mix(in srgb, var(--link) 14%, var(--bg));
+  --ui-accent-fill: color-mix(in srgb, var(--flame) 12%, var(--bg));
+  --ui-control-outline: 1px;
+font-family:var(--body);font-size:1.0625rem;border-color:transparent;border-radius:var(--ui-card-radius)
+}
+/* Schedule lists: primary state is shown by the existing star and a soft
+   tint, rather than a second rectangle around the entire schedule. */
+#schedList :is(.slcompact,.slgroup-compact) {
+  border-color:transparent;
+  border-radius:var(--ui-control-radius);
+}
+#schedList .slcompact.slmain {
+  border-color:transparent;
+  background:var(--ui-accent-fill);
+}
+#schedList .sladd-action {
+  border:1px solid transparent;
+  border-radius:var(--ui-control-radius);
+  background:var(--ui-accent-fill);
+}
+#schedList :is(.slcompact-overview,.slgroup-detail,.slsection-groups) {border-color:var(--ui-divider)}
+#scheduleDraftBody .sldraft-row {border-color:transparent;border-radius:var(--ui-control-radius)}
+:is(#schedule,#scheduleDraftCard,.plans) :is(.btn,.btn-main,.pitem,.pbook-c,.pday,.wopt,.pfield input,.pnrow input,.rnrow input){border-radius:var(--ui-control-radius);border-width:1px}
+:is(#schedule,#scheduleDraftCard,.plans) :is(.btn,.pitem,.pbook-c,.pday,.wopt):not(.on,.active,.selected,.armed,.need,.church-active,[aria-pressed="true"]){border-color:transparent}
+.plans .psheet{border-radius:20px}
