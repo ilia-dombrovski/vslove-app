@@ -460,6 +460,16 @@ async function main() {
     if (canInvite(d)) return actionButton(uid, d, "invite");
     return null;
   }
+  function compactFriendAction(uid, d) {
+    if (!me || !d || !myFriends.includes(uid) || d.privacy?.activity || myProfile?.privacy?.activity ||
+        !sameSex(d) || profileReadToday(d, uid, O().today()) || !canCheer(d)) return null;
+    const action = actionButton(uid, d, "cheer");
+    const sent = sentToday(uid, "cheer"), full = !sent && left("cheer") === 0;
+    action.lastChild.textContent = sent ? "Отправлено ✓" : full ? "Лимит" : "Воодушевить";
+    action.setAttribute("aria-label", (sent ? KIND.cheer.done : full ? KIND.cheer.full : KIND.cheer.btn) + " · " + (d.name || "Друг"));
+    action.title = sent ? KIND.cheer.done : full ? KIND.cheer.full : KIND.cheer.btn;
+    return action;
+  }
   function bookSvg() {
     const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true");
@@ -601,7 +611,7 @@ async function main() {
     const mid = el("div"); mid.style.minWidth = "0";
     mid.append(el("div", "fname", isMe ? "Вы" : (d.name || "Читатель")));
     const lit = profileReadToday(d, isMe ? me.uid : uid, t);
-    fKeys(d).forEach((k) => {
+    if(!d.privacy?.activity)fKeys(d).forEach((k) => {
       const line = el("div", "fline");
       const readToday = d[k + "Last"] === t;
       line.append(el("span", null, fShort(d, k) + ": " + (fDone(d, k) ? "пройден" : fRef(d, k))));
@@ -609,13 +619,28 @@ async function main() {
       mid.append(line);
     });
     const right = el("div", "fstreak");
-    right.append(flameSvg(lit), el("span", null, String(d.streak || 0)), ...fKeys(d).map((k) => el("span", "fahead", fShort(d, k) + " " + fmtAhead(fLiveAhead(d, k, t)))));
-    row.append(av, mid, right);
-    const act = !isMe && myFriends.includes(uid) && friendAction(uid, d); if (act) row.append(act);
-    row.tabIndex = 0; row.setAttribute("role", "button");
-    row.title = isMe ? "Мой профиль" : "Открыть профиль";
-    row.addEventListener("click", () => openProfile(isMe ? "me" : uid));
-    row.addEventListener("keydown", (e) => { if (e.key === "Enter") openProfile(isMe ? "me" : uid); });
+    right.append(flameSvg(lit), el("span", null, String(d.streak || 0)));
+    right.setAttribute("aria-label", "Серия: " + (d.streak || 0) + " " + O().daysWord(d.streak || 0));
+    row.append(av, mid);if(!d.privacy?.streak)row.append(right);
+    // Keep the compact action separate from the profile's keyboard target.
+    const action = !isMe && compactFriendAction(uid, d);
+    const open = () => openProfile(isMe ? "me" : uid);
+    const title = isMe ? "Мой профиль" : "Открыть профиль";
+    row.title = title;
+    row.addEventListener("click", (e) => { if (!e.target.closest("button")) open(); });
+    if (action) {
+      row.classList.add("friend-with-cheer");
+      row.setAttribute("role", "group");
+      mid.tabIndex = 0; mid.setAttribute("role", "button"); mid.setAttribute("aria-label", title + " · " + (d.name || "Читатель"));
+      mid.addEventListener("keydown", (e) => { if(e.key === "Enter" || e.key === " "){e.preventDefault();open();} });
+      const side = el("div", "friend-cheer-side");
+      row.append(side);
+      if (!d.privacy?.streak) side.append(right);
+      side.append(action);
+    } else {
+      row.tabIndex = 0; row.setAttribute("role", "button");
+      row.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+    }
     return row;
   }
 
@@ -978,7 +1003,31 @@ async function main() {
     if (isMe && edit) { const ta = sheet.querySelector("textarea"); if (ta) { ta.scrollIntoView({ block: "center" }); if (!ta.value) ta.focus(); } }
   }
 
-  let allOpen = false, allTab = "friends";
+  let allOpen = false, allTab = "friends", inlineTab = "friends";
+  const inlineReadersActive = () => inlineTab === "readers" && document.body.dataset.page === "friends";
+  const readersActive = () => allOpen || inlineReadersActive();
+  function selectInlineTab(tab) {
+    inlineTab = tab;
+    const showReaders = tab === "readers";
+    $("friendsTab").setAttribute("aria-pressed", String(!showReaders));
+    $("friendsAll").setAttribute("aria-pressed", String(showReaders));
+    $("friendsList").hidden = showReaders;
+    const directory = $("friendsDirectory");
+    directory.hidden = !showReaders;
+    if (showReaders && me) {
+      if (!directory.firstElementChild) directory.append(readerDirectory(true));
+      if (inlineReadersActive()) startReaders();
+      updateReaderList();
+    } else {
+      if (!allOpen) stopReaders();
+      if (me) renderFriendPanel($("friendsList"), false);
+    }
+  }
+  window.addEventListener("vslove:section-page", ({detail}) => {
+    if (!me) return;
+    if (detail === "friends" && inlineTab === "readers") { startReaders(); updateReaderList(); }
+    else if (!allOpen) stopReaders();
+  });
   let readerUnsub = null, readerRows = [], readerState = "idle", readerSearch = "", readerHasCache = false, readerSignature = "", readerLoadTimer = null;
   const stopReaders = (clear = false) => {
     if (readerUnsub) readerUnsub();
@@ -992,32 +1041,34 @@ async function main() {
     readerState = readerHasCache ? "cached" : "loading";
     const uid = me.uid;
     const q = F.query(F.collection(db, "globe"), F.limit(1000));
-    readerLoadTimer = setTimeout(()=>{if(allOpen && me && me.uid===uid){readerState=readerHasCache?"offline":"error";updateReaderList();}},12000);
+    readerLoadTimer = setTimeout(()=>{if(readersActive() && me && me.uid===uid){readerState=readerHasCache?"offline":"error";updateReaderList();}},12000);
     readerUnsub = F.onSnapshot(q, {includeMetadataChanges:true}, snap => {
-      if (!allOpen || !me || me.uid !== uid) return;
+      if (!readersActive() || !me || me.uid !== uid) return;
       // Do not replace a previously loaded list with an empty SDK cache.
       if (snap.metadata.fromCache) return; // initial reader list appears once the complete server snapshot arrives
       clearTimeout(readerLoadTimer); readerLoadTimer = null;
       readerRows = snap.docs.map(doc => {
         const p = doc.data();
-        return {uid:doc.id,name:String(p.name || "Читатель"),photo:p.photo || ""};
+        return {uid:doc.id,name:String(p.name || "Читатель"),photo:p.photo || "",plan:p.plan || "",choosing:p.b===-2};
       });
       readerHasCache = !snap.metadata.fromCache || readerRows.length > 0 || readerHasCache;
       readerState = snap.metadata.fromCache ? (readerHasCache ? "cached" : "loading") : "ready";
       updateReaderList();
     }, e => {
       console.warn("Reader directory unavailable", e);
-      if (!allOpen || !me || me.uid !== uid) return;
+      if (!readersActive() || !me || me.uid !== uid) return;
       clearTimeout(readerLoadTimer); readerLoadTimer = null;
       readerState = readerHasCache ? "offline" : "error"; updateReaderList();
     });
   };
   function updateReaderList() {
-    const host = document.querySelector(".fall .reader-directory");
-    if (!host || allTab !== "readers" || !me) return;
+    const compact = !allOpen && inlineTab === "readers";
+    const host = compact ? $("friendsDirectory").querySelector(".reader-directory") : document.querySelector(".fall .reader-directory");
+    if (!host || (!compact && allTab !== "readers") || !me) return;
     const count = host.querySelector(".reader-count"), list = host.querySelector(".reader-list");
     const friendSet = new Set(myFriends), followingSet = new Set(myFollowing), pendingSet = new Set(pendingRequests());
-    const signature = JSON.stringify([readerState === "error" ? "error" : readerHasCache ? "list" : "loading", readerSearch, readerRows, myFriends, myFollowing, myFollowers, myDeclined]);
+    const friendActionState = compact ? myFriends.map(uid => compactFriendAction(uid, serverVerifiedFriends.has(uid) ? friendData[uid] : null)?.outerHTML || "") : [];
+    const signature = JSON.stringify([readerState === "error" ? "error" : readerHasCache ? "list" : "loading", readerSearch, readerRows, myFriends.map(uid=>[uid,friendData[uid]?.name,friendData[uid]?.photo,friendData[uid]?.planName]), myFollowing, myFollowers, myDeclined, friendActionState]);
     const otherCount = readerRows.filter(p=>p.uid!==me.uid&&!friendSet.has(p.uid)).length;
     count.textContent = readerState === "loading" ? "Загрузка читателей…" :
       readerState === "error" ? "Список недоступен" :
@@ -1036,26 +1087,40 @@ async function main() {
     if (!readerHasCache) { syncStableRows(list,[["loading",el("p","hint friends-loading","Загрузка читателей…")]]); return; }
     const normalize = s => String(s || "").toLocaleLowerCase("ru").replace(/ё/g,"е").trim();
     const words = normalize(readerSearch).split(/\s+/).filter(Boolean);
-    const people = readerRows.filter(p => p.uid !== me.uid &&
-      !friendSet.has(p.uid) &&
+    const source = readerRows.slice();
+    if (compact) {
+      // Only public readers and already-known friends: respect globe privacy.
+      const publicIds = new Set(source.map(p => p.uid));
+      for (const uid of myFriends) if (!publicIds.has(uid) && serverVerifiedFriends.has(uid) && friendData[uid]) {
+        const d = friendData[uid] || {}, preview = friendPreviews[uid] || {};
+        source.push({uid, name:d.name || preview.n || "Читатель", photo:d.photo || preview.p || "", plan:d.planName || ""});
+      }
+    }
+    const people = source.filter(p => p.uid !== me.uid &&
+      (compact || !friendSet.has(p.uid)) &&
       words.every(w => normalize(p.name).includes(w)))
       .sort((a,b)=>a.name.localeCompare(b.name,"ru"));
     for (const p of people) {
       const row = el("div","reader-row");
       const profile = el("button","reader-profile");profile.type="button";
-      profile.append(avatarEl(p.name,p.photo,40),el("span","reader-name",p.name));
+      const name = el("span","reader-name",p.name);
+      const details = el("span","reader-person-text"); details.append(name);
+      if (p.plan || p.choosing) details.append(el("small","reader-plan",p.plan || "Выбирает расписание"));
+      profile.append(avatarEl(p.name,p.photo,40),details);
       profile.addEventListener("click",()=>openProfile(p.uid,false,false,p));
       row.append(profile);
-      if (friendSet.has(p.uid)) row.append(el("span","reader-status friend","В друзьях"));
+      if (friendSet.has(p.uid)) row.append(compactFriendAction(p.uid, serverVerifiedFriends.has(p.uid) ? friendData[p.uid] : null) || el("span","reader-status friend","В друзьях"));
       else if (followingSet.has(p.uid)) row.append(el("span","reader-status","Заявка отправлена"));
       else {
         const pending = pendingSet.has(p.uid);
-        const b = el("button","btn btn-xp reader-add",pending?"Принять":"Добавить"); b.type="button";
+        const b = el("button","btn btn-xp reader-add",pending?"Принять":compact?"+":"Добавить"); b.type="button";
+        b.setAttribute("aria-label", (pending ? "Принять заявку: " : "Добавить в друзья: ") + p.name);
+        if(compact && !pending) b.classList.add("reader-add-icon");
         b.addEventListener("click",async()=>{
           b.disabled=true;
           const ok=await addFriendUid(p.uid);
           if (!b.isConnected) return;
-          if (ok) b.textContent=pending?"В друзьях":"Заявка отправлена";
+          if (ok) { b.classList.remove("reader-add-icon"); b.textContent=pending?"В друзьях":"Заявка отправлена"; }
           else b.disabled=false;
         });
         row.append(b);
@@ -1076,22 +1141,23 @@ async function main() {
     if (!people.length && (words.length || !known.length)) entries.push(["empty",el("p","hint","Читатели не найдены.")]);
     syncStableRows(list,entries);
   }
-  function readerDirectory() {
+  function readerDirectory(compact = false) {
     const host=el("div","reader-directory");
     const metrics=el("div","reader-metrics");
     metrics.append(el("strong","reader-count","Загрузка читателей…"),el("span",null,"Мои друзья · "+myFriends.length));
     const input=el("input","reader-search");input.type="search";input.placeholder="Найти по имени";input.value=readerSearch;
     input.setAttribute("aria-label","Найти читателя по имени");
     input.addEventListener("input",()=>{readerSearch=input.value;updateReaderList();});
-    host.append(metrics,input,el("div","reader-list"));
+    host.append(metrics);
+    if (!compact) host.append(input);
+    host.append(el("div","reader-list"));
     return host;
   }
   function sortedRows() {
-    const mine = Object.assign(O().summary(), { name: myName(), photo: myPhoto() });
-    const rows = [{ d: mine, me: true, uid: me.uid }].concat(myFriends.map(u => {
-      const d = friendData[u], preview = friendPreviews[u] || {};
+    const rows = myFriends.filter(u=>!friendUnavailable.has(u)).map(u => {
+      const d = friendData[u], preview = serverVerifiedFriends.has(u) && friendPreviews[u] || {};
       return {d:d || {name:preview.n || "Читатель",photo:preview.p || ""}, me:false, uid:u, pending:!d || !serverVerifiedFriends.has(u)};
-    }));
+    });
     rows.sort((a,b) => Number(!!a.pending)-Number(!!b.pending) || (b.d.streak || 0)-(a.d.streak || 0));
     if (friendPhase() === "ready") {
       const active = new Set(rows.map(r=>r.uid));
@@ -1169,12 +1235,8 @@ async function main() {
     sheet.append(top, list);
     if (allTab === "readers") { startReaders(); updateReaderList(); }
   }
-  $("friendsAll").addEventListener("click", () => {
-    if(!me)return;
-    lsSet("vslove-readers-seen:"+me.uid,"1");
-    const badge=$("friendsAll").querySelector(".reader-new");if(badge)badge.hidden=true;
-    openAll("readers");
-  });
+  $("friendsTab").addEventListener("click", () => { if(me) selectInlineTab("friends"); });
+  $("friendsAll").addEventListener("click", () => { if(me) selectInlineTab("readers"); });
 
   /* ---------- глобус читателей ---------- */
   // globe/{uid}: имя, фото, книга, которую человек читает сейчас, огонёк и серия. Видят все вошедшие; можно скрыть себя.
@@ -1399,10 +1461,13 @@ async function main() {
     if ($("fsearch")) return;
     const wrap = el("div", "fsearch"); wrap.id = "fsearch";
     const inp = document.createElement("input"); inp.type = "search"; inp.id = "fsInput"; inp.className = "fsinput";
-    inp.placeholder = "🔍 Имя, код или почта"; inp.autocomplete = "off"; inp.setAttribute("enterkeyhint", "search");
+    inp.placeholder = "Имя, код или почта"; inp.autocomplete = "off"; inp.setAttribute("enterkeyhint", "search");
+    inp.setAttribute("aria-label", "Поиск по имени, коду или почте");
+    const icon = el("span", "fsicon"); icon.setAttribute("aria-hidden", "true");
+    icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="10.5" cy="10.5" r="6.25" stroke="currentColor" stroke-width="1.9"/><path d="m15 15 5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
     const clr = el("button", "fsclear", "×"); clr.type = "button"; clr.hidden = true; clr.setAttribute("aria-label", "Очистить");
     const res = el("div", "fsres"); res.id = "fsRes"; res.hidden = true;
-    const row = el("div", "fsbar"); row.append(inp, clr); wrap.append(row, res);
+    const row = el("div", "fsbar"); row.append(icon, inp, clr); wrap.append(row, res);
     $("friendsList").before(wrap);
     const run = () => { clr.hidden = !inp.value; clearTimeout(fsTimer); fsTimer = setTimeout(() => fsSearch(inp.value), 250); };
     inp.addEventListener("input", run);
@@ -1497,34 +1562,18 @@ async function main() {
     const entries = [];
     if (full || reqs.length) entries.push(["requests",requestSection(reqs)]);
     const rows = sortedRows();
-    // Keep the existing order; incoming data changes individual cards, not the whole list.
-    let shown = 0;
-    for(const r of rows) {
-      if(!full && !r.me && shown >= 2) continue;
-      if(!r.me) shown++;
-      entries.push(["friend:"+r.uid,friendListRow(r)]);
-    }
-    if (!full) {
-      const more = myFriends.length - shown, fols = followersOnly(), subs = subsOnly();
-      if (more > 0 || fols.length || subs.length) {
-        const tg = el("button","btn fmore"); tg.type = "button";
-        tg.textContent = more > 0 ? "Показать всех друзей ("+myFriends.length+")" : "Подписчики и подписки";
-        tg.addEventListener("click",()=>openAll(more > 0 ? "friends" : fols.length ? "followers" : "subs"));
-        entries.push(["more",tg]);
-      }
-    }
+    // Render all friends in place; keep stable order during live updates.
+    for(const r of rows) entries.push(["friend:"+r.uid,friendListRow(r)]);
     if(!myFriends.length) entries.push(["empty",el("p","hint",full?"Пока нет друзей.":"Пока нет друзей. Отправьте другу приглашение или введите его код — он получит заявку.")]);
-    if(!full){const bell = bellButton(); if(bell) entries.push(["bell",bell]);}
+
     syncStableRows(host,entries);
   }
   function renderFriends() {
     if (!me) return;
     try { fsSetup(); } catch (e) { console.warn(e); }
     $("myCode").textContent = myCode || "…";
-    renderFriendPanel($("friendsList"),false);
-    $("friendsAll").hidden = false;
-    const newReaderBadge=$("friendsAll").querySelector(".reader-new");
-    if(newReaderBadge)newReaderBadge.hidden=!!lsGet("vslove-readers-seen:"+me.uid);
+    if (inlineTab === "friends") renderFriendPanel($("friendsList"),false);
+    else { if (inlineReadersActive()) startReaders(); updateReaderList(); }
     if (allOpen) {
       if (allTab === "readers" && document.querySelector(".reader-directory")) {
         const metric=document.querySelector(".reader-metrics > span");
@@ -1944,6 +1993,13 @@ async function main() {
     clearTimeout(friendLoadTimer); friendLoadExpired = false; friendOrder = []; ownProgressSettled = false;
     requestCardsReady.clear(); requestCardsWaiting.clear();
     const friendHost = $("friendsList"); friendHost.replaceChildren(); delete friendHost.dataset.friendReady;
+    $("friendsDirectory").replaceChildren();
+    inlineTab = "friends"; $("friendsTab").setAttribute("aria-pressed","true"); $("friendsAll").setAttribute("aria-pressed","false");
+    $("friendsList").hidden = false; $("friendsDirectory").hidden = true; readerSearch = "";
+    clearTimeout(fsTimer);
+    if ($("fsInput")) $("fsInput").value = "";
+    if ($("fsRes")) { $("fsRes").hidden = true; $("fsRes").replaceChildren(); }
+    if ($("fsearch")) { const clear = $("fsearch").querySelector(".fsclear"); if(clear) clear.hidden=true; }
     myProfile = {}; myCode = ""; myNick = ""; myNameSet = false;
     Object.values(friendUnsubs).forEach((u) => u()); friendUnsubs = {}; friendData = {}; serverVerifiedFriends.clear(); globeReadCache = Object.create(null); myFriends = []; myFollowing = []; myFollowers = []; myDeclined = [];
     if (myUnsub) { myUnsub(); myUnsub = null; }
