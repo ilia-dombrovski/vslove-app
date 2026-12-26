@@ -314,10 +314,7 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 .plans .plan-scroll-icon{display:block;width:21px;height:25px;flex:none}
 .plans .plan-scroll-icon svg{display:block;width:100%;height:100%}
 .plans .plan-scroll-guide:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-/* Whole-Bible selection is a genuine button, not an overlay on two tabs. */
-.ptest.ptest-select{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-.ptest-select .pt-full{grid-column:1/-1}
-.ptest-select .pchip{min-width:0;margin:0;padding:9px 5px}
+.plans :is(.ptest,.pbooks){font-family:"Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .classic-plan-preview{display:flex;align-items:center;gap:8px;min-width:0;margin-bottom:5px}
 .classic-plan-preview .ico{display:block;width:28px;height:28px;flex:0 0 28px}
 .classic-plan-preview .ico svg{display:block;width:100%;height:100%}
@@ -351,22 +348,6 @@ font-family:var(--body);font-size:1.0625rem;border-color:transparent;border-radi
 }
 #schedList :is(.slcompact-overview,.slgroup-detail,.slsection-groups) {border-color:var(--ui-divider)}
 #scheduleDraftBody .sldraft-row {border-color:transparent;border-radius:var(--ui-control-radius)}
-:is(#schedule,#scheduleDraftCard,.plans) :is(.btn,.btn-main,.pitem,.pbook-c,.pday,.wopt,.pfield input,.pnrow input,.rnrow input){border-radius:var(--ui-control-radius);border-width:1px}
-:is(#schedule,#scheduleDraftCard,.plans) :is(.btn,.pitem,.pbook-c,.pday,.wopt):not(.on,.active,.selected,.armed,.need,.church-active,[aria-pressed="true"]){border-color:transparent}
+:is(#schedule,#scheduleDraftCard,.plans) :is(.btn,.btn-main,.pitem,.pbook-c:where(:not(.pbchips > *)),.pday,.wopt,.pfield input,.pnrow input,.rnrow input){border-radius:var(--ui-control-radius);border-width:1px}
+:is(#schedule,#scheduleDraftCard,.plans) :is(.btn,.pitem,.pbook-c:where(:not(.pbchips > *)),.pday,.wopt):not(.on,.active,.selected,.armed,.need,.church-active,[aria-pressed="true"]){border-color:transparent}
 .plans .psheet{border-radius:20px}
-
-/* Bible book picker only. */
-:is(#schedule,#scheduleDraftCard,.plans) .pbchips > .pbook-c {
-  font-size:1rem;
-  line-height:1.25;
-  min-height:40px;
-  max-width:100%;
-  overflow-wrap:anywhere;
-  padding:7px 10px;
-  color:var(--ink);
-  border:1px solid color-mix(in srgb,var(--ink) 44%,transparent);
-}
-:is(#schedule,#scheduleDraftCard,.plans) .pbchips > .pbook-c.on {
-  border-color:var(--c);
-  box-shadow:inset 0 0 0 1px var(--c);
-}

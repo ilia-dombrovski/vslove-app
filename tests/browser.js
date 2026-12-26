@@ -34,21 +34,27 @@
     if(row.getAttribute("aria-expanded")!=="true")row.click();
     element(`button[aria-label="Сделать главным: ${name}"]`).click();
   }
-  await run("Добавление расписания — быстрый выбор, название, эмблема и сохранение",()=>{
+  await run("Добавление расписания — фильтры Заветов, название, эмблема и сохранение",()=>{
     window.ogSetPage("plan");
     const add=()=>element("#schedList .sladd-action").click();
     add();
     equal(element(".plans .church-option").disabled,true);
     element(".plans .bib").click();
     equal(document.querySelector(".plans .pnrow"),null);
-    for(const [cls,name] of [["pt-full","Вся Библия"],["pt-ot","Ветхий Завет"],["pt-nt","Новый Завет"]]){
-      element(".plans ."+cls).click();
-      equal(element(".plans .classic-plan-preview b").textContent,name);
-      element(".plans .classic-plan-preview .ico svg");
-    }
+    const books=()=>document.querySelectorAll(".plans .pbchips .pbook-c").length;
+    equal(books(),66);
+    element(".plans .pt-ot").click();
+    equal(books(),39);
+    equal(document.querySelectorAll(".plans .pbchips .on").length,0);
     element(".plans .pt-nt").click();
+    equal(books(),66);
+    element(".plans .pt-nt").click();
+    equal(books(),27);
+    element(".plans .pt-ot").click();
+    equal(books(),66);
     element(".plans .pbchips .pbook-c").click();
     equal(element(".plans .classic-plan-preview b").textContent,"Бытие");
+    element(".plans .classic-plan-preview .ico svg");
     element(".plans .plan-scroll-guide");
     element(".plans .btn-main").click();
     const def=Object.values(app.getState().myScheds).find(d=>d.name==="Бытие");
