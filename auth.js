@@ -1,3 +1,4 @@
+import { markGoogleRedirect, restoreGoogleSession, googleSignInMode } from "./src/auth-startup.js?v=20261203-single-login";
 // Вход через Google (Firebase Authentication), прогресс и друзья (Cloud Firestore).
 import { createSectionCounts, watchPathCard } from "./src/section-counts.js?v=2";
 import { firebaseConfig } from "./firebase-config.js?v=202610031821";
@@ -30,17 +31,19 @@ const ERRORS = {
 };
 const errText = (e) => ERRORS[e && e.code] || ("Не получилось войти: " + ((e && (e.code || e.message)) || "неизвестная ошибка"));
 
+const finishAuthStartup = () => document.documentElement.classList.remove("auth-starting");
 async function main() {
-  if (!O()) return;
-  const top = $("loginTop"); top.hidden = false;
+  if (!O()) { finishAuthStartup(); return; }
+  const top = $("loginTop");
   if (!configured) {
     const msg = "Вход не настроен: в файле firebase-config.js на GitHub ещё стоят заглушки «ВСТАВЬТЕ_API_KEY». Вставьте туда настройки из Firebase (Project settings → Your apps).";
+    finishAuthStartup(); top.hidden = false;
     const note = el("div", "demo-note", "Демо-режим. " + msg);
     document.querySelector(".app").prepend(note);
     top.addEventListener("click", () => { O().toast(msg); note.scrollIntoView({ behavior: "smooth" }); });
     return;
   }
-  let topAction = () => { $("auth").hidden = false; };
+  let topAction = () => { if (top.textContent !== "Повторить подключение") location.reload(); };
   top.addEventListener("click", () => topAction());
 
   const [{ initializeApp }, A, F] = await Promise.all([
@@ -50,8 +53,17 @@ async function main() {
   ]);
   try { if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}
   const app = initializeApp(firebaseConfig);
-  const auth = A.getAuth(app);
+  // Keep the default persistence order so existing sessions still restore.
+  // Load the Google iframe only for an actual popup or redirect.
+  const auth = A.initializeAuth(app, {
+    persistence: [A.indexedDBLocalPersistence, A.browserLocalPersistence, A.browserSessionPersistence]
+  });
   auth.languageCode = "ru";
+  const resolver = A.browserPopupRedirectResolver;
+  const provider = new A.GoogleAuthProvider();
+  // Let Google reuse its existing session; do not force a second account chooser.
+  const standalone = navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
+  const loginMode = googleSignInMode({ standalone, hostname: location.hostname, authDomain: firebaseConfig.authDomain });
   const db = F.getFirestore(app);
   const sectionCounts = createSectionCounts({
     write: (day, section) => F.setDoc(F.doc(db, "section_counts", day), { [section]: F.increment(1) }, { merge: true })
@@ -65,22 +77,65 @@ async function main() {
     sectionCounts.page(e.detail);
     refreshPathCount();
   });
-  const provider = new A.GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: "select_account" });
-
   /* ---------- sign in / out ---------- */
-  try { await A.getRedirectResult(auth); } catch (e) { showError(errText(e)); }
-
-  $("googleBtn").addEventListener("click", async () => {
-    showError(""); const b = $("googleBtn"); b.disabled = true;
-    try { await A.signInWithPopup(auth, provider); }
-    catch (e) {
-      // in some phone browsers popups are blocked: fall back to a full-page redirect
-      if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment"].includes(e.code)) {
-        try { await A.signInWithRedirect(auth, provider); return; } catch (e2) { showError(errText(e2)); }
-      } else showError(errText(e));
-    } finally { b.disabled = false; }
+  let redirectStorage = null;
+  try { redirectStorage = window.sessionStorage; } catch (_) {}
+  const googleBtn = $("googleBtn"), googleLabel = $("googleBtnLabel");
+  let sessionResolved = false, signInBusy = false, signInSlow = false;
+  const startupTimer = setTimeout(() => {
+    // Keep the reading UI accessible without declaring the user signed out.
+    if (!sessionResolved) {
+      top.hidden = false;
+      top.textContent = "Повторить проверку входа";
+      top.title = "Проверка входа затянулась. Нажмите, чтобы повторить.";
+      finishAuthStartup();
+    }
+  }, 12000);
+  const redirect = restoreGoogleSession({
+    auth, storage: redirectStorage, apiKey: firebaseConfig.apiKey,
+    getRedirectResult: () => A.getRedirectResult(auth, resolver),
+    reportError: e => showError(e ? errText(e) : "Google не вернул результат входа. Попробуйте ещё раз.")
   });
+
+  googleBtn.addEventListener("click", async () => {
+    if (!sessionResolved || auth.currentUser) return;
+    if (signInBusy) {
+      // Reload cancels a stuck attempt; never run two OAuth requests at once.
+      if (signInSlow) location.reload();
+      return;
+    }
+    showError(""); signInBusy = true; googleBtn.disabled = true;
+    const slowTimer = setTimeout(() => {
+      if (!signInBusy || auth.currentUser) return;
+      signInSlow = true;
+      googleBtn.disabled = false;
+      googleLabel.textContent = "Повторить вход";
+      showError("Google долго не отвечает. Завершите вход в открытом окне или нажмите «Повторить вход».");
+    }, 20000);
+    const startRedirect = async () => {
+      markGoogleRedirect(redirectStorage, firebaseConfig.apiKey, true);
+      try { await A.signInWithRedirect(auth, provider, resolver); }
+      catch (error) {
+        markGoogleRedirect(redirectStorage, firebaseConfig.apiKey, false);
+        if (!auth.currentUser) showError(errText(error));
+      }
+    };
+    try {
+      if (loginMode === "redirect") await startRedirect();
+      else await A.signInWithPopup(auth, provider, resolver);
+    } catch (e) {
+      // If Firebase already has a user, do not restart OAuth on a late popup error.
+      if (auth.currentUser) return;
+      if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment"].includes(e.code)) await startRedirect();
+      else showError(errText(e));
+    } finally {
+      clearTimeout(slowTimer);
+      signInBusy = signInSlow = false;
+      googleBtn.disabled = false;
+      googleLabel.textContent = "Войти через Google";
+    }
+  });
+  await redirect;
   $("skipLogin").addEventListener("click", () => { lsSet(SKIP_KEY, "1"); $("auth").hidden = true; showLoginLink(); });
   // вход и выход — только кнопкой вверху (внизу страницы ничего не показываем)
   function showLoginLink() { $("account").hidden = true; }
@@ -178,7 +233,24 @@ async function main() {
   let lastFof = "";
   let presenceRevision = 0, presenceSequence = 0, presencePending = false;
   let lastReadingSyncError = "", lastReadingSyncAt = "";
-  let progressVerified = false, profileReady = false;
+  let progressVerified = false, profileReady = false, cloudHasPlan = false;
+  // Only confirmed cloud data may decide whether onboarding is needed.
+  function onboardingStatus() {
+    if (!me) return "signed-out";
+    if (!progressVerified || !profileReady) return "pending";
+    if (myNameSet) return "returning";
+    return cloudHasPlan ? "needs-name" : "new";
+  }
+  function hasSavedPlan(s) {
+    if (!s) return false;
+    const hasReads = p => !!(p && ((p.nt && (p.nt.read?.length || p.nt.log?.length)) ||
+      (p.ot && (p.ot.read?.length || p.ot.log?.length))));
+    return !!(s.planChosen || (s.schedDef?.id && s.schedDef.id !== "spb") ||
+      Object.keys(s.myScheds || {}).length || hasReads(s) ||
+      Object.values(s.plans || {}).some(hasReads) || s.conf?.log?.length ||
+      s.hist?.length || s.finished?.length || s.frzDays?.length || s.comp?.length);
+  }
+  function notifyOnboarding(){ window.dispatchEvent(new Event("og-auth")); }
   let progressRecoveryBusy = false, profileRecoveryBusy = false;
   function fofChanged() {
     const fof = friendCardIndex();
@@ -1282,7 +1354,9 @@ async function main() {
       F.getDocFromServer(ref).then((snap) => {
         if (!me || me.uid !== uid) return;
         if (startedAt === presenceRevision && snap.exists()) O().setState(snap.data());
+        cloudHasPlan = hasSavedPlan(snap.exists() ? snap.data() : null);
         progressVerified = true;
+        notifyOnboarding();
         publishSummary(true);
       }).catch((e) => console.warn("Reading progress recovery failed", e))
         .finally(() => { progressRecoveryBusy = false; });
@@ -1293,6 +1367,7 @@ async function main() {
       ensureProfile(me).then(() => {
         if (!me || me.uid !== uid) return;
         profileReady = true;
+        notifyOnboarding();
         publishSummary(true);
       }).catch((e) => console.warn("Profile recovery failed", e))
         .finally(() => { profileRecoveryBusy = false; });
@@ -1844,7 +1919,7 @@ async function main() {
   // для «первого входа по шагам» (index.html openOnb)
   window.ogSignIn = () => $("googleBtn").click();
   window.ogSkipLogin = () => { lsSet(SKIP_KEY, "1"); $("auth").hidden = true; showLoginLink(); };
-  window.ogAuthInfo = () => ({ logged: !!me, name: me ? myName() : "", nameSet: myNameSet });
+  window.ogAuthInfo = () => ({ logged: !!me, name: me ? myName() : "", nameSet: myNameSet, onboardingStatus: onboardingStatus() });
   window.ogEnableReminder = () => enableReminder();
   window.ogSaveNick = async (nick) => {
     if (!me) return; nick = String(nick || "").replace(/\s+/g, " ").trim().slice(0, 40); if (nick.length < 2) return;
@@ -1855,6 +1930,13 @@ async function main() {
     try { publishSummary(); } catch (e) {}
   };
   A.onAuthStateChanged(auth, async (user) => {
+    if (user !== auth.currentUser) return;
+    sessionResolved = true;
+    clearTimeout(startupTimer);
+    top.hidden = false;
+    window.__ogLoaded = false;
+    cloudHasPlan = false;
+    if (!user) finishAuthStartup();
     sectionCounts.setSignedIn(!!user, document.body.dataset.page || "home");
     refreshPathCount();
     friendUpdates.clear(); closeAll(); closeProfile(); stopReaders(true); fsReaders = null; fsReadersAt = 0;
@@ -1917,6 +1999,7 @@ async function main() {
       const snap = await F.getDocFromServer(ref);
       if (!me || me.uid !== user.uid) return; // an older login cannot replace the next user's progress
       const local = O().getState(), remote = snap.exists() ? snap.data() : null;
+      cloudHasPlan = hasSavedPlan(remote);
       if (remote) {
         if (preferLocalProgress(local, remote, user.uid)) {
           // Publish the locally completed reading to all three documents
@@ -1932,6 +2015,7 @@ async function main() {
     finally { if(me && me.uid===user.uid){progressRecoveryBusy = false; ownProgressSettled = true; friendUpdates.request();} }
     if (!me || me.uid !== user.uid) return;
     if (O().progressLoaded) O().progressLoaded();
+    finishAuthStartup();
     try { window.dispatchEvent(new Event("og-auth")); } catch (e) {}
     // One save action must never send /users on a different queue from
     // /profiles and /globe: an older queued write used to restore Genesis 50.
@@ -1953,7 +2037,8 @@ async function main() {
       catch (e) { console.warn("Profile initialization failed; keep reading sync active", e); O().toast("Не удалось полностью загрузить профиль. Синхронизация продолжится при подключении."); }
       finally { profileRecoveryBusy = false; }
       if (!me || me.uid !== user.uid) return;
-      if (!myNameSet && !window.__onbActive && !document.body.classList.contains("onbon")) await askName(user); // в «первом входе» имя спрашивается на своём шаге
+      notifyOnboarding();
+      if (progressVerified && profileReady && !myNameSet && !window.__onbActive && !document.body.classList.contains("onbon")) await askName(user); // в «первом входе» имя спрашивается на своём шаге
       if (!me || me.uid !== user.uid) return;
       if (user.email) F.setDoc(F.doc(db, "emails", user.email.toLowerCase()), { uid: user.uid }).catch((e) => console.warn(e));
       $("myEmail").textContent = user.email || "";
@@ -1981,7 +2066,7 @@ async function main() {
         const hideChanged = !!myProfile.globeHide !== globeHide;
         if (hideChanged) { globeHide = !!myProfile.globeHide; if (window.OgonekGlobe) window.OgonekGlobe.setVisible(!globeHide); }
         // A server-confirmed profile snapshot also recovers the privacy choice.
-        if (!profileReady && snap.exists() && !snap.metadata.fromCache) { profileReady = true; publishSummary(true); }
+        if (!profileReady && snap.exists() && !snap.metadata.fromCache) { profileReady = true; notifyOnboarding(); publishSummary(true); }
         else if (hideChanged && profileReady && progressVerified) publishSummary();
         // Заявки показываем только в разделе друзей, без всплывающих уведомлений.
         friendPreviews = buildFriendPreviews(myProfile.friends || [], friendData, myProfile.fof || friendPreviews);
@@ -2000,6 +2085,7 @@ async function main() {
 }
 
 main().catch((e) => {
+  finishAuthStartup();
   console.error(e);
   const top = $("loginTop"); if (top) { top.hidden = false; top.textContent = "Войти"; top.onclick = () => O() && O().toast("Не удалось загрузить вход Google. Проверьте интернет и обновите страницу."); }
   if (O()) O().toast("Не удалось загрузить вход Google. Проверьте интернет и обновите страницу.");
