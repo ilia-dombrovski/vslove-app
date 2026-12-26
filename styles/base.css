@@ -1361,3 +1361,16 @@ body.globe-open .fmodal .fsheet.lib-compact{
 }
 #freezeChip,.tcol .day-gain{color:var(--day-green);font-weight:800}
 .tcol .day-gain{font-size:1rem}
+
+.auth-loading{display:none}
+html.auth-starting,html.auth-starting body{overflow:hidden}
+.auth-starting body > :not(.auth-loading){visibility:hidden}
+.auth-starting .auth-loading{
+  position:fixed;inset:0;display:grid;place-items:center;background:var(--bg)
+}
+.auth-loading::before{
+  content:"";width:40px;height:40px;border:3px solid var(--line);
+  border-top-color:var(--flame);border-radius:50%;animation:auth-spin .85s linear infinite
+}
+@keyframes auth-spin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) .auth-loading::before{animation:none}}
