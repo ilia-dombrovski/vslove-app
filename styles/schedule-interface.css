@@ -367,3 +367,18 @@ font-family:var(--body);font-size:1.0625rem;border-color:transparent;border-radi
 .plans .psheet:has(.ptest-select) .hint {font-size:.95rem;line-height:1.45}
 .plans .ptest-select .pchip {font-size:1rem;line-height:1.3;min-height:44px;white-space:normal}
 .plans .psheet:has(.ptest-select) .pfield input {min-width:0;max-width:100%;box-sizing:border-box}
+
+/* Schedules tab: comfortable reading size without changing plan editor typography. */
+body[data-page="plan"] .app>.top .brand h1{font-size:1.75rem}
+#schedule>.foldhead h2,#scheduleDraftCard>.foldhead h2{font-size:1.5rem;line-height:1.2}
+#schedList .sladd-action{font-size:1.2rem;line-height:1.3}
+#schedList .sladd-action>span:last-child{min-width:0;overflow-wrap:anywhere}
+#schedList .sladd-plus{font-size:1.65rem}
+#schedList .slcompact-title{font-size:1.2rem;line-height:1.25;white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+#schedList .slsection-title{font-size:1.2rem}
+#schedList .slsection-count,#scheduleDraftCount{font-size:1rem}
+#schedList .slcompact-mainmark{font-size:1rem}
+#schedList .slcompact-detail .ssub,#schedList .slgroup-detail{font-size:1rem}
+#schedList .slcompact-setmain{font-size:.95rem}
+#scheduleDraftBody .sldraft-text b{font-size:1.2rem;line-height:1.3}
+#scheduleDraftBody .sldraft-text small,#scheduleDraftBody .sldraft-controls .btn{font-size:1rem}
