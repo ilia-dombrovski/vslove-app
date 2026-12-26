@@ -121,7 +121,7 @@ function renderTestament(k){
     b2.innerHTML='<svg viewBox="0 0 64 80" aria-hidden="true">'+FLAME+'</svg>';
     b2.append(document.createTextNode("Прочитал(а)"));
     confirmTap(b2,"Нажмите ещё раз",()=>{ahead[k]=true;complete(k,np)});
-    const fh=el("span","frzhint");fh.innerHTML='<svg class="snow" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5v19M8.8 4.6L12 7.2l3.2-2.6M8.8 19.4l3.2-2.6 3.2 2.6"/><g transform="rotate(60 12 12)"><path d="M12 2.5v19M8.8 4.6L12 7.2l3.2-2.6M8.8 19.4l3.2-2.6 3.2 2.6"/></g><g transform="rotate(120 12 12)"><path d="M12 2.5v19M8.8 4.6L12 7.2l3.2-2.6M8.8 19.4l3.2-2.6 3.2 2.6"/></g><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/></g></svg>';fh.append(document.createTextNode("+1 заморозка"));fh.title="Прочитайте отрывки следующего дня в обоих заветах — получите заморозку";
+    const fh=el("span","frzhint day-gain","+1 день");fh.title="Прочитайте отрывки следующего дня в обоих Заветах, чтобы получить день в запас.";
     box.append(a2,b2,fh);right.append(box);
   }else if(!lit&&np+1<DAYS&&part(k,np+1).ref){
     const nx=part(k,np+1), a3=el("a","nextlink later");a3.href=chapterUrl(nx);a3.target="_blank";a3.rel="noopener";
@@ -157,7 +157,7 @@ function render(){
         :"Чтобы пламя разгорелось, прочитайте оставшиеся отрывки: "+left.join(", ")+".";
     }
   }
-  const fz=freezesNow();$("freezeText").textContent="Заморозки: "+fz;$("freezeText").parentNode.title="Заморозка — день, прочитанный заранее. Если пропустите день, она сохранит серию.";
+  const fz=freezesNow();$("freezeText").textContent="Дни: "+fz;$("freezeText").parentNode.title="Дни в запасе помогут сохранить серию, если вы пропустите чтение.";
 
   const tg=$("testaments");tg.textContent="";KEYS.forEach(k=>tg.append(renderTestament(k)));
 
@@ -791,7 +791,7 @@ function complete(k,pp){
   }else if(bothNow){
     ignite($("heroFlame"),2);
     // Без полноэкранного поздравления: пламя разгорается, остаётся возможность отменить отметку.
-    const msg="Оба отрывка прочитаны ✓"+(freezesNow()>frzBefore?" · +1 заморозка":"")+(newAw>0?" · Новая награда!":"");
+    const msg="Оба отрывка прочитаны ✓"+(freezesNow()>frzBefore?" · +1 день":"")+(newAw>0?" · Новая награда!":"");
     toast(msg,{label:"Отменить",fn:undoLast});
   }else if(firstK){
     const s=streak(k);
@@ -805,10 +805,10 @@ function complete(k,pp){
   try{bkCheck(bkB)}catch(e){console.warn(e)}
   try{askVerseSoon(k,p,bothNow?700:1400)}catch(e){console.warn(e)}
 }
-/* снежинка заморозки летит от кнопки к плашке «Заморозки» */
+/* Перенос дня к счётчику */
 function flyFreeze(fromBox,before,after){
   const chip=$("freezeChip"), txt=$("freezeText"); if(!chip)return;
-  txt.textContent="Заморозки: "+before;
+  txt.textContent="Дни: "+before;
   const go=()=>{
     const fr=fromBox||{left:innerWidth/2-20,top:innerHeight/2,width:40,height:40}, to=chip.querySelector("svg").getBoundingClientRect();
     const sx=fr.left+fr.width/2, sy=fr.top+fr.height/2, tx=to.left+to.width/2, ty=to.top+to.height/2;
@@ -816,8 +816,8 @@ function flyFreeze(fromBox,before,after){
     f.style.left=(sx-22)+"px";f.style.top=(sy-22)+"px";
     const dx=tx-sx, dy=ty-sy, mx=dx*0.35+(dx>0?-60:60), my=Math.min(dy*0.5,-80);
     vibrate(20);
-    const done=()=>{f.remove();iceSound();txt.textContent="Заморозки: "+after;chip.classList.remove("frzpop");void chip.offsetWidth;chip.classList.add("frzpop");vibrate([30,40,60]);
-      toast("Заморозка получена! Теперь их: "+after)};
+    const done=()=>{f.remove();iceSound();txt.textContent="Дни: "+after;chip.classList.remove("frzpop");void chip.offsetWidth;chip.classList.add("frzpop");vibrate([30,40,60]);
+      toast("+1 день! В запасе: "+after)};
     if(reduceMotion()||!f.animate){done();return}
     const a=f.animate([
       {transform:"translate(0,0) scale(.6) rotate(0deg)",opacity:0},
@@ -988,7 +988,7 @@ if(state.gems.open){delete state.gems.open;state.gems.step=0;save()}
   },{passive:false});
   box.addEventListener("dblclick",e=>e.preventDefault());
 })();
-$("freezeChip").addEventListener("click",()=>toast("Заморозка — это день, прочитанный заранее, впереди графика. Прочитайте следующий день в обоих заветах — получите заморозку. Если отстаёте от плана, сначала догоните его. Пропустите день — заморозка сохранит серию."));
+$("freezeChip").addEventListener("click",()=>toast("Дни в запасе сохраняют серию при пропуске. Чтобы добавить день, прочитайте заранее отрывки обоих Заветов."));
 /* ---------- установка на экран телефона ---------- */
 (function(){
   if(window.self!==window.top)return; // внутри Claude не показываем
@@ -1059,7 +1059,7 @@ $("freezeChip").addEventListener("click",()=>toast("Заморозка — эт�
   const OT=[["Бытие",50,"law"],["Исход",40,"law"],["Левит",27,"law"],["Числа",36,"law"],["Второзаконие",34,"law"],["Иисус Навин",24,"hist"],["Судьи",21,"hist"],["Руфь",4,"hist"],["1 Царств",31,"hist"],["2 Царств",24,"hist"],["3 Царств",22,"hist"],["4 Царств",25,"hist"],["1 Паралипоменон",29,"hist"],["2 Паралипоменон",36,"hist"],["Эздра",10,"hist"],["Неемия",13,"hist"],["Эсфирь",10,"hist"],["Иов",42,"poet"],["Псалмы",150,"poet"],["Притчи",31,"poet"],["Экклезиаст",12,"poet"],["Песнь Песней",8,"poet"],["Исайя",66,"proph"],["Иеремия",52,"proph"],["Плач Иеремии",5,"proph"],["Иезекииль",48,"proph"],["Даниил",12,"proph"],["Осия",14,"proph"],["Иоиль",3,"proph"],["Амос",9,"proph"],["Авдий",1,"proph"],["Иона",4,"proph"],["Михей",7,"proph"],["Наум",3,"proph"],["Аввакум",3,"proph"],["Софония",3,"proph"],["Аггей",2,"proph"],["Захария",14,"proph"],["Малахия",4,"proph"]];
   const NT=[["Евангелие по Матфею",28,"gosp"],["Евангелие по Марку",16,"gosp"],["Евангелие по Луке",24,"gosp"],["Евангелие по Иоанну",21,"gosp"],["Деяния",28,"acts"],["Римлянам",16,"ep"],["1 Коринфянам",16,"ep"],["2 Коринфянам",13,"ep"],["Галатам",6,"ep"],["Эфесянам",6,"ep"],["Филиппийцам",4,"ep"],["Колоссянам",4,"ep"],["1 Фессалоникийцам",5,"ep"],["2 Фессалоникийцам",3,"ep"],["1 Тимофею",6,"ep"],["2 Тимофею",4,"ep"],["Титу",3,"ep"],["Филимону",1,"ep"],["Евреям",13,"ep"],["Иакова",5,"ep"],["1 Петра",5,"ep"],["2 Петра",3,"ep"],["1 Иоанна",5,"ep"],["2 Иоанна",1,"ep"],["3 Иоанна",1,"ep"],["Иуды",1,"ep"],["Откровение",22,"rev"]];
   const inPlan=new Set(KEYS.flatMap(k=>PLAN.map(d=>FULL[d[T[k].bi]]).filter(Boolean)));
-  const SNOW='<svg viewBox="0 0 24 24"><g fill="none" stroke="var(--ice)" stroke-width="1.9" stroke-linecap="round"><path d="M12 2.5v19M8.8 4.6L12 7.2l3.2-2.6M8.8 19.4l3.2-2.6 3.2 2.6"/><g transform="rotate(60 12 12)"><path d="M12 2.5v19M8.8 4.6L12 7.2l3.2-2.6M8.8 19.4l3.2-2.6 3.2 2.6"/></g><g transform="rotate(120 12 12)"><path d="M12 2.5v19M8.8 4.6L12 7.2l3.2-2.6M8.8 19.4l3.2-2.6 3.2 2.6"/></g></g></svg>';
+  const DAY_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-9 3v5m-2.5-2.5h5"/></svg>';
   const fl=(o)=>'<svg viewBox="0 0 64 80"><path d="M33 2c3 15 19 24 19 46a20 20 0 0 1-40 0c0-11 6-17 10-21 0 8 4 13 9 13-3-13-1-26 2-38z" fill="'+(o?"var(--off)":"var(--flame)")+'"/><path d="M32 40c4 8 10 11 10 21a10 10 0 0 1-20 0c0-6 3-9 6-12 0 4 2 7 5 7-2-5-2-11-1-16z" fill="'+(o?"var(--flame)":"var(--flame2)")+'"/></svg>';
   const GEM='<span class="gemicon" style="width:28px;height:28px"></span>';
   function shelf(list,title,info){
@@ -1125,7 +1125,7 @@ $("freezeChip").addEventListener("click",()=>toast("Заморозка — эт�
     [[fl(false)+"","<b>Серия — дней подряд.</b> Каждый день, когда вы прочитали хотя бы один отрывок, пламя горит и серия растёт. Прочитали оба завета — огонь горит в полную силу. Пропустили день — пламя тлеет: в течение 7 дней прочитайте по одному лишнему отрывку за каждый пропущенный день, и серия вернётся. Если пропущено больше 7 дней подряд или срок прошёл — серия начинается заново, рекорд сохраняется."],
      [fl(true),"<b>Маленькое пламя</b> — сегодня прочитан один завет из двух. Серия уже засчитана, но можно дочитать и второй."],
      ['<span style="color:var(--ok)">+2</span>',"<b>Опережение.</b> НЗ и ВЗ — на сколько дней вы впереди плана (зелёным) или позади (красным). «По плану» — вы идёте точно в график."],
-     [SNOW,"<b>Заморозки.</b> Если читаете вперёд графика по обоим заветам, копятся заморозки. Пропустили день — заморозка сохранит серию."],
+     [DAY_ICON,"<b>Дни в запасе.</b> Читайте оба Завета с опережением. Каждый день в запасе поможет сохранить серию при пропуске."],
      ['<svg viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="var(--flame)"/><text x="15" y="19" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">12</text></svg>',"<b>Кружки на пути</b> — дни расписания церкви, в кружке число месяца. Оранжевый — прочитаны оба завета, светлый — один. Синий пунктир «По плану сегодня» показывает, где все должны быть сегодня. Кто читает по своему расписанию, стоит в тот день, где читается его книга и глава."],
      ['<svg viewBox="0 0 30 30"><rect x="3" y="7" width="24" height="16" rx="4" fill="var(--surface)" stroke="var(--s-ot)" stroke-width="1.6"/><rect x="7" y="11" width="3" height="8" rx="1" fill="var(--s-ot)"/></svg>',"<b>Таблички с книгами</b> на пути показывают, где начинается новая книга: Исход, Левит, Числа… Пролистайте путь вверх — увидите весь путь."],
      [GEM,"<b>Алмазы</b> — за тесты по прочитанным главам. Даются только за 10 правильных ответов из 10."]
@@ -2628,7 +2628,7 @@ function initSeen(){if(!Array.isArray(state.seenAwards))state.seenAwards=AWARDS.
 initSeen();
 const used=applyFreezes();
 render();
-if(used)toast("Заморозка сохранила вашу серию ("+used+" "+daysWord(used)+")");
+if(used)toast("Дни в запасе сохранили вашу серию ("+used+" "+daysWord(used)+")");
 try{if(sessionStorage.getItem("ogonek-made")){sessionStorage.removeItem("ogonek-made");setTimeout(()=>toast("Расписание создано! Изменить его можно в «Мои расписания» — в профиле"),1200)}}catch(e){}
 // re-render when the day changes while the page stays open
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){applyFreezes();render()}});
@@ -3760,7 +3760,7 @@ function applyPage(){
       (Раньше нажатие на зелёный кружок прошлого дня удаляло запись вместе с датой, и при повторной отметке
       день засчитывался как сегодняшний — из-за этого пропадали дни серии.)
    2) «Вернуть серию»: если серия прервалась на 1–3 дня, а отрывки этих дней уже прочитаны, можно один раз
-      в 30 дней закрыть пропуск — эти дни станут «заморозкой» (голубые в календаре). */
+      в 30 дней закрыть пропуск — эти дни пополнят запас. */
 function schedCheck(c,k,p,done){
   const tp=todayP(),t=today(),lg=state[k].log.find(x=>x.p===p);
   if(done){
@@ -4097,7 +4097,7 @@ window.Ogonek={
   getState:()=>JSON.parse(JSON.stringify(state)),
   setState(s){state=migrate(s);initSeen();try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
     if(((state.schedDef&&state.schedDef.id)||"spb")!==SCHED.id){let n=0;try{n=+sessionStorage.getItem("ogonek-sched-reload")||0;sessionStorage.setItem("ogonek-sched-reload",String(n+1))}catch(e){}if(n<2){location.reload();return}}
-    const u=applyFreezes();render();if(u)toast("Заморозка сохранила вашу серию");},
+    const u=applyFreezes();render();if(u)toast("Дни в запасе сохранили вашу серию");},
   setRemote(fn){remoteSave=fn},
   progressLoaded(){window.__ogLoaded=true;try{applyNoPlan()}catch(e){}setTimeout(()=>{try{churchRepair()}catch(e){}},60)},
   openPlans:()=>openPlans(), openFinished:(list,who)=>openFinished(list,who), openArchive:()=>openArchive(), openMyAwards:()=>openMyAwards(), finishedCount:()=>(state.finished||[]).length, openPlanEditor:()=>openPlanEditor(), myPlansCount:()=>myPlanList().length, openBooks:(list,who,ministryBooks)=>openBooks(list,who,ministryBooks), booksCount:()=>booksSummary().length, planId:SCHED.id, planName:SCHED.name, keysAll:["nt","ot"],
