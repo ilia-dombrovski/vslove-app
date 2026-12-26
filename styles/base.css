@@ -57,7 +57,7 @@ button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid va
 .chip.ice{background:var(--ice-soft);color:var(--ice)}
 .chip.fire{background:var(--flame-soft);color:var(--flame)}
 .chip svg{width:14px;height:14px}
-.chip svg.snow{width:16px;height:16px}
+#freezeChip svg{width:16px;height:16px}
 
 /* reading */
 .reading-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
@@ -1351,3 +1351,13 @@ body.globe-open .fmodal .fsheet.lib-compact{
 
 /* Preserve the reader directory behind an opened profile without a second backdrop. */
 .fall.directory-covered{visibility:hidden!important;pointer-events:none!important}
+
+:root{--day-green:#08743c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--day-green:#56ff94}}
+:root[data-theme="dark"]{--day-green:#56ff94}
+#freezeChip,.frzfly,.cell.frozen,.day-gain{
+  --ice:var(--day-green);
+  --ice-soft:color-mix(in srgb,var(--day-green) 13%,var(--surface));
+}
+#freezeChip,.tcol .day-gain{color:var(--day-green);font-weight:800}
+.tcol .day-gain{font-size:1rem}
