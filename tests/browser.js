@@ -120,6 +120,25 @@
     equal(element("#celebrate").hidden, true);
   });
 
+  await run("История прочтения раскрывается из корешка книги", async () => {
+    const church=window.OgonekBibleSchedule.buildSched({id:"spb"});
+    const positions=church.plan.flatMap((row,i)=>row[2]==="Быт."?[i]:[]);
+    app.setState({...app.fresh(),planChosen:true,ot:{read:positions,log:positions.map(p=>({p,d:app.today()}))}});
+    app.openBooks();
+    try {
+      const spine=element('.fmodal .bshelf.lib .spine[title="Бытие"]');
+      spine.click();
+      const pop=element(".fmodal .bcase .shelf-popover");
+      equal(pop.textContent.includes("Полных прочтений: 1"),true);
+      equal(pop.querySelector(".shelf-repeat"),null);
+      equal(spine.getAttribute("aria-expanded"),"true");
+      pop.querySelector("summary").click();
+      equal(pop.querySelector("details").open,true);
+      pop.querySelector(".shelf-popover-close").click();
+      equal(document.querySelector(".fmodal .shelf-popover"),null);
+    } finally {document.querySelector(".fmodal .bshelf.lib .fclose").click();}
+  });
+
   await run("После завершения Бытия профиль публикует книжную полку без вложенных массивов", () => {
     const church=window.OgonekBibleSchedule.buildSched({id:"spb"});
     const genesis=church.plan.flatMap((part,i)=>part[2]==="Быт."?[i]:[]);
@@ -138,7 +157,7 @@
       const genesisSpine = element('.bshelf.lib .spine[title="Бытие"]');
       equal(genesisSpine.classList.contains("unread"), false);
       genesisSpine.click();
-      equal(element(".bshelf.lib .libinfo").textContent.includes("прочитана"), true);
+      equal(element(".bshelf.lib .shelf-popover").textContent.toLowerCase().includes("прочитана"), true);
     } finally {
       document.querySelector(".bshelf.lib .fclose").click();
     }
