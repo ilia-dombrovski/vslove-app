@@ -2578,7 +2578,7 @@ function celebrateNext(){
   const em=el("div","celemb");em.append(icoEl(f.emb||"book"));
   box.append(em,el("div","celk","Расписание прочитано!"),el("h2",null,"«"+f.name+"»"+(nth>1?" · "+nth+"-й раз":"")));
   const stt=el("div","celst");[[f.days,plural(f.days,"день","дня","дней")],[f.n||0,plural(f.n||0,"отрывок","отрывка","отрывков")]].forEach(([v,l])=>{const c=el("div");c.append(el("b",null,String(v)),el("span",null,l));stt.append(c)});
-  box.append(stt,el("p","celp",fmtLong(f.start)+" — "+fmtLong(f.end)),el("p","celp2","Сегодня оно ещё на главной — можно отменить отметку. Завтра оно само уйдёт в «Архив» в меню профиля."));
+  box.append(stt,el("p","celp",fmtLong(f.start)+" — "+fmtLong(f.end)),el("p","celp2","Сегодня оно ещё на главной — можно отменить отметку. Завтра оно само уйдёт в «Архив» в разделе «Статистика»."));
   const ok=el("button","btn-main","Отлично! 🎉");ok.type="button";
   const done=()=>{f.cel=true;ov.classList.add("out");setTimeout(()=>{ov.remove();celOpen=false;save();render();setTimeout(celebrateNext,300)},250)}; // уйдёт с главной завтра (finRetire)
   ok.addEventListener("click",done);box.append(ok);ov.append(box);document.body.append(ov);
@@ -2933,7 +2933,7 @@ function renderExtras(){
   if(lab){lab.hidden=noPlan()||!tracks().spb;lab.className="kmark "+(SCHED.spb?"k-spb":"k-my");lab.textContent="";lab.append(icoEl(SCHED.spb?"flame":myEmb(SCHED.def)),SCHED.spb?"Церковь":"Моё · "+SCHED.name)}
   {let ph=$("primFin");const pf=!SCHED.spb&&(state.finished||[]).some(f=>f.id===SCHED.id&&!f.gone);
     if(pf&&!ph){const hd=tc.querySelector(".reading-head");if(hd){ph=el("p","xfinhint");ph.id="primFin";hd.after(ph)}}
-    if(ph){ph.hidden=!pf;if(pf)ph.textContent="🎉 «"+SCHED.name+"» прочитано до конца! Сегодня ещё можно отменить отметку. Завтра расписание само уйдёт в «Архив» в меню профиля."}}
+    if(ph){ph.hidden=!pf;if(pf)ph.textContent="🎉 «"+SCHED.name+"» прочитано до конца! Сегодня ещё можно отменить отметку. Завтра расписание само уйдёт в «Архив» в разделе «Статистика»."}}
   {const hd=tc.querySelector(".reading-head");let b=$("primMapBtn");
     const pOn=xmapOpen.has("__prim")&&!noPlan();
     if(hd&&!b&&!noPlan()){b=xmapBtn("__prim");b.id="primMapBtn";hd.append(b)}
@@ -2953,7 +2953,7 @@ function renderExtras(){
     if(id!=="spb"&&S.ms)hd.append(xmapBtn(id));
     card.append(hd);
     if(id!=="spb"&&S.ms&&xmapOpen.has(id)){try{const m=xmapEl(id);if(m)card.append(m)}catch(e){console.warn(e)}}
-    if(id!=="spb"&&(state.finished||[]).some(f=>f.id===id&&!f.gone)){card.classList.add("xfin");card.append(el("p","xfinhint","🎉 Прочитано до конца! Сегодня ещё можно отменить отметку. Завтра расписание само уйдёт в «Архив» в меню профиля."))}
+    if(id!=="spb"&&(state.finished||[]).some(f=>f.id===id&&!f.gone)){card.classList.add("xfin");card.append(el("p","xfinhint","🎉 Прочитано до конца! Сегодня ещё можно отменить отметку. Завтра расписание само уйдёт в «Архив» в разделе «Статистика»."))}
     const tg=el("div","tgrid");
     S.keys.forEach(k=>{const tcd=el("div","tcard"),np=xNext(id,k),ti=dayNo(today())-dayNo(S.start),tod=xToday(id,k),done=tod.length>0;
       const th=el("div","thead");const hb=el("div","tht");hb.append(el("b",null,S.keys.length>1?S.labels[k]:"Сегодня"));th.append(hb);tcd.append(th);
@@ -3272,7 +3272,7 @@ function applyNoPlan(){
       const anchor=$("pageHead")||$("appTabs");if(anchor)anchor.after(c)}
     if(c){c.hidden=!np;c.classList.toggle("pg-off",pg!==page);
       if(np){const fin=noActive()&&(state.finished||[]).some(f=>f.gone);c.querySelector("h2").textContent=fin?"Расписание прочитано — выберите новое":"Выберите расписание, чтобы начать";
-        c.querySelector("p").textContent=fin?"Прочитанное сохранено в «Архиве» в меню профиля. Выберите, что читать дальше.":"Своё расписание или общее расписание церкви в Санкт-Петербурге"}}});
+        c.querySelector("p").textContent=fin?"Прочитанное сохранено в «Архиве» в разделе «Статистика». Выберите, что читать дальше.":"Своё расписание или общее расписание церкви в Санкт-Петербурге"}}});
   try{renderSchedList()}catch(e){console.warn(e)}
   {let u=$("undoCard");const can=!np&&canUndo();
     if(can&&!u){u=el("section","undocard");u.id="undoCard";u.dataset.page="home";const t=el("div","ptxt");t.append(el("b"),el("span",null,"Выбрали случайно? Пока ничего не прочитано, можно выбрать другое."));
@@ -4619,7 +4619,7 @@ function openArchive(){
     const b=el("button","fdre","Открыть");b.type="button";b.addEventListener("click",()=>{const m=sh.closest(".fmodal");if(m)m.remove();openConf("read")});
     li.append(ic,tx,b);ul.append(li);sh.append(ul)}}catch(e){console.warn(e)}
 }
-/* Награды доступны из меню имени пользователя, рядом с Архивом. */
+/* Архив доступен из статистики чтения. */
 function openStatistics(showAwards=false){
   if(document.querySelector(".reading-statistics"))return;
   const engine=window.VSloveReadingStatistics;if(!engine)return;
@@ -4714,7 +4714,7 @@ function openStatistics(showAwards=false){
   }
   bookList("Прочитанные книги Библии",books,b=>({name:FULL[b.a]||b.a,icon:"book"}));
   bookList("Прочитанные книги служения",ministry,b=>({name:b.B.t,icon:"scroll"}));
-  const history=el("button","rs-history");history.type="button";history.append(icoEl("plan"),el("span",null,"Завершённые расписания"),el("span","rs-count",String(finishedPlans().length)),el("span","chev"));history.onclick=()=>{close();openArchive()};sheet.append(history);
+  const history=el("button","rs-history");history.type="button";history.append(icoEl("scroll"),el("span",null,"Архив"),el("span","rs-count",String(finishedPlans().length)),el("span","chev"));history.onclick=()=>{close();openArchive()};sheet.append(history);
   sheet.append(el("p","rs-caption","Статистика рассчитана по сохранённым отметкам. Одинаковые отрывки, отмеченные в разных расписаниях в один день, учитываются один раз."));
   modal.append(sheet);document.body.append(modal);
 }

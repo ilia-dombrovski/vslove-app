@@ -7,6 +7,7 @@ import { createEncouragementService } from "./src/encouragement-service.js?v=fla
 import { createFriendActions, pendingFriendRequests, createCoalescedUpdate, buildFriendPreviews, friendListPhase, createProfileNavigation } from "./src/friend-actions.js?v=20261127-profile-open";
 import { createEncouragementConfig } from "./src/encouragement-config.js?v=flame-words-1";
 import { createFriendLookup } from "./src/friend-lookup.js?v=refactor10";
+import { mountFoldedFriends } from "./src/profile-friends.js?v=20261227234500";
 import { shrinkPhoto, createProfilePhotoActions } from "./src/profile-photo.js?v=20261227-profile";
 import { fKeys,fLabel,fShort,fDone,fRef,fUrl,fLit,fGlobeReadToday,fProfileReadToday,fScheduleReadToday,fLiveAhead } from "./src/friend-progress.js?v=live-pace-1";
 
@@ -1157,14 +1158,15 @@ async function main() {
       // я тоже его друг — показываем себя первым, а в счётчике учитываем
       const meToo = myFriends.includes(id) || (d.friends || []).includes(me.uid), total = others.length + (meToo ? 1 : 0);
       fof.append(el("span", "label", "Друзья · " + total));
-      if (meToo) { const r = el("div", "ffrow ffme"); r.append(avatarEl(myName(), myPhoto(), 34), el("span", null, myName() + " (вы)")); const b = el("span", "hint", "Это вы"); b.style.flex = "none"; r.append(b); fof.append(r); }
+      let ownRow = null;
+      if (meToo) { const r = el("div", "ffrow ffme"); r.append(avatarEl(myName(), myPhoto(), 34), el("span", null, myName() + " (вы)")); const b = el("span", "hint", "Это вы"); b.style.flex = "none"; r.append(b); ownRow = r; }
       if (!total) fof.append(el("span", "hint", "Друзей пока нет"));
       sheet.append(fof);
-      others.slice(0, 50).forEach(async (u) => {
-        const row = el("div", "ffrow"); fof.append(row);
+      if (total) mountFoldedFriends(fof, others, ownRow, async (u) => {
+        const row = el("div", "ffrow");
         let card;
         try { card=await F.getDocFromServer(F.doc(db,"cards",u)); } catch {}
-        if(!card?.exists()){row.remove();return}
+        if(!card?.exists())return null;
         const {name:nm,photo:ph}=card.data();
         row.append(avatarEl(nm, ph, 34), el("span", null, nm || "Читатель"));
         row.style.cursor = "pointer"; row.title = "Открыть профиль";
@@ -1180,6 +1182,7 @@ async function main() {
           b.addEventListener("click", async () => { b.disabled = true; const ok = await addFriendUid(u); b.textContent = ok ? "Заявка отправлена" : "Добавить\nв друзья"; b.disabled = ok; if(ok){b.classList.add("reader-add-sent");b.setAttribute("aria-label","Заявка отправлена");} });
           row.append(b);
         }
+        return row;
       });
       const isFriend = myFriends.includes(id), isFollowing = myFollowing.includes(id), asksMe = pendingRequests().includes(id);
       if (!isFriend && !isFollowing) {
@@ -2095,8 +2098,6 @@ async function main() {
     const bell = item("", "bell", "Уведомления");
     try { if (O().ntNew && O().ntNew()) bell.append(el("span", "newbadge", "Новое")); } catch (e) {}
     bell.addEventListener("click", () => { closeUserMenu(); openNotifySettings(); });
-    const archive = item("", "scroll", "Архив");
-    archive.addEventListener("click", () => { closeUserMenu(); if(O().openArchive) O().openArchive(); });
     const awards = item("", "awards", "Награды");
     awards.addEventListener("click", () => { closeUserMenu(); if(O().openMyAwards) O().openMyAwards(); });
     const out = item(" danger", "exit", "Выйти"), outT = out.querySelector(".umt");
@@ -2110,7 +2111,7 @@ async function main() {
     privacy.onclick=()=>{closeUserMenu();openPrivacy()};
     const statistics=item("","stats","Статистика");
     statistics.onclick=()=>{closeUserMenu();O().openStatistics?.()};
-    m.append(who, about, privacy, bell, statistics, archive, awards, out);
+    m.append(who, about, privacy, bell, statistics, awards, out);
     const r = top.getBoundingClientRect();
     m.style.top = (r.bottom + window.scrollY + 6) + "px";
     m.style.right = Math.max(8, document.documentElement.clientWidth - r.right) + "px";

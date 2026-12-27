@@ -79,6 +79,37 @@
     button.click();
   }
 
+  await run("Архив открывается из статистики", () => {
+    app.openStatistics();
+    const history=element(".reading-statistics .rs-history");
+    equal(history.querySelector("span:not(.ico)").textContent,"Архив");
+    history.click();
+    equal(document.querySelector(".reading-statistics"),null);
+    equal(element(".pdone-sheet .fhead h2").textContent,"Архив");
+    element(".pdone-sheet .fclose").click();
+  });
+  await run("В профиле свернуты друзья, остальные загружаются при раскрытии", async () => {
+    const {mountFoldedFriends}=await import("../src/profile-friends.js");
+    const host=document.createElement("div"), loaded=[];
+    const row=(id)=>{const r=document.createElement("div");r.textContent=id;return r};
+    await mountFoldedFriends(host,["hidden","a","b","c","d","e"],row("me"),async id=>{loaded.push(id);return id==="hidden"?null:row(id)});
+    const preview=host.querySelector(".ff-preview"),extra=host.querySelector(".ff-extra"),toggle=host.querySelector(".ff-more");
+    equal([...preview.children].map(r=>r.textContent),["me","a","b"]);
+    equal(loaded,["hidden","a","b"]);
+    equal(extra.hidden,true);equal(toggle.hidden,false);
+    toggle.click();
+    await new Promise(resolve=>setTimeout(resolve,0));
+    equal([...extra.children].map(r=>r.textContent),["c","d","e"]);
+    equal(extra.hidden,false);equal(toggle.textContent,"Свернуть");
+    toggle.click();
+    equal(extra.hidden,true);equal(toggle.textContent,"Показать ещё");
+    toggle.click();
+    equal(loaded,["hidden","a","b","c","d","e"]);
+    const small=document.createElement("div");
+    await mountFoldedFriends(small,["a","b"],null,async id=>row(id));
+    equal(small.querySelector(".ff-more").hidden,true);
+  });
+
   await run("Модули новой архитектуры загружены", () => {
     for (const name of ["OgonekBibleSchedule","OgonekIcons","OgonekDates","OgonekStateSchema","OgonekSounds","OgonekProgressVisual","OgonekAwardVisual","OgonekBibleVerses","OgonekReadingProgress"]) {
       equal(typeof window[name], "object");
