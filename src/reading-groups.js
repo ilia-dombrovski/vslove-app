@@ -612,9 +612,11 @@ function celebrate(streak){
   try{O().vibrate&&O().vibrate([30,40,60])}catch(e){}
   d.querySelector("button").onclick=()=>d.remove();
 }
+function groupUse(){if(!DEMO&&NET)window.dispatchEvent(new CustomEvent("vslove:usage",{detail:"group"}))}
 /* ---------- события ---------- */
 $c.addEventListener("click",e=>{
   const card=e.target.closest("[data-fire]");if(!card||!pick(card.dataset.fire))return;
+  if(e.target.closest("[data-p],[data-cheer],[data-go],[data-re]"))groupUse();
   const pp=e.target.closest("[data-p]");if(pp){const id=pp.dataset.p,m=G.members.find(x=>x.id===id);
     if(id==="me"){if(!readOf(m))goRead();else if(!myNote()&&G.plan.kind!=="ms")try{window.ogAskVerse()}catch(_){};return}
     if(!readOf(m)){if(G.cheered[id])return O().toast("Вы уже подбодрили сегодня");return cheer(id)}
@@ -637,8 +639,8 @@ $c.addEventListener("click",e=>{
 });
 /* вход из вкладки «Расписания» */
 window.ogFireList=()=>{const keep=G;try{return FIRES.map(f=>{G=f;return {code:f.code,name:f.name,n:joined().length,inv:invited().length,size:MAX(),own:f.owner==="me",what:planDesc(f.plan)}})}finally{G=keep}};
-window.ogFireEdit=code=>{if(pick(code)&&G.owner==="me")setup(true)};
-window.ogFireMenu=code=>{if(pick(code))menu()};
+window.ogFireEdit=code=>{if(pick(code)&&G.owner==="me"){groupUse();setup(true)}};
+window.ogFireMenu=code=>{if(pick(code)){groupUse();menu()}};
 window.ogFireNew=()=>{if(!DEMO&&!NET){O().toast("Войдите через Google (кнопка вверху), чтобы создать группу");const b=document.getElementById("loginTop");if(b&&!b.hidden)b.click();return}setup(false)};
 window.ogFireInfo=()=>FIRES.length?{n:FIRES.length}:null;
 window.ogFireSettings=()=>setup(false);
