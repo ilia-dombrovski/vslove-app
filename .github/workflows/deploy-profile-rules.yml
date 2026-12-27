@@ -1,0 +1,53 @@
+name: Deploy production profile rules
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/deploy-profile-rules.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: production-firestore-rules
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install emulator dependencies
+        run: npm install --no-save --package-lock=false firebase@11 @firebase/rules-unit-testing@4 firebase-tools@14
+      - name: Check existing and new Firestore access in emulator
+        run: npx firebase emulators:exec --only firestore --project demo-v-slove "node tests/firestore-emulator.mjs"
+  deploy:
+    needs: verify
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Google authentication library
+        run: npm install --no-save --package-lock=false google-auth-library@9
+      - name: Compare and publish only default Firestore rules
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          test -n "$FIREBASE_SERVICE_ACCOUNT"
+          umask 077
+          key="$RUNNER_TEMP/firebase-profile-rules.json"
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$key"
+          trap 'rm -f "$key"' EXIT
+          unset FIREBASE_SERVICE_ACCOUNT
+          GOOGLE_APPLICATION_CREDENTIALS="$key" node .github/scripts/deploy-profile-rules.mjs
