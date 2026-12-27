@@ -1099,7 +1099,13 @@ function knowledgeOpenStage(stage){
 }
 function startVerseKnowledge(){knowledgeOpenStage(1)}
 // Native browser speech recognition; no audio is stored by the app.
-let knowledgeSpeech=null;
+let knowledgeSpeech=null,knowledgeWordObserver=null;
+function fitKnowledgeWords(input){
+  if(!input.isConnected||!input.clientWidth)return;
+  input.style.height="auto";
+  input.style.height=Math.ceil(input.scrollHeight+input.offsetHeight-input.clientHeight+1)+"px";
+}
+function stopKnowledgeWordObserver(){knowledgeWordObserver?.disconnect();knowledgeWordObserver=null}
 function stopKnowledgeSpeech(){
   const session=knowledgeSpeech;if(!session)return;
   session.finish();
@@ -1108,7 +1114,7 @@ function stopKnowledgeSpeech(){
 function knowledgeMic(input,index){
   const button=gemButton("",()=>{},"knowledge-mic"),status=el("small","knowledge-mic-status");
   status.setAttribute("role","status");status.hidden=true;
-  const icon=el("span","knowledge-mic-symbol","🎙");icon.setAttribute("aria-hidden","true");button.append(icon);
+  const icon=icoEl("microphone");icon.classList.add("knowledge-mic-symbol");icon.setAttribute("aria-hidden","true");button.append(icon);
   const label="Продиктовать слова стиха "+(index+1);
   button.setAttribute("aria-label",label);button.title="Продиктовать";button.setAttribute("aria-pressed","false");
   const message=text=>{status.textContent=text;status.hidden=!text};
@@ -1201,7 +1207,7 @@ function knowledgeInput(sheet,r,it){
     const card=el("div","knowledge-answer-card");
     card.append(el("div","knowledge-answer-number","Стих "+(i+1)+" из "+verses.length));
     card.append(el("div","knowledge-answer-prompt",stage===2?v.text:v.book+" "+v.cv));
-    const input=el("input","knowledge-answer-input");input.type="text";input.autocomplete="off";input.spellcheck=false;input.placeholder=stage===2?"Например: Ин. 3:16":"Любые 5 слов в любом порядке";input.required=true;
+    const input=el(stage===3?"textarea":"input","knowledge-answer-input");if(stage===3){input.rows=3;input.wrap="soft"}else input.type="text";input.autocomplete="off";input.spellcheck=false;input.placeholder=stage===2?"Например: Ин. 3:16":"Любые 5 слов в любом порядке";input.required=true;
     input.setAttribute("aria-label",stage===2?"Ссылка на стих "+(i+1):"Слова стиха "+(i+1));inputs.push(input);
     const answerRow=stage===2?el("div","knowledge-reference-row"):null;
     if(answerRow)answerRow.append(input);else{
@@ -1251,13 +1257,14 @@ function knowledgeInput(sheet,r,it){
       const counter=el("div","knowledge-word-counter","0/5");
       counter.setAttribute("role","status");counter.setAttribute("aria-label","Правильных слов: 0 из 5");
       input.addEventListener("input",()=>{
+        fitKnowledgeWords(input);
         const n=verseKnowledge.wordProgress(v.text,input.value).correct;
         counter.textContent=n+"/5";counter.classList.toggle("has-words",n>0);counter.classList.toggle("complete",n===5);
         counter.setAttribute("aria-label","Правильных слов: "+n+" из 5");
         input.classList.toggle("knowledge-answer-right",n===5);
         input.classList.remove("knowledge-answer-wrong");
       });
-      card.append(counter);
+      input.parentElement.append(counter);
     }
     form.append(card);
   });
@@ -1284,7 +1291,7 @@ function knowledgeInput(sheet,r,it){
       result.textContent=(gain>0?"+"+gain+" "+plural(gain,"рубин","рубина","рубинов")+". ":"")+"Перешли дальше: "+correct.length+". Исправьте оставшиеся: "+failures.join(", ")+".";
       return;
     }
-    sheet.textContent="";
+    stopKnowledgeWordObserver();sheet.textContent="";
     sheet.append(knowledgeRewardIcon(),el("h2",null,stage===2?"Ссылки запомнены!":"Стихи запомнены!"),
       el("p","hint",stage===2?"Правильные стихи перешли на третий этап.":"Вы завершили третий этап."),
       el("div","gain",stage===3?"+"+gain+" "+plural(gain,"рубин","рубина","рубинов"):correct.length+" стихов → этап 3"));
@@ -1297,6 +1304,12 @@ function knowledgeInput(sheet,r,it){
     if(!gain)renderGems();
   });
   form.append(result,submit);sheet.append(form);
+  inputs.forEach(fitKnowledgeWords);
+  if(typeof ResizeObserver==="function"){
+    let width=form.clientWidth;
+    knowledgeWordObserver=new ResizeObserver(()=>{if(form.clientWidth!==width){width=form.clientWidth;inputs.forEach(fitKnowledgeWords)}});
+    knowledgeWordObserver.observe(form);
+  }
 }
 function answerVerseKnowledge(r,it,pairs){
   if(gemRun!==r||r.feedback)return;
@@ -1467,7 +1480,7 @@ function openGemMenu(opener){
 }
 let gemRun=null,gemMatchCleanup=null,gemStageCleanup=null,gemFeedbackTimer=null,gemOpener=null;
 function focusGemOpener(){const opener=gemOpener?.isConnected&&gemOpener.getClientRects().length?gemOpener:$("gemNav")||$("gemChip");opener?.focus()}
-function closeGem(){stopKnowledgeSpeech();clearTimeout(gemFeedbackTimer);gemFeedbackTimer=null;if(gemStageCleanup){gemStageCleanup();gemStageCleanup=null;}if(gemMatchCleanup){gemMatchCleanup();gemMatchCleanup=null;}const m=document.querySelector(".fmodal.gmodal");if(m)m.remove();document.removeEventListener("keydown",gemEsc);gemRun=null}
+function closeGem(){stopKnowledgeSpeech();stopKnowledgeWordObserver();clearTimeout(gemFeedbackTimer);gemFeedbackTimer=null;if(gemStageCleanup){gemStageCleanup();gemStageCleanup=null;}if(gemMatchCleanup){gemMatchCleanup();gemMatchCleanup=null;}const m=document.querySelector(".fmodal.gmodal");if(m)m.remove();document.removeEventListener("keydown",gemEsc);gemRun=null}
 function gemEsc(e){if(e.key==="Escape"){if(gemRun){openGemMenu();return}closeGem();focusGemOpener()}}
 function openGem(run){closeGem();gemRun=run;const modal=el("div","fmodal gmodal"+(run.knowledge?" gem-knowledge-modal":"")),sheet=el("div","fsheet gtest");sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");modal.append(sheet);document.body.append(modal);document.addEventListener("keydown",gemEsc);drawGemQ()}
 function startGemTest(){
@@ -1539,7 +1552,7 @@ function gemAnswer(it,ok,answer,choice){
   vibrate(ok?[30]:[160]);drawGemQ()
 }
 function drawGemQ(){
-  stopKnowledgeSpeech();const sheet=document.querySelector(".gmodal .fsheet");if(!sheet||!gemRun)return;if(gemMatchCleanup){gemMatchCleanup();gemMatchCleanup=null;}clearTimeout(gemFeedbackTimer);gemFeedbackTimer=null;sheet.classList.remove("gem-flash-right","gem-flash-wrong","gem-match-sheet","gem-knowledge-sheet");sheet.textContent="";sheet.scrollTop=0;
+  stopKnowledgeSpeech();stopKnowledgeWordObserver();const sheet=document.querySelector(".gmodal .fsheet");if(!sheet||!gemRun)return;if(gemMatchCleanup){gemMatchCleanup();gemMatchCleanup=null;}clearTimeout(gemFeedbackTimer);gemFeedbackTimer=null;sheet.classList.remove("gem-flash-right","gem-flash-wrong","gem-match-sheet","gem-knowledge-sheet");sheet.textContent="";sheet.scrollTop=0;
   const r=gemRun,g=state.gems;
   if(gemFailed(r)&&!r.feedback){finishGem();return}
   // Knowledge matching checks the five pairs as one round without pushing to res.

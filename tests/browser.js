@@ -427,7 +427,7 @@
     app.setState(next);
     element("#gemChip").click();
     element('.knowledge-stage-tile[aria-label^="Этап 3."]').click();
-    const form=element(".knowledge-answer-form"),inputs=[...form.querySelectorAll("input")];
+    const form=element(".knowledge-answer-form"),inputs=[...form.querySelectorAll("textarea")];
     equal(inputs.length,2);
     inputs.forEach(input=>input.value="ошибочныйответ");
     form.requestSubmit();
@@ -503,10 +503,17 @@
     try{
       [...document.querySelectorAll(".gmodal .btn-main")].find(b=>b.textContent==="Перейти к этапу 3").click();
       const mic=element(".knowledge-mic"),input=element(".knowledge-answer-input");
+      equal(input.tagName,"TEXTAREA");equal(!!mic.querySelector("svg"),true);
+      const initialHeight=input.clientHeight;
       mic.click();equal(recognition.started,true);equal(recognition.lang,"ru-RU");
       recognition.onresult({results:[[{transcript:verse.text.replace(/ё/gi,"е")}]]});
       equal(input.value,verse.text.replace(/ё/gi,"е"));
       equal(element(".knowledge-word-counter").textContent,"5/5");
+      const longText=Array(8).fill(verse.text).join(" ");
+      recognition.onresult({results:[[{transcript:longText}]]});
+      equal(input.value,longText);equal(input.clientHeight>initialHeight,true);
+      equal(input.scrollHeight<=input.clientHeight+1,true);
+      equal(input.scrollWidth<=input.clientWidth+1,true);
       equal(app.getState().gems.n,24);equal(app.getState().verseKnowledge.mastered.length,0);
       element(".knowledge-answer-form").requestSubmit();
       equal(recognition.aborted,true);equal(app.getState().gems.n,24);
