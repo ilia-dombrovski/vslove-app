@@ -51,6 +51,9 @@ for (const name of readdirSync(root)) {
   cpSync(resolve(root, name), resolve(out, name), { recursive: true });
 }
 
+// Отдельный макет доступен только на тестовом сайте по адресу /design/.
+cpSync(resolve(root, ".cloudflare/design"), resolve(out, "design"), { recursive: true });
+
 // Explicit opt-in only after the Google OAuth callback is registered.
 // The deployed config remains JSON-shaped for the next build to read.
 config.testSameOriginAuth = process.env.TEST_AUTH_SAME_ORIGIN === "true";
