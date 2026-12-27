@@ -34,13 +34,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ff7a1a">
 <meta name="description" content="В Слове — вся Библия за 2 года, 10 минут в день вместе с друзьями.">
-<link rel="manifest" href="manifest.webmanifest?v=20261227101500">
+<link rel="manifest" href="manifest.webmanifest?v=20261227103000">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>В Слове — вся Библия за 2 года</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Golos+Text:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="styles/base.css?v=20261227101500">
+<link rel="stylesheet" href="styles/base.css?v=20261227103000">
 
 <link rel="stylesheet" href="styles/reading-map.css?v=20261122-ms-page-boxes">
 </head>
@@ -49,7 +49,7 @@
 <link rel="stylesheet" href="styles/conference.css?v=refactor1">
 
 <link rel="stylesheet" href="styles/flame-animation.css?v=refactor2">
-<link rel="stylesheet" href="styles/schedule-interface.css?v=20261227101500">
+<link rel="stylesheet" href="styles/schedule-interface.css?v=20261227103000">
 <link rel="stylesheet" href="styles/reading-groups.css?v=refactor2">
 <link rel="stylesheet" href="styles/interface-fixes.css?v=refactor2">
 <div class="app" id="app">
@@ -305,21 +305,21 @@
 <script src="src/icons.js?v=20261226203000"></script>
 <script src="src/classic-plan.js?v=20261226203000"></script>
 <script src="src/dates.js?v=refactor4"></script>
-<script src="src/state-schema.js?v=20261227101500"></script>
+<script src="src/state-schema.js?v=20261227103000"></script>
 <script src="src/sounds.js?v=refactor5"></script>
 <script src="src/progress-visual.js?v=refactor13"></script>
 <script src="src/award-visual.js?v=refactor6"></script>
 <script src="src/bible-verses.js?v=refactor7"></script>
 <script src="src/reading-progress.js?v=20261130-bible-flame"></script>
-<script src="src/important-verses.js?v=20261227101500"></script>
-<script src="src/verse-knowledge.js?v=20261227101500"></script>
-<script src="src/app.js?v=20261227101500"></script>
+<script src="src/important-verses.js?v=20261227103000"></script>
+<script src="src/verse-knowledge.js?v=20261227103000"></script>
+<script src="src/app.js?v=20261227103000"></script>
 <script src="src/reading-groups.js?v=20261226203000"></script>
 <script src="globe.js?v=20261127-plameneyut"></script>
-<script type="module" src="auth.js?v=20261227101500" onerror="document.documentElement.classList.remove('auth-starting')"></script>
+<script type="module" src="auth.js?v=20261227103000" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261227101500";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261227103000";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 </body>
