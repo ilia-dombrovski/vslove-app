@@ -451,6 +451,31 @@
     element(".gem-menu-modal .fclose").click();
   });
 
+  await run("Алмазы: отдельная кнопка начала и продолжения теста", () => {
+    element("#gemChip").click();
+    equal(element(".gem-start-test").textContent,"Начать тест");
+    equal(element(".gem-start-test").disabled,true);
+    element(".gem-menu-modal .fclose").click();
+    const next=app.getState();
+    next.nt.read=Array.from({length:70},(_,i)=>i);
+    next.ot.read=Array.from({length:70},(_,i)=>i);
+    app.setState(next);
+    element("#gemChip").click();
+    equal(element(".gem-start-test").disabled,false);
+    element(".gem-start-test").click();
+    element(".gmodal .gtest");
+    const questions=app.getState().gems.active.qs.map(q=>q.id);
+    equal(questions.length,10);
+    element(".gmodal .fclose").click();
+    equal(element(".gem-start-test").textContent,"Продолжить тест");
+    equal(element(".gem-start-test").disabled,false);
+    element(".gem-start-test").click();
+    equal(app.getState().gems.active.qs.map(q=>q.id),questions);
+    element(".gmodal .gtest");
+    element(".gmodal .fclose").click();
+    element(".gem-menu-modal .fclose").click();
+  });
+
   const report = document.createElement("pre");
   report.id = "browser-test-report";
   report.dataset.result = failures ? "fail" : "pass";

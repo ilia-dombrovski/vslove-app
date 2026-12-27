@@ -1935,3 +1935,9 @@ body:has(.bkcel) .sparks{z-index:9100}
 .ruby-earned-static .ruby-earned-glint{opacity:1}
 @media(prefers-reduced-motion:reduce){.ruby-earned-overlay,.ruby-earned-overlay *{animation:none!important}}
 @media(max-height:400px){.ruby-earned-art{width:105px;height:105px}.ruby-earned-stone .knowledge-reward-icon{transform:scale(3.8)}.ruby-earned-title{margin-top:8px;font-size:23px}.ruby-earned-count{font-size:32px}}
+
+/* Explicit primary action for diamond tests, independent of reward tiles. */
+.gem-menu-sheet .gem-diamond-section .gem-start-test{appearance:none;display:block;width:100%;min-height:44px;padding:10px 14px;border:1px solid #65bdf4;border-radius:12px;background:#166eae;color:#fff;font:inherit;font-size:1rem;font-weight:700;line-height:1.25;text-align:center;cursor:pointer;box-shadow:0 2px 0 #104576,0 0 14px #37b6e82b;transition:background .15s,transform .15s}
+.gem-menu-sheet .gem-diamond-section .gem-start-test:not(:disabled):active{transform:translateY(1px);background:#125b95;box-shadow:none}
+.gem-menu-sheet .gem-diamond-section .gem-start-test:focus-visible{outline:2px solid #91d7ff;outline-offset:3px}
+.gem-menu-sheet .gem-diamond-section .gem-start-test:disabled{background:transparent;color:var(--muted);border-color:var(--line);box-shadow:none;cursor:default;opacity:.8}
