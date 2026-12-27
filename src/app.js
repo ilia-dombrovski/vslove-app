@@ -1300,7 +1300,8 @@ function renderGems(){
   const tiles=el("div","ladder gem-four");
   const activeRun=g.active&&!gemFailed(g.active)?g.active:null;
   const maxPossible=activeRun?10-gemWrongCount(activeRun):null;
-  const availableScore=activeRun?maxPossible:(!g.active&&ready?10:null);
+  const canStartDiamondTest=ch>=GEM_UNLOCK&&ready;
+  const availableScore=activeRun?maxPossible:(!g.active&&canStartDiamondTest?10:null);
   const completedScore=!g.active&&g.lastScore>=7&&!g.lastIncomplete?g.lastScore:null;
   [[10,5],[9,4],[8,3],[7,2]].forEach(([score,n])=>{
     const isCurrent=score===availableScore;
@@ -1316,12 +1317,13 @@ function renderGems(){
     }
     tiles.append(tile);
   });diamondSection.append(tiles);
-  if(g.active){
-    if(gemFailed(g.active))diamondSection.append(gemButton("Посмотреть результат",startGemTest,"gem-small-action"));
-  }else if(ch<GEM_UNLOCK){
+  const testAction=gemButton(g.active?(gemFailed(g.active)||g.active.res.length===g.active.qs.length?"Посмотреть результат":"Продолжить тест"):"Начать тест",startGemTest,"gem-start-test");
+  testAction.disabled=!g.active&&!canStartDiamondTest;
+  diamondSection.append(testAction);
+  if(!g.active&&ch<GEM_UNLOCK){
     diamondSection.append(el("p","hint","До первого теста: "+ch+"/"+GEM_UNLOCK+" глав"));
     const bar=el("div","gbar"),i=el("i");i.style.width=ch/GEM_UNLOCK*100+"%";bar.append(i);diamondSection.append(bar);
-  }else if(!ready)diamondSection.append(el("p","hint","Прочитайте ещё немного, чтобы открыть новый тест."));
+  }else if(!g.active&&!ready)diamondSection.append(el("p","hint","Прочитайте ещё немного, чтобы открыть новый тест."));
   if(pending.length){
     const actions=el("div","gem-actions");
     if(pending.length){const b=gemButton("Повторить · "+pending.length,startGemReview,"gem-small-action");b.setAttribute("aria-label","Повторить ошибки: "+pending.length);actions.append(b)}
