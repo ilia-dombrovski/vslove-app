@@ -1,5 +1,6 @@
 import { markGoogleRedirect, restoreGoogleSession, googleSignInMode } from "./src/auth-startup.js?v=20261203-single-login";
 // Вход через Google (Firebase Authentication), прогресс и друзья (Cloud Firestore).
+import { usageTracker } from "./src/usage.js?v=20261227170000";
 import { createSectionCounts, watchPathCard } from "./src/section-counts.js?v=2";
 import { firebaseConfig } from "./firebase-config.js?v=202610031821";
 import { createEncouragementService } from "./src/encouragement-service.js?v=flame-words-1";
@@ -65,8 +66,14 @@ async function main() {
   const standalone = navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
   const loginMode = googleSignInMode({ standalone, hostname: location.hostname, authDomain: firebaseConfig.authDomain });
   const db = F.getFirestore(app);
+  const track = usageTracker(F, db, auth);
+  window.addEventListener("vslove:usage", e => track(e.detail));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) track("visit"); });
+  document.addEventListener("click", e => {
+    if (e.target.closest?.("a.tlink,a.nextlink,a.sref,a.xnl,a.xmread,a.mspage-name")) track("passage");
+  }, true);
   const sectionCounts = createSectionCounts({
-    write: (day, section) => F.setDoc(F.doc(db, "section_counts", day), { [section]: F.increment(1) }, { merge: true })
+    write: (_, section) => track(section)
   });
   const refreshPathCount = watchPathCard({
     counts: sectionCounts, card: $("pathCard"),
@@ -293,7 +300,7 @@ async function main() {
     modal.addEventListener("keydown",e=>{if(e.key==="Escape"&&!save.disabled){e.stopPropagation();modal.remove()}});
     head.append(el("h2",null,"Конфиденциальность"),x);
     const audience=audienceSelect(p.audience||"public"),note=el("p","hint"),fields=el("div"),inputs={};
-    sheet.append(head,el("strong",null,"Кто видит мой профиль"),audience,note,fields,save);
+    sheet.append(head,el("strong",null,"Кто видит мой профиль"),audience,note,fields,el("p","hint","Общедоступная статистика показывает число действий и аккаунтов по дням без имён. Для подсчёта у аккаунта хранится только последний активный день и список использованных тогда функций."),save);
     for(const [key,label] of Object.entries({streak:"Серия и рекорд",shelf:"Книжная полка",gems:"Драгоценные камни",activity:"Активность чтения и Путь",globe:"Показывать на Глобусе",city:"Мой город для друзей"})){
       const row=el("label"),box=inputs[key]=el("input");
       row.style.cssText="display:flex;justify-content:space-between;align-items:center;padding:11px 0";
@@ -578,6 +585,7 @@ async function main() {
       o.addEventListener("click", async () => {
         list.querySelectorAll("button").forEach((b) => { b.disabled = true; });
         const ok = await sendMsg(uid, i, kind);
+        if (ok && (kind === "cheer" || kind === "invite")) track(kind);
         closeProfile();
         if (ok) { renderFriends(); try { navigator.vibrate && navigator.vibrate([30, 40, 30]); } catch (e) {} }
       });
@@ -2201,7 +2209,7 @@ async function main() {
             tx.set(gref(code), Object.assign({}, data, { code, owner: me.uid, members: [me.uid], names: { [me.uid]: nm() }, photos: { [me.uid]: ph() } }));
             return true;
           }).catch((e) => { console.warn(e); return false; });
-          if (ok) return code;
+          if (ok) { track("createGroup"); track("group"); return code; }
         }
         throw new Error("Не удалось создать группу");
       },
@@ -2212,10 +2220,13 @@ async function main() {
         return F.runTransaction(db, async (tx) => {
           const s = await tx.get(gref(code)); if (!s.exists()) return false;
           const d = s.data(), m = d.members || [];
-          if (m.includes(me.uid)) return true;
+          if (m.includes(me.uid)) return "member";
           if (m.length >= (d.size || 4)) return false;
           tx.update(gref(code), { members: m.concat(me.uid), ["names." + me.uid]: nm(), ["photos." + me.uid]: ph() });
           return true;
+        }).then(result => {
+          if (result === true) { track("joinGroup"); track("group"); }
+          return !!result;
         });
       },
       leave(code) {
@@ -2260,6 +2271,7 @@ async function main() {
     window.__ogLoaded = false;
     cloudHasPlan = false;
     if (!user) finishAuthStartup();
+    if (user) track("visit");
     sectionCounts.setSignedIn(!!user, document.body.dataset.page || "home");
     refreshPathCount();
     window.OgonekGlobe?.close();resetOwnLocality();document.querySelector(".privacy-modal")?.remove();

@@ -1,4 +1,5 @@
 (function(){
+function usage(key){window.dispatchEvent(new CustomEvent("vslove:usage",{detail:key}))}
 const {PLAN_SPB,BOOKS,BOOK,STORE_KEY,SECTIONS,SECCOL,ALLSEC,OTSEC,NTSEC,TEMPLATES,SPB_START,sd,refOfSpan,splitBooks,chapParts,readingDates,countDates,buildSched}=window.OgonekBibleSchedule;
 const {ICO,EMBLEMS}=window.OgonekIcons;
 const iconSvg=k=>window.OgonekIcons.iconSvg?window.OgonekIcons.iconSvg(k):ICO[k]||"";
@@ -775,7 +776,7 @@ function complete(k,pp){
   const t=today(), firstK=!datesOf(k).has(t), bothBefore=bothSet().has(t), awBefore=awards().filter(a=>a.ok).length;
   const frzBefore=freezesNow();
   const fromEl=document.querySelectorAll("#testaments .tcard")[KEYS.indexOf(k)], fromBox=fromEl&&(fromEl.querySelector(".nextmark")||fromEl).getBoundingClientRect();
-  st.log.push({d:t,p}); st.read.push(p);
+  st.log.push({d:t,p}); st.read.push(p);usage("mark");
   try{if(!SCHED.ms)autoRepair()}catch(e){console.warn(e)} // дочитали вчерашнее — серия возвращается до подсчёта праздника
   let gain=XP_PART;
   const bothNow=!bothBefore&&bothSet().has(t);
@@ -1081,6 +1082,7 @@ function knowledgeAdvance(verses,stage){
       delete p.levels[k];
     }else if(knowledgeLevel(v)===stage)p.levels[k]=stage+1;
   });
+  for(let i=0;i<gain;i++)usage("earned");
   save();return gain;
 }
 function knowledgeOpenStage(stage){
@@ -1099,6 +1101,7 @@ function startVerseKnowledge(){knowledgeOpenStage(1)}
 function knowledgeNormalize(s){return String(s||"").toLocaleLowerCase("ru").replace(/ё/g,"е").replace(/[.,;:!?«»"“”'()]/g," ").replace(/\\s+/g," ").trim()}
 function knowledgeRef(s){return knowledgeNormalize(s).replace(/[.\\s]/g,"").replace(/[–—]/g,"-")}
 function knowledgeStage(stage,verses){
+  usage("ruby");usage("stage"+stage);
   state.verseKnowledge.progress={stage,verses};save();
   openGem({knowledge:true,stage,verses,qs:[{kind:stage===1?"match":"knowledge-input",id:"knowledge-"+stage,verses}],res:[],review:false});
 }
@@ -1389,7 +1392,7 @@ function renderGems(){
   footer.append(help);box.append(footer);
 }
 function openGemMenu(opener){
-  if(opener instanceof HTMLElement)gemOpener=opener;
+  if(opener instanceof HTMLElement){gemOpener=opener;usage("menu")}
   const G=window.OgonekGlobe;if(G?.isOpen?.())G.close();
   closeGem();
   const modal=el("div","fmodal gmodal gem-menu-modal"),sheet=el("div","fsheet gems gem-menu-sheet");
@@ -1427,20 +1430,20 @@ function startGemTest(){
     else{
       run.qs=run.qs.slice(0,run.res.length).map(q=>gemLocalMatch(q)||q).concat(pending);
       if(run.feedback&&!gemLocalMatch(run.qs[run.res.length-1])){delete run.feedback;delete run.matchDraft;delete run.optionDraft}
-      save();openGem(run);return
+      usage("diamond");usage("resume");save();openGem(run);return
     }
   }
   const read=gemReadCoverage();if(chaptersDone(read)<GEM_UNLOCK)return;
   const pick=gemPick(gemComposition(gemPool(read)),g.lastMatchIndex);if(pick.length!==GEM_N)return;
   g.lastMatchIndex=pick.findIndex(q=>q.kind==="match");
   delete g.retry;
-  g.used=[...new Set(g.used.concat(pick.map(x=>x.id)))];g.active={qs:pick,res:[],review:false};save();openGem(g.active);renderGems()
+  g.used=[...new Set(g.used.concat(pick.map(x=>x.id)))];usage("diamond");usage("start");g.active={qs:pick,res:[],review:false};save();openGem(g.active);renderGems()
 }
 function startGemReview(){
   const g=state.gems,qs=gemPending().map(id=>gemLocalMatch(g.review[id])).filter(Boolean);
   if(!qs.length)return;
   // One pass over all outstanding mistakes; wrong answers stay in the pool for the next pass.
-  openGem({qs,res:[],review:true,gain:0});
+  usage("diamond");usage("review");openGem({qs,res:[],review:true,gain:0});
 }
 function gemRefs(it){
   if(it.kind==="match")return it.verses.map(v=>({book:v.book,ref:v.cv}));
@@ -1659,6 +1662,8 @@ function finishGem(){
   if(r.review){gain=r.gain||0;detail="Исправлено: "+right+" из "+r.qs.length+". Осталось ошибок: "+gemPending().length+"."}
   else{
     if(g.active!==r){openGemMenu();return}
+    usage(failed?"fail":"pass");
+    if(right===GEM_N)usage("perfect");
     if(failed){
       gemRecordFailure(g,r);
       detail="Четыре неправильных ответа. Алмазы за эту попытку не начисляются.";
@@ -2687,7 +2692,7 @@ function xCount(bible){let d=0,t=0;const left=[];xOn().forEach(id=>{const S=xS(i
   const tt=tracks();if(!bible&&tt.spb&&tt.conf&&confSt().joined&&today()<="2026-10-28"){let all=false;try{const r=confRead();all=CONF_UNITS.every(u=>r.has(u.i))}catch(e){}
     const rd=confSt().log.some(x=>x.d===today());if(!all||rd){t++;if(rd)d++;else left.push("челлендж «Божья гора»")}}
   xCount.left=left;return [d,t]}
-function xMark(id,k,p){const bkB=bkSnap(),shelfBefore=xS(id).ms?null:shelfCounts();setTimeout(()=>{try{bkCheck(bkB);bkRecoverToday();shelfAfterReading(shelfBefore)}catch(e){console.warn(e)}},0);try{const S=xS(id);askVerseSoon(k,p,1400,part2(S,k,p),id)}catch(e){}const st=xSt(id);const first=!!xS(id)&&!xS(id).ms&&!bibleReadDates().has(today());st[k].log.push({d:today(),p});if(!st[k].read.includes(p))st[k].read.push(p);state.xp=(state.xp||0)+5;save();render();
+function xMark(id,k,p){const bkB=bkSnap(),shelfBefore=xS(id).ms?null:shelfCounts();setTimeout(()=>{try{bkCheck(bkB);bkRecoverToday();shelfAfterReading(shelfBefore)}catch(e){console.warn(e)}},0);try{const S=xS(id);askVerseSoon(k,p,1400,part2(S,k,p),id)}catch(e){}const st=xSt(id);const first=!!xS(id)&&!xS(id).ms&&!bibleReadDates().has(today());st[k].log.push({d:today(),p});usage("mark");if(!st[k].read.includes(p))st[k].read.push(p);state.xp=(state.xp||0)+5;save();render();
   const c=xCount();try{if(first)ignite($("heroFlame"),1)}catch(e){}toast(first?"Пламя зажглось — день засчитан в серию":"Отмечено ✓")}
 function xUndo(id,k){const st=xSt(id),l=st[k].log;for(let i=l.length-1;i>=0;i--)if(l[i].d===today()){const p=l.splice(i,1)[0].p;if(!l.some(y=>y.p===p))st[k].read=st[k].read.filter(x=>x!==p);break}save();render()}
 function xDate(S,p){return parse(add(S.start,p)).toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"long"})}
