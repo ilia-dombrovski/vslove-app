@@ -10,9 +10,8 @@ window.VSloveReadingStatistics=(function(){
           if(!entry||!read.has(entry.p)||!/^\d{4}-\d{2}-\d{2}$/.test(entry.d)||entry.d>today)continue;
           const row=S.plan[entry.p];if(!row||!row[bi])continue;
           const type=S.ms?"ministry":"bible";
-          const identity=S.ms?String(S.def?.ms||S.name||"")+"|"+(row[4]||"")+"|"+row[bi]+"|"+row[bi+1]:row[bi]+"|"+row[bi+1];
-          const key=entry.d+"|"+type+"|"+identity;
-          events.set(key,{date:entry.d,type});
+          const identities=S.ms?[String(S.def?.ms||S.name||"")+"|"+(row[4]||"")+"|"+row[bi]+"|"+row[bi+1]]:(row[7]?.[k]||[[row[bi],row[bi+1]]]).map(([book,ref])=>book+"|"+ref);
+          for(const identity of identities){const key=entry.d+"|"+type+"|"+identity;events.set(key,{date:entry.d,type});}
         }
       }
     }

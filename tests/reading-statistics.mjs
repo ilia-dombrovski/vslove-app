@@ -13,4 +13,8 @@ const add=(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10);
 const p=period(events,"2026-12-05",7,add);
 assert.equal(p.bible,2);assert.equal(p.ministry,1);assert.equal(p.active,2);assert.equal(p.average,2/7);assert.equal(p.rows.length,7);
 assert.equal(period([],"2026-12-05",30,add).average,0);
+const cross=["","","Руфь","1–4"];cross[7]={nt:[],ot:[["Руфь","1–4"],["1 Цар.","1"]]};
+const crossSource={schedule:{keys:["ot"],plan:[cross]},progress:{ot:{read:[0],log:[{p:0,d:"2026-12-05"}]}}};
+const duplicate={schedule:{keys:["ot"],plan:[["","","1 Цар.","1"]]},progress:crossSource.progress};
+assert.equal(collect([crossSource,duplicate],"2026-12-05").length,2);
 console.log("reading statistics: OK");

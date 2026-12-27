@@ -382,3 +382,8 @@ body[data-page="plan"] .app>.top .brand h1{font-size:1.75rem}
 #schedList .slcompact-setmain{font-size:.95rem}
 #scheduleDraftBody .sldraft-text b{font-size:1.2rem;line-height:1.3}
 #scheduleDraftBody .sldraft-text small,#scheduleDraftBody .sldraft-controls .btn{font-size:1rem}
+
+/* A daily passage can cross a book boundary; keep every reference individually tappable. */
+.reading-multi-leaf .reading-segment-link{display:block;color:var(--link);font-weight:700;font-size:.95rem;line-height:1.28;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere;white-space:normal}
+.reading-multi-leaf .cmref{display:flex;flex-direction:column;gap:3px}
+.reading-multi-leaf.tlink,.reading-multi-leaf.nextlink{height:auto;min-width:0;cursor:default}
