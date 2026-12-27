@@ -1,4 +1,4 @@
-// One-purpose deployment of the audited profile rules to the default production
+// One-purpose deployment of the tested Firestore rules to the default production
 // Firestore database. No user documents, indexes, functions or hosting are changed.
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -8,7 +8,7 @@ import { GoogleAuth } from 'google-auth-library';
 const project = 'fire-app-a69cc';
 const releaseName = `projects/${project}/releases/cloud.firestore`;
 const api = 'https://firebaserules.googleapis.com/v1/';
-const baselineCommit = '222afda4e9323c6930bdf672afcf62824c85ebc2';
+const baselineCommit = '8134a1138023f03586eeb1a97927b590cab55252';
 const target = readFileSync('firestore.rules', 'utf8');
 const baseline = execFileSync('git',['show',baselineCommit+':firestore.rules'],{encoding:'utf8'});
 // Compare tokens, not formatting/comments. Quoted literals remain intact.
@@ -36,7 +36,7 @@ try {
   if(hash(before.text) === hash(target)) {
     console.log('Production rules already match the tested repository version.');
   } else {
-    if(hash(before.text)!==hash(baseline)) throw Error('Production rules differ from the expected pre-profile baseline. No release changed.');
+    if(hash(before.text)!==hash(baseline)) throw Error('Production rules differ from the expected pre-monitoring baseline. No release changed.');
     const next = await request('POST',`projects/${project}/rulesets`,{source:{files:[{name:'firestore.rules',content:target}]}});
     // A concurrent console publish must not be overwritten.
     if((await active()).release.rulesetName!==before.release.rulesetName) throw Error('Production rules changed concurrently. No release changed.');

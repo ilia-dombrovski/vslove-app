@@ -1,4 +1,4 @@
-name: Deploy production profile rules
+name: Deploy production Firestore rules
 on:
   push:
     branches: [main]

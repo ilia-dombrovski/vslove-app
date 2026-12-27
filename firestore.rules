@@ -1,19 +1,52 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Daily totals, no account IDs or visit records. Clients cannot read/delete.
-    match /section_counts/{day} {
-      function pad(n) { return (n < 10 ? '0' : '') + string(n); }
-      function todayUtc() {
-        return string(request.time.year()) + '-' + pad(request.time.month()) + '-' + pad(request.time.day());
+    function pad(n) { return (n < 10 ? '0' : '') + string(n); }
+    function currentDay(day) {
+      return day == string(request.time.year()) + '-' + pad(request.time.month()) + '-' + pad(request.time.day());
+    }
+    function metrics() {
+      return ['home','library','friends','path','schedule','globe','visit','passage','mark',
+        'menu','diamond','start','resume','pass','fail','perfect','review',
+        'ruby','stage1','stage2','stage3','earned','cheer','invite','group','createGroup','joinGroup'];
+    }
+    match /usage_seen/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['day','seen'])
+        && currentDay(request.resource.data.day)
+        && request.resource.data.seen.keys().hasOnly(metrics())
+        && request.resource.data.seen.values().hasOnly([true])
+        && (resource == null || resource.data.day != request.resource.data.day
+          || request.resource.data.seen.keys().hasAll(resource.data.seen.keys()));
+    }
+    match /usage_daily/{day} {
+      function valid(before, after, k) {
+        let marker = /databases/$(database)/documents/usage_seen/$(request.auth.uid);
+        let returning = exists(marker) && get(marker).data.day == day;
+        let repeat = returning && get(marker).data.seen.get(k,false);
+        let prev = before.get(k,{});
+        return k in metrics() && after.diff(before).affectedKeys().hasOnly(['last','active',k])
+          && after[k].keys().hasOnly(['users','events'])
+          && after[k].events == prev.get('events',0) + 1
+          && after[k].users == prev.get('users',0) + (repeat ? 0 : 1)
+          && after.active == before.get('active',0) + (returning ? 0 : 1)
+          && getAfter(marker).data.day == day && getAfter(marker).data.seen[k] == true;
       }
-      function validDay() { return request.auth != null && day == todayUtc(); }
+      allow read: if true;
+      allow create, update: if request.auth != null && currentDay(day)
+        && valid(resource == null ? {} : resource.data, request.resource.data, request.resource.data.last);
+    }
+
+    // Legacy daily totals contain only the six numeric counters.
+    match /section_counts/{day} {
+      function validDay() { return request.auth != null && currentDay(day); }
       function bump(k) {
         return request.resource.data.diff(resource.data).affectedKeys().hasOnly([k])
           && request.resource.data.get(k, 0) is int
           && request.resource.data.get(k, 0) == resource.data.get(k, 0) + 1;
       }
-      allow read, delete: if false;
+      allow read: if true;
       allow create: if validDay() && (request.resource.data == {'home': 1}
         || request.resource.data == {'globe': 1} || request.resource.data == {'library': 1}
         || request.resource.data == {'path': 1} || request.resource.data == {'schedule': 1}
