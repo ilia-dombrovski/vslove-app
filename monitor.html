@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Использование функций · В Слове</title>
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:32px 5vw 64px;max-width:1220px;background:#f5f6fa;color:#192742;font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,.line,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{margin-bottom:38px}header b{display:flex;align-items:center;gap:10px;font-size:18px}img{border-radius:11px}
+h1,h2,p{margin:0}h1{font-size:clamp(26px,4vw,40px);letter-spacing:-.045em}h2{font-size:19px;letter-spacing:-.025em}
+p,small,#status{color:#586782;font-size:13px}#status.live{color:#087354}#status:before{content:"● ";font-size:11px}
+nav{background:#e6eaf2;border-radius:12px;padding:4px;gap:2px}
+button,select{font:inherit;color:inherit;cursor:pointer;background:transparent;border:0;border-radius:9px;padding:7px 12px;font-size:14px}
+button[aria-pressed=true],select{background:white;box-shadow:0 1px 5px #1424501c}select{border:1px solid #dfe4ee}
+section,article{background:white;border:1px solid #e3e7f0;border-radius:20px;padding:22px;min-width:0}
+section,.grid{margin-top:16px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}#cards{grid-template-columns:repeat(4,1fr)}
+#cards article{border-top:4px solid var(--ink)}strong{display:block;font-size:33px;letter-spacing:-.04em;margin:4px 0}
+#coverage{margin:8px 0 22px}p{margin-top:9px}
+.row{display:grid;grid-template-columns:minmax(115px,1.3fr) 1fr 76px 76px;gap:12px;align-items:center;border-top:1px solid #edf0f6;padding:11px 0}
+.row span:not(:first-child){text-align:right}.row small{text-align:right}.row.head{border:0;padding-bottom:5px}
+meter{width:100%;height:14px}i{display:block;height:8px;border-radius:8px;background:#edf1f8}i b{display:block;border-radius:inherit;height:100%;background:var(--ink,#4976d5)}
+dl{margin:12px 0 0}dl div{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid #edf0f6}dd{font-weight:650;margin:0}
+#plot{display:flex;align-items:end;gap:4px;height:162px;margin:20px 0 5px;border-bottom:1px solid #ccd5e5}
+.bar{flex:1;background:#5476d9;border-radius:5px 5px 0 0;max-width:75px;min-width:1px;position:relative}
+.bar:focus,.bar:hover{background:#1843a6}.bar:focus:before,.bar:hover:before{content:attr(aria-label);position:absolute;bottom:100%;left:0;white-space:nowrap;z-index:2;background:#182641;color:white;padding:5px 9px;border-radius:7px;font-size:13px}
+.bar:nth-last-child(-n+5):before{left:auto;right:0}
+footer{margin-top:26px}#error{color:#a12936}
+@media(max-width:740px){body{padding:20px 12px 42px}.grid{grid-template-columns:1fr;gap:10px}#cards{grid-template-columns:1fr 1fr}section,article{padding:15px;border-radius:15px}header{margin-bottom:24px}.row{grid-template-columns:1fr 50px 60px 62px;gap:5px;font-size:13px}.row small{font-size:11px}button{padding:7px 9px}#plot{gap:2px}strong{font-size:28px}#cards article{font-size:14px}}
+</style>
+<header><b><img src="icon-192.png" width="36" height="36" alt="">В Слове</b><span role="status" id="status">Подключение…</span></header>
+<main>
+<div class="line"><h1>Использование функций</h1><nav aria-label="Период"><button value="1">Сегодня</button><button value="7" aria-pressed="true">7 дней</button><button value="30">30 дней</button><button value="0">Всё время</button></nav></div>
+<p id="coverage"></p><p id="error" role="alert"></p>
+<div id="cards" class="grid"></div>
+<section><div class="line"><h2>Динамика по дням</h2><select id="metric" aria-label="Показатель графика"></select></div>
+<div id="plot"></div><div class="line"><small id="from"></small><small id="peak"></small><small id="to"></small></div></section>
+<section><h2>Какие функции выбирают</h2><div id="reach"></div><p id="method"></p></section>
+<div class="grid" id="details"></div>
+<section><h2>Открытия разделов</h2><div id="sections"></div><p id="history"></p></section>
+</main>
+<footer><p>Учитываются действия пользователей, вошедших в аккаунт при наличии сети. Даты по UTC. Сегодняшний день ещё идёт. При потере связи часть событий может не попасть в отчёт.</p><p><a href="https://vslove-monitor.atomicdot7.chatgpt.site/" rel="noreferrer">Запасная ссылка для подключения через VPN</a></p></footer>
+<script type="module" src="src/monitor.js?v=20261227203000"></script>
+</html>
