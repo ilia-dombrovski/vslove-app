@@ -1343,7 +1343,7 @@ body.globe-open .fmodal .fsheet.lib-compact{
 .reader-name{font-weight:650;overflow-wrap:anywhere;min-width:0}
 .reader-status{font-size:.73rem;color:var(--muted);text-align:right;max-width:100px}
 .reader-status.friend{color:var(--ok)}
-.reader-add{flex:none;font-size:.76rem;padding:7px 9px}
+.reader-add,.ffrow .friend-add-text{flex:0 1 auto;min-height:44px;min-width:0;max-width:48%;box-sizing:border-box;font:inherit;font-size:.85rem;font-weight:650;line-height:1.2;padding:10px 12px;white-space:normal;text-align:center;border-radius:12px}
 .fall .fallTop>.ftabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 
 /* Заметный вход в новый каталог, без дополнительных вкладок. */
@@ -1414,8 +1414,9 @@ html.auth-starting,html.auth-starting body{overflow:hidden}
 #friendsCard .fline>span:first-child{overflow:hidden;text-overflow:ellipsis;min-width:0}
 #friendsCard .reader-person-text{display:flex;flex-direction:column;min-width:0;gap:2px}
 #friendsCard .reader-plan{font-size:.75rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#friendsCard .reader-add{background:none;box-shadow:none;border:0;color:var(--link);font-size:.78rem;padding:6px;min-height:36px}
-#friendsCard .reader-add-icon{font-size:1.45rem;font-weight:500;min-width:40px}
+#friendsCard .reader-add{background:var(--xp);border:1px solid var(--xp);color:#fff;font-size:.85rem;padding:10px 12px;min-height:44px}
+.reader-add.reader-add-sent,.ffrow .friend-add-text.reader-add-sent,#friendsCard .reader-add.reader-add-sent{background:transparent;border-color:var(--line);color:var(--ok);box-shadow:none;opacity:1;cursor:default}
+@media(max-width:360px){.reader-add,.ffrow .friend-add-text,#friendsCard .reader-add{font-size:.8rem;padding:8px;max-width:46%}}
 #friendsCard .freqs{background:none;border:0;padding:0;box-shadow:none;margin:0 0 8px}
 #friendsCard .freqs .label{margin-top:5px}
 #inviteCard.invite{border:0;border-radius:0;background:none;box-shadow:none;padding:0;margin:0}

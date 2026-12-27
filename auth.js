@@ -1168,8 +1168,8 @@ async function main() {
           else { const b = el("span", "hint", myFriends.includes(u) ? "Уже друзья" : "Заявка отправлена"); b.style.flex = "none"; row.append(b); }
         }
         else {
-          const b = el("button", "btn btn-xp", "Добавить"); b.type = "button";
-          b.addEventListener("click", async () => { b.disabled = true; const ok = await addFriendUid(u); b.textContent = ok ? "Заявка ✓" : "Добавить"; b.disabled = ok; });
+          const b = el("button", "btn btn-xp friend-add-text", "Добавить в друзья"); b.type = "button";
+          b.addEventListener("click", async () => { b.disabled = true; const ok = await addFriendUid(u); b.textContent = ok ? "Заявка отправлена" : "Добавить в друзья"; b.disabled = ok; if(ok)b.classList.add("reader-add-sent"); });
           row.append(b);
         }
       });
@@ -1306,14 +1306,13 @@ async function main() {
       else if (followingSet.has(p.uid)) row.append(el("span","reader-status","Заявка отправлена"));
       else {
         const pending = pendingSet.has(p.uid);
-        const b = el("button","btn btn-xp reader-add",pending?"Принять":compact?"+":"Добавить"); b.type="button";
+        const b = el("button","btn btn-xp reader-add",pending?"Принять заявку":"Добавить в друзья"); b.type="button";
         b.setAttribute("aria-label", (pending ? "Принять заявку: " : "Добавить в друзья: ") + p.name);
-        if(compact && !pending) b.classList.add("reader-add-icon");
         b.addEventListener("click",async()=>{
           b.disabled=true;
           const ok=await addFriendUid(p.uid);
           if (!b.isConnected) return;
-          if (ok) { b.classList.remove("reader-add-icon"); b.textContent=pending?"В друзьях":"Заявка отправлена"; }
+          if (ok) { b.textContent=pending?"В друзьях":"Заявка отправлена"; b.setAttribute("aria-label",b.textContent+": "+p.name); b.classList.add("reader-add-sent"); }
           else b.disabled=false;
         });
         row.append(b);
