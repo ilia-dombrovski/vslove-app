@@ -15,6 +15,40 @@ try {
  await assertFails(setDoc(doc(b,"globe/a"),globe));
  await assertSucceeds(setDoc(doc(a,"globe/a"),globe));
  await assertSucceeds(getDoc(doc(b,"globe/a")));
+ // City privacy: default and legacy records are private; only mutually confirmed friends can see saved cities.
+ const cityA=doc(a,"globeLocalities/a"), cityB=doc(b,"globeLocalities/a");
+ await assertSucceeds(setDoc(cityA,{city:"moscow"}));
+ await assertSucceeds(getDoc(cityA));
+ await assertFails(getDoc(cityB));
+ await assertFails(setDoc(cityB,{city:"spb",show:true}));
+ await assertSucceeds(setDoc(cityA,{city:"moscow",show:false}));
+ await assertFails(getDoc(cityB));
+ await assertFails(setDoc(cityA,{city:"unknown",show:true}));
+ await assertSucceeds(setDoc(cityA,{city:"saki",show:false}));
+ await assertSucceeds(setDoc(cityA,{city:"geo_12345",show:false}));
+ await assertFails(getDoc(cityB));
+ await assertFails(setDoc(cityA,{city:"geo_0",show:false}));
+ await assertFails(setDoc(cityA,{city:"moscow",show:"true"}));
+ await assertSucceeds(setDoc(cityA,{city:"moscow",show:true}));
+ assert.equal((await assertSucceeds(getDoc(cityB))).data().city,"moscow");
+ await assertFails(getDocs(collection(b,"globeLocalities")));
+ await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(),"globeLocalities/a")));
+ await assertFails(getDoc(doc(c,"globeLocalities/a")));
+ await assertFails(setDoc(cityA,{city:"moscow",show:true,extra:"x"}));
+ await assertFails(setDoc(cityA,{city:"x".repeat(1000),show:true}));
+ await assertSucceeds(setDoc(doc(a,"profiles/a"),{globeHide:true},{merge:true}));
+ await assertSucceeds(getDoc(cityB)); // Profile locality is independent of globe visibility.
+ await assertSucceeds(deleteDoc(doc(a,"globe/a")));
+ assert.equal((await assertSucceeds(getDoc(cityB))).data().city,"moscow");
+ await assertFails(setDoc(doc(a,"globe/a"),globe));
+ await assertSucceeds(setDoc(doc(b,"profiles/b"),{friends:[]},{merge:true}));
+ await assertFails(getDoc(cityB));
+ await assertSucceeds(setDoc(doc(b,"profiles/b"),{friends:["a"]},{merge:true}));
+ await assertSucceeds(setDoc(doc(a,"profiles/a"),{globeHide:false},{merge:true}));
+ await assertSucceeds(setDoc(doc(a,"globe/a"),globe));
+ await assertSucceeds(setDoc(cityA,{city:"moscow",show:false}));
+ await assertFails(getDoc(cityB));
+ await assertSucceeds(deleteDoc(cityA));
  // Live globe subscribers must receive changes from another signed-in account.
  const changed = new Promise((resolve,reject) => {
   let unsubscribe = () => {};
@@ -99,5 +133,18 @@ try {
    assert.deepEqual(snap.data(),{home:1,globe:2,library:1,path:1,schedule:1,friends:1});
  });
  console.log("PASS private aggregate counters: increment only, no client reads");
+ await assertSucceeds(setDoc(doc(a,"profiles/a"),{friends:["b"],privacy:{audience:"friends"}},{merge:true}));
+ await assertSucceeds(getDoc(doc(b,"profiles/a")));
+ await assertFails(getDoc(doc(c,"profiles/a")));
+ const hide=writeBatch(a);
+ hide.set(doc(a,"profiles/a"),{privacy:{audience:"private"}},{merge:true});
+ hide.set(doc(a,"privacyVersion/a"),{v:1});
+ hide.delete(doc(a,"globe/a"));
+ await assertSucceeds(hide.commit());
+ await assertSucceeds(getDoc(doc(a,"profiles/a")));
+ await assertFails(getDoc(doc(b,"profiles/a")));
+ await assertFails(getDoc(doc(b,"cards/a")));
+ await assertFails(setDoc(doc(a,"globe/a"),globe));
+ await assertFails(setDoc(doc(c,"profiles/a"),{followers:["c"]},{merge:true}));
  console.log("PASS Firestore emulator: ownership, globe sync, encouragement, invitation and inbox access");
 } finally {await env.cleanup()}

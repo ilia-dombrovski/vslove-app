@@ -11,10 +11,12 @@ let fail=false,day="2026-11-20",cloudProfileReady=true;
 const friendPreviews = { friend: { n: "Друг", p: "" } };
 const build=new Function("writes","cards","timers","notices","isFail","getReady","friendCardIndex",`
   let pubTimer=null,presenceSequence=0,presencePending=false,globeHide=false;
-  let progressVerified=true,profileReady=true,lastFof="";
+  let progressVerified=true,profileReady=true,lastFof="",myProfile={};
+
   const me={uid:"reader",photoURL:""},myRef="profiles/reader",myCode="ABC123",db={};
   const F={
     serverTimestamp:()=>({server:true}),
+    deleteField:()=>({deleted:true}),
     doc:(_,...parts)=>parts.join("/"),
     setDoc:(ref,data)=>{cards.push({ref,data});return Promise.resolve()},
     writeBatch:()=>{
@@ -31,6 +33,7 @@ const build=new Function("writes","cards","timers","notices","isFail","getReady"
     today:()=>"2026-11-20",
     toast:m=>notices.push(m),
     summary:()=>({
+      gems:15,rubies:3,streak:49,best:50,keys:["nt","ot"],
       heroFlameDay:"2026-11-20",
       globeSchedule:{name:"Церковь в Санкт-Петербурге",passages:[
         {ref:"Исх. 2:1–25",last:"2026-11-20",ahead:0,label:"Ветхий Завет"},
@@ -45,8 +48,8 @@ const build=new Function("writes","cards","timers","notices","isFail","getReady"
   const fLit=()=>true,myName=()=>"Илья",myPhoto=()=>"";
   const setTimeout=(fn,ms)=>{timers.push({fn,ms});return timers.length};
   const clearTimeout=()=>{};
-  `+source.slice(start,end)+`
-  return {publishSummary,hidden:v=>{globeHide=v},pending:()=>presencePending,
+  `+source.slice(source.indexOf("  function hideGlobe(p)"),source.indexOf("  async function savePrivacy"))+source.slice(start,end)+`
+  return {publishSummary,hidden:v=>{globeHide=v},privacy:v=>{myProfile.privacy=v},pending:()=>presencePending,
      ready:v=>{profileReady=v}};
 `);
 const pub=build(writes,cards,timers,notices,()=>fail,()=>cloudProfileReady,()=>friendPreviews);
@@ -87,6 +90,14 @@ await pub.publishSummary(true,privateProgress);
 assert.deepEqual(writes.at(-1).map(x=>x.ref),["users/reader","profiles/reader","globe/reader"]);
 assert.deepEqual(writes.at(-1).map(x=>x.op),["set","set","delete"]);
 pub.hidden(false);
+pub.privacy({audience:"private",gems:true,activity:true,streak:true,shelf:true});
+await pub.publishSummary(true,privateProgress);
+const hidden= writes.at(-1);
+assert.deepEqual(hidden.map(x=>x.op),["set","set","delete"]);
+assert.deepEqual(hidden[0].data,privateProgress);
+for(const k of ["rubies","gems","streak","best","globeSchedule","heroFlameDay","books","ntNext","otNext"])assert.deepEqual(hidden[1].data[k],{deleted:true},k+" must be erased from public profile");
+pub.privacy(undefined);
+
 
 fail=true;
 const prior=writes.length;
