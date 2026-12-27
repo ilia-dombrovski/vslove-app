@@ -1908,5 +1908,5 @@ body:has(.bkcel) .sparks{z-index:9100}
 @media(prefers-color-scheme:dark){:root{--profile-gold:#e8b65b}}
 .privacy-modal .privacy-sheet{gap:12px}
 .privacy-menu .umt{display:flex;flex-direction:column;align-items:flex-start}
-.privacy-menu-sub{font-size:.8rem;color:var(--muted)}
+.usermenu .privacy-menu-sub{font-size:13px;font-weight:700;color:var(--ok,#1f9d63)!important;opacity:1;display:block;margin-top:2px}
 .profile-name-editor[hidden]{display:none}
