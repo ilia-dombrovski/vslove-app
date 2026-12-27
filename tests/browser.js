@@ -476,6 +476,49 @@
     element(".gem-menu-modal .fclose").click();
   });
 
+  await run("Рубины: гибкие ссылки, е/ё и диктовка без изменения алмазов", () => {
+    const vk=window.OgonekVerseKnowledge,books=window.OgonekBibleSchedule.BOOKS;
+    const target={book:"Мф.",cv:"2:2"};
+    for(const input of ["Мф. 2:2","Мф 2 2","mf 2 2","MF. 2.2","Матфея 2 2","Матфей 2:2","Евангелие от Матфея 2:2","Мф2,2"])equal(vk.referenceMatches(input,target,books),true);
+    for(const input of ["Мк. 2:2","Мф. 22:2","Мф. 2:22","Мф 22","Мф. 2:3"])equal(vk.referenceMatches(input,target,books),false);
+    equal(vk.referenceMatches("Мф 12 3",{book:"Мф.",cv:"1:23"},books),false);
+    equal(vk.referenceMatches("1 Ин 2 3",{book:"1 Ин.",cv:"2:3"},books),true);
+    equal(vk.referenceMatches("Ин 2 3",{book:"1 Ин.",cv:"2:3"},books),false);
+    equal(vk.wordsMatch("Всё ещё идёт вперёд днём","все еще идет вперед днем"),true);
+    const verse=vk.bank(window.OgonekImportantVerses).find(v=>v.book==="Мф."&&vk.wordsMatch(v.text,v.text));
+    const next=app.getState();next.gems.n=24;next.verseKnowledge={mastered:[],levels:{[vk.key(verse)]:2}};app.setState(next);
+    element("#gemChip").click();
+    element('.knowledge-stage-tile[aria-label^="Этап 2."]').click();
+    const ref=element(".knowledge-answer-input");ref.value="mf "+verse.cv.replace(":"," ");
+    element(".knowledge-single-check").click();
+    equal(ref.disabled,true);equal(app.getState().verseKnowledge.levels[vk.key(verse)],3);
+    const descriptor=Object.getOwnPropertyDescriptor(window,"SpeechRecognition");let recognition;
+    class FakeRecognition{
+      constructor(){recognition=this;this.aborted=false}
+      start(){this.started=true}
+      stop(){this.onend?.()}
+      abort(){this.aborted=true;this.onend?.()}
+    }
+    Object.defineProperty(window,"SpeechRecognition",{configurable:true,value:FakeRecognition});
+    try{
+      [...document.querySelectorAll(".gmodal .btn-main")].find(b=>b.textContent==="Перейти к этапу 3").click();
+      const mic=element(".knowledge-mic"),input=element(".knowledge-answer-input");
+      mic.click();equal(recognition.started,true);equal(recognition.lang,"ru-RU");
+      recognition.onresult({results:[[{transcript:verse.text.replace(/ё/gi,"е")}]]});
+      equal(input.value,verse.text.replace(/ё/gi,"е"));
+      equal(element(".knowledge-word-counter").textContent,"5/5");
+      equal(app.getState().gems.n,24);equal(app.getState().verseKnowledge.mastered.length,0);
+      element(".knowledge-answer-form").requestSubmit();
+      equal(recognition.aborted,true);equal(app.getState().gems.n,24);
+      equal(app.getState().verseKnowledge.mastered,[vk.key(verse)]);
+      element(".ruby-earned-overlay").remove();
+      [...document.querySelectorAll(".gmodal .linkbtn")].find(b=>b.textContent==="Все этапы").click();
+      element(".gem-menu-modal .fclose").click();
+    }finally{
+      if(descriptor)Object.defineProperty(window,"SpeechRecognition",descriptor);else delete window.SpeechRecognition;
+    }
+  });
+
   const report = document.createElement("pre");
   report.id = "browser-test-report";
   report.dataset.result = failures ? "fail" : "pass";

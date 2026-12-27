@@ -1098,8 +1098,55 @@ function knowledgeOpenStage(stage){
   knowledgeStage(stage,pool.slice(0,5));
 }
 function startVerseKnowledge(){knowledgeOpenStage(1)}
-function knowledgeNormalize(s){return String(s||"").toLocaleLowerCase("ru").replace(/ё/g,"е").replace(/[.,;:!?«»"“”'()]/g," ").replace(/\\s+/g," ").trim()}
-function knowledgeRef(s){return knowledgeNormalize(s).replace(/[.\\s]/g,"").replace(/[–—]/g,"-")}
+// Native browser speech recognition; no audio is stored by the app.
+let knowledgeSpeech=null;
+function stopKnowledgeSpeech(){
+  const session=knowledgeSpeech;if(!session)return;
+  session.finish();
+  try{session.recognition.abort()}catch(e){}
+}
+function knowledgeMic(input,index){
+  const button=gemButton("",()=>{},"knowledge-mic"),status=el("small","knowledge-mic-status");
+  status.setAttribute("role","status");status.hidden=true;
+  const icon=el("span","knowledge-mic-symbol","🎙");icon.setAttribute("aria-hidden","true");button.append(icon);
+  const label="Продиктовать слова стиха "+(index+1);
+  button.setAttribute("aria-label",label);button.title="Продиктовать";button.setAttribute("aria-pressed","false");
+  const message=text=>{status.textContent=text;status.hidden=!text};
+  button.addEventListener("click",()=>{
+    if(input.disabled)return;
+    const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!Recognition){input.focus();message("Диктовка в этом браузере недоступна. Используйте микрофон клавиатуры или введите текст.");return}
+    if(knowledgeSpeech?.input===input){
+      try{message("Завершаю распознавание…");knowledgeSpeech.recognition.stop()}catch(e){stopKnowledgeSpeech()}
+      return;
+    }
+    stopKnowledgeSpeech();
+    let recognition;
+    try{recognition=new Recognition();recognition.lang="ru-RU";recognition.interimResults=true;recognition.continuous=false}
+    catch(e){message("Не удалось включить диктовку. Введите текст вручную.");return}
+    const initial=input.value.trim();
+    const session={input,recognition,finish(){
+      if(knowledgeSpeech!==session)return;
+      knowledgeSpeech=null;button.classList.remove("is-listening");button.setAttribute("aria-pressed","false");button.setAttribute("aria-label",label);button.title="Продиктовать";message("");
+    }};
+    knowledgeSpeech=session;button.classList.add("is-listening");button.setAttribute("aria-pressed","true");button.setAttribute("aria-label","Остановить диктовку стиха "+(index+1));button.title="Остановить диктовку";message("Слушаю…");
+    recognition.onresult=event=>{
+      if(knowledgeSpeech!==session||!input.isConnected||input.disabled)return;
+      const spoken=Array.from(event.results,result=>result[0]?.transcript||"").join(" ").trim();
+      input.value=[initial,spoken].filter(Boolean).join(" ");
+      input.dispatchEvent(new Event("input",{bubbles:true}));
+    };
+    recognition.onerror=event=>{
+      if(knowledgeSpeech!==session)return;
+      session.finish();
+      message(event.error==="not-allowed"||event.error==="service-not-allowed"?"Нет доступа к микрофону. Разрешите его в браузере или введите текст.":event.error==="no-speech"?"Речь не распознана. Попробуйте ещё раз.":"Диктовка недоступна. Используйте микрофон клавиатуры или введите текст.");
+    };
+    recognition.onend=()=>{if(knowledgeSpeech===session)session.finish()};
+    try{recognition.start()}catch(e){session.finish();message("Не удалось включить микрофон. Попробуйте диктовку с клавиатуры.")}
+  });
+  input.addEventListener("input",e=>{if(e.isTrusted&&knowledgeSpeech?.input===input)stopKnowledgeSpeech()});
+  return {button,status};
+}
 function knowledgeStage(stage,verses){
   usage("ruby");usage("stage"+stage);
   state.verseKnowledge.progress={stage,verses};save();
@@ -1148,7 +1195,7 @@ function knowledgeInput(sheet,r,it){
     const step=el("span",i+1===stage?"current":i+1<stage?"complete":"",String(i+1)+" · "+name);
     progress.append(step);
   });sheet.append(progress);
-  sheet.append(el("p","hint",stage===2?"Посмотрите на стих и напишите его место в Библии.":"Напишите любые 5 слов из стиха в любом порядке. Лишние слова не учитываются — следите за зелёным счётчиком."));
+  sheet.append(el("p","hint",stage===2?"Посмотрите на стих и напишите его место в Библии.":"Напишите или продиктуйте любые 5 слов из стиха в любом порядке. Лишние слова не учитываются — следите за зелёным счётчиком."));
   const form=el("form","knowledge-answer-form"),inputs=[];
   verses.forEach((v,i)=>{
     const card=el("div","knowledge-answer-card");
@@ -1157,7 +1204,10 @@ function knowledgeInput(sheet,r,it){
     const input=el("input","knowledge-answer-input");input.type="text";input.autocomplete="off";input.spellcheck=false;input.placeholder=stage===2?"Например: Ин. 3:16":"Любые 5 слов в любом порядке";input.required=true;
     input.setAttribute("aria-label",stage===2?"Ссылка на стих "+(i+1):"Слова стиха "+(i+1));inputs.push(input);
     const answerRow=stage===2?el("div","knowledge-reference-row"):null;
-    if(answerRow)answerRow.append(input);else card.append(input);
+    if(answerRow)answerRow.append(input);else{
+      const voiceRow=el("div","knowledge-voice-row"),mic=knowledgeMic(input,i);
+      voiceRow.append(input,mic.button);card.append(voiceRow,mic.status);
+    }
     if(stage===2){
       const status=el("div","knowledge-single-status");status.setAttribute("role","status");
       const verify=gemButton("Проверить",()=>checkSingle(),"knowledge-single-check");
@@ -1165,7 +1215,7 @@ function knowledgeInput(sheet,r,it){
         if(input.disabled)return;
         const key=knowledgeCycleKey(v),progress=state.verseKnowledge;
         progress.refAttempts=progress.refAttempts||{};
-        const ok=knowledgeRef(input.value)===knowledgeRef(v.book+" "+v.cv);
+        const ok=verseKnowledge.referenceMatches(input.value,v,BOOKS);
         input.classList.toggle("knowledge-answer-wrong",!ok);
         input.classList.toggle("knowledge-answer-right",ok);
         if(!ok){
@@ -1219,14 +1269,14 @@ function knowledgeInput(sheet,r,it){
   const result=el("p","knowledge-answer-result");result.setAttribute("role","status");
   const submit=gemButton("Проверить ответы",()=>{},"btn-main");submit.type="submit";
   form.addEventListener("submit",e=>{
-    e.preventDefault();
+    e.preventDefault();stopKnowledgeSpeech();
     const correct=[],failures=[];
     verses.forEach((v,i)=>{
       if(inputs[i].disabled)return;
       const answer=inputs[i].value;
-      const ok=stage===2?knowledgeRef(answer)===knowledgeRef(v.book+" "+v.cv):verseKnowledge.wordsMatch(v.text,answer);
+      const ok=stage===2?verseKnowledge.referenceMatches(answer,v,BOOKS):verseKnowledge.wordsMatch(v.text,answer);
       inputs[i].classList.toggle("knowledge-answer-wrong",!ok);inputs[i].classList.toggle("knowledge-answer-right",ok);
-      inputs[i].disabled=ok;if(ok)correct.push(v);else failures.push(i+1);
+      inputs[i].disabled=ok;if(ok){const mic=inputs[i].parentElement.querySelector(".knowledge-mic");if(mic)mic.disabled=true;correct.push(v)}else failures.push(i+1);
     });
     const gain=knowledgeAdvance(correct,stage);
     if(gain>0){renderGems();celebrateRubyGain(gain)}else vibrate(correct.length?[30]:[120]);
@@ -1417,7 +1467,7 @@ function openGemMenu(opener){
 }
 let gemRun=null,gemMatchCleanup=null,gemStageCleanup=null,gemFeedbackTimer=null,gemOpener=null;
 function focusGemOpener(){const opener=gemOpener?.isConnected&&gemOpener.getClientRects().length?gemOpener:$("gemNav")||$("gemChip");opener?.focus()}
-function closeGem(){clearTimeout(gemFeedbackTimer);gemFeedbackTimer=null;if(gemStageCleanup){gemStageCleanup();gemStageCleanup=null;}if(gemMatchCleanup){gemMatchCleanup();gemMatchCleanup=null;}const m=document.querySelector(".fmodal.gmodal");if(m)m.remove();document.removeEventListener("keydown",gemEsc);gemRun=null}
+function closeGem(){stopKnowledgeSpeech();clearTimeout(gemFeedbackTimer);gemFeedbackTimer=null;if(gemStageCleanup){gemStageCleanup();gemStageCleanup=null;}if(gemMatchCleanup){gemMatchCleanup();gemMatchCleanup=null;}const m=document.querySelector(".fmodal.gmodal");if(m)m.remove();document.removeEventListener("keydown",gemEsc);gemRun=null}
 function gemEsc(e){if(e.key==="Escape"){if(gemRun){openGemMenu();return}closeGem();focusGemOpener()}}
 function openGem(run){closeGem();gemRun=run;const modal=el("div","fmodal gmodal"+(run.knowledge?" gem-knowledge-modal":"")),sheet=el("div","fsheet gtest");sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");modal.append(sheet);document.body.append(modal);document.addEventListener("keydown",gemEsc);drawGemQ()}
 function startGemTest(){
@@ -1489,7 +1539,7 @@ function gemAnswer(it,ok,answer,choice){
   vibrate(ok?[30]:[160]);drawGemQ()
 }
 function drawGemQ(){
-  const sheet=document.querySelector(".gmodal .fsheet");if(!sheet||!gemRun)return;if(gemMatchCleanup){gemMatchCleanup();gemMatchCleanup=null;}clearTimeout(gemFeedbackTimer);gemFeedbackTimer=null;sheet.classList.remove("gem-flash-right","gem-flash-wrong","gem-match-sheet","gem-knowledge-sheet");sheet.textContent="";sheet.scrollTop=0;
+  stopKnowledgeSpeech();const sheet=document.querySelector(".gmodal .fsheet");if(!sheet||!gemRun)return;if(gemMatchCleanup){gemMatchCleanup();gemMatchCleanup=null;}clearTimeout(gemFeedbackTimer);gemFeedbackTimer=null;sheet.classList.remove("gem-flash-right","gem-flash-wrong","gem-match-sheet","gem-knowledge-sheet");sheet.textContent="";sheet.scrollTop=0;
   const r=gemRun,g=state.gems;
   if(gemFailed(r)&&!r.feedback){finishGem();return}
   // Knowledge matching checks the five pairs as one round without pushing to res.

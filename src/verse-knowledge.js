@@ -54,7 +54,7 @@ function count(verses,mastered=[]){
 }
 function wordProgress(verse,answer){
   // Ignore extra or incorrect words. Count only available occurrences of verse words.
-  const words=s=>String(s||"").toLocaleLowerCase("ru").replace(/ё/g,"е").replace(/[^\p{L}\p{N}]+/gu," ").trim().split(/\s+/).filter(Boolean);
+  const words=s=>String(s||"").normalize("NFC").toLocaleLowerCase("ru").replace(/ё/g,"е").replace(/[^\p{L}\p{N}]+/gu," ").trim().split(/\s+/).filter(Boolean);
   const counts=new Map();
   words(verse).forEach(w=>counts.set(w,(counts.get(w)||0)+1));
   let correct=0;
@@ -65,5 +65,28 @@ function wordProgress(verse,answer){
   return {correct:Math.min(correct,5),complete:correct>=5};
 }
 function wordsMatch(verse,answer){return wordProgress(verse,answer).complete}
-return {SIZE,key,bank,round,grade,count,wordsMatch,wordProgress};
+// Compare the book, chapter and verse separately to avoid collisions.
+const bookAliasKey=s=>String(s||"").normalize("NFC").toLocaleLowerCase("ru").replace(/ё/g,"е").replace(/^(?:евангелие\s+)?(?:по|от)\s+/,"").replace(/[\s.]+/g,"");
+const shortAliases={
+  "Мф.":["Матфей","Матфея","Матфею","Матф","mf","mt","matthew"],
+  "Мк.":["Марк","Марка","Марку","mk","mrk"],
+  "Лк.":["Лука","Луки","Луке","lk"],
+  "Ин.":["Иоанн","Иоанна","Иоанну","Ин","in","jn"],
+  "Эф.":["Еф","Ефесянам","Ефесяне"],
+  "Эсф.":["Есф","Есфирь"],"Эккл.":["Еккл","Екклезиаст"],
+  "Пс.":["Псалом","Псалтирь"],"Притч.":["Прит","Притча"],
+  "Руфь":["Руф"],"Иис. Н.":["Нав","Навин","Иисуса Навина"]
+};
+const latinLetters={"а":"a","б":"b","в":"v","г":"g","д":"d","е":"e","ж":"zh","з":"z","и":"i","й":"i","к":"k","л":"l","м":"m","н":"n","о":"o","п":"p","р":"r","с":"s","т":"t","у":"u","ф":"f","х":"h","ц":"ts","ч":"ch","ш":"sh","щ":"sch","ъ":"","ы":"y","ь":"","э":"e","ю":"yu","я":"ya"};
+function referenceMatches(answer,verse,books=[]){
+  const entered=String(answer||"").normalize("NFC").trim().match(/^(.+?)\s*(\d+)\s*[:.,;\s]+\s*(\d+)\s*\.?$/u);
+  const target=String(verse?.cv||"").match(/^(\d+):(\d+)$/);
+  if(!entered||!target||Number(entered[2])!==Number(target[1])||Number(entered[3])!==Number(target[2]))return false;
+  const book=books.find(b=>b.a===verse.book);
+  const alias=bookAliasKey(verse.book);
+  const latin=Array.from(alias,c=>latinLetters[c]??c).join("");
+  const names=[verse.book,book?.n,latin,...(shortAliases[verse.book]||[])].filter(Boolean).map(bookAliasKey);
+  return names.includes(bookAliasKey(entered[1]));
+}
+return {SIZE,key,bank,round,grade,count,wordsMatch,wordProgress,referenceMatches};
 })();
