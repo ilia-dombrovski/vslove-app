@@ -181,7 +181,7 @@ function render(){
   }
   $("calMonth").textContent=now.toLocaleDateString("ru-RU",{month:"long",year:"numeric"});
 
-  {const n=booksSummary().length;const icon=icoEl("lib");icon.setAttribute("aria-hidden","true");
+  {const n=shelfVisibleCount();const icon=icoEl("lib");icon.setAttribute("aria-hidden","true");
     $("booksOpen").replaceChildren(icon,"Моя библиотека · Библия "+n+" из 66");
     let ls=0,mo=0;try{const m=msShelf();ls=m.filter(o=>o.B.k==="ls").length;mo=m.length-ls}catch(e){}
     $("libSub").textContent="Жизнеизучение: начато "+ls+" · книги служения: "+mo;const lb=$("libBarI");if(lb)lb.style.width=Math.max(n?3:0,Math.round(n/66*100))+"%";const lnn=$("libBarN");if(lnn)lnn.textContent="Библия · "+n+" из 66"}
@@ -731,6 +731,7 @@ function awards(){return AWARDS.filter(a=>!a.book||bookLast(a.book)).filter(a=>a
 
 /* new award → chest pops up; tap to open it and reveal the medal */
 let chestQueue=[];
+let bkQueue=[],bkTimer=0,bkActive=null;
 function checkAwards(){
   if(!state.seenAwards)state.seenAwards=[];
   const fresh=AWARDS.filter(a=>a.ok()&&!state.seenAwards.includes(a.id));
@@ -741,7 +742,7 @@ function checkAwards(){
 }
 function showChest(){
   const ov=$("chest");
-  if(!ov.hidden||!$("celebrate").hidden||!chestQueue.length)return;
+  if(!ov.hidden||!$("celebrate").hidden||!chestQueue.length||bkQueue.length||bkActive)return;
   const a=chestQueue[0];
   ov.classList.remove("open");
   $("chestTitle").textContent="Новая награда!";
@@ -769,7 +770,7 @@ $("chestBtn").addEventListener("click",()=>{
 
 function complete(k,pp){
   const st=state[k], p=(pp==null?nextP(k):pp); if(p>=DAYS||readSet(k).has(p))return;
-  undoSnap={state:JSON.parse(JSON.stringify(state)),k,p};const bkB=bkSnap();
+  undoSnap={state:JSON.parse(JSON.stringify(state)),k,p};const bkB=bkSnap(),shelfBefore=SCHED.ms?null:shelfCounts();
   const wasAhead=ahead[k]; ahead[k]=false;
   const t=today(), firstK=!datesOf(k).has(t), bothBefore=bothSet().has(t), awBefore=awards().filter(a=>a.ok).length;
   const frzBefore=freezesNow();
@@ -801,8 +802,8 @@ function complete(k,pp){
   }
   const frzAfter=freezesNow();
   if(frzAfter>frzBefore&&!bothNow)flyFreeze(fromBox,frzBefore,frzAfter);
-  checkAwards();
-  try{bkCheck(bkB)}catch(e){console.warn(e)}
+  try{bkCheck(bkB);bkRecoverToday()}catch(e){console.warn(e)}
+  checkAwards();shelfAfterReading(shelfBefore);
   try{askVerseSoon(k,p,bothNow?700:1400)}catch(e){console.warn(e)}
 }
 /* Перенос дня к счётчику */
@@ -928,16 +929,32 @@ function gemSpan(book,ref){
   const from=o[c1-1]+v1-1,to=o[c2-1]+v2;
   return from<to?[from,to]:null;
 }
+function dayParts(row,k){
+  const bi=k==="nt"?0:2;
+  return row?.[7]?.[k]||((row?.[bi]&&row?.[bi+1])?[[row[bi],row[bi+1]]]:[]);
+}
 function gemReadCoverage(){
-  const bits={};
+  const cycles=shelfReading(),bits={},ordinal=Object.fromEntries(["ot","nt"].map(t=>[t,cycles.testaments.get(t).done.length]));
   function scan(sched,st){
     if(!sched||sched.ms||!st)return;
-    for(const k of sched.keys)for(const p of st[k]?.read||[]){
-      const row=sched.plan[p];if(!row)continue;
-      const bi=k==="nt"?0:2,book=row[bi],span=gemSpan(book,row[bi+1]);
-      if(!span)continue;
-      if(!bits[book])bits[book]=new Uint8Array(GEM_OFFSETS[book].at(-1));
-      bits[book].fill(1,span[0],span[1]);
+    const days=new Map();
+    for(const k of sched.keys){
+      const log=new Map((st[k]?.log||[]).map(e=>[e.p,e.d]));
+      for(const p of new Set(st[k]?.read||[])){
+        const d=sched.plan[p];if(!d)continue;
+        const day=log.get(p)||"legacy-"+k+"-"+p;
+        if(!days.has(day))days.set(day,new Map());
+        const covered=days.get(day);
+        for(const [book,ref] of dayParts(d,k)){
+          const span=gemSpan(book,ref);if(!span)continue;
+          if(!covered.has(book))covered.set(book,new Set());
+          const seen=covered.get(book);for(let i=span[0];i<span[1];i++)seen.add(i);
+        }
+      }
+    }
+    for(const covered of days.values())for(const [book,seen] of covered){
+      if(!bits[book])bits[book]=new Uint32Array(GEM_OFFSETS[book].at(-1));
+      for(const i of seen)bits[book][i]++;
     }
   }
   scan(SCHED,state);
@@ -947,12 +964,14 @@ function gemReadCoverage(){
   }
   const prefix={};
   for(const b of BOOKS){
-    const values=bits[b.a],missing=new Uint32Array(GEM_OFFSETS[b.a].at(-1)+1);
-    for(let i=0;i<missing.length-1;i++)missing[i+1]=missing[i]+(values?.[i]?0:1);
+    const archived=cycles.books.get(b.a)?.done.filter(x=>x.archived).length||0;
+    const values=bits[b.a],required=ordinal[b.t]+1,missing=new Uint32Array(GEM_OFFSETS[b.a].at(-1)+1);
+    for(let i=0;i<missing.length-1;i++)missing[i+1]=missing[i]+((values?.[i]||0)+archived>=required?0:1);
     prefix[b.a]=missing;
   }
   const read=(book,ref)=>{const span=gemSpan(book,ref),p=prefix[book];return !!(span&&p&&p[span[0]]===p[span[1]])};
-  read.cycle=()=>0;
+  read.cycle=book=>ordinal[BOOK[book]?.t]||0;
+  read.id=(id,books)=>{const tags=[...new Set(books.map(b=>BOOK[b]?.t).filter(Boolean))].sort().map(t=>ordinal[t]?t+ordinal[t]:"").filter(Boolean);return tags.length?id+"~"+tags.join("-"):id};
   return read;
 }
 function chaptersDone(read=gemReadCoverage()){
@@ -2143,6 +2162,11 @@ function booksFinished(){
   const res=[];
   const scan=(plan,keys,st,name)=>keys.forEach(k=>{
     const bi=T[k].bi, when=new Map();((st[k]&&st[k].log)||[]).forEach(x=>{if(!when.has(x.p)||x.d>when.get(x.p))when.set(x.p,x.d)});
+    if(plan.some(d=>d[7])){
+      const byBook=new Map();plan.forEach((row,p)=>dayParts(row,k).forEach(([book,ref])=>{const span=gemSpan(book,ref);if(!span)return;if(!byBook.has(book))byBook.set(book,[]);byBook.get(book).push({span,p})}));
+      for(const [book,parts] of byBook){const total=BOOK[book].v.reduce((a,b)=>a+b,0);let covered=0,last="";for(const {span,p} of parts){if(!when.has(p)||span[0]>covered)break;covered=Math.max(covered,span[1]);if(when.get(p)>last)last=when.get(p)}if(covered===total&&last)res.push({a:book,d:last,plan:name})}
+      return;
+    }
     let i=0;while(i<plan.length){const b=plan[i][bi];if(!b||!BOOK[b]){i++;continue}let j=i;while(j+1<plan.length&&plan[j+1][bi]===b)j++;
       // книга должна начинаться с 1-й главы (в церковном плане последняя книга года обрывается)
       let ok=parseInt(plan[i][bi+1],10)===1, last="";
@@ -2185,8 +2209,7 @@ function bibleReadingHistory(validDate){
   const scan=(plan,keys,progress)=>keys.forEach(k=>{
     const bi=T[k].bi;
     for(const entry of progress[k]?.log||[]){
-      const id=plan[entry.p]?.[bi];
-      if(BOOK[id]&&validDate(entry.d))events.set(entry.d+"|"+id,{id,date:entry.d});
+      for(const [id] of dayParts(plan[entry.p],k))if(BOOK[id]&&validDate(entry.d))events.set(entry.d+"|"+id,{id,date:entry.d});
     }
   });
   scan(PLAN,KEYS,state);
@@ -2199,6 +2222,137 @@ function bibleReadingHistory(validDate){
   }
   return [...events.values()].sort((a,b)=>a.date.localeCompare(b.date));
 }
+// Reading cycles are reconstructed from dated reading marks, never from a
+// schedule title or an assumed historical completion date.
+function shelfCycles(total,events){
+  const done=[],counts=new Uint32Array(total),firsts=[],covered=[],days=new Map();
+  for(const e of events){if(!e.d||!Number.isInteger(e.a)||!Number.isInteger(e.z)||e.a<0||e.z>total||e.a>=e.z)continue;
+    const key=e.d+"|"+(e.cycle||"");if(!days.has(key))days.set(key,[]);days.get(key).push(e)}
+  for(const [key,parts] of [...days].sort((a,b)=>a[0].localeCompare(b[0]))){
+    const d=key.split("|")[0],touched=new Set();
+    for(const {a,z} of parts)for(let i=a;i<z;i++)touched.add(i);
+    for(const i of touched){const n=++counts[i];if(!firsts[n])firsts[n]=d;covered[n]=(covered[n]||0)+1;
+      if(covered[n]===total)done[n-1]={start:firsts[n],end:d}}
+  }
+  return {done,n:covered[done.length+1]||0,first:firsts[done.length+1]||""};
+}
+// Combine ordinal readings rather than throwing away extra completed books
+// while waiting for the last book of the previous testament cycle.
+function shelfTestament(ids,books){
+  const histories=ids.map(id=>books.get(id)?.done||[]),n=ids.length?Math.min(...histories.map(h=>h.length)):0,done=[],seen=new Map();
+  for(let i=0;i<n;i++){const pass=histories.map(h=>h[i]);done.push({start:pass.map(x=>x.start).sort()[0],end:pass.map(x=>x.end).sort().at(-1)})}
+  ids.forEach((id,i)=>{if(histories[i].length>n)seen.set(id,histories[i][n])});
+  return {done,seen};
+}
+function shelfMergeHistories(global,individual){
+  const independent=individual.flat().sort((a,b)=>a.end.localeCompare(b.end)||a.start.localeCompare(b.start));
+  // Separate completed schedules are distinct readings, even if marked on
+  // the same date. Cross-schedule fragments still count via global coverage.
+  return independent.length>global.done.length?{...global,done:independent}:global;
+}
+function shelfReading(){
+  const sources=[{S:SCHED,st:state,active:!noActive()&&!noPlan()}],books=new Map(),ministry=new Map(),events=new Map(),activeBooks=new Map(),activeTestaments=new Map(),activeMs=new Map(),bookRuns=new Map(),sourceBooks=new Map();
+  for(const [id,st] of Object.entries(state.plans||{})){if(id===SCHED.id)continue;try{sources.push({S:buildSched(st.def||state.myScheds?.[id]||{id}),st,active:!noActive()&&!noPlan()&&!!state.extra?.[id]})}catch(e){}}
+  let activeBibleReading=false;
+  const push=(map,id,e)=>{if(!map.has(id))map.set(id,[]);map.get(id).push(e)};
+  const newest=(m,id,x)=>{if(!m.has(id)||m.get(id).S.start<=x.S.start)m.set(id,x)};
+  for(const {S,st,active} of sources){
+    const local=new Map(),scope=new Set(),planned=new Map(),marked=new Map();
+    if(S.ms){
+      const id=String(S.def.ms),B=msBook(id);if(!B)continue;const base=B.m[0][0],total=B.last-base+1;
+      for(const row of st.nt?.log||[]){const r=S.plan[row.p],m=/стр\.\s*(\d+)(?:[–—-](\d+))?/.exec(r?.[1]||"");if(!r?.[6]||!m)continue;
+        const e={d:row.d,a:+m[1]-base,z:+(m[2]||m[1])-base+1,cycle:S.def.shelfRepeat?S.id:""};push(local,id,e);push(ministry,id,e)}
+      if(S.def.paper&&S.def.from>1&&local.has(id)){const e={d:S.start,a:0,z:B.m[S.def.from-1]?.[0]-base};push(local,id,e);push(ministry,id,e)}
+      if(active)newest(activeMs,String(id),{S,progress:shelfCycles(total,local.get(id)||[])});continue;
+    }
+    for(const k of S.keys){
+      const confirmed=new Set(st[k]?.read||[]);
+      S.plan.forEach((row,p)=>{for(const [id] of dayParts(row,k))if(BOOK[id]){if(active&&!confirmed.has(p))activeBibleReading=true;scope.add(id);if(!planned.has(id))planned.set(id,new Set());planned.get(id).add(k+"|"+p)}});
+      const logs=new Map();for(const l of st[k]?.log||[])if(l.d&&(!logs.has(l.p)||logs.get(l.p).d>l.d))logs.set(l.p,l);
+      for(const l of logs.values())for(const [id,ref] of dayParts(S.plan[l.p],k)){if(!BOOK[id])continue;
+        if(!marked.has(id))marked.set(id,new Set());marked.get(id).add(k+"|"+l.p);const span=gemSpan(id,ref);if(!span)continue;
+        const e={d:l.d,a:span[0],z:span[1],cycle:S.def.shelfRepeat?S.id:""};push(events,id,e);
+        push(local,id,{...e,cycle:String(l.p).padStart(6,"0")+"|"+k})}
+    }
+    const runs=new Map();
+    for(const id of scope){const total=GEM_OFFSETS[id].at(-1),entries=local.get(id)||[],progress=shelfCycles(total,entries);
+      // The fixed church schedule is an authoritative assigned reading. A
+      // historical passage typo must not erase a book when every assigned
+      // portion of that book was confirmed.
+      if(S.spb&&!progress.done.length&&entries.length&&[...planned.get(id)].every(p=>marked.get(id)?.has(p))){
+        const dates=entries.map(e=>e.d).sort();progress.done.push({start:dates[0],end:dates.at(-1)});
+      }
+      runs.set(id,progress);if(progress.done.length)push(bookRuns,id,progress.done);
+    }
+    sourceBooks.set(S.id,runs);
+    if(active){
+      for(const id of scope){const total=GEM_OFFSETS[id].at(-1);newest(activeBooks,id,{S,progress:runs.get(id)})}
+      for(const t of ["ot","nt"]){const ids=BOOKS.filter(b=>b.t===t).map(b=>b.a);if(ids.every(id=>scope.has(id)))newest(activeTestaments,t,{S,local,runs})}
+    }
+  }
+  // Completed schedule summaries survive removal of their detailed log.
+  // Only restore books whose complete span is actually in that schedule.
+  for(const f of state.finished||[]){if(!f.def||!f.start||!f.end)continue;
+    try{const S=buildSched(f.def);if(S.ms)continue;const prior=sourceBooks.get(S.id),parts=new Map(),current=sources.find(x=>x.S.id===S.id)?.S;
+      const replaced=current&&current.start!==S.start&&current.start>=f.end;
+      for(const k of S.keys)for(const row of S.plan)for(const [id,ref] of dayParts(row,k)){const span=gemSpan(id,ref);if(span)push(parts,id,{d:f.end,a:span[0],z:span[1]})}
+      for(const [id,entries] of parts)if((!prior?.get(id)?.done.length||replaced)&&shelfCycles(GEM_OFFSETS[id].at(-1),entries).done.length)push(bookRuns,id,[{start:f.start,end:f.end,archived:true}])
+    }catch(e){}
+  }
+  for(const b of BOOKS){const global=shelfCycles(GEM_OFFSETS[b.a].at(-1),events.get(b.a)||[]);books.set(b.a,shelfMergeHistories(global,bookRuns.get(b.a)||[]))}
+
+  const testaments=new Map(["ot","nt"].map(t=>[t,shelfTestament(BOOKS.filter(b=>b.t===t).map(b=>b.a),books)]));
+  const ministries=new Map();for(const id of new Set([...ministry.keys(),...activeMs.keys()])){const B=msBook(id);ministries.set(String(id),shelfCycles(B.last-B.m[0][0]+1,ministry.get(id)||[]))}
+  return {books,testaments,ministries,activeBooks,activeTestaments,activeMs,activeBibleReading};
+}
+// The profile progress and the actual spines use exactly the same current cycle.
+function shelfLitBooks(cycles){
+  const lit=new Set();
+  for(const t of ["ot","nt"]){
+    const L=BOOKS.filter(b=>b.t===t),hist=cycles.testaments.get(t),active=cycles.activeTestaments.get(t),last=hist?.done.at(-1)?.end;
+    const activeNew=active&&last&&(active.S.start>last||active.S.def.custom&&active.S.start>=last)&&L.some(b=>!active.runs.get(b.a)?.done.length);
+    for(const b of L){
+      const h=cycles.books.get(b.a),ab=cycles.activeBooks.get(b.a);
+      let on=hist?.done.length?hist.seen.has(b.a):!!h?.done.length;
+      if(activeNew)on=!!active.runs.get(b.a)?.done.length;
+      else if(ab&&h?.done.length&&(ab.S.start>h.done.at(-1).end||ab.S.def.shelfRepeat&&ab.S.start>=h.done.at(-1).end)&&!ab.progress.done.length)on=false;
+      if(on)lit.add(b.a);
+    }
+  }
+  return lit;
+}
+function shelfVisibleCount(){return shelfLitBooks(shelfReading()).size}
+function shelfCelebrationKey(t){let owner="local";try{owner=localStorage.getItem("ogonek-owner")||"local"}catch(e){}return "vslove-shelf-cycle-"+owner+"-"+t}
+function shelfCelebrationSeen(t,n){
+  try{const v=localStorage.getItem(shelfCelebrationKey(t));return v===null?Math.max(0,n-1):Math.min(n,Math.max(0,+v||0))}catch(e){return n}
+}
+function shelfRememberCelebration(t,n){try{localStorage.setItem(shelfCelebrationKey(t),String(n))}catch(e){}}
+function shelfCounts(){try{const m=shelfReading().testaments;return {ot:m.get("ot").done.length,nt:m.get("nt").done.length}}catch(e){return null}}
+function shelfAfterReading(before){
+  if(!before)return;const after=shelfCounts();if(!after)return;
+  const changed=["ot","nt"].filter(t=>after[t]>before[t]);if(!changed.length)return;
+  for(const t of changed)shelfRememberCelebration(t,before[t]);
+  // Do not open the library over existing book, award or plan celebrations.
+  let attempts=0;const show=()=>{if(++attempts>100)return;
+    if(document.hidden||bkActive||bkQueue.length||document.querySelector(".fmodal,.celov,.bkcel")||!$("chest").hidden||!$("celebrate").hidden){setTimeout(show,600);return}
+    const now=shelfCounts();if(!now||!changed.some(t=>now[t]>before[t]&&shelfCelebrationSeen(t,now[t])<now[t]))return;
+    if(curPage==="home"||curPage==="awards")setPage("awards");
+  };setTimeout(show,1300)
+}
+function shelfAnimateCompletion(board,t,n,visible,showHint){
+  const counter=board.querySelector(".shelf-cycle"),number=counter?.querySelector("em"),sub=board.querySelector(".bplank>span"),spines=[...board.querySelectorAll(".bible-shelfrow .spine")];
+  const seen=shelfCelebrationSeen(t,n);if(!number||seen>=n){showHint();return}
+  if(reduceMotion()){shelfRememberCelebration(t,n);showHint();return}
+  number.textContent=String(seen);if(!seen)counter.style.visibility="hidden";sub.textContent=spines.length+" из "+spines.length;
+  spines.forEach((sp,i)=>{sp.classList.remove("unread");sp.style.backgroundColor=SECCOL[BOOKS.filter(b=>b.t===t)[i].s];sp.style.setProperty("--shelf-delay",(i*18)+"ms")});
+  board.classList.add("shelf-cycle-completing");
+  setTimeout(()=>{if(!board.isConnected)return;board.classList.add("shelf-cycle-fading");
+    spines.forEach((sp,i)=>{if(!visible[i]){sp.classList.add("unread");sp.style.backgroundColor=""}});
+    setTimeout(()=>{if(!board.isConnected)return;board.classList.remove("shelf-cycle-completing","shelf-cycle-fading");sub.textContent=visible.filter(Boolean).length+" из "+spines.length;
+      number.textContent=String(n);counter.style.visibility="";counter.classList.add("shelf-cycle-increment");shelfRememberCelebration(t,n);showHint();
+    },900)
+  },1900)
+}
 function openBooks(list,who,ministryBooks,embedded=false){
   const mine=!list; list=list||booksSummary();
   if(mine&&!state.libSeen){state.libSeen=true;save();try{applyPtr()}catch(e){}}
@@ -2208,7 +2362,7 @@ function openBooks(list,who,ministryBooks,embedded=false){
     .filter(x=>typeof x[0]==="string"&&x[0]);
   const read=new Map(list.map(x=>[x[0],x]));
   const modal=embedded?null:el("div","fmodal"),sheet=el("section","fsheet bshelf lib"+(embedded?" lib-embedded":"")+(!mine&&!embedded?" lib-compact":""));if(!embedded){sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true")}sheet.setAttribute("aria-label",mine?"Моя библиотека":"Библиотека");
-  const close=()=>{if(!modal)return;if(typeof globeCleanup==="function")globeCleanup();modal.remove();document.removeEventListener("keydown",esc)};const esc=e=>{if(e.key==="Escape")close()};
+  const close=()=>{if(!modal)return;modal.remove();document.removeEventListener("keydown",esc)};const esc=e=>{if(e.key==="Escape")close()};
   if(modal){modal.addEventListener("click",e=>{if(e.target===modal)close()});document.addEventListener("keydown",esc)}
   const head=el("div","fhead"),h=el("h2",null,mine?"Моя библиотека":"Библиотека · "+(who||"друг"));const x=el("button","fclose","×");x.type="button";x.setAttribute("aria-label","Закрыть");x.addEventListener("click",close);head.append(h);if(!embedded)head.append(x);
   if(!embedded)sheet.append(head);
@@ -2221,98 +2375,70 @@ function openBooks(list,who,ministryBooks,embedded=false){
     return {id:x.id,B,total,n,last:typeof x.last==="string"?x.last:"",full:n===total,pct:total?Math.round(n/total*100):0};
   }).filter(Boolean).sort((a,b)=>a.last<b.last?1:a.last>b.last?-1:0);
   const byId=new Map(ms.map(o=>[o.id,o])),lsAll=ms.filter(o=>o.B.k==="ls"),oth=ms.filter(o=>o.B.k!=="ls");
-  const nLs=lsAll.filter(o=>o.full).length;
-  // итоги: по одной плитке на каждую часть шкафа
-  const sum=el("div","libsum");
-  const tile=(num,of,label,status="")=>{
-    const t=el("div","libtile"),b=el("b",null,String(num));
-    if(of)b.append(el("small",null,"/"+of));
-    t.append(b,el("span",null,label));
-    if(status)t.append(el("small","libtile-status",status));
-    return t;
-  };
-  if(mine){
-    const starting=lsAll.length-nLs,nO=oth.filter(o=>o.full).length,reading=oth.length-nO;
-    sum.append(tile(nLs,MSB.ls.length,"Жизнеизучение",starting?"Начато "+starting:""),
-      tile(nO,0,"Служение",reading?"Читаю "+reading:""));
-  }
   // шкаф: сверху Библия, ниже Жизнеизучение, ниже остальные книги служения
-  const cab=el("div","bcase"),info=el("div","shelfinfo libinfo",mine?"Нажмите на корешок — покажу, что прочитано.":"Нажмите на корешок, чтобы узнать дату.");
-  const pick=(sp,html)=>{cab.querySelectorAll(".spine.on").forEach(q=>q.classList.remove("on"));sp.classList.add("on");info.innerHTML=html};
-  const board=(plate,sub,row,cls)=>{const w=el("div","bboard"+(cls?" "+cls:""));const pl=el("div","bplank");pl.append(el("b",null,plate));if(sub)pl.append(el("span",null,sub));w.append(row,pl);cab.append(w)};
+  const cab=el("div","bcase"),cycles=mine?shelfReading():null,litBooks=mine?shelfLitBooks(cycles):null;
+  let selected=null,popup=null;
+  const dismiss=()=>{popup?.remove();popup=null;selected?.classList.remove("shelf-selected");selected?.setAttribute("aria-expanded","false");selected=null};
+  const pick=(sp,title,detail,history=[])=>{
+    if(selected===sp){dismiss();return}dismiss();selected=sp;sp.classList.add("shelf-selected");sp.setAttribute("aria-expanded","true");
+    const box=el("div","shelf-popover"),close=el("button","shelf-popover-close","×");close.type="button";close.setAttribute("aria-label","Закрыть");close.onclick=dismiss;
+    box.append(close,el("strong",null,title));if(detail)box.append(el("p",null,detail));
+    if(history.length){const h=el("details","shelf-history");h.append(el("summary",null,sp.classList.contains("shelf-cycle")?"История прочтений":"История прочтений · "+history.length));history.slice().reverse().forEach((v,i)=>h.append(el("div",null,(history.length-i)+"-е · "+fmtLong(v.start)+" — "+fmtLong(v.end)+(v.archived?" (по расписанию)":""))));box.append(h);if(sp.classList.contains("shelf-cycle"))h.open=true}
+    cab.append(box);popup=box;const cr=cab.getBoundingClientRect(),ar=sp.getBoundingClientRect();const width=box.offsetWidth;
+    const left=Math.max(2,Math.min(ar.left+ar.width/2-cr.left-width/2,cab.clientWidth-width-2));
+    box.style.left=left+"px";box.style.setProperty("--arrow",Math.max(10,Math.min(width-10,ar.left+ar.width/2-cr.left-left))+"px");
+    if(ar.top-box.offsetHeight-9<8){box.style.top=(ar.bottom-cr.top+8)+"px";box.classList.add("below")}else box.style.top=(ar.top-cr.top-box.offsetHeight-8)+"px";
+  };
+  sheet.addEventListener("click",e=>{if(!e.target.closest(".spine,.shelf-popover,.shelf-cycle"))dismiss()});
+  sheet.addEventListener("keydown",e=>{if(e.key==="Escape"&&popup){e.stopPropagation();dismiss()}});
+  const bind=(sp,show)=>{sp.tabIndex=0;sp.setAttribute("role","button");sp.setAttribute("aria-expanded","false");sp.addEventListener("click",show);sp.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();show()}})};
+  const counter=(n,show)=>{const c=el("button","shelf-cycle");c.type="button";c.setAttribute("aria-label","История прочтений: "+n);c.append(el("i","shelf-ornament"),el("em",null,String(n)),el("i","shelf-ornament"));c.onclick=show;return c};
+  const board=(plate,sub,row,cls,history=null)=>{const w=el("div","bboard"+(cls?" "+cls:""));const pl=el("div","bplank");pl.append(el("b",null,plate));
+    if(history?.done.length){let c; c=counter(history.done.length,()=>pick(c,plate.replace(/^Библия · /,""),"",history.done));pl.append(c);pl.classList.add("has-cycle")}
+    if(sub)pl.append(el("span",null,sub));w.append(row,pl);cab.append(w);return w};
   [["ot","Ветхий Завет"],["nt","Новый Завет"]].forEach(([t,title])=>{
-    const L=BOOKS.filter(b=>b.t===t),row=el("div","shelfrow bible-shelfrow");
-    L.forEach(b=>{const r=read.get(b.a),sp=el("span","spine"+(r?"":" unread"));sp.style.height=Math.round((26+Math.sqrt(b.v.length)*4.2)*(mine||embedded?1:.80))+"px";if(r)sp.style.backgroundColor=SECCOL[b.s];
-      sp.title=b.n;sp.tabIndex=0;
-      const show=()=>pick(sp,"<b>"+b.n+"</b> · "+(r?"прочитана "+fmtLong(r[1])+(r[2]>1?" · "+r[2]+" "+plural(r[2],"раз","раза","раз"):""):"ещё не прочитана"));
-      sp.addEventListener("click",show);sp.addEventListener("mouseenter",show);sp.addEventListener("focus",show);row.append(sp)});
-    board("Библия · "+title,L.filter(b=>read.has(b.a)).length+" из "+L.length,row)});
-  const spineMs=(o,B,label,col,name)=>{const sp=el("span","spine lspine"+(o?(o.full?" full":""):" unread"));
-    const pages=B?B.last:400;sp.style.height=(B&&B.k!=="ls"?96:Math.round(Math.min(100,46+Math.sqrt(pages)*2.2)))+"px";
-    sp.style.setProperty("--c",col);sp.style.setProperty("--f",(o?(o.full?100:Math.max(7,o.pct)):0)+"%");
-    sp.append(el("i",null,label));sp.title=name;sp.tabIndex=0;
-    const what=B&&B.k!=="ls"?"глав":"сообщений";
-    const show=()=>pick(sp,"<b>"+name+"</b> · "+(o?(o.full?"прочитана целиком":"прочитано "+o.n+" из "+o.total+" "+what)+(o.on&&!o.full?" · читаю":""):"ещё не начата"));
-    sp.addEventListener("click",show);sp.addEventListener("mouseenter",show);sp.addEventListener("focus",show);return sp};
+    const L=BOOKS.filter(b=>b.t===t),row=el("div","shelfrow bible-shelfrow"),hist=cycles?.testaments.get(t);
+    let lit=0;const visible=[];
+    L.forEach(b=>{const r=read.get(b.a),h=cycles?.books.get(b.a);
+      const on=mine?litBooks.has(b.a):!!r;
+      if(on)lit++;visible.push(on);
+      const sp=el("span","spine"+(on?"":" unread"));sp.style.height=Math.round((26+Math.sqrt(b.v.length)*4.2)*(mine||embedded?1:.80))+"px";if(on)sp.style.backgroundColor=SECCOL[b.s];
+      sp.title=b.n;
+      const n=h?.done.length||0;
+      bind(sp,()=>pick(sp,b.n,mine?(n?"Полных прочтений: "+n:"Ещё не прочитана полностью"):(r?"Прочитана "+fmtLong(r[1])+" · "+r[2]+" "+plural(r[2],"раз","раза","раз"):"Ещё не прочитана"),h?.done||[]));row.append(sp)});
+    const w=board("Библия · "+title,lit+" из "+L.length,row,"",hist);
+    if(mine&&embedded&&hist?.done.length){const hint=()=>{if(cycles.activeBibleReading||w.querySelector(".shelf-next-hint"))return;const b=el("button","shelf-next-hint","Выберите новое расписание во вкладке «Расписания» →");b.type="button";b.onclick=()=>setPage("plan");w.append(b)};
+      shelfAnimateCompletion(w,t,hist.done.length,visible,hint)}
+  });
+  const spineMs=(o,B,label,col,name,id)=>{const h=cycles?.ministries.get(String(id)),a=cycles?.activeMs.get(id)||cycles?.activeMs.get(String(id)),last=h?.done.at(-1)?.end;
+    const restarting=a&&last&&(a.S.start>last||a.S.def.shelfRepeat&&a.S.start>=last)&&!a.progress.done.length,full=mine?(!!h?.done.length&&!restarting||!!o?.full&&!restarting):!!o?.full;
+    const sp=el("span","spine lspine"+(o?(full?" full":""):" unread"));const pages=B?B.last:400;sp.style.height=(B&&B.k!=="ls"?96:Math.round(Math.min(100,46+Math.sqrt(pages)*2.2)))+"px";
+    sp.style.setProperty("--c",col);sp.style.setProperty("--f",(restarting?Math.round(a.progress.n/(B.last-B.m[0][0]+1)*100):o?(full?100:Math.max(7,o.pct)):0)+"%");
+    sp.append(el("i",null,label));sp.title=name;
+    const what=B&&B.k!=="ls"?"глав":"сообщений",n=h?.done.length||0;
+    if(n){const badge=el("small","shelf-book-cycle",String(n));sp.append(badge)}
+    bind(sp,()=>pick(sp,name,n?"Полных прочтений: "+n:o?"Прочитано "+o.n+" из "+o.total+" "+what:"Ещё не начата",h?.done||[]));return sp};
   if(mine){
     const LSS=["Быт","Исх","Лев","Чис","Втор","Нав–Руфь","1–2 Цар","3–4 Цар","Пар–Есф","Иов","Пс","Притч–Еккл","Песн","Ис","Иер","Иез","Дан","Мал. пр","Мф","Мк","Лк","Ин","Деян","Рим","1 Кор","2 Кор","Гал","Еф","Флп","Кол","1–2 Фес","Тим–Флм","Евр","Иак","1 Пет","2 Пет","Ин–Иуд","Откр"];
     [[0,18,"Ветхий Завет","#b8722c"],[18,38,"Новый Завет","#3b6fb0"]].forEach(([a,z,t,col])=>{
       const row=el("div","shelfrow lsrow");const part=MSB.ls.slice(a,z);
-      part.forEach(([id,n],j)=>{const o=byId.get(id);row.append(spineMs(o,msBook(id),LSS[a+j]||n,col,"Жизнеизучение: "+n))});
+      part.forEach(([id,n],j)=>{const o=byId.get(id);row.append(spineMs(o,msBook(id),LSS[a+j]||n,col,"Жизнеизучение: "+n,id))});
       const got=part.filter(([id])=>byId.has(id)),done=got.filter(([id])=>byId.get(id).full).length;
       board("Жизнеизучение · "+t,done+" из "+part.length,row,"lsboard")});
     const row=el("div","shelfrow lsrow orow");const pal=["#7a5cc4","#2f8f6b","#a8443f","#3b6fb0","#b07a2c","#5a6b8c"];
-    oth.forEach((o,i)=>row.append(spineMs(o,o.B,o.B.t.length>16?o.B.t.slice(0,15)+"…":o.B.t,pal[i%pal.length],o.B.t+" · "+o.B.a)));
-    row.append(el("span","bslot","Здесь встанут книги, которые вы читаете"));
+    oth.forEach((o,i)=>row.append(spineMs(o,o.B,o.B.t.length>16?o.B.t.slice(0,15)+"…":o.B.t,pal[i%pal.length],o.B.t+" · "+o.B.a,o.id)));
+    if(!embedded)row.append(el("span","bslot","Здесь встанут книги, которые вы читаете"));
     board("Книги служения",oth.filter(o=>o.full).length+" прочитано",row,"lsboard")}
-  sheet.append(cab,info);
-  if(sum.childElementCount)sheet.append(sum);
-  // Мой путь: та же география книг, что на глобусе читателей.
-  // Тропинки строятся по отметкам чтения, а точки показывают завершённые книги.
-  const validDate=d=>typeof d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=today();
-  const bible=list.filter(([id,d])=>BOOK[id]&&validDate(d))
-    .map(([id,date])=>({id,date,name:BOOK[id].n,
-      label:BOOK[id].a||id,kind:"bible"}));
-  const ministry=ms.filter(o=>o.full).map(o=>{
-    const date=mine?[...o.finishedDates.values()].sort().at(-1):o.last;
-    return {id:"ms:"+o.id,date:validDate(date)?date:"",
-      name:o.B.t,label:o.B.t,kind:o.B.k==="ls"?"ls":"ministry"};
-  });
-  const route=mine?bibleReadingHistory(validDate):bible;
-  const history=bible.concat(ministry).sort((a,b)=>
-    a.date<b.date?-1:a.date>b.date?1:a.name.localeCompare(b.name,"ru"));
-  const heading=el("div","reading-globe-heading");
-  heading.append(el("h3",null,"Мой путь чтения"),
-    el("span",null,"Прочитано: "+history.length+" "+plural(history.length,"книга","книги","книг")));
-  const globeHost=el("div","reading-globe-host","Загружаю карту книг…");
-  const bookDetail=el("div","reading-book-detail");
-  bookDetail.hidden=true;bookDetail.setAttribute("aria-live","polite");
-  const explain=el("p","reading-globe-hint",
-    mine?"Перемещайте карту. Нажмите на отметку или участок прочитанной книги, чтобы увидеть дату.":"Нажмите на книгу или отметку, чтобы увидеть дату.");
-  const globePanel=el("div","reading-globe-panel");
-  globePanel.append(globeHost,bookDetail);
-  sheet.append(heading,globePanel,explain);
-  let globeCleanup=null;
-  const mount=()=>{
-    if(!globeHost.isConnected||globeCleanup)return;
-    const G=window.OgonekGlobe;
-    if(!G||typeof G.mountReading!=="function"){setTimeout(mount,180);return}
-    globeHost.textContent="";
-    globeCleanup=G.mountReading(globeHost,history,route,items=>{
-      bookDetail.hidden=false;
-      bookDetail.replaceChildren(...items.flatMap(item=>[
-        el("b",null,item.name),el("span",null,"Прочитана "+fmtLong(item.date))
-      ]));
-      bookDetail.scrollIntoView({block:"nearest"});
-    });
-    if(embedded)window.__readingGlobeDestroy=globeCleanup;
-  };
+  sheet.append(cab);
   if(embedded){
     if(typeof window.__readingGlobeDestroy==="function")window.__readingGlobeDestroy();
     window.__readingGlobeDestroy=null;
-    const holder=$("libraryInline");if(holder){const expanded=!!$("libraryVerses")?.open;sheet.append(libraryVersesSection(expanded));holder.replaceChildren(sheet);renderLibraryVerses();}
+    const holder=$("libraryInline");if(holder){
+      const wasOpen=!!$("libraryVerses")?.open;
+      if(mine)sheet.append(libraryVersesSection(wasOpen));
+      holder.replaceChildren(sheet);renderLibraryVerses();
+    }
   }else{modal.append(sheet);document.body.append(modal)}
-  mount();
 }
 /* ---------- пройденные расписания и управление своими расписаниями ---------- */
 // расписание пройдено, когда прочитаны все его дни; запоминаем это навсегда (даже если расписание потом удалить)
@@ -2347,7 +2473,7 @@ function noteFinished(){
 /* Своё расписание прочитано: праздник, и оно уходит с главной в профиль — «Прочитанные расписания» */
 var celOpen=false;
 function celebrateNext(){
-  if(celOpen)return;const f=(state.finished||[]).find(x=>x.def&&!x.cel);if(!f)return;celOpen=true;
+  if(celOpen||bkQueue.length||bkActive||document.querySelector(".bkcel")||!$("chest").hidden||!$("celebrate").hidden)return;const f=(state.finished||[]).find(x=>x.def&&!x.cel);if(!f)return;celOpen=true;
   const nth=(state.finished||[]).filter(x=>x.name===f.name&&x.end<=f.end).length;
   const ov=el("div","celov"),box=el("div","celbox");box.setAttribute("role","dialog");box.setAttribute("aria-modal","true");
   const em=el("div","celemb");em.append(icoEl(f.emb||"book"));
@@ -2372,7 +2498,7 @@ function retirePlan(id){
 // «Прочитать ещё раз»: та же программа с сегодняшнего дня
 function rereadPlan(f){const o=f.def;if(!o)return;
   if(o.ms&&!(tracks().spb&&!noPlan()&&!noActive())){toast("Сначала включите основное расписание Библии — книга служения читается рядом с ним");return}
-  const d=Object.assign({},o,{id:"my-"+Date.now().toString(36),start:today()});
+  const d=Object.assign({},o,{id:"my-"+Date.now().toString(36),start:today(),shelfRepeat:true});
   if(o.by==="end"&&o.end&&o.start)d.end=add(today(),Math.max(1,dayNo(o.end)-dayNo(o.start)));
   state.planChosen=true;state.myScheds=state.myScheds||{};state.myScheds[d.id]=d;
   if(tracks().spb&&!noPlan()&&!noActive()){state.plans=state.plans||{};state.plans[d.id]={nt:{log:[],read:[]},ot:{log:[],read:[]},frzDays:[],def:d};
@@ -2532,7 +2658,7 @@ function xCount(bible){let d=0,t=0;const left=[];xOn().forEach(id=>{const S=xS(i
   const tt=tracks();if(!bible&&tt.spb&&tt.conf&&confSt().joined&&today()<="2026-10-28"){let all=false;try{const r=confRead();all=CONF_UNITS.every(u=>r.has(u.i))}catch(e){}
     const rd=confSt().log.some(x=>x.d===today());if(!all||rd){t++;if(rd)d++;else left.push("челлендж «Божья гора»")}}
   xCount.left=left;return [d,t]}
-function xMark(id,k,p){const bkB=bkSnap();setTimeout(()=>{try{bkCheck(bkB)}catch(e){}},0);try{const S=xS(id);askVerseSoon(k,p,1400,part2(S,k,p),id)}catch(e){}const st=xSt(id);const first=!!xS(id)&&!xS(id).ms&&!bibleReadDates().has(today());st[k].log.push({d:today(),p});if(!st[k].read.includes(p))st[k].read.push(p);state.xp=(state.xp||0)+5;save();render();
+function xMark(id,k,p){const bkB=bkSnap(),shelfBefore=xS(id).ms?null:shelfCounts();setTimeout(()=>{try{bkCheck(bkB);bkRecoverToday();shelfAfterReading(shelfBefore)}catch(e){console.warn(e)}},0);try{const S=xS(id);askVerseSoon(k,p,1400,part2(S,k,p),id)}catch(e){}const st=xSt(id);const first=!!xS(id)&&!xS(id).ms&&!bibleReadDates().has(today());st[k].log.push({d:today(),p});if(!st[k].read.includes(p))st[k].read.push(p);state.xp=(state.xp||0)+5;save();render();
   const c=xCount();try{if(first)ignite($("heroFlame"),1)}catch(e){}toast(first?"Пламя зажглось — день засчитан в серию":"Отмечено ✓")}
 function xUndo(id,k){const st=xSt(id),l=st[k].log;for(let i=l.length-1;i>=0;i--)if(l[i].d===today()){const p=l.splice(i,1)[0].p;if(!l.some(y=>y.p===p))st[k].read=st[k].read.filter(x=>x!==p);break}save();render()}
 function xDate(S,p){return parse(add(S.start,p)).toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"long"})}
@@ -4688,26 +4814,73 @@ function globeWatch(){
   syncGlobeNav();
 }
 /* ---------- книга дочитана: праздник с открывающейся книгой и полкой ---------- */
-function bkSnap(){const s=new Set();try{booksFinished().forEach(x=>s.add(x.a+"@"+x.d+"@"+x.plan))}catch(e){}try{msShelf().forEach(o=>{if(o.full)s.add("ms@"+o.id)})}catch(e){}return s}
-function bkCheck(before){let fin=[],ms=[];
-  try{fin=booksFinished().filter(x=>!before.has(x.a+"@"+x.d+"@"+x.plan))}catch(e){}
-  try{ms=msShelf().filter(o=>o.full&&!before.has("ms@"+o.id))}catch(e){}
-  // отменили и снова отметили в тот же день — праздник книги второй раз не показываем
-  {const T0=today();if(!state.bkCel||state.bkCel.d!==T0)state.bkCel={d:T0,k:[]};const BC=state.bkCel.k;
-    fin=fin.filter(x=>!BC.includes("b@"+x.a));ms=ms.filter(o=>!BC.includes("ms@"+o.id));
-    fin.forEach(x=>BC.push("b@"+x.a));ms.forEach(o=>BC.push("ms@"+o.id));if(fin.length||ms.length)try{save()}catch(e){}}
-  const q=[];const seen=new Set();
-  fin.forEach(x=>{if(seen.has(x.a))return;seen.add(x.a);q.push({bible:x.a})});
-  ms.forEach(o=>q.push({ms:o}));
-  if(!q.length)return;let tries=0;
-  const tick=()=>{if(++tries>120)return;
-    const busy=!$("celebrate").hidden||($("chest")&&!$("chest").hidden)||document.querySelector(".fmodal,.celov,.bkcel");
-    if(busy)return setTimeout(tick,400);const o=q.shift();bookCelebrate(o,()=>{if(q.length)setTimeout(tick,500)})};
-  setTimeout(tick,900);
+// Use the very same completed reading cycles as the library. Each separate
+// completion gets its own celebration, even on the same calendar day.
+function bkEvents(cycles=shelfReading()){
+  const out=[];
+  for(const b of BOOKS){
+    const done=cycles.books.get(b.a)?.done||[];
+    done.forEach((v,i)=>out.push({bible:b.a,d:v.end,cycle:i+1}));
+  }
+  const ms=new Map(msShelf().map(o=>[String(o.id),o]));
+  for(const [id,h] of cycles.ministries){
+    const B=msBook(id);if(!B)continue;
+    const o=ms.get(id)||{id,B,total:B.m.length,full:true};
+    h.done.forEach((v,i)=>out.push({ms:{...o,first:v.start,last:v.end,full:true},d:v.end,cycle:i+1}));
+  }
+  // Old paper-book records may have no complete page logs.
+  for(const [id,o] of ms)if(o.full&&!cycles.ministries.get(id)?.done.length)out.push({ms:o,d:o.last,cycle:1});
+  return out;
 }
-function bookCelebrate(o,after){
+const bkKey=o=>(o.bible?"b@"+o.bible:"ms@"+o.ms.id)+(o.cycle>1?"@"+o.cycle:"");
+function bkSnap(){try{return new Set(bkEvents().map(bkKey))}catch(e){console.warn(e);return new Set()}}
+function bkSeen(){
+  const d=today();
+  // Keep the first-cycle keys compatible with previously acknowledged animations.
+  if(!state.bkCel||state.bkCel.d!==d||!Array.isArray(state.bkCel.k))state.bkCel={d,v:2,k:[]};
+  return state.bkCel.k;
+}
+function bkCheck(before,todayOnly=false){
+  const done=bkEvents(),seen=new Set(bkSeen());
+  for(const o of bkQueue)seen.add(bkKey(o));
+  if(bkActive)seen.add(bkKey(bkActive));
+  for(const o of done){
+    const key=bkKey(o);
+    if((!todayOnly||o.d===today())&&!before.has(key)&&!seen.has(key)){seen.add(key);bkQueue.push(o)}
+  }
+  bkSchedule();
+}
+function bkRecoverToday(){try{bkCheck(new Set(),true)}catch(e){console.warn(e)}}
+function bkSchedule(delay=900){
+  if(bkTimer||bkActive||!bkQueue.length)return;
+  bkTimer=setTimeout(()=>{bkTimer=0;bkDrain()},delay);
+}
+function bkDrain(){
+  if(bkActive)return;
+  // Undo or a state refresh can invalidate a queued celebration.
+  const current=bkSnap(),seen=bkSeen();
+  bkQueue=bkQueue.filter(o=>!seen.includes(bkKey(o))&&current.has(bkKey(o)));
+  if(!bkQueue.length){showChest();celebrateNext();return}
+  if(document.hidden||document.documentElement.classList.contains("auth-starting")||!$("celebrate").hidden||!$("chest").hidden||[...document.querySelectorAll(".fmodal,.celov,.bkcel")].some(n=>!n.hidden&&getComputedStyle(n).display!=="none")){bkSchedule(400);return}
+  const o=bkActive=bkQueue.shift();
+  const after=(ack=true)=>{
+    if(ack){const seen=bkSeen();if(!seen.includes(bkKey(o))){seen.push(bkKey(o));try{save()}catch(e){console.warn(e)}}}
+    bkActive=null;
+    if(bkQueue.length)bkSchedule(350);
+    else{showChest();celebrateNext()}
+  };
+  // A reload before dismissal must not silently consume an unacknowledged book.
+  try{bookCelebrate(o,after,bkQueue.length)}
+  catch(e){console.warn(e);after(false)}
+}
+function bookCelebrate(o,after,remaining=0){
+  const still=reduceMotion();
   let title,kind,sub,cover,initials,shelf=[],stats=[],word;
-  if(o.bible){const b=BOOK[o.bible]||{n:o.bible,v:[],t:"nt"},have=new Set(booksSummary().map(x=>x[0])),idx=BOOKS.findIndex(x=>x.a===o.bible);
+  if(o.bible){const b=BOOK[o.bible]||{n:o.bible,v:[],t:"nt"},cycles=shelfReading(),have=shelfLitBooks(cycles),idx=BOOKS.findIndex(x=>x.a===o.bible);
+    const testament=cycles.testaments.get(b.t),last=testament?.done.at(-1);
+    // Show the completed testament before its separate reset animation.
+    if(last?.end===o.d&&o.cycle===testament.done.length)for(const x of BOOKS)if(x.t===b.t)have.add(x.a);
+    for(const pending of bkQueue)if(pending.bible)have.delete(pending.bible);
     title=b.n;kind="Книга Библии прочитана!";initials=b.n.replace(/^Евангелие по /,"По ");cover=b.t==="ot"?["#7a3f1f","#b5703a"]:["#1f3a78","#3f67b8"];
     const n=have.size;sub="Книга "+(have.has(o.bible)?n:n+1)+" из 66 на вашей полке";word="";
     const ch=b.v.length,vv=b.v.reduce((a,c)=>a+c,0);const tot=BOOKS.reduce((a,x)=>a+x.v.reduce((q,c)=>q+c,0),0),rdv=BOOKS.filter(x=>have.has(x.a)||x.a===o.bible).reduce((a,x)=>a+x.v.reduce((q,c)=>q+c,0),0),pc=Math.max(1,Math.round(rdv/tot*100));
@@ -4719,7 +4892,7 @@ function bookCelebrate(o,after){
     stats=[[m.total,B.k==="ls"?plural(m.total,"сообщение","сообщения","сообщений"):plural(m.total,"глава","главы","глав")],...(days?[[days,plural(days,"день","дня","дней")]]:[]),[n,n===1?"книга":plural(n,"книга","книги","книг")]];
     shelf=Array.from({length:Math.max(8,n+3)},(_,i)=>({on:i<n,me:i===n-1,ms:true}));
   }
-  const ov=el("div","bkcel");ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label",kind);
+  const ov=el("div","bkcel"+(still?" bk-static":""));ov.setAttribute("role","dialog");ov.setAttribute("aria-modal","true");ov.setAttribute("aria-label",kind);
   ov.style.setProperty("--c1",cover[0]);ov.style.setProperty("--c2",cover[1]);
   const rays=el("div","bkrays"),glow=el("div","bkglow"),cv=document.createElement("canvas");cv.className="bkdust";
   const stage=el("div","bkstage"),book=el("div","bkbook");
@@ -4732,31 +4905,34 @@ function bookCelebrate(o,after){
   txt.append(el("div","bkk",kind),el("h2",null,title),el("div","bksub",sub));
   const st=el("div","bkstats");stats.forEach(([v,l],i)=>{const c=el("div");c.style.animationDelay=(2.3+i*.12)+"s";const bnum=el("b",null,"0");bnum.dataset.v=v;if(l[0]==="%"){bnum.dataset.s="%";l=l.slice(2)}c.append(bnum,el("span",null,l));st.append(c)});
   const sh=el("div","bkshelf"+(o.ms?" ms"+(o.ms.B.k==="ls"?" ls":""):""));shelf.forEach(x=>{const s=el("i",(x.on?"on":"")+(x.me?" me":"")+(x.ot?" ot":""));sh.append(s)});
-  const go=el("button","btn-main bkgo","Поставить на полку 📚");go.type="button";
-  const nx=el("button","linkbtn bknext","Продолжить чтение");nx.type="button";
+  const go=el("button","btn-main bkgo",remaining?"Следующая книга · ещё "+remaining:"Поставить на полку 📚");go.type="button";
+  const nx=el("button","linkbtn bknext",remaining?"Продолжить к следующей книге":"Продолжить чтение");nx.type="button";
   txt.append(st,sh,go,nx);
   ov.append(rays,glow,cv,stage,txt);document.body.append(ov);
+  let closed=false;
+  if(still){st.querySelectorAll("b").forEach(b=>b.textContent=b.dataset.v+(b.dataset.s||""));const close=()=>{if(closed)return;closed=true;ov.remove();if(!remaining&&document.activeElement===go)setPage("awards");after?.()};go.onclick=close;nx.onclick=close;return}
   vibrate([30,60,30,60,80]);
   // золотая пыль поднимается из открытой книги
   let alive=true;const dpr=Math.min(2,window.devicePixelRatio||1),g=cv.getContext("2d");
-  const fit=()=>{cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;g.setTransform(dpr,0,0,dpr,0,0)};fit();
+  const fit=()=>{cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;if(g)g.setTransform(dpr,0,0,dpr,0,0)};fit();
   const P=[];const t0=performance.now();
-  (function frame(now){if(!alive)return;const t=(now-t0)/1000;g.clearRect(0,0,innerWidth,innerHeight);
+  (function frame(now){if(!alive||!g||!ov.isConnected)return;const t=(now-t0)/1000;g.clearRect(0,0,innerWidth,innerHeight);
     const r=book.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height*.45;
-    if(t>1.1&&!matchMedia("(prefers-reduced-motion: reduce)").matches){const k=t<2?7:2;for(let i=0;i<k;i++)P.push({x:cx+(Math.random()-.5)*r.width*.9,y:cy+(Math.random()-.5)*20,vx:(Math.random()-.5)*.8,vy:-(1+Math.random()*2.6),r:.8+Math.random()*2.4,l:1,h:Math.random()<.25?"255,255,255":Math.random()<.5?"255,214,120":"255,170,60"})}
+    if(t>1.1&&!reduceMotion()){const k=t<2?7:2;for(let i=0;i<k;i++)P.push({x:cx+(Math.random()-.5)*r.width*.9,y:cy+(Math.random()-.5)*20,vx:(Math.random()-.5)*.8,vy:-(1+Math.random()*2.6),r:.8+Math.random()*2.4,l:1,h:Math.random()<.25?"255,255,255":Math.random()<.5?"255,214,120":"255,170,60"})}
     for(let i=P.length-1;i>=0;i--){const p=P[i];p.x+=p.vx+Math.sin((now/400)+i)*.25;p.y+=p.vy;p.vy*=.995;p.l-=.009;if(p.l<=0){P.splice(i,1);continue}
       g.globalAlpha=p.l;g.fillStyle="rgba("+p.h+",1)";g.shadowColor="rgba(255,190,90,.9)";g.shadowBlur=8;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()}
     requestAnimationFrame(frame)})(t0);
   // салют, когда книга раскрывается
-  setTimeout(()=>{try{const r=book.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height*.4,110,["#ffc53d","#ffe08a","#fff","#ff9f43",cover[1]])}catch(e){}},1150);
-  setTimeout(()=>{try{const m=sh.querySelector(".me");if(m){const r=m.getBoundingClientRect();burst(r.left+r.width/2,r.top,40,["#ffc53d","#fff","#ffe08a"],true)}}catch(e){}},3300);
+  setTimeout(()=>{if(!alive)return;try{const r=book.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height*.4,110,["#ffc53d","#ffe08a","#fff","#ff9f43",cover[1]])}catch(e){}},1150);
+  setTimeout(()=>{if(!alive)return;try{const m=sh.querySelector(".me");if(m){const r=m.getBoundingClientRect();burst(r.left+r.width/2,r.top,40,["#ffc53d","#fff","#ffe08a"],true)}}catch(e){}},3300);
   // счётчики
-  setTimeout(()=>st.querySelectorAll("b").forEach(b=>{const v=+b.dataset.v,s=performance.now();(function f(n){const k=Math.min(1,(n-s)/900),e=1-Math.pow(1-k,3);b.textContent=Math.round(v*e)+(b.dataset.s||"");if(k<1)requestAnimationFrame(f)})(s)}),2300);
-  const close=then=>{alive=false;ov.classList.add("out");setTimeout(()=>{ov.remove();if(then)then();if(after)after()},350)};
-  go.addEventListener("click",()=>close(()=>setPage("awards")));
+  setTimeout(()=>{if(!alive)return;st.querySelectorAll("b").forEach(b=>{const v=+b.dataset.v,s=performance.now();(function f(n){const k=Math.min(1,(n-s)/900),e=1-Math.pow(1-k,3);b.textContent=Math.round(v*e)+(b.dataset.s||"");if(k<1&&alive)requestAnimationFrame(f)})(s)})},2300);
+  const close=then=>{if(closed)return;closed=true;alive=false;removeEventListener("resize",fit);ov.classList.add("out");setTimeout(()=>{ov.remove();if(then)then();if(after)after()},350)};
+  go.addEventListener("click",()=>close(remaining?null:()=>setPage("awards")));
   nx.addEventListener("click",()=>close());
   addEventListener("resize",fit,{once:true});
 }
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&window.__ogLoaded)bkRecoverToday()});
 window.ogSetPage=p=>setPage(p);
 window.ogOpenEditor=(kind,E,cb,onClose)=>{window.__planPick=cb;window.__planPickClosed=onClose||null;openPlans(kind==="ms"?"ms":"custom",E||undefined)};
 window.ogBooks=()=>({books:BOOKS.map(b=>({a:b.a,n:b.n,t:b.t,s:b.s,c:b.v.length})),sections:SECTIONS});
@@ -4793,7 +4969,7 @@ window.Ogonek={
     if(((state.schedDef&&state.schedDef.id)||"spb")!==SCHED.id){let n=0;try{n=+sessionStorage.getItem("ogonek-sched-reload")||0;sessionStorage.setItem("ogonek-sched-reload",String(n+1))}catch(e){}if(n<2){location.reload();return}}
     const u=applyFreezes();render();if(u)toast("Дни в запасе сохранили вашу серию");},
   setRemote(fn){remoteSave=fn},
-  progressLoaded(){window.__ogLoaded=true;try{applyNoPlan()}catch(e){}setTimeout(()=>{try{churchRepair()}catch(e){}},60)},
+  progressLoaded(){window.__ogLoaded=true;try{applyNoPlan()}catch(e){}setTimeout(()=>{try{churchRepair()}catch(e){}bkRecoverToday()},60)},
   openPlans:()=>openPlans(), openFinished:(list,who)=>openFinished(list,who), openArchive:()=>openArchive(), openMyAwards:()=>openMyAwards(), finishedCount:()=>(state.finished||[]).length, openPlanEditor:()=>openPlanEditor(), myPlansCount:()=>myPlanList().length, openBooks:(list,who,ministryBooks)=>openBooks(list,who,ministryBooks), booksCount:()=>booksSummary().length, planId:SCHED.id, planName:SCHED.name, keysAll:["nt","ot"],
   toast
 };
