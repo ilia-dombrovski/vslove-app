@@ -418,6 +418,39 @@
     }
   });
 
+  await run("Рубин: эффект за каждое новое начисление, даже при частичном ответе", () => {
+    const vk=window.OgonekVerseKnowledge;
+    const verses=vk.bank(window.OgonekImportantVerses).filter(v=>vk.wordsMatch(v.text,v.text)).slice(0,2);
+    equal(verses.length,2);
+    const next=app.getState();
+    next.verseKnowledge={mastered:[],levels:Object.fromEntries(verses.map(v=>[vk.key(v),3]))};
+    app.setState(next);
+    element("#gemChip").click();
+    element('.knowledge-stage-tile[aria-label^="Этап 3."]').click();
+    const form=element(".knowledge-answer-form"),inputs=[...form.querySelectorAll("input")];
+    equal(inputs.length,2);
+    inputs.forEach(input=>input.value="ошибочныйответ");
+    form.requestSubmit();
+    equal(document.querySelector(".ruby-earned-overlay"),null);
+    equal(app.getState().verseKnowledge.mastered,[]);
+    inputs[0].value=verses[0].text;form.requestSubmit();
+    equal(element(".ruby-earned-count").textContent,"+1 рубин");
+    equal(element("#rubyChipText").textContent,"1");
+    equal(inputs[0].disabled,true);
+    const first=element(".ruby-earned-overlay");
+    form.requestSubmit();
+    equal(element(".ruby-earned-overlay")===first,true);
+    equal(element("#rubyChipText").textContent,"1");
+    inputs[1].value=verses[1].text;form.requestSubmit();
+    equal(element(".ruby-earned-count").textContent,"+1 рубин");
+    equal(element("#rubyChipText").textContent,"2");
+    equal(document.querySelectorAll(".ruby-earned-overlay").length,1);
+    equal(app.getState().verseKnowledge.mastered.length,2);
+    element(".ruby-earned-overlay").remove();
+    [...document.querySelectorAll(".gmodal .linkbtn")].find(b=>b.textContent==="Все этапы").click();
+    element(".gem-menu-modal .fclose").click();
+  });
+
   const report = document.createElement("pre");
   report.id = "browser-test-report";
   report.dataset.result = failures ? "fail" : "pass";
