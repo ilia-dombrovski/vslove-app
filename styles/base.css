@@ -582,11 +582,27 @@ textarea{width:100%;min-height:90px;font:inherit;padding:12px;border:1px solid v
 @media (min-width:560px){.fsheet{border-radius:20px}}
 .fhead{display:flex;align-items:center;gap:14px}
 .fhead .favatar{width:64px;height:64px;font-size:1.6rem;flex:none}
+.profile-view .fhead .favatar{width:84px;height:84px;font-size:2rem;padding:0;cursor:pointer}
+.profile-photo-actions{display:flex;flex-direction:column;align-items:center;width:100%;gap:8px;cursor:default}
+.profile-photo-actions .btn{width:100%;min-height:44px;padding:12px 16px}
+.profile-photo-reset{color:#b7c1df}
+.phz-editable .phzbox{max-width:100%}
+.phz-editable .phzbox img,.phz-editable .phzl{width:min(82vw,420px,calc(100dvh - 220px));height:min(82vw,420px,calc(100dvh - 220px))}
 .phrow{display:flex;align-items:center;gap:14px;margin:4px 0 12px}.phrow .favatar{width:72px;height:72px;font-size:1.8rem;flex:none}.phrow .favatar img,.fhead .favatar img{width:100%;height:100%;object-fit:cover}
 .phcol{display:flex;flex-direction:column;align-items:flex-start;gap:6px}.phbtn{padding:9px 14px}
 .fhead h2{font-size:1.5rem;overflow-wrap:anywhere}
+.profile-heading{min-width:0;flex:1}
+.fhead .profile-name-action{font:inherit;color:inherit;background:none;padding:0;text-align:left;overflow-wrap:anywhere;max-width:100%;border-radius:4px}
+.profile-name-editor{display:flex;flex-direction:column;gap:8px}
+.profile-name-editor .hint{margin:0;color:var(--muted)}
+.profile-name-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .fclose{margin-left:auto;align-self:flex-start;width:36px;height:36px;border-radius:50%;background:var(--bg);color:var(--ink);font-size:1.3rem;flex:none}
-.fstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fstats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(min-width:370px){
+  .fstats:has(>.fstat:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .fstats:has(>.fstat:nth-child(4)) .fstat-label{min-height:2.3em;display:grid;place-items:center}
+  .fstats:has(>.fstat:nth-child(4)) .fstat b{font-size:clamp(20px,5.6vw,1.55rem)}
+}
 .fstat{min-width:0;min-height:96px;padding:10px 4px 9px;border-radius:12px;background:var(--bg);text-align:center;line-height:1.1;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 .fstat b{display:block;font-family:var(--display);font-size:1.55rem;font-variant-numeric:tabular-nums;line-height:1.12}
 .fstat-label{font-size:.75rem;color:var(--muted);text-align:center;line-height:1.15;min-height:1.15em}
@@ -1886,3 +1902,11 @@ body[data-page="home"] .top #gemChip .home-gem-counts{font-size:.828rem}
 .bkcel.bk-static .bkrays{opacity:.6}
 .bkcel.bk-static .bklight{opacity:1}
 body:has(.bkcel) .sparks{z-index:9100}
+
+/* Profile privacy and locality. */
+:root{--profile-gold:#946515}
+@media(prefers-color-scheme:dark){:root{--profile-gold:#e8b65b}}
+.privacy-modal .privacy-sheet{gap:12px}
+.privacy-menu .umt{display:flex;flex-direction:column;align-items:flex-start}
+.privacy-menu-sub{font-size:.8rem;color:var(--muted)}
+.profile-name-editor[hidden]{display:none}

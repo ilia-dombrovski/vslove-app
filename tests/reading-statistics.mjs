@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+const window={};
+vm.runInNewContext(fs.readFileSync(new URL("../src/reading-statistics.js",import.meta.url),"utf8"),{window});
+const {collect,period}=window.VSloveReadingStatistics;
+const S={keys:["nt"],plan:[["Ин.","1"],["Ин.","2"],["Ин.","3"]]};
+const st={nt:{read:[0,1],log:[{p:0,d:"2026-12-03"},{p:0,d:"2026-12-03"},{p:1,d:"2026-12-05"},{p:2,d:"2026-12-05"}]}};
+const ms={ms:true,name:"Книга",keys:["nt"],plan:[["Книга","1","",null,"url"]]};
+const src=[{schedule:S,progress:st},{schedule:S,progress:st},{schedule:ms,progress:{nt:{read:[0],log:[{p:0,d:"2026-12-05"}]}}}];
+const events=collect(src,"2026-12-05");assert.equal(events.length,3);
+const add=(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10);
+const p=period(events,"2026-12-05",7,add);
+assert.equal(p.bible,2);assert.equal(p.ministry,1);assert.equal(p.active,2);assert.equal(p.average,2/7);assert.equal(p.rows.length,7);
+assert.equal(period([],"2026-12-05",30,add).average,0);
+console.log("reading statistics: OK");
