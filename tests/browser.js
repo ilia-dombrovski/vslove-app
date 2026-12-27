@@ -151,6 +151,37 @@
     equal(element("#celebrate").hidden, true);
   });
 
+  await run("Большое пламя зависит только от выбранного главного расписания", () => {
+    const id="test-main-flame";
+    const name="Дополнительное чтение";
+    window.ogPlanAdd({id,name,books:["Ин."],start:app.today(),by:"chapters",amount:1});
+    const flame=()=>{const f=element("#heroFlame");return f.classList.contains("off")?0:f.classList.contains("half")?1:2};
+    equal(flame(),0);
+    window.ogPlanMark(id);
+    equal(flame(),0);equal(app.summary().heroFlameDay,"");
+    equal(app.summary().streak,1);
+    mark(1);equal(flame(),1);
+    mark(2);equal(flame(),2);
+    window.ogPlanUndo(id);equal(flame(),2);
+    equal(element("#heroSub").textContent,"");
+    window.ogSetPage("plan");chooseMain(name);
+    equal(flame(),0);equal(app.summary().heroFlameDay,"");
+    window.ogSetPage("home");
+    window.ogPlanMark(id);equal(flame(),2);
+    equal(app.summary().heroFlameDay,app.today());
+    window.ogPlanUndo(id);equal(flame(),0);
+    window.ogSetPage("plan");chooseMain("Церковь");
+    equal(flame(),2);
+    window.ogSetPage("home");
+    window.ogChurchUndo();equal(flame(),0);
+  });
+  await run("Главное расписание зажигает пламя полностью при непрочитанном дополнительном", () => {
+    window.ogPlanAdd({id:"unread-extra",name:"Дополнительное",books:["Ин."],start:app.today(),by:"chapters",amount:1});
+    mark(1);equal(element("#heroFlame").classList.contains("half"),true);
+    mark(2);equal(element("#heroFlame").classList.contains("half"),false);
+    equal(element("#heroFlame").classList.contains("off"),false);equal(element("#heroSub").textContent,"");
+  });
+
   await run("История прочтения раскрывается из корешка книги", async () => {
     const church=window.OgonekBibleSchedule.buildSched({id:"spb"});
     const positions=church.plan.flatMap((row,i)=>row[2]==="Быт."?[i]:[]);
