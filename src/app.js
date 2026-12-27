@@ -1091,8 +1091,9 @@ function knowledgeOpenStage(stage){
   knowledgeStage(stage,pool.slice(0,5));
 }
 function startVerseKnowledge(){knowledgeOpenStage(1)}
-// Native browser speech recognition; no audio is stored by the app.
-let knowledgeSpeech=null,knowledgeWordObserver=null;
+// Use a single native speech recognizer per page, with continuous dictation
+// across answer fields. No audio is stored by the app or recorded in the background.
+let knowledgeSpeech=null,knowledgeRecognition=null,knowledgeWordObserver=null;
 function fitKnowledgeWords(input){
   if(!input.isConnected||!input.clientWidth)return;
   input.style.height="auto";
@@ -1102,8 +1103,13 @@ function stopKnowledgeWordObserver(){knowledgeWordObserver?.disconnect();knowled
 function stopKnowledgeSpeech(){
   const session=knowledgeSpeech;if(!session)return;
   session.finish();
+  // Abort may finish asynchronously. Do not start that same engine again until
+  // its old capture has ended; a subsequent deliberate tap may create a new one.
+  knowledgeRecognition=null;
   try{session.recognition.abort()}catch(e){}
 }
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stopKnowledgeSpeech()});
+window.addEventListener("pagehide",stopKnowledgeSpeech);
 function knowledgeMic(input,index){
   const button=gemButton("",()=>{},"knowledge-mic"),status=el("small","knowledge-mic-status");
   status.setAttribute("role","status");status.hidden=true;
@@ -1111,39 +1117,81 @@ function knowledgeMic(input,index){
   const label="Продиктовать слова стиха "+(index+1);
   button.setAttribute("aria-label",label);button.title="Продиктовать";button.setAttribute("aria-pressed","false");
   const message=text=>{status.textContent=text;status.hidden=!text};
+  const target={input,button,message,initial:"",offset:0,show(active,text=""){
+    button.classList.toggle("is-listening",active);button.setAttribute("aria-pressed",String(active));
+    button.setAttribute("aria-label",active?"Остановить диктовку стиха "+(index+1):label);
+    button.title=active?"Остановить диктовку":"Продиктовать";message(text);
+  }};
   button.addEventListener("click",()=>{
     if(input.disabled)return;
     const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!Recognition){input.focus();message("Диктовка в этом браузере недоступна. Используйте микрофон клавиатуры или введите текст.");return}
-    if(knowledgeSpeech?.input===input){
-      try{message("Завершаю распознавание…");knowledgeSpeech.recognition.stop()}catch(e){stopKnowledgeSpeech()}
-      return;
+    const running=knowledgeSpeech;
+    if(running){
+      if(running.stopping){running.target.message("Завершаю распознавание…");return}
+      if(running.target===target){running.stop();return}
+      // Move the existing capture to the new field without a new permission
+      // request, while keeping text already transcribed in the previous field.
+      running.target.show(false);
+      running.target=target;target.initial=input.value.trim();target.offset=running.resultCount;
+      target.show(true,running.started?"Слушаю…":"Включаю микрофон…");
+      if(running.started)running.armIdle();return;
     }
-    stopKnowledgeSpeech();
     let recognition;
-    try{recognition=new Recognition();recognition.lang="ru-RU";recognition.interimResults=true;recognition.continuous=false}
-    catch(e){message("Не удалось включить диктовку. Введите текст вручную.");return}
-    const initial=input.value.trim();
-    const session={input,recognition,finish(){
+    try{
+      if(!knowledgeRecognition||!(knowledgeRecognition instanceof Recognition))knowledgeRecognition=new Recognition();
+      recognition=knowledgeRecognition;
+      recognition.lang="ru-RU";recognition.interimResults=true;recognition.continuous=true;
+    }catch(e){knowledgeRecognition=null;message("Не удалось включить диктовку. Введите текст вручную.");return}
+    target.initial=input.value.trim();target.offset=0;
+    const session={target,recognition,resultCount:0,started:false,stopping:false,timer:null,
+      armIdle(){
+        clearTimeout(this.timer);
+        if(this.started&&!this.stopping)this.timer=setTimeout(()=>{if(knowledgeSpeech===this)this.stop()},30000);
+      },
+      stop(){
+        if(this.stopping)return;this.stopping=true;clearTimeout(this.timer);
+        this.target.message("Завершаю распознавание…");
+        // Some mobile implementations do not emit end after stop.
+        this.timer=setTimeout(()=>{if(knowledgeSpeech===this)stopKnowledgeSpeech()},4000);
+        try{recognition.stop()}catch(e){stopKnowledgeSpeech()}
+      },
+      finish(){
+        if(knowledgeSpeech!==this)return;
+        clearTimeout(this.timer);knowledgeSpeech=null;this.target.show(false);
+      }
+    };
+    knowledgeSpeech=session;target.show(true,"Включаю микрофон…");
+    session.timer=setTimeout(()=>{if(knowledgeSpeech===session&&!session.started){const dest=session.target;stopKnowledgeSpeech();dest.message("Микрофон не запустился. Нажмите ещё раз или проверьте разрешение сайта.")}},30000);
+    recognition.onstart=()=>{
       if(knowledgeSpeech!==session)return;
-      knowledgeSpeech=null;button.classList.remove("is-listening");button.setAttribute("aria-pressed","false");button.setAttribute("aria-label",label);button.title="Продиктовать";message("");
-    }};
-    knowledgeSpeech=session;button.classList.add("is-listening");button.setAttribute("aria-pressed","true");button.setAttribute("aria-label","Остановить диктовку стиха "+(index+1));button.title="Остановить диктовку";message("Слушаю…");
+      session.started=true;
+      if(!session.stopping){session.target.message("Слушаю…");session.armIdle()}
+    };
     recognition.onresult=event=>{
-      if(knowledgeSpeech!==session||!input.isConnected||input.disabled)return;
-      const spoken=Array.from(event.results,result=>result[0]?.transcript||"").join(" ").trim();
-      input.value=[initial,spoken].filter(Boolean).join(" ");
-      input.dispatchEvent(new Event("input",{bubbles:true}));
+      if(knowledgeSpeech!==session)return;
+      const dest=session.target;
+      if(!dest.input.isConnected||dest.input.disabled){stopKnowledgeSpeech();return}
+      session.started=true;session.resultCount=event.results.length;
+      // The Web Speech API provides cumulative results for this capture.
+      const spoken=Array.from(event.results).slice(dest.offset).map(result=>result[0]?.transcript||"").join(" ").trim();
+      dest.input.value=[dest.initial,spoken].filter(Boolean).join(" ");
+      dest.input.dispatchEvent(new Event("input",{bubbles:true}));
+      session.armIdle();
     };
     recognition.onerror=event=>{
       if(knowledgeSpeech!==session)return;
-      session.finish();
-      message(event.error==="not-allowed"||event.error==="service-not-allowed"?"Нет доступа к микрофону. Разрешите его в браузере или введите текст.":event.error==="no-speech"?"Речь не распознана. Попробуйте ещё раз.":"Диктовка недоступна. Используйте микрофон клавиатуры или введите текст.");
+      const dest=session.target;session.finish();knowledgeRecognition=null;
+      if(event.error==="aborted")return;
+      dest.message(event.error==="not-allowed"||event.error==="service-not-allowed"?"Нет доступа к микрофону. В настройках сайта разрешите микрофон, затем нажмите кнопку снова.":event.error==="no-speech"?"Речь не распознана. Нажмите и попробуйте ещё раз.":"Диктовка недоступна. Используйте микрофон клавиатуры или введите текст.");
+      try{recognition.abort()}catch(e){}
     };
     recognition.onend=()=>{if(knowledgeSpeech===session)session.finish()};
-    try{recognition.start()}catch(e){session.finish();message("Не удалось включить микрофон. Попробуйте диктовку с клавиатуры.")}
+    // Keep start synchronous in the tap handler, especially on iOS. Never
+    // request getUserMedia separately: that could cause another system prompt.
+    try{recognition.start()}catch(e){session.finish();knowledgeRecognition=null;message("Не удалось включить микрофон. Нажмите ещё раз или используйте диктовку клавиатуры.")}
   });
-  input.addEventListener("input",e=>{if(e.isTrusted&&knowledgeSpeech?.input===input)stopKnowledgeSpeech()});
+  input.addEventListener("input",e=>{if(e.isTrusted&&knowledgeSpeech?.target.input===input)stopKnowledgeSpeech()});
   return {button,status};
 }
 function knowledgeStage(stage,verses){

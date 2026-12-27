@@ -609,6 +609,41 @@
     }
   });
 
+  await run("Рубины: одна голосовая сессия для нескольких стихов, повторный запуск и остановка", () => {
+    const vk=window.OgonekVerseKnowledge;
+    const verses=vk.bank(window.OgonekImportantVerses).filter(v=>v.book==="Мф."&&vk.wordsMatch(v.text,v.text)).slice(0,2);
+    equal(verses.length,2);
+    const next=app.getState();next.verseKnowledge={mastered:[],levels:Object.fromEntries(verses.map(v=>[vk.key(v),3]))};app.setState(next);
+    const descriptor=Object.getOwnPropertyDescriptor(window,"SpeechRecognition");let recognition,instances=0,starts=0;
+    class FakeRecognition{
+      constructor(){recognition=this;instances++;this.aborted=false}
+      start(){starts++;this.onstart?.()}
+      stop(){this.onend?.()}
+      abort(){this.aborted=true;this.onend?.()}
+    }
+    Object.defineProperty(window,"SpeechRecognition",{configurable:true,value:FakeRecognition});
+    try{
+      element("#gemChip").click();element('.knowledge-stage-tile[aria-label^="Этап 3."]').click();
+      const mics=[...document.querySelectorAll(".knowledge-mic")],inputs=[...document.querySelectorAll(".knowledge-answer-input")];
+      equal(mics.length,2);
+      mics[0].click();equal(starts,1);equal(recognition.continuous,true);
+      recognition.onresult({results:[[{transcript:"первые слова"}]]});
+      equal(inputs[0].value,"первые слова");
+      mics[1].click();equal(starts,1);equal(instances,1);
+      equal(mics[0].getAttribute("aria-pressed"),"false");equal(mics[1].getAttribute("aria-pressed"),"true");
+      recognition.onresult({results:[[{transcript:"первые слова"}],[{transcript:"следующие слова"}]]});
+      equal(inputs[0].value,"первые слова");equal(inputs[1].value,"следующие слова");
+      mics[1].click();equal(mics[1].getAttribute("aria-pressed"),"false");
+      mics[1].click();equal(starts,2);equal(instances,1);
+      recognition.onresult({results:[[{transcript:"ещё слова"}]]});
+      equal(inputs[1].value,"следующие слова ещё слова");
+      element(".gmodal .fclose").click();equal(recognition.aborted,true);
+      element(".gem-menu-modal .fclose").click();
+    }finally{
+      if(descriptor)Object.defineProperty(window,"SpeechRecognition",descriptor);else delete window.SpeechRecognition;
+    }
+  });
+
   const report = document.createElement("pre");
   report.id = "browser-test-report";
   report.dataset.result = failures ? "fail" : "pass";
