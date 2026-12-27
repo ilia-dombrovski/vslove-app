@@ -126,6 +126,10 @@
     app.setState({...app.fresh(),planChosen:true,ot:{read:positions,log:positions.map(p=>({p,d:app.today()}))}});
     app.openBooks();
     try {
+      const counts=[...document.querySelectorAll(".fmodal .bshelf.lib .bplank .shelf-cycle em")];
+      equal(counts.map(n=>n.textContent),["0","0"]);
+      counts[0].closest("button").click();
+      equal(element(".fmodal .shelf-popover").textContent.includes("Полных прочтений: 0"),true);
       const spine=element('.fmodal .bshelf.lib .spine[title="Бытие"]');
       spine.click();
       const pop=element(".fmodal .bcase .shelf-popover");

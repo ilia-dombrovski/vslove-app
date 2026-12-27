@@ -2343,13 +2343,13 @@ function shelfAnimateCompletion(board,t,n,visible,showHint){
   const counter=board.querySelector(".shelf-cycle"),number=counter?.querySelector("em"),sub=board.querySelector(".bplank>span"),spines=[...board.querySelectorAll(".bible-shelfrow .spine")];
   const seen=shelfCelebrationSeen(t,n);if(!number||seen>=n){showHint();return}
   if(reduceMotion()){shelfRememberCelebration(t,n);showHint();return}
-  number.textContent=String(seen);if(!seen)counter.style.visibility="hidden";sub.textContent=spines.length+" из "+spines.length;
+  number.textContent=String(seen);sub.textContent=spines.length+" из "+spines.length;
   spines.forEach((sp,i)=>{sp.classList.remove("unread");sp.style.backgroundColor=SECCOL[BOOKS.filter(b=>b.t===t)[i].s];sp.style.setProperty("--shelf-delay",(i*18)+"ms")});
   board.classList.add("shelf-cycle-completing");
   setTimeout(()=>{if(!board.isConnected)return;board.classList.add("shelf-cycle-fading");
     spines.forEach((sp,i)=>{if(!visible[i]){sp.classList.add("unread");sp.style.backgroundColor=""}});
     setTimeout(()=>{if(!board.isConnected)return;board.classList.remove("shelf-cycle-completing","shelf-cycle-fading");sub.textContent=visible.filter(Boolean).length+" из "+spines.length;
-      number.textContent=String(n);counter.style.visibility="";counter.classList.add("shelf-cycle-increment");shelfRememberCelebration(t,n);showHint();
+      number.textContent=String(n);counter.classList.add("shelf-cycle-increment");shelfRememberCelebration(t,n);showHint();
     },900)
   },1900)
 }
@@ -2394,7 +2394,7 @@ function openBooks(list,who,ministryBooks,embedded=false){
   const bind=(sp,show)=>{sp.tabIndex=0;sp.setAttribute("role","button");sp.setAttribute("aria-expanded","false");sp.addEventListener("click",show);sp.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();show()}})};
   const counter=(n,show)=>{const c=el("button","shelf-cycle");c.type="button";c.setAttribute("aria-label","История прочтений: "+n);c.append(el("i","shelf-ornament"),el("em",null,String(n)),el("i","shelf-ornament"));c.onclick=show;return c};
   const board=(plate,sub,row,cls,history=null)=>{const w=el("div","bboard"+(cls?" "+cls:""));const pl=el("div","bplank");pl.append(el("b",null,plate));
-    if(history?.done.length){let c; c=counter(history.done.length,()=>pick(c,plate.replace(/^Библия · /,""),"",history.done));pl.append(c);pl.classList.add("has-cycle")}
+    if(history){let c; c=counter(history.done.length,()=>pick(c,plate.replace(/^Библия · /,""),"Полных прочтений: "+history.done.length,history.done));pl.append(c);pl.classList.add("has-cycle")}
     if(sub)pl.append(el("span",null,sub));w.append(row,pl);cab.append(w);return w};
   [["ot","Ветхий Завет"],["nt","Новый Завет"]].forEach(([t,title])=>{
     const L=BOOKS.filter(b=>b.t===t),row=el("div","shelfrow bible-shelfrow"),hist=cycles?.testaments.get(t);
