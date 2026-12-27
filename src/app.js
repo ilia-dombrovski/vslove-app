@@ -1035,6 +1035,35 @@ function knowledgeAvailableVerses(read=gemReadCoverage()){
   return verseKnowledge.bank(GEM_MATCH_VERSES).map(v=>({...v,readingCycle:read.cycle(v.book)})).filter(v=>read(v.book,v.cv)||(!v.readingCycle&&knowledgeLevel(v)>1));
 }
 function knowledgeRewardIcon(){const icon=el("span","knowledge-reward-icon");icon.setAttribute("aria-hidden","true");return icon}
+// Celebrate only newly earned rubies, including successful partial submissions.
+let rubyCelebrationTimer=null;
+function celebrateRubyGain(gain){
+  if(!(gain>0))return;
+  clearTimeout(rubyCelebrationTimer);
+  document.querySelector(".ruby-earned-overlay")?.remove();
+  const overlay=el("div","ruby-earned-overlay"+(reduceMotion()?" ruby-earned-static":""));
+  overlay.setAttribute("role","status");
+  overlay.setAttribute("aria-live","polite");
+  const scene=el("div","ruby-earned-scene"),halo=el("div","ruby-earned-halo");
+  halo.setAttribute("aria-hidden","true");
+  const art=el("div","ruby-earned-art"),stone=el("div","ruby-earned-stone");
+  stone.append(knowledgeRewardIcon());art.append(stone,el("span","ruby-earned-glint","✦"));
+  art.setAttribute("aria-hidden","true");
+  const particles=el("div","ruby-earned-particles");particles.setAttribute("aria-hidden","true");
+  if(!reduceMotion())for(let i=0;i<30;i++){
+    const p=el("i","ruby-earned-particle"),angle=i*Math.PI*2/30,radius=95+(i%5)*23;
+    p.style.setProperty("--dx",Math.round(Math.cos(angle)*radius)+"px");
+    p.style.setProperty("--dy",Math.round(Math.sin(angle)*radius)+"px");
+    p.style.setProperty("--delay",(i%6)*45+"ms");
+    p.style.setProperty("--spin",(i%2?1:-1)*(110+i*10)+"deg");
+    p.style.setProperty("--spark",["#ff4c74","#ff9cbd","#fff0d3","#ffd06a"][i%4]);
+    particles.append(p);
+  }
+  scene.append(halo,particles,art,el("div","ruby-earned-title",gain===1?"Рубин получен!":"Рубины получены!"),el("div","ruby-earned-count","+"+gain+" "+plural(gain,"рубин","рубина","рубинов")));
+  overlay.append(scene);document.body.append(overlay);
+  rubyCelebrationTimer=setTimeout(()=>{overlay.remove();rubyCelebrationTimer=null},reduceMotion()?2100:2850);
+  vibrate([45,50,80]);
+}
 function knowledgeCycleKey(v){const k=verseKnowledge.key(v);return v.readingCycle?k+"~"+v.readingCycle:k}
 function knowledgeLevel(v){
   const k=knowledgeCycleKey(v),p=state.verseKnowledge;
@@ -1197,9 +1226,9 @@ function knowledgeInput(sheet,r,it){
       inputs[i].disabled=ok;if(ok)correct.push(v);else failures.push(i+1);
     });
     const gain=knowledgeAdvance(correct,stage);
-    vibrate(correct.length?[30]:[120]);
+    if(gain>0){renderGems();celebrateRubyGain(gain)}else vibrate(correct.length?[30]:[120]);
     if(failures.length){
-      result.textContent="Перешли дальше: "+correct.length+". Исправьте оставшиеся: "+failures.join(", ")+".";
+      result.textContent=(gain>0?"+"+gain+" "+plural(gain,"рубин","рубина","рубинов")+". ":"")+"Перешли дальше: "+correct.length+". Исправьте оставшиеся: "+failures.join(", ")+".";
       return;
     }
     sheet.textContent="";
@@ -1212,7 +1241,7 @@ function knowledgeInput(sheet,r,it){
       correct.forEach(v=>sheet.append(knowledgeVerseCard(v)));
     }
     sheet.append(gemButton(stage===2?"Перейти к этапу 3":"Продолжить третий этап",()=>knowledgeOpenStage(3),"btn-main"),gemButton("Мои стихи",showLearnedVerses,"linkbtn"),gemButton("Все этапы",openGemMenu,"linkbtn"));
-    renderGems();if(gain){const rect=sheet.getBoundingClientRect();burst(rect.left+rect.width/2,rect.top+70,48)}
+    if(!gain)renderGems();
   });
   form.append(result,submit);sheet.append(form);
 }
