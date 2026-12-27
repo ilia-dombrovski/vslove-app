@@ -88,26 +88,105 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
   render();
 });
 setInterval(()=>{if(day!==today()){day=today();render()}},30000);
-function failed(){
-  $("status").className="";
-  $("status").textContent="Нет обновлений";
-  $("error").textContent="Не удалось загрузить статистику. Проверьте подключение и обновите страницу.";
+// Some proxies load HTTPS pages but buffer the Firestore streaming channel.
+// Keep the subscription for instant updates and poll only while disconnected.
+const collections=["section_counts","usage_daily"];
+const sources={section_counts:new Map(),usage_daily:new Map()};
+const ready=new Set();
+let retry, polling=false, lastUpdate;
+const live=()=>online.size===collections.length;
+
+function display(){
+  legacy=sources.section_counts;
+  recent=sources.usage_daily;
+  $("status").className=live()?"live":"";
+  $("status").textContent=live()?"Обновляется автоматически":
+    ready.size?"Резервная загрузка · "+lastUpdate:"Подключение…";
+  $("error").textContent=ready.size===1?
+    (ready.has("usage_daily")?"Архив пока недоступен.":"Новые данные пока недоступны."):"";
+  if(ready.size) render();
+}
+
+function decode(fields){
+  const result={};
+  for(const [key,v] of Object.entries(fields)){
+    if(v.integerValue!==undefined) result[key]=Number(v.integerValue);
+    else if(v.mapValue) result[key]=decode(v.mapValue.fields||{});
+  }
+  return result;
+}
+
+async function loadTotals(name){
+  const url=new URL("https://firestore.googleapis.com/v1/projects/"+firebaseConfig.projectId+"/databases/(default)/documents/"+name);
+  const data=new Map();
+  const current=today();
+  // Refresh only today's document after the initial archive download.
+  const single=ready.has(name) && sources[name].has(current);
+  if(single) url.pathname+="/"+current;
+  else url.searchParams.set("pageSize","500");
+  for(;;){
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),12000);
+    let response;
+    try{
+      const res=await fetch(url,{signal:controller.signal,cache:"no-store"});
+      if(!res.ok) throw Error("HTTP "+res.status);
+      response=await res.json();
+    }finally{clearTimeout(timeout)}
+    for(const doc of single?[response]:response.documents||[]){
+      const id=doc.name.split("/").pop();
+      if(/^\d{4}-\d{2}-\d{2}$/.test(id)) data.set(id,decode(doc.fields||{}));
+    }
+    if(!response.nextPageToken) break;
+    url.searchParams.set("pageToken",response.nextPageToken);
+  }
+  if(online.has(name)) return;
+  if(single) sources[name].set(current,data.get(current));
+  else sources[name]=data;
+  ready.add(name);
+  lastUpdate=new Date().toLocaleTimeString("ru-RU");
+  display();
+}
+
+function schedule(delay=6000){
+  clearTimeout(retry);
+  if(!live() && !polling) retry=setTimeout(refresh,delay);
+}
+async function refresh(){
+  if(live() || polling || document.hidden) return;
+  polling=true;
+  const results=await Promise.allSettled(collections.filter(n=>!online.has(n)).map(loadTotals));
+  polling=false;
+  if(!live() && results.some(r=>r.status==="rejected")){
+    $("status").textContent="Повторяем подключение…";
+    $("error").textContent=ready.size?"Часть данных могла устареть.":"Нет связи со статистикой. Повторим автоматически.";
+  }
+  schedule(30000);
+}
+function disconnected(name){
+  online.delete(name);
+  display();
+  schedule();
 }
 async function connect(){
   const sdk="https://www.gstatic.com/firebasejs/10.12.2/";
   const [{initializeApp},F]=await Promise.all([import(sdk+"firebase-app.js"),import(sdk+"firebase-firestore.js")]);
   const db=F.getFirestore(initializeApp(firebaseConfig));
-  for(const name of ["section_counts","usage_daily"]){
+  for(const name of collections){
     F.onSnapshot(F.collection(db,name),{includeMetadataChanges:true},snap=>{
+      if(snap.metadata.fromCache){disconnected(name);return}
       const data=new Map();
       snap.forEach(doc=>{if(/^\d{4}-\d{2}-\d{2}$/.test(doc.id))data.set(doc.id,doc.data())});
-      if(name==="usage_daily") recent=data; else legacy=data;
-      if(snap.metadata.fromCache) online.delete(name); else online.add(name);
-      $("status").className=online.size===2?"live":"";
-      $("status").textContent=online.size===2?"Обновляется автоматически":"Ожидание сети…";
-
-      render();
-    },failed);
+      sources[name]=data;
+      online.add(name);
+      ready.add(name);
+      lastUpdate=new Date().toLocaleTimeString("ru-RU");
+      display();
+      if(live()) clearTimeout(retry);
+    },()=>disconnected(name));
   }
 }
-connect().catch(failed);
+window.addEventListener("online",()=>schedule(0));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)schedule(0)});
+schedule();
+connect().catch(()=>schedule(0));
