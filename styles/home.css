@@ -170,3 +170,47 @@ body[data-page="home"] #loginTop:not(.user){background:#145681;color:white;min-h
   background:transparent;border:0;border-left:3px solid var(--gold);border-radius:0;
   margin-top:12px;padding:2px 0 2px 12px
 }
+
+/* The same line check as in «Ритм недели», independent of the text font. */
+.reading-check{display:inline-block;width:1.04em;height:1.04em;flex:none;vertical-align:-.17em}
+#app .passage-done .reading-check,#app .scroll-status .reading-check{margin-left:4px}
+#app .home-plan .xjump{grid-column:1/-1}
+#app .passage-tile .ministry-entry{
+  display:flex;flex-direction:column;align-items:flex-start;min-width:0;width:100%;
+  padding:10px clamp(9px,3vw,16px);text-align:left;overflow-wrap:anywhere
+}
+.ministry-link{display:flex;flex-direction:column;gap:4px;justify-content:center;min-height:44px;width:100%;text-decoration:none}
+#app .passage-tile .page-picker{
+  display:flex;align-items:center;flex-wrap:wrap;gap:3px 6px;min-height:44px;
+  max-width:100%;padding:5px 0;text-align:left;background:none;border:0;box-shadow:none;
+  color:var(--link);font:600 .94rem/1.2 var(--body)
+}
+.page-picker i{width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);margin-right:3px}
+.page-count{color:light-dark(#11623f,#85edbf);white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
+.page-picker .page-count{font-size:.84rem}
+.ministry-entry .passage-date{margin-top:auto}
+.page-dialog{
+  width:min(356px,92vw);max-height:88vh;max-height:88dvh;overscroll-behavior:contain;
+  margin:auto;padding:21px;border:1px solid var(--line);border-radius:22px;
+  color:var(--ink);background:var(--surface);font-family:var(--body);box-shadow:0 14px 40px #001c3740
+}
+.page-dialog::backdrop{background:#061a3270}
+.page-dialog small{display:block;color:var(--muted);font-size:.9rem;line-height:1.32}
+.page-dialog h3{margin:5px 0;font:700 1.4rem/1.15 var(--body)}
+.page-dialog .page-close{float:right;margin:-10px -9px 0 6px;width:44px;height:44px;padding:0;background:transparent;color:var(--muted);font:400 25px/1 system-ui}
+.page-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:18px 0 10px;font-weight:600}
+.page-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:7px}
+.page-grid button{
+  position:relative;min-width:0;min-height:46px;padding:4px 1px;
+  border:1px solid var(--line);border-radius:11px;color:var(--ink);background:var(--bg);
+  font:600 1rem/1 var(--body);font-variant-numeric:lining-nums tabular-nums
+}
+.page-grid button[aria-pressed=true]{color:light-dark(#115938,#98f3c8);background:light-dark(#dff7e9,#123e38);border-color:light-dark(#249462,#40cc8c)}
+.page-grid button[aria-pressed=false] svg{display:none}
+.page-grid .reading-check{position:absolute;top:2px;right:3px;width:12px;height:12px}
+.page-dialog .page-apply{position:sticky;bottom:0;margin:20px 0 3px;width:100%;min-height:46px;background:var(--gold);color:#102f49;border-radius:12px;font:700 1rem var(--body)}
+body[data-reader-mode="advanced"] .page-dialog .page-apply:not(:active){box-shadow:0 3px #a87d35}
+@media(hover:hover){
+  .page-picker:hover{text-decoration:underline}
+  .page-grid button:hover{border-color:var(--link)}
+}

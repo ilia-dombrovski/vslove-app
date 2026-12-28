@@ -113,7 +113,7 @@
       const next=ref();equal(next!==first,true);
       equal(page().querySelector(".tbtn").hasAttribute("aria-disabled"),false);
       equal(page().querySelector(".scroll-tick"),null);
-      equal(page().closest(".tcard").querySelector(".scroll-status").textContent,"Сегодня ✓");
+      equal(!!page().closest(".tcard").querySelector(".scroll-status .reading-check"),true);
 
       mark(1);
       equal(page().classList.contains("reading-page-turn"), true);
@@ -158,53 +158,29 @@
         equal(app.getState().nt.read,[0]);
       }finally{mode.apply("advanced")}
     });
-    await run("Округлая книга поворачивает лист в 3D в обе стороны",async()=>{
+    await run("Страницы книг используют тот же переход, что и отрывки, в обоих режимах",async()=>{
       const mode=window.VSloveReaderMode;
       try{
         for(const [ms,reader] of [[160,"advanced"],[559,"classic"]]){
           mode.apply(reader);
-          const id="test-rounded-turn-"+ms;
-          window.ogPlanAdd({id,name:"Книга "+ms,ms,start:app.today(),by:"pages",amount:1});
+          const id="test-card-turn-"+ms;
+          window.ogPlanAdd({id,name:"Книга "+ms,ms,start:app.today(),by:"pages",ppd:3});
           const page=()=>element('[data-schedule-id="'+id+'"] .reading-book-page');
-          const spread=()=>page().querySelector(".reading-book-spread");
-          const sheet=()=>page().querySelector(".reading-book-active");
-          const normalPaper=getComputedStyle(sheet()).backgroundImage;
-          const before=sheet().querySelector(".mspage-box").textContent;
+          const ref=()=>page().querySelector(".current .ministry-link").href;
+          const before=ref();
           const btn=page().querySelector(".tbtn");btn.click();btn.click();
-          equal(page().classList.contains("reading-page-turn"),true);
-          equal(spread().inert,true);
-          equal(spread().querySelectorAll(".reading-turn-overlay").length,2);
-          equal(getComputedStyle(spread()).perspective!=="none",true);
-          equal(getComputedStyle(spread()).overflow,"visible");
-          const old=page().querySelector(".reading-turn-old-right");
-          const style=getComputedStyle(old);
-          equal(style.animationName.includes("readingPageFold3d"),true);
-          equal(style.backfaceVisibility,"hidden");
-          equal(getComputedStyle(sheet()).animationName.includes("readingPageUnfold3d"),true);
-          const movingPaper=getComputedStyle(sheet()).backgroundImage;
-          equal(decodeURIComponent(movingPaper).includes("#fbf0d7"),true);
-          equal(movingPaper!==normalPaper,true);
-          equal(decodeURIComponent(getComputedStyle(page().querySelector(".reading-turn-old-left")).backgroundImage).includes("#fbf0d7"),true);
-          const animation=old.getAnimations().find(a=>a.animationName==="readingPageFold3d");
-          equal(!!animation,true);
-          animation.currentTime=260;
-          equal(getComputedStyle(old).transform.startsWith("matrix3d"),true);
-          page().querySelector(".reading-undo-btn").click();
-          equal(app.getState().plans[id].nt.read,[0]);
-          await new Promise(resolve=>setTimeout(resolve,1300));
-          equal(page().classList.contains("reading-page-turn"),false);
-          equal(spread().querySelectorAll(".reading-turn-overlay").length,0);
-          equal(spread().inert,false);
-          equal(getComputedStyle(sheet()).backgroundImage,normalPaper);
-          equal(page().querySelector(".tbtn").hasAttribute("aria-disabled"),false);
-          page().querySelector(".reading-undo-btn").click();
-          equal(page().classList.contains("reading-page-reverse"),true);
-          equal(getComputedStyle(page().querySelector(".reading-turn-old-left")).animationName.includes("readingPageFold3d"),true);
-          equal(getComputedStyle(page().querySelector(".reading-book-preview")).animationName.includes("readingPageUnfold3d"),true);
-          await new Promise(resolve=>setTimeout(resolve,1300));
-          equal(page().classList.contains("reading-page-turn"),false);
-          equal(spread().inert,false);
-          equal(sheet().querySelector(".mspage-box").textContent,before);
+          equal(page().classList.contains("reading-page-turn"),reader==="advanced");
+          equal(ref()!==before,true);
+          equal(page().querySelector(".passage-preview .ministry-link").href,before);
+          if(reader==="advanced"){
+            equal(getComputedStyle(page().querySelector(".scroll-ink")).animationName,"rollIn");
+            equal(page().querySelector(".scroll-old").inert,true);
+            await new Promise(resolve=>setTimeout(resolve,1150));
+            equal(page().querySelector(".scroll-old"),null);
+          }
+          page().querySelector(".passage-done").click();
+          equal(page().classList.contains("reading-page-reverse"),reader==="advanced");
+          equal(ref(),before);
           equal(app.getState().plans[id].nt.read,[]);
         }
       }finally{mode.apply("advanced")}
@@ -245,6 +221,9 @@
     equal(document.documentElement.classList.contains("auth-starting"), true);
     equal(getComputedStyle(element("#app")).visibility, "hidden");
     equal(element("#loginTop").hidden, true);
+    equal(getComputedStyle(element(".auth-loading")).display,"grid");
+    equal(document.querySelectorAll(".loading-logo g rect").length,3);
+    equal(getComputedStyle(element(".auth-loading"),"::before").content,"none");
   });
 
   await run("Свой аватар сразу открывает фото с кнопкой изменения под ним", async () => {
@@ -830,7 +809,7 @@
     equal(element("#testaments .tbtn").firstChild.textContent, "Отметить");
     equal(element("#howReadLabel").textContent, "Отметить");
     mark(1);
-    equal(element("#testaments .passage-done").textContent, "Прочитано ✓");
+    equal(element("#testaments .passage-done").textContent, "Прочитано");
       equal(element("#testaments .tbtn.nextmark").firstChild.textContent, "Отметить");
   });
 
@@ -856,19 +835,19 @@
         for (const selector of labels) equal(element(selector).textContent, "Отметить");
       }
       mark(1);
-      equal(element("#testaments .passage-done").textContent, "Прочитано ✓");
+      equal(element("#testaments .passage-done").textContent, "Прочитано");
       equal(element("#testaments .tbtn.nextmark").firstChild.textContent, "Отметить");
       window.ogGenderLocal("f");
-      equal(element("#testaments .passage-done").textContent, "Прочитано ✓");
+      equal(element("#testaments .passage-done").textContent, "Прочитано");
       equal(element("#testaments .tbtn.nextmark").firstChild.textContent, "Отметить");
       logged = false;
       window.ogRefresh();
-      equal(element("#testaments .passage-done").textContent, "Прочитано ✓");
+      equal(element("#testaments .passage-done").textContent, "Прочитано");
       equal(element("#testaments .tbtn.nextmark").firstChild.textContent, "Отметить");
       equal(element("#howReadLabel").textContent, "Отметить");
       logged = true;
       window.__ogResetGender();
-      equal(element("#testaments .passage-done").textContent, "Прочитано ✓");
+      equal(element("#testaments .passage-done").textContent, "Прочитано");
       equal(element("#testaments .tbtn.nextmark").firstChild.textContent, "Отметить");
     } finally {
       window.ogGroupsNet(null);
@@ -1310,12 +1289,13 @@
     equal(getComputedStyle(button()).backgroundColor,gold);
     button().click();equal(app.getState().nt.read,[]);
     button().click();equal(app.getState().nt.read,[0]);
-    equal(page().querySelector(".passage-done").textContent,"Прочитано ✓");
+    equal(page().querySelector(".passage-done").textContent,"Прочитано");
     equal(button().classList.contains("nextmark"),true);
     equal(button().getBoundingClientRect().left>first.right,true);
     equal(button().getBoundingClientRect().height>=44,true);
     equal(control().getAttribute("aria-label").includes("Отменить последнюю отметку:"),true);
     equal(control().tagName,"BUTTON");
+    equal(control().querySelector("svg.reading-check path").getAttribute("d"),"M4 13l5 5L20 6");
     equal(getComputedStyle(control()).backgroundColor,"rgb(70, 217, 146)");
     equal(control().offsetWidth,button().offsetWidth);equal(control().offsetHeight,44);
     equal(control().getBoundingClientRect().right<button().getBoundingClientRect().left,true);
@@ -1404,67 +1384,59 @@
     }
   });
 
-  await run("Жизнеизучения и книги служения сохраняют оттенки, ссылки и отмену в книге",()=>{
-    singleBook();
-    const colors=new Set([getComputedStyle(element("#xCards .passage-tile")).backgroundImage]);
+  await run("Жизнеизучения и книги служения показывают два задания, страницы и ссылку на чтение",()=>{
     for(const [ms,kind] of [[160,"life-study"],[559,"ministry"]]){
-      const id="test-color-"+ms;
-      window.ogPlanAdd({id,name:"Чтение "+ms,ms,start:app.today(),by:"pages",amount:1});
+      const id="test-book-"+ms;
+      window.ogPlanAdd({id,name:"Чтение "+ms,ms,start:app.today(),by:"pages",ppd:4});
       const card=()=>element('[data-schedule-id="'+id+'"]');
-      const paper=()=>getComputedStyle(card().querySelector(".reading-book-active")).backgroundImage;
-      const orig=paper();colors.add(orig);
-      // Both covers have the same warm cream page gradient and rounded geometry.
-      const svg=decodeURIComponent(orig);
-      equal(svg.includes('#fbf0d7'),true);
-      equal(svg.includes('Q6 6 6 23'),true);
-      equal(svg.includes(kind==="life-study"?"#52613d":"#674626"),true);
-      const spread=card().querySelector(".reading-book-spread");
-      equal(getComputedStyle(spread).columnGap,"0px");
-      const [left,right]=[...spread.querySelectorAll(".reading-book-leaf")].map(node=>node.getBoundingClientRect());
-      equal(Math.abs(left.right-right.left)<1,true);
+      const [left,right]=card().querySelectorAll(".passage-tile");
+      equal(left.getBoundingClientRect().right<=right.getBoundingClientRect().left,true);
       equal(card().querySelector(".reading-book-page").dataset.bookKind,kind);
-      equal(card().querySelectorAll(".reading-book-leaf .mspage-strip").length,2);
-      const cell=()=>card().querySelector(".reading-book-active .mspage-box");
-      equal(cell().disabled,false);
-      const pageCellWidth=cell().offsetWidth;
-      equal(pageCellWidth>=30,true);
-      equal(card().querySelectorAll(".reading-book-leaf .sub").length,kind==="life-study"?0:2);
-      equal(card().querySelector(".reading-undo-btn"),null);
-      equal(card().querySelector(".reading-book-preview .mspage-box").disabled,true);
-      equal(card().querySelector(".reading-book-spread").scrollWidth<=card().clientWidth+1,true);
-      equal(!!card().querySelector(".reading-book-active a[href]"),true);
-      equal(card().querySelectorAll(".reading-actions .vbtn").length,0);
+      equal(card().querySelector(".reading-book-spread,.mspage-strip"),null);
+      equal(card().querySelectorAll(".page-picker").length,2);
+      equal(card().querySelector(".page-picker").textContent,ms===160?"Сообщение 1":"Глава 1");
+      equal(card().querySelectorAll(".passage-date").length,2);
+      equal(left.querySelector(".ministry-link").href.includes("part=2"),true);
+      equal(right.querySelector(".ministry-link").href.includes("part=6"),true);
+      equal(card().scrollWidth<=card().clientWidth+1,true);
       window.ogPlanMark(id);
-      equal(paper(),orig);
-      equal(card().querySelector(".reading-completed-btn"),null);
-      equal(card().querySelectorAll(".tbtn").length,1);
-      const undo=card().querySelector(".reading-undo-btn"),mark=card().querySelector(".tbtn");
+      equal(card().querySelector(".passage-preview .page-count").textContent,"4 из 4");
+      equal(card().querySelector(".current .passage-label").textContent,"Следующий");
+      const undo=card().querySelector(".passage-done"),mark=card().querySelector(".tbtn");
       equal(undo.offsetWidth,mark.offsetWidth);equal(undo.offsetHeight,44);
       equal(undo.getBoundingClientRect().right<mark.getBoundingClientRect().left,true);
-      equal(card().querySelector(".reading-page-check").textContent,"✓");
-      equal(cell().offsetWidth,pageCellWidth);
-      equal(card().querySelector(".reading-book-active .label").textContent,"Сегодня");
-      equal(card().querySelector(".reading-book-preview .label").textContent,"Следующий");
-      equal(!!card().querySelector(".reading-book-preview .mspage-box:not(:disabled)"),true);
       undo.click();
-      equal(card().querySelector(".undolink"),null);
+      equal(card().querySelector(".passage-done"),null);
       card().querySelector(".xmapbtn").click();
       equal(!!card().querySelector(".xmap"),true);
     }
-    equal(colors.size,3);
   });
 
-  await run("Ячейка страницы сохраняет частичное чтение и снимает отметку",()=>{
-    const id="test-cell-ls";
+  await run("Страницы сохраняются по заданию, отмена не меняет отметки, все страницы завершают задание",()=>{
+    const id="test-cell-ls",root='[data-schedule-id="'+id+'"]';
     window.ogPlanAdd({id,name:"Жизнеизучение Бытия",ms:160,start:app.today(),by:"pages",ppd:3});
-    const cell=()=>element('[data-schedule-id="test-cell-ls"] .reading-book-active .mspage-box');
-    const number=cell().textContent;
-    cell().click();
-    equal(cell().textContent,number);
-    equal(cell().getAttribute("aria-pressed"),"true");
-    equal(app.getState().plans[id].nt.read,[]);
-    cell().click();
-    equal(cell().getAttribute("aria-pressed"),"false");
+    const pick=()=>element(root+' .page-picker[data-part="0"]').click();
+    const cell=n=>element('.page-dialog[open] [aria-label="Страница '+n+'"]');
+    const apply=()=>element(".page-dialog[open] .page-apply").click();
+    const track=()=>app.getState().plans[id].nt;
+    pick();cell(2).click();equal(element(".page-dialog[open] .page-count").textContent,"1 из 3");
+    element(".page-dialog[open] .page-close").click();
+    equal(track().pg?.[0],undefined);
+    pick();equal(cell(2).getAttribute("aria-pressed"),"false");
+    cell(2).click();cell(4).click();apply();
+    equal(track().read,[]);equal(track().pg[0],[2,4]);
+    equal(JSON.parse(localStorage.getItem("ogonek-rv-year1")).plans[id].nt.pg[0],[2,4]);
+    equal(element(root+" .page-count").textContent,"2 из 3");
+    equal(element(root+" .ministry-link").href.includes("part=3"),true);
+    equal(document.querySelector(root+" .passage-preview .page-count"),null);
+    pick();equal(cell(4).getAttribute("aria-pressed"),"true");cell(3).click();apply();
+    equal(track().read,[0]);equal(track().pg[0],undefined);
+    equal(element(root+" .page-count").textContent,"3 из 3");
+    pick();cell(3).click();apply();
+    equal(track().read,[]);equal(track().pg[0],[2,4]);
+    equal(element(root+" .page-count").textContent,"2 из 3");
+    element(root+" .xmapbtn").click();element(root+" .xmc").click();
+    equal(document.querySelectorAll(root+" .xmpgc.on").length,2);
   });
 
   await run("Прочитанные заранее отрывки сохраняют серию через пропущенный день", () => {
@@ -1908,7 +1880,8 @@
     const statuses=()=>[...document.querySelectorAll("#xCards .scroll-status")].map(s=>s.textContent);
     equal(statuses(),["Сегодня","Сегодня"]);
     window.ogPlanMark("test-shared-frame");
-    equal(statuses(),["Сегодня ✓","Сегодня ✓"]);
+    equal(statuses(),["Сегодня","Сегодня"]);
+    equal(document.querySelectorAll("#xCards .scroll-status .reading-check").length,2);
     equal(document.querySelector("#xCards .scroll-tick"),null);
     window.ogPlanUndo("test-shared-frame");
     equal(statuses(),["Сегодня","Сегодня"]);
@@ -1922,9 +1895,9 @@
     equal(element("#xCards .scroll-ref .passage-date").textContent.includes("26"),true);
     window.ogPlanMark(id);equal(status(),"Догнать · 1");
     window.ogPlanMarkNext(id);equal(status(),"Сегодня");
-    window.ogPlanMarkNext(id);equal(status(),"Сегодня ✓");
+    window.ogPlanMarkNext(id);equal(status(),"Сегодня");equal(!!element("#xCards .scroll-status .reading-check"),true);
     window.ogPlanMarkNext(id);equal(status(),"В запасе 1 день");
-    window.ogPlanUndo(id);equal(status(),"Сегодня ✓");
+    window.ogPlanUndo(id);equal(status(),"Сегодня");equal(!!element("#xCards .scroll-status .reading-check"),true);
     window.ogPlanUndo(id);equal(status(),"Сегодня");
   });
 
