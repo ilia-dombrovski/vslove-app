@@ -79,11 +79,18 @@ function recovery(){
       const gap=[];while(d<t&&!base.has(d)){gap.push(d);d=add(d,1)}
       const due=add(gap[0],REPAIR_WIN),eligible=gap.length<=REPAIR_MAX&&gap.every(x=>done.has(x));
       // Track one Testament across the whole gap. A single assigned part is mandatory.
-      const closed=Math.max(0,...(plan?.keys||[]).map(k=>gap.filter(x=>{
-        const parts=done.get(x);
-        const when=parts?.size===1?parts.values().next().value:parts?.get(k);
-        return !!when&&when<=due&&when<=t;
-      }).length));
+      const closed=Math.max(0,...(plan?.keys||[]).map(k=>{
+        let count=0,caughtUp=false;
+        for(const x of gap){
+          const parts=done.get(x);
+          const when=parts?.size===1?parts.values().next().value:parts?.get(k);
+          if(!when||when>due||when>t)continue;
+          count++;
+          if(when>x)caughtUp=true;
+        }
+        // Reading ahead alone uses the advance rule above, not retroactive repair.
+        return caughtUp?count:0;
+      }));
       if(eligible&&closed===gap.length){gap.forEach(x=>{paid.add(x);restored.push(x)})}
       else groups.push({gap,due,closed,remaining:gap.length-closed,ok:eligible&&t<=due});
     }
