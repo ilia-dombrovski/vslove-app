@@ -1494,7 +1494,7 @@
     app.setState({...initial,nt:wrong,ot:ahead});equal(flame(),1);
   });
 
-  await run("Восстановление требует прочитать оба отрывка конкретного пропущенного дня",()=>{
+  await run("Восстановление по одному Завету за пропущенный день",()=>{
     window.testDay=30;
     const t=app.today(),old="2026-09-28",base={read:[0,2],log:[{p:0,d:old},{p:2,d:t}]};
     app.setState({...app.fresh(),planChosen:true,nt:base,ot:base});
@@ -1502,7 +1502,7 @@
     equal(element("#heroFlame").classList.contains("smolder"),true);
     equal(element("#streakRepair").textContent.includes("0 из 1"),true);
     const st=app.getState();st.nt.read.push(1);st.nt.log.push({p:1,d:t});app.setState(st);
-    equal(app.summary().streak,1);
+    equal(app.summary().streak,3);
     const both=app.getState();both.ot.read.push(1);both.ot.log.push({p:1,d:t});app.setState(both);
     equal(app.summary().streak,3);
     equal(element("#heroFlame").classList.contains("smolder"),false);
