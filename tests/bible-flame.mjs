@@ -38,20 +38,21 @@ const mark=(state,k,date,when=now)=>{state[k].read.push(p(date));state[k].log.pu
 const exact=state=>window.OgonekReadingProgress.create({getState:()=>state,KEYS:["nt","ot"],DAYS:100,WD:null,PLAN_START:start,today:()=>now,add:dateAdd,dayNo:d=>Date.parse(d)/86400000,isOffDay:()=>false,part:()=>({book:"Gen"}),dueBy:()=>30,todayP:()=>29,save:()=>{},getMainPlan:()=>({id:"test@"+start,primary:true,start,length:100,keys:["nt","ot"],hasPart:()=>true,progress:state})});
 s=fresh();mark(s,"nt","2026-11-24","2026-11-24");
 r=exact(s);
-for(const d of ["2026-11-25","2026-11-26","2026-11-27"])mark(s,"ot",d);
-assert.equal(r.streakGap().closed,0,"one Testament is not a closed date");
-for(const d of ["2026-11-25","2026-11-26","2026-11-27"])mark(s,"nt",d);
-assert.equal(r.streakGap().closed,3);
-assert.equal(r.streakGap().remaining,2);
-assert.equal(r.streak(),1);
-mark(s,"nt","2026-11-30");mark(s,"ot","2026-11-30");
-assert.equal(r.streakGap().remaining,2,"today does not repay old dates");
-for(const d of ["2026-11-28","2026-11-29"]){mark(s,"nt",d);mark(s,"ot",d)}
+for(const d of ["2026-11-01","2026-11-02","2026-11-03"])mark(s,"ot",d);
+assert.equal(r.streakGap().closed,2);
+assert.equal(r.streakGap().remaining,3);
+mark(s,"nt","2026-11-01");
+assert.equal(r.streakGap().remaining,3,"one NT is not an extra OT");
+for(const d of ["2026-11-04","2026-11-05","2026-11-06"])mark(s,"ot",d);
 assert.equal(r.streakGap(),null);
 assert.equal(r.streak(),7);
-assert.equal(r.rememberRepairs(),true);
-s.ot.read=s.ot.read.filter(x=>x!==p("2026-11-29"));
+s.ot.read.pop();s.ot.log.pop();
 assert.equal(r.streakGap().remaining,1,"undo reopens the gap");
+s=fresh();now="2027-02-02";
+mark(s,"nt","2026-11-01","2027-01-30");mark(s,"nt","2026-11-02","2027-01-31");
+mark(s,"nt","2026-11-03");mark(s,"ot","2026-11-01");r=exact(s);
+assert.equal(r.streakGap().remaining,1);
+mark(s,"nt","2026-11-04");assert.equal(r.streak(),4,"90-day backlog does not block recovery");
 s=fresh();mark(s,"nt","2026-11-24","2026-11-24");r=exact(s);
 now="2026-12-03";
 for(let d="2026-11-25";d<now;d=dateAdd(d,1)){mark(s,"nt",d);mark(s,"ot",d)}
@@ -66,5 +67,5 @@ console.log("Calendar-date recovery regressions passed");
 
 s=fresh();now="2026-11-30";
 mark(s,"nt","2026-11-28","2026-11-28");mark(s,"nt","2026-11-29");mark(s,"nt","2026-11-30");
-s.repN=1;r=exact(s);assert.equal(r.streak(),3,"previously restored days survive migration");
+s.repairHistory={old:["2026-11-29"]};s.nt.log.pop();s.nt.read.pop();r=exact(s);assert.equal(r.streak(),3,"previously restored days survive migration");
 assert.equal(r.repaidDays().has("2026-11-29"),true);

@@ -25,79 +25,64 @@ function bothSet(){const sets=KEYS.map(datesOf),all=new Set(sets.flatMap(x=>[...
 /* Пропущенный день «закрывается» лишним прочитанным отрывком (сверх одного в день), но только в течение 7 дней
    и если подряд пропущено не больше 7 дней. Иначе серия начинается заново (рекорд сохраняется). */
 const REPAIR_WIN=7,REPAIR_MAX=7;
-let _rpK="",_rpV=new Set();
-function legacyRepaidDays(){
-  const cnt={};const addLog=lg=>{const c={};(lg||[]).forEach(x=>{c[x.d]=(c[x.d]||0)+1});for(const d in c)cnt[d]=Math.max(cnt[d]||0,c[d])};
-  bibleLogs().forEach(addLog);
-  const hist=legacyBibleHistory(),frozen=primaryBible?(getState().frzDays||[]):[];
-  const t=today(),key=t+"|"+JSON.stringify(cnt)+"|"+JSON.stringify(frozen)+"|"+JSON.stringify(hist);if(key===_rpK)return _rpV;
-  const lit=new Set(Object.keys(cnt).concat(hist)),days=[...lit].sort();const paid=new Set();
-  if(days.length){const base=new Set(frozen);let q=[],run=[],dead=false,d=days[0];
-    while(d<=t){
-      const miss=!lit.has(d)&&d<t&&!base.has(d)&&!(primaryBible&&WD&&isOffDay(d));
-      if(miss){run.push(d);if(run.length>REPAIR_MAX){dead=true;q=q.filter(x=>!run.includes(x))}else if(!dead)q.push(d)}
-      else if(!base.has(d)&&!(primaryBible&&WD&&isOffDay(d))){run=[];dead=false}
-      if(lit.has(d)){const dn=dayNo(d);q=q.filter(x=>dn-dayNo(x)<=REPAIR_WIN);let extra=(cnt[d]||1)-1;while(extra>0&&q.length){paid.add(q.pop());extra--}}
-      d=add(d,1)}}
-  _rpK=key;_rpV=paid;return paid}
-
-// A day is covered only by its own scheduled passages, never by a number of
-// unrelated marks. Actual reading dates still maintain the daily habit.
 function mainPlan(){try{return getMainPlan?.()||null}catch(e){return null}}
-function recovery(){
-  const s=getState(),t=today(),plan=mainPlan(),base=anySet(),paid=new Set(),advance=new Set(),groups=[];
-  if(!Array.isArray(s.repairLegacy))s.repairLegacy=[...legacyRepaidDays()].sort().slice(0,Math.max(0,+s.repN||0));
-  s.repairLegacy.forEach(d=>paid.add(d));
-  const history=Object.assign({},s.repairHistory||{});
-  const pid=plan?.id;
-  Object.entries(history).forEach(([id,ds])=>{if(id!==pid&&Array.isArray(ds))ds.forEach(d=>paid.add(d))});
-  paid.forEach(d=>base.add(d));
-  if(primaryBible)(s.frzDays||[]).forEach(d=>base.add(d));
-  if(primaryBible&&WD){for(let d=PLAN_START;d<=t;d=add(d,1))if(isOffDay(d))base.add(d)}
-  const done=new Map(),required=new Set();
-  if(plan){
-    const marks={};
-    for(const k of plan.keys){
-      const tr=plan.progress[k]||{},read=new Set(tr.read||[]),m=new Map();
-      for(const x of tr.log||[])if(read.has(x.p)&&x.d&&(!m.has(x.p)||x.d<m.get(x.p)))m.set(x.p,x.d);
-      marks[k]=m;
-    }
-    for(let p=0;p<plan.length;p++){
-      const d=plan.dates?.[p]||add(plan.start,p);if(d>t)break;
-      const ks=plan.keys.filter(k=>plan.hasPart(k,p));if(!ks.length)continue;
-      required.add(d);
-      if(ks.every(k=>marks[k].has(p))){
-        const when=ks.map(k=>marks[k].get(p)).sort().pop();done.set(d,when);
-        if(when<=d){advance.add(d);base.add(d)}
-      }
-    }
+function advanceDays(plan,t){
+  const advance=new Set();
+  if(!plan)return advance;
+  const marks={};
+  for(const k of plan.keys){
+    const tr=plan.progress[k]||{},read=new Set(tr.read||[]),m=new Map();
+    for(const x of tr.log||[])if(read.has(x.p)&&x.d&&(!m.has(x.p)||x.d<m.get(x.p)))m.set(x.p,x.d);
+    marks[k]=m;
   }
-  const first=[...base].filter(d=>d<=t).sort()[0],restored=[];
-  if(first){
-    for(let d=first;d<t;){
-      if(base.has(d)){d=add(d,1);continue}
-      const gap=[];while(d<t&&!base.has(d)){gap.push(d);d=add(d,1)}
-      const due=add(gap[0],REPAIR_WIN),eligible=gap.length<=REPAIR_MAX&&gap.every(x=>required.has(x));
-      const closed=gap.filter(x=>done.has(x)&&done.get(x)<=due&&done.get(x)<=t).length;
-      if(eligible&&closed===gap.length){gap.forEach(x=>{paid.add(x);restored.push(x)})}
-      else groups.push({gap,due,closed,remaining:gap.length-closed,ok:eligible&&t<=due});
-    }
+  for(let p=0;p<plan.length;p++){
+    const d=plan.dates?.[p]||add(plan.start,p);if(d>t)break;
+    const ks=plan.keys.filter(k=>plan.hasPart(k,p));
+    if(ks.length&&ks.every(k=>marks[k].get(p)<=d))advance.add(d);
   }
-  if(pid){if(restored.length)history[pid]=restored;else delete history[pid]}
-  return {paid,advance,groups,history};
+  return advance;
 }
-function repaidDays(){return getMainPlan?recovery().paid:legacyRepaidDays()}
-function rememberRepairs(){if(!getMainPlan)return false;const s=getState(),h=recovery().history;if(JSON.stringify(s.repairHistory||{})===JSON.stringify(h))return false;s.repairHistory=h;return true}
+function recovery(){
+  const s=getState(),t=today(),advance=advanceDays(mainPlan(),t),paid=new Set(),counts=new Map();
+  // One passage in each Testament is a regular day. Use the largest single log.
+  for(const log of bibleLogs()){
+    const daily=new Map();
+    for(const {d} of log||[])if(d&&d<=t)daily.set(d,(daily.get(d)||0)+1);
+    for(const [d,n] of daily)counts.set(d,Math.max(counts.get(d)||0,n));
+  }
+  const lit=new Set([...counts.keys(),...legacyBibleHistory()]);
+  const covered=new Set([...advance,...(primaryBible?s.frzDays||[]:[])]);
+  const first=[...lit].sort()[0];
+  let pending=[],run=[];
+  for(let d=first;d&&d<=t;d=add(d,1)){
+    if(!lit.has(d)&&d<t&&!covered.has(d)&&!(primaryBible&&WD&&isOffDay(d))){
+      run.push(d);
+      if(run.length<=REPAIR_MAX)pending.push(d);
+      else if(run.length===REPAIR_MAX+1)pending=pending.filter(x=>!run.includes(x));
+    }else run=[];
+    if(lit.has(d)){
+      pending=pending.filter(x=>dayNo(d)-dayNo(x)<=REPAIR_WIN);
+      for(let n=counts.get(d)||0;n>1&&pending.length;n--)paid.add(pending.pop());
+    }
+  }
+  // Keep previously granted dates without spending the same extra readings twice.
+  for(const d of s.repairLegacy||[])paid.add(d);
+  for(const dates of Object.values(s.repairHistory||{}))if(Array.isArray(dates))for(const d of dates)paid.add(d);
+  return {paid,advance};
+}
+function repaidDays(){return recovery().paid}
 
-// сколько пропущенных дней перед текущей серией ещё не закрыто (до 60 дней назад)
-function streakGap(){const s=withFrozen(anySet()),t=today();let cur=s.has(t)?t:add(t,-1),after=0;
+// Show partial progress across the original gap, including its already repaid tail.
+function streakGap(){
+  const s=withFrozen(anySet()),t=today();let cur=s.has(t)?t:add(t,-1),after=0;
   while(s.has(cur)){after++;cur=add(cur,-1)}
   const gap=[];while(!s.has(cur)&&gap.length<60){gap.push(cur);cur=add(cur,-1)}
   if(!gap.length||!s.has(cur))return null;
   let before=0;while(s.has(cur)){before++;cur=add(cur,-1)}
   gap.reverse();const due=add(gap[0],REPAIR_WIN),ok=gap.length<=REPAIR_MAX&&due>=t;
-  const r=getMainPlan?recovery().groups.find(g=>g.gap[0]===gap[0]):null;
-  return {gap,after,before,todayRead:s.has(t),ok:getMainPlan?!!r?.ok:ok,due,closed:r?.closed||0,remaining:r?.remaining??gap.length}}
+  const remaining=gap.length,paid=repaidDays();
+  for(let d=add(gap[remaining-1],1);d<t&&paid.has(d);d=add(d,1)){gap.push(d);after--}
+  return {gap,after,before,todayRead:s.has(t),ok,due,closed:gap.length-remaining,remaining}}
 function withFrozen(set){const s=new Set(set);if(primaryBible)getState().frzDays.forEach(d=>s.add(d));try{if(getMainPlan){const r=recovery();r.paid.forEach(d=>s.add(d));r.advance.forEach(d=>s.add(d))}else repaidDays().forEach(d=>s.add(d))}catch(e){}
   if(primaryBible&&WD){let d=PLAN_START<today()?PLAN_START:today();const t=today();while(d<=t){if(isOffDay(d))s.add(d);d=add(d,1)}} // выходные дни расписания не прерывают серию
   return s}
@@ -128,7 +113,7 @@ function applyFreezes(){
 function level(xp){let k=1;while(xp>=50*k*(k+1))k++;const lo=50*(k-1)*k,hi=50*k*(k+1);return {k,pct:(xp-lo)/(hi-lo)*100}}
 
 
-return {bibleReadDates,datesOf,keyHasPart,activeKeys,bothSet,repaidDays,rememberRepairs,streakGap,withFrozen,streakOf,anySet,streak,planIdx,readBy,freezesNow,coveredDay,applyFreezes,level,REPAIR_WIN,REPAIR_MAX};
+return {bibleReadDates,datesOf,keyHasPart,activeKeys,bothSet,repaidDays,streakGap,withFrozen,streakOf,anySet,streak,planIdx,readBy,freezesNow,coveredDay,applyFreezes,level,REPAIR_WIN,REPAIR_MAX};
 }
 return {create};
 })();
