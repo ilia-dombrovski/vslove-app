@@ -37,12 +37,32 @@ function ignite(svgEl,level){
 }
 
 
-// Reading feedback: a small number of compositor-animated sparks travel from the confirmed button.
+// «Ритм недели»: bounce the new mark, not the next unread passage.
+const feedbackEase="cubic-bezier(.2,.8,.25,1)";
+function animateMark(button){
+  if(reduceMotion()||!button.animate)return;
+  button.animate([{transform:"scale(.86)"},{transform:"scale(1.09)",offset:.55},{transform:"scale(1)"}],
+    {duration:430,easing:feedbackEase});
+  const tile=button.closest(".scroll-page")?.querySelector(".passage-preview");
+  tile?.animate([{opacity:.25,transform:"translateX(12px)"},{opacity:1,transform:"none"}],
+    {duration:340,easing:feedbackEase});
+  const colors=["#eac16e","#fe5175","#85caf4","#3fcf8a"];
+  for(let n=0;n<16;n++){
+    const spark=document.createElement("i"),angle=n*2.4,distance=38+n*3;
+    spark.className="mark-spark";spark.setAttribute("aria-hidden","true");
+    spark.style.background=colors[n%4];button.append(spark);
+    const dx=Math.sin(angle)*distance,dy=Math.cos(angle)*distance+10;
+    const animation=spark.animate([{transform:"scale(.4)"},{opacity:1,offset:.55},
+      {transform:"translate("+dx+"px,"+dy+"px) rotate(195deg)",opacity:0}],
+      {duration:610,delay:n*9,easing:feedbackEase,fill:"backwards"});
+    animation.onfinish=animation.oncancel=()=>spark.remove();
+  }
+}
 let readingFlight=null;
 function cancelReadingSparks(){
   if(!readingFlight)return;
   const f=readingFlight;readingFlight=null;clearTimeout(f.timer);
-  f.layer.remove();f.target.removeAttribute("data-reading-ignite-from");
+  f.flame?.cancel();f.layer.remove();f.target.removeAttribute("data-reading-ignite-from");
 }
 function readingSparkSource(button,target){
   if(!button||!target||reduceMotion())return null;
@@ -60,17 +80,26 @@ function flyReadingSparks(source,target,level=0){
   const layer=document.createElement("div");layer.className="reading-spark-flight";layer.setAttribute("aria-hidden","true");document.body.append(layer);
   const f={layer,target,timer:0};readingFlight=f;
   target.setAttribute("data-reading-ignite-from",source.prior);
-  for(let i=0;i<12;i++){
-    const p=document.createElement("i");p.className="reading-flight-spark";const size=3+(i%4);p.style.width=size+"px";p.style.height=size+"px";p.style.background=i%3===0?"#ffe59c":i%3===1?"#ffbb48":"#ff8a33";layer.append(p);
-    const spread=(i-5.5)*7,dx=x-source.x,dy=y-source.y;
-    p.animate([
-      {transform:"translate3d("+source.x+"px,"+source.y+"px,0) scale(.5)",opacity:0},
-      {transform:"translate3d("+(source.x+dx*.16+spread)+"px,"+(source.y+dy*.2-12)+"px,0) scale(1)",opacity:1,offset:.20},
-      {transform:"translate3d("+(x+spread*.32)+"px,"+(y+12)+"px,0) scale(.85)",opacity:.95,offset:.82},
-      {transform:"translate3d("+x+"px,"+y+"px,0) scale(.15)",opacity:0}
-    ],{duration:720+i*12,delay:i*8,easing:"cubic-bezier(.25,.55,.55,1)",fill:"both"});
-  }
-  f.timer=setTimeout(()=>{if(readingFlight!==f)return;cancelReadingSparks();if(target.isConnected&&!target.classList.contains("off"))ignite(target,level)},950);
+  const bend=Math.min(innerWidth-12,Math.max(source.x,x)+48);
+  const path="M "+source.x+" "+source.y+" C "+bend+" "+(source.y-50)+" "+bend+" "+(y+36)+" "+x+" "+y;
+  layer.innerHTML='<svg width="100%" height="100%"><path pathLength="100" fill="none" stroke="#ff9826" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="31 110"/><circle r="4" fill="#ffda59"/></svg>';
+  const trail=layer.querySelector("path"),dot=layer.querySelector("circle");
+  trail.setAttribute("d",path);
+  dot.style.offsetPath='path("'+path+'")';
+  dot.animate([{offsetDistance:"0%"},{offsetDistance:"100%"}],{duration:630,easing:feedbackEase,fill:"both"});
+  trail.animate([{strokeDashoffset:31},{strokeDashoffset:-69}],{duration:630,easing:feedbackEase,fill:"both"});
+  layer.animate([{opacity:1},{opacity:0}],{duration:160,delay:610,fill:"both"});
+  f.timer=setTimeout(()=>{
+    if(readingFlight!==f)return;
+    target.removeAttribute("data-reading-ignite-from");
+    if(!reduceMotion()&&target.isConnected&&!target.classList.contains("off")){
+      if(level){vibrate(level===2?[90,60,90,60,220]:[60,40,60]);fireSound(level)}
+      f.flame=target.animate([{filter:"grayscale(1)",opacity:.45,transform:"scale(.88)"},
+        {filter:"drop-shadow(0 0 6px #ff9627)",opacity:1,transform:"scale(1.75)",offset:.42},
+        {transform:"scale(1)"}],{duration:610,easing:feedbackEase});
+    }
+    f.timer=setTimeout(cancelReadingSparks,640);
+  },540);
 }
 function flameSvg(lit) {
  const s=document.createElementNS("http://www.w3.org/2000/svg","svg");
@@ -90,5 +119,5 @@ function mountStatic(){document.querySelectorAll("svg[data-progress-visual]").fo
   }
 
 mountStatic();
-return {FLAME,reduceMotion,reduceReadingMotion,vibrate,burst,ignite,flameSvg,sleepFlame,flame,readingSparkSource,flyReadingSparks,cancelReadingSparks};
+return {FLAME,animateMark,reduceMotion,reduceReadingMotion,vibrate,burst,ignite,flameSvg,sleepFlame,flame,readingSparkSource,flyReadingSparks,cancelReadingSparks};
 })();
