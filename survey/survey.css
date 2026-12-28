@@ -1,0 +1,47 @@
+body:has(.poll[open]){overflow:hidden}
+.poll{font-family:var(--body);color:var(--ink);font-size:16px;line-height:1.35}
+.poll{width:min(448px,calc(100vw - 24px));max-width:none;max-height:none;margin:auto;padding:0;border:0;border-radius:26px;background:var(--surface);box-shadow:0 24px 80px #0f17354d;overflow:hidden;text-align:left}
+.poll::backdrop{background:#12183491;backdrop-filter:blur(3px)}
+.poll form{display:flex;flex-direction:column;max-height:calc(100dvh - 28px);padding:16px 22px 4px;margin:0}
+.poll header,.poll-hint{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.poll-tag{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:700}
+.poll-icon{display:inline-grid;place-items:center;flex:none;width:26px;height:26px}
+.poll-icon svg,.poll-icon .gemicon{display:block;width:100%;height:100%;margin:0}
+.poll-tag .poll-icon{width:21px;height:25px}
+.poll button{font:inherit;cursor:pointer}
+.poll .poll-close{width:34px;height:34px;padding:0;background:var(--bg);color:var(--muted);font:24px/1 system-ui;border-radius:50%}
+.poll h2{color:inherit;font:750 24px/1.17 var(--body);letter-spacing:-.035em;margin:12px 0 0;text-align:left}
+.poll-hint,.poll-thanks p{font-size:14px;color:var(--muted)}
+.poll-hint{margin:8px 0 14px}
+.poll-hint b{font-size:13px;font-weight:600;background:var(--flame-soft);color:var(--ink);border-radius:16px;padding:3px 10px;white-space:nowrap}
+.poll-list{display:grid;grid-auto-rows:max-content;gap:6px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:1px}
+.poll label{min-height:46px;display:flex;align-items:center;gap:11px;padding:8px 12px;border:1px solid var(--line);border-radius:13px;font-size:15px;line-height:1.25;font-weight:550;cursor:pointer}
+.poll label small{display:block;color:var(--muted);font-size:13px;font-weight:400;line-height:1.3;margin-top:3px}
+.poll label:last-child{font-size:14px;color:var(--muted);border:1px dashed var(--line)}
+.poll label:has(:checked){background:var(--flame-soft);border-color:var(--flame);box-shadow:inset 0 0 0 .5px var(--flame);color:var(--ink)}
+.poll label:has(:disabled){opacity:.5;cursor:default}
+.poll input{appearance:none;display:grid;place-items:center;flex:none;margin:0 0 0 auto;width:21px;height:21px;border:1.5px solid var(--off);border-radius:7px;background:var(--surface);cursor:inherit}
+.poll input:checked{background:#ed690f;border-color:#ed690f}
+.poll input:checked:after{content:"";width:9px;height:5px;border:solid #fff;border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
+.poll :focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.poll footer{padding-top:14px}
+.poll .poll-primary,.poll .poll-skip{width:100%;height:48px;color:white;background:#e75f08;font-weight:700;border-radius:15px}
+.poll .poll-primary:disabled{background:var(--line);color:var(--muted);cursor:default}
+.poll .poll-skip{color:var(--muted);background:none;font-size:14px;font-weight:550;height:42px}
+.poll-thanks{padding:32px;text-align:center}
+.poll-thanks h2{text-align:center}
+.poll-thanks .poll-icon{width:60px;height:60px}
+.poll-thanks p{margin:12px 0 24px}
+.poll-step{color:var(--muted);font-size:13px;font-weight:600;margin-top:8px}
+.poll .poll-step+h2{margin-top:5px;outline:none}
+@media(max-width:450px),(max-height:760px){
+.poll form{padding:12px 14px 2px}
+.poll h2{font-size:21px;margin-top:7px}
+.poll-hint{font-size:13px;margin:6px 0 10px}
+.poll label{min-height:43px;gap:8px;font-size:14px;padding:7px 9px}
+.poll label:last-child{font-size:13px}
+.poll-list{gap:5px}
+.poll footer{padding-top:10px}
+.poll .poll-skip{height:39px}
+}
+.poll-error{color:var(--ink);font-size:14px;margin:6px 0 0}

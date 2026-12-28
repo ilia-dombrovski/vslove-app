@@ -28,9 +28,32 @@ dl{margin:12px 0 0}dl div{display:flex;justify-content:space-between;gap:8px;pad
 .bar:nth-last-child(-n+5):before{left:auto;right:0}
 footer{margin-top:26px}#error{color:#a12936}
 @media(max-width:740px){body{padding:20px 12px 42px}.grid{grid-template-columns:1fr;gap:10px}#cards{grid-template-columns:1fr 1fr}section,article{padding:15px;border-radius:15px}header{margin-bottom:24px}.row{grid-template-columns:1fr 50px 60px 62px;gap:5px;font-size:13px}.row small{font-size:11px}button{padding:7px 9px}#plot{gap:2px}strong{font-size:28px}#cards article{font-size:14px}}
+[hidden]{display:none!important}
+header{margin-bottom:20px}
+.reports{display:flex;gap:6px;margin-bottom:26px}
+.reports a{padding:9px 16px;border-radius:12px;color:#40526f;text-decoration:none;font-weight:600}
+.reports a[aria-current=true]{background:#192742;color:white}
+#total{font-weight:650;font-size:16px}
+#summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+#summary article:first-child{background:#ffefdf}
+#summary article:nth-child(2){background:#ece7ff}
+.poll-row{padding:16px 0;border-bottom:1px solid #e3e7f0}
+.poll-metric{display:grid;grid-template-columns:130px 1fr 54px 70px;align-items:center;gap:8px;font-size:14px;color:#586782;margin-top:6px}
+.poll-metric b,.poll-metric span:last-of-type{text-align:right}
+.poll-metric b{color:#192742}
+.poll-bar{background:#eef1f7;border-radius:10px}
+.poll-metric i{background:#e87822}
+.poll-metric:last-child i{background:#8165dd}
+@media(max-width:610px){
+#summary{grid-template-columns:1fr;gap:6px}
+#summary article{display:flex;gap:8px;align-items:center;padding:12px 14px;border-radius:15px;font-size:14px}
+#summary strong{min-width:76px;font-size:23px;margin:0}
+.poll-metric{grid-template-columns:106px 1fr 32px 48px;gap:4px;font-size:12px}
+}
 </style>
-<header><b><img src="icon-192.png" width="36" height="36" alt="">В Слове</b><span role="status" id="status">Подключение…</span></header>
-<main>
+<header><b><img src="icon-192.png" width="36" height="36" alt="">В Слове</b><span role="status" id="status">Подключение…</span><small id="pollStatus" role="status" hidden>Загружаем результаты…</small></header>
+<div class="reports"><a id="usageTab" href="#usage">Активность</a><a id="pollTab" href="#survey">Опрос</a></div>
+<main id="usageReport" hidden>
 <div class="line"><h1>Использование функций</h1><nav aria-label="Период"><button value="1">Сегодня</button><button value="7" aria-pressed="true">7 дней</button><button value="30">30 дней</button><button value="0">Всё время</button></nav></div>
 <p id="coverage"></p><p id="error" role="alert"></p>
 <div id="cards" class="grid"></div>
@@ -39,7 +62,20 @@ footer{margin-top:26px}#error{color:#a12936}
 <section><h2>Какие функции выбирают</h2><div id="reach"></div><p id="method"></p></section>
 <div class="grid" id="details"></div>
 <section><h2>Открытия разделов</h2><div id="sections"></div><p id="history"></p></section>
+<footer><p>Учитываются действия пользователей, вошедших в аккаунт при наличии сети. Даты по UTC. Сегодняшний день ещё идёт. При потере связи часть событий может не попасть в отчёт.</p></footer>
 </main>
-<footer><p>Учитываются действия пользователей, вошедших в аккаунт при наличии сети. Даты по UTC. Сегодняшний день ещё идёт. При потере связи часть событий может не попасть в отчёт.</p><p><a href="https://vslove-monitor.atomicdot7.chatgpt.site/" rel="noreferrer">Запасная ссылка для подключения через VPN</a></p></footer>
-<script type="module" src="src/monitor.js?v=20261227203000"></script>
+<main id="pollReport" hidden>
+<div class="line"><h1>Результаты опроса</h1><span id="total"></span></div>
+<p>Какими функциями пользовались за 7 дней до ответа и что хотят сохранить? Здесь собраны все ответы с начала опроса.</p>
+<section id="emptySurvey" hidden>Пока нет ответов. После первой отправки здесь появятся результаты.</section>
+<div id="surveyData" hidden>
+<div id="summary"></div>
+<section><h2>Сравнение функций</h2><div id="ranking"></div>
+<p id="none"></p>
+<p>В каждой строке указаны число участников и их доля от всех ответивших. В первом вопросе можно было выбрать любое количество функций, во втором — до трёх. Сумма долей может превышать 100%.</p>
+</section>
+</div>
+</main>
+<footer><p><a id="backup" href="https://vslove-monitor.atomicdot7.chatgpt.site/" rel="noreferrer">Запасная ссылка для подключения через VPN</a></p></footer>
+<script type="module" src="survey/results.js?v=20261228111000"></script>
 </html>
