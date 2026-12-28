@@ -61,8 +61,8 @@
     equal(hint.textContent.includes("0 из 1"),true);
     const markers=[...document.querySelectorAll("#paceTiles .pacekey")];
     equal(markers.length,2);
-    equal(element("#paceCard").parentElement.hidden,true);
-    equal(element("#paceCard").getBoundingClientRect().height,0);
+    equal(element("#paceCard").parentElement.hidden,false);
+    equal(element("#paceCard").getBoundingClientRect().height>0,true);
     equal(getComputedStyle(element("#paceCard .pacetitle")).textAlign,"left");
     mark(1);
     equal(num.textContent,"1");
@@ -110,7 +110,7 @@
       const next=ref();equal(next!==first,true);
       equal(page().querySelector(".tbtn").hasAttribute("aria-disabled"),false);
       equal(page().querySelector(".scroll-tick"),null);
-      equal(page().querySelector(".scroll-status").textContent,"Заранее");
+      equal(page().closest(".tcard").querySelector(".scroll-status").textContent,"Сегодня ✓");
 
       mark(1);
       equal(page().classList.contains("reading-page-turn"), true);
@@ -497,6 +497,12 @@
       if(wasNew)login.classList.add("locality-new");
       // Check the actual signed-in profile, not just an isolated input.
       login.click();
+      const themeItem=child.document.querySelector(".usermenu .theme-menu");
+      const wasDark=themeItem.getAttribute("aria-checked")==="true";
+      themeItem.click();
+      equal(themeItem.getAttribute("aria-checked"),String(!wasDark));
+      equal(child.document.documentElement.dataset.theme,wasDark?"light":"dark");
+      themeItem.click();
       const profileItem = [...child.document.querySelectorAll(".usermenu .umitem")].find(b => b.querySelector(".umt")?.textContent === "Профиль");
       if (!profileItem) throw Error("Нет пункта Профиль");
       profileItem.click();
@@ -830,8 +836,8 @@
     equal(element("#testaments .tbtn").firstChild.textContent, "Прочитал");
     equal(element("#howReadLabel").textContent, "Прочитал");
     mark(1);
-    equal(element("#testaments .tbtn").firstChild.textContent, "Прочитано ✓");
-      equal(element("#testaments .tbtn.nudge").firstChild.textContent, "Прочитал");
+    equal(element("#testaments .passage-done").textContent, "Прочитано ✓");
+      equal(element("#testaments .tbtn.nextmark").firstChild.textContent, "Прочитал");
   });
 
   await run("Вход, пол в профиле и выход сразу обновляют подписи", () => {
@@ -856,20 +862,20 @@
         for (const selector of labels) equal(element(selector).textContent, label);
       }
       mark(1);
-      equal(element("#testaments .tbtn").firstChild.textContent, "Прочитано ✓");
-      equal(element("#testaments .tbtn.nudge").firstChild.textContent, "Прочитал");
+      equal(element("#testaments .passage-done").textContent, "Прочитано ✓");
+      equal(element("#testaments .tbtn.nextmark").firstChild.textContent, "Прочитал");
       window.ogGenderLocal("f");
-      equal(element("#testaments .tbtn").firstChild.textContent, "Прочитано ✓");
-      equal(element("#testaments .tbtn.nudge").firstChild.textContent, "Прочитала");
+      equal(element("#testaments .passage-done").textContent, "Прочитано ✓");
+      equal(element("#testaments .tbtn.nextmark").firstChild.textContent, "Прочитала");
       logged = false;
       window.ogRefresh();
-      equal(element("#testaments .tbtn").firstChild.textContent, "Прочитано ✓");
-      equal(element("#testaments .tbtn.nudge").firstChild.textContent, "Прочитал");
+      equal(element("#testaments .passage-done").textContent, "Прочитано ✓");
+      equal(element("#testaments .tbtn.nextmark").firstChild.textContent, "Прочитал");
       equal(element("#howReadLabel").textContent, "Прочитал");
       logged = true;
       window.__ogResetGender();
-      equal(element("#testaments .tbtn").firstChild.textContent, "Прочитано ✓");
-      equal(element("#testaments .tbtn.nudge").firstChild.textContent, "Прочитал");
+      equal(element("#testaments .passage-done").textContent, "Прочитано ✓");
+      equal(element("#testaments .tbtn.nextmark").firstChild.textContent, "Прочитал");
     } finally {
       window.ogGroupsNet(null);
       delete window.ogAuthInfo;
@@ -996,7 +1002,7 @@
     equal(app.getState().xp, 30);
     equal(element("#celebrate").hidden, true);
     equal(element("#toast").hidden,true);
-    equal(element("#paceCard").tagName,"DIV");
+    equal(element("#paceCard").tagName,"DETAILS");
     equal(element("#paceCard .pacetitle").textContent,"График чтения");
     equal(element("#paceTiles").children.length,2);
     equal(element("#heroFlame").classList.contains("off"),false);
@@ -1274,101 +1280,58 @@
   function markBook(){
     const b=element("#xCards .single-bible-card .tbtn");b.click();b.click();
   }
-  await run("Свитки компактны, при отметке меняется только выбранный Завет",()=>{
-    const refs=()=>[...document.querySelectorAll("#testaments .scroll-ink:not(.scroll-old) .scroll-ref")].map(x=>x.textContent);
+  await run("Главная показывает две ссылки в каждой строке и отдельный статус Завета",()=>{
+    const refs=()=>[...document.querySelectorAll("#testaments .scroll-ink:not(.scroll-old) .name")].map(x=>x.textContent);
     const before=refs();equal(before.length,2);
-    const halos=()=>[...document.querySelectorAll("#testaments .bible-roll")].map(r=>getComputedStyle(r,"::before").borderTopStyle==="solid");
-    equal(halos(),[true,true]);
-    for(const card of document.querySelectorAll("#testaments .bible-roll")){
-      const edge=getComputedStyle(card,"::before");
-      equal(edge.borderTopColor,"rgb(139, 222, 255)");
-      if(matchMedia("(prefers-reduced-motion:no-preference)").matches)equal(edge.animationName,"scrollHalo");
+    const cards=[...document.querySelectorAll("#testaments .tcard")];
+    equal(cards[0].getBoundingClientRect().bottom<=cards[1].getBoundingClientRect().top,true);
+    for(const card of cards){
+      const [left,right]=[...card.querySelectorAll(".passage-tile")];
+      equal(left.getBoundingClientRect().right<=right.getBoundingClientRect().left,true);
+      equal(!!left.querySelector("a[href]"),true);
+      equal(!!right.querySelector("a[href]"),true);
+      equal(card.querySelector(".scroll-status").textContent,"Сегодня");
+      equal(card.querySelector(".scroll-status").offsetHeight>=44,true);
     }
-    equal(getComputedStyle(element("#testaments .scroll-ref .name")).textDecorationLine,"underline");
-    equal(getComputedStyle(element("#testaments .scroll-ref .name"),"::after").backgroundImage.includes("svg"),true);
-    equal(getComputedStyle(element("#testaments .scroll-ink")).rowGap,"3px");
-    const roll=element("#testaments .bible-roll"),caption=element("#testaments .scroll-next-caption");
-    equal(roll.querySelector(".scroll-progress-line").getBoundingClientRect().top>=caption.getBoundingClientRect().bottom,true);
-    equal(roll.offsetHeight>0 && roll.offsetHeight<=180,true);
-    equal(caption.getBoundingClientRect().bottom<=roll.getBoundingClientRect().bottom+1,true);
-    mark(2);equal(halos(),[true,false]);equal(refs()[0],before[0]);equal(refs()[1]!==before[1],true);
+    const preview=cards[1].querySelector(".passage-ref .name").textContent;
+    mark(2);equal(refs(),[before[0],preview]);
     equal(app.getState().nt.read,[]);equal(app.getState().ot.read,[0]);
-    element("#testaments .tcard:nth-of-type(2) .undolink").click();equal(refs(),before);equal(halos(),[true,true]);
+    equal(element("#testaments .tcard:nth-of-type(2) .passage-ref .name").textContent,before[1]);
+    element("#testaments .tcard:nth-of-type(2) .undolink").click();equal(refs(),before);
   });
 
-  await run("После подтверждения кнопка делится на Прочитал и квадратную отмену справа",async()=>{
+  await run("Подтверждение, следующий отрывок и отмена остаются под своими ссылками",async()=>{
     const page=()=>element("#testaments .tcard:first-of-type .scroll-page");
     const button=()=>page().querySelector(".tbtn");
     const control=()=>page().querySelector(".reading-undo-btn");
-    const ring=()=>getComputedStyle(button(),"::after").borderTopStyle;
-    equal(ring(),"none");
-    if(matchMedia("(prefers-reduced-motion:no-preference)").matches)equal(getComputedStyle(button()).animationName,"nudge");
-    const orig=button().textContent;
-    const full=button().getBoundingClientRect().width;
-    const normalColor="rgb(255, 138, 51)",normalText="rgb(255, 255, 255)",green="rgb(63, 207, 138)",greenText="rgb(255, 255, 255)";
-    equal(getComputedStyle(button()).backgroundColor,normalColor);
-    equal(getComputedStyle(button()).color,normalText);
+    const original=button().textContent;
+    const gold="rgb(234, 193, 110)";
+    equal(getComputedStyle(button()).backgroundColor,gold);
+    equal(getComputedStyle(button()).color,"rgb(16, 47, 73)");
+    const first=button().getBoundingClientRect();
     equal(control(),null);
     button().click();
     equal(button().textContent,"Нажмите ещё раз");
-    equal(getComputedStyle(button()).backgroundColor,"rgb(255, 255, 255)");
-    equal(getComputedStyle(button()).color,"rgb(16, 19, 39)");
-    if(matchMedia("(prefers-reduced-motion:no-preference)").matches)equal(getComputedStyle(button()).animationName,"armpulse");
+    equal(getComputedStyle(button()).backgroundColor,"rgb(16, 76, 120)");
     await new Promise(resolve=>setTimeout(resolve,4100));
-    equal(button().textContent,orig);
-    equal(getComputedStyle(button()).backgroundColor,normalColor);
-    button().click();
-    equal(control(),null);
-    equal(app.getState().nt.read,[]);
-    button().click();
-    equal(app.getState().nt.read,[0]);
-    equal(ring(),"none");
-    const doneMark=()=>page().querySelector(".reading-done-mark");
-    equal(doneMark()===button(),true);
-    equal(button().firstChild.textContent,"Прочитано ✓");
-    equal(page().querySelectorAll(".scroll-mark-actions>button:not(.reading-undo-btn)").length,1);
-    equal(page().querySelector(".nextmark"),null);
-    equal(button().querySelector(".reading-day-step").textContent,"+1 день");
-    const stepStyle=getComputedStyle(button().querySelector(".reading-day-step"));
-    equal(stepStyle.color,"rgb(86, 255, 148)");
-    const dayRect=button().querySelector(".reading-day-step").getBoundingClientRect();
-    equal(dayRect.top>button().getBoundingClientRect().bottom,true);
-    equal(dayRect.bottom<=button().parentElement.getBoundingClientRect().bottom+1,true);
-    equal(stepStyle.backgroundColor,"rgba(0, 0, 0, 0)");
-    equal(stepStyle.webkitTextStrokeWidth,"0px");
-    equal(stepStyle.textShadow,"none");
-    equal(parseInt(stepStyle.fontWeight,10)>=700,true);
+    equal(button().textContent,original);
+    equal(getComputedStyle(button()).backgroundColor,gold);
+    button().click();equal(app.getState().nt.read,[]);
+    button().click();equal(app.getState().nt.read,[0]);
+    equal(page().querySelector(".passage-done").textContent,"Прочитано ✓");
+    equal(button().classList.contains("nextmark"),true);
+    equal(button().getBoundingClientRect().left>first.right,true);
     equal(button().getBoundingClientRect().height>=44,true);
-    equal(getComputedStyle(doneMark()).backgroundColor,green);
-    equal(getComputedStyle(doneMark()).color,greenText);
-    equal(button().disabled,false);
     equal(control().getAttribute("aria-label").startsWith("Отменить последнюю отметку:"),true);
-    const left=doneMark().getBoundingClientRect(),right=control().getBoundingClientRect();
-    equal(Math.round(right.width),44);
-    equal(Math.round(right.height),44);
-    equal(left.height>=44 && left.height<=50,true);
-    equal(Math.abs(left.top+left.height/2-right.top-right.height/2)<1,true);
-    equal(right.left>left.right,true);
-    equal(Math.round(right.right-left.left),Math.round(full));
+    equal(control().offsetWidth,44);equal(control().offsetHeight,44);
+    equal(control().getBoundingClientRect().right<button().getBoundingClientRect().left,true);
     equal(element("#testaments .tcard:nth-of-type(2)").querySelector(".reading-undo-btn"),null);
-    button().click();
-    equal(getComputedStyle(button()).backgroundColor,"rgb(255, 255, 255)");
-    equal(button().textContent,"Нажмите ещё раз");
-    button().click();
-    equal(app.getState().nt.read,[0,1]);
-    equal(getComputedStyle(doneMark()).backgroundColor,green);
-    equal(button().querySelector(".reading-day-step").textContent,"+2 дня");
-    control().click();
-    equal(app.getState().nt.read,[0]);
-    equal(getComputedStyle(doneMark()).backgroundColor,green);
-    equal(button().querySelector(".reading-day-step").textContent,"+1 день");
-    equal(!!control(),true);
-    control().click();
-    equal(app.getState().nt.read,[]);
-    equal(button().querySelector(".reading-day-step"),null);
-    equal(getComputedStyle(button()).backgroundColor,normalColor);
+    mark(1);equal(app.getState().nt.read,[0,1]);
+    equal(element("#testaments .scroll-status").textContent,"В запасе 1 день");
+    control().click();equal(app.getState().nt.read,[0]);
+    control().click();equal(app.getState().nt.read,[]);
     equal(control(),null);
-    equal(Math.round(button().getBoundingClientRect().width),Math.round(full));
+    equal(button().getBoundingClientRect().left,first.left);
   });
 
   await run("Один библейский свиток показывает следующий отрывок и поддерживает отмену",()=>{
@@ -1376,14 +1339,14 @@
     const card=()=>element("#xCards .single-bible-card");
     const ref=()=>card().querySelector(".scroll-ink:not(.scroll-old) .scroll-ref").href;
     const before=ref();
-    equal(card().querySelectorAll(".bible-roll.needs-reading").length,1);
+    equal(card().querySelectorAll(".scroll-page:not(.has-previous) .passage-tile.current").length,1);
     equal(card().querySelector(".reading-book-spread"),null);
     markBook();
     equal(ref()!==before,true);
-    equal(card().querySelector(".bible-roll.needs-reading"),null);
+    equal(card().querySelector(".scroll-page:not(.has-previous) .passage-tile.current"),null);
     equal(card().querySelector(".reading-undo-btn").title,"Отменить последнюю отметку");
     equal(card().querySelector(".reading-book-page").classList.contains("reading-page-turn"),!window.OgonekProgressVisual.reduceReadingMotion());
-    const markBounds=card().querySelector(".reading-done-mark").getBoundingClientRect(),undoBounds=card().querySelector(".reading-undo-btn").getBoundingClientRect();
+    const markBounds=card().querySelector(".tbtn").getBoundingClientRect(),undoBounds=card().querySelector(".reading-undo-btn").getBoundingClientRect();
     equal(Math.abs(markBounds.top+markBounds.height/2-undoBounds.top-undoBounds.height/2)<1,true);
     equal(Math.round(undoBounds.width),44);
     equal(Math.round(undoBounds.height),44);
@@ -1392,15 +1355,27 @@
     equal(card().querySelector(".reading-book-page").classList.contains("reading-page-reverse"),!window.OgonekProgressVisual.reduceReadingMotion());
   });
 
-  await run("Один выбор статуса на расписание, после отметки доступен прочитанный отрывок",()=>{
-    const first=element("#testaments .scroll-ref").textContent;
-    mark(1);
-    element("#testaments .vbtn").click();
-    const picker=element("dialog.scroll-choice");
-    try{
-      equal([...picker.querySelectorAll("b")].map(b=>b.textContent).sort(),["Ветхий Завет","Новый Завет"]);
-      equal(picker.querySelector(".scroll-option span").textContent,first);
-    }finally{picker.close()}
+  await run("Статус каждого Завета открывает общее расписание и возвращает к чтению",()=>{
+    for(const index of [0,1]){
+      const button=document.querySelectorAll("#testaments .scroll-status")[index];
+      equal(button.getAttribute("aria-expanded"),"false");
+      button.click();
+      equal(!!element("#testaments .paired-track-map"),true);
+      const back=element("#testaments .xmapbtn");
+      equal(back.getAttribute("aria-expanded"),"true");
+      equal(back.textContent,"К чтению");back.click();
+      equal(document.querySelector("#testaments .vbtn"),null);
+    }
+  });
+
+  await run("Выбор темы меняет главную и сохраняется на устройстве",()=>{
+    const button=element("#guestTheme");
+    const before=getComputedStyle(element("#testaments .current")).backgroundColor;
+    button.click();
+    equal(localStorage.getItem("vslove-theme"),document.documentElement.dataset.theme);
+    equal(getComputedStyle(element("#testaments .current")).backgroundColor!==before,true);
+    button.click();
+    equal(getComputedStyle(element("#testaments .current")).backgroundColor,before);
   });
 
   await run("Компактная главная сохраняет размер книги и доступные кнопки", () => {
@@ -1421,7 +1396,7 @@
     } finally {flame.style.removeProperty("scale")}
     const page=element("#testaments .scroll-page");
     equal(element("#streakWord").getBoundingClientRect().top>=streak.getBoundingClientRect().bottom,true);
-    equal(page.querySelector(".bible-roll").offsetHeight,138);
+    equal(page.querySelector(".passage-tile").offsetHeight>=70,true);
 
     equal(parseFloat(getComputedStyle(page.querySelector(".tbtn")).minHeight)>=44,true);
     if(innerWidth<=480){
@@ -1435,7 +1410,7 @@
 
   await run("Жизнеизучения и книги служения сохраняют оттенки, ссылки и отмену в книге",()=>{
     singleBook();
-    const colors=new Set([getComputedStyle(element("#xCards .scroll-paper")).backgroundImage]);
+    const colors=new Set([getComputedStyle(element("#xCards .passage-tile")).backgroundImage]);
     for(const [ms,kind] of [[160,"life-study"],[559,"ministry"]]){
       const id="test-color-"+ms;
       window.ogPlanAdd({id,name:"Чтение "+ms,ms,start:app.today(),by:"pages",amount:1});
@@ -1462,12 +1437,12 @@
       equal(card().querySelector(".reading-book-preview .mspage-box").disabled,true);
       equal(card().querySelector(".reading-book-spread").scrollWidth<=card().clientWidth+1,true);
       equal(!!card().querySelector(".reading-book-active a[href]"),true);
-      equal(card().querySelectorAll(".reading-actions .vbtn").length,1);
+      equal(card().querySelectorAll(".reading-actions .vbtn").length,0);
       window.ogPlanMark(id);
       equal(paper(),orig);
       equal(card().querySelector(".reading-completed-btn"),null);
       equal(card().querySelectorAll(".tbtn").length,1);
-      const undo=card().querySelector(".reading-undo-btn"),mark=card().querySelector(".reading-done-mark");
+      const undo=card().querySelector(".reading-undo-btn"),mark=card().querySelector(".tbtn");
       equal(undo.offsetWidth,44);equal(undo.offsetHeight,44);
       equal(undo.getBoundingClientRect().left>mark.getBoundingClientRect().right,true);
       equal(card().querySelector(".reading-page-check").textContent,"✓");
@@ -1745,22 +1720,22 @@
       equal(style.borderTopWidth==="0px"||style.borderTopColor==="rgba(0, 0, 0, 0)",true);
       equal(style.backgroundColor,"rgba(0, 0, 0, 0)");
     }
-    equal(getComputedStyle(element("#xCards .single-bible-card .reading-schedule-grid")).borderTopStyle,"solid");
+    equal(getComputedStyle(element("#xCards .single-bible-card .reading-schedule-grid")).borderTopStyle,"none");
     equal(getComputedStyle(element("#xCards .single-bible-card .tcard")).borderTopWidth,"0px");
     equal(getComputedStyle(element(".reading-main-shell")).paddingLeft,"0px");
     equal(head.querySelector(".reading-schedule-title>span:last-child").textContent,"Новый Завет");
     const titleStyle=getComputedStyle(head.querySelector(".reading-schedule-title>span:last-child"));
     const churchStyle=getComputedStyle(element("#testaments .reading-schedule-title>span:last-child"));
     for(const prop of ["fontWeight","fontSize","color"])equal(titleStyle[prop],churchStyle[prop]);
-    equal(head.querySelector(".vbtn").textContent,"❞В статус");
+    equal(head.querySelector(".vbtn"),null);
     equal(head.querySelector(".flame"),null);
     equal(document.querySelector("#testaments .thead .flame"),null);
     equal(!!document.querySelector("#heroFlame"),true);
     equal(document.querySelector("#xCards .single-bible-card .reading-head"),null);
     const primary=element("#testaments .tcard"),extra=element("#xCards .single-bible-card .tcard");
-    equal(primary.getBoundingClientRect().width<extra.getBoundingClientRect().width,true);
+    equal(primary.getBoundingClientRect().width===extra.getBoundingClientRect().width,true);
     equal(Math.round(element("#testaments").getBoundingClientRect().width),Math.round(element("#xCards .single-bible-card .reading-schedule-grid").getBoundingClientRect().width));
-    equal(getComputedStyle(element("#testaments")).borderTopStyle,"solid");
+    equal(getComputedStyle(element("#testaments")).borderTopStyle,"none");
     equal(document.querySelectorAll("#testaments>.tcard").length,2);
     equal(element("#testaments .thead .reading-schedule-title").textContent,"Расписание церкви");
     equal(!!document.querySelector("#testaments .thead .reading-schedule-title .reading-schedule-icon svg"),true);
@@ -1769,7 +1744,7 @@
     equal(getComputedStyle(element("#testaments>.tcard:nth-of-type(2)")).borderTopWidth,"0px");
     equal(getComputedStyle(element("#testaments")).rowGap,getComputedStyle(element("#xCards .single-bible-card .reading-schedule-grid")).rowGap);
     equal(getComputedStyle(element("#testaments")).rowGap,"9px");
-    equal(head.querySelector(".vbtn").parentElement===head.querySelector(".xmapbtn").parentElement,true);
+    equal(head.querySelector(".xmapbtn").textContent,"Сегодня");
     element("#testaments .xmapbtn").click();
     const map=element("#testaments .paired-track-map");
     equal([...map.querySelectorAll(".cmhead b")].map(b=>b.textContent),["Ветхий Завет","Новый Завет"]);
@@ -1800,7 +1775,7 @@
     equal(document.querySelector("#xCards .single-bible-card .reading-undo-btn"),null);
   });
 
-  await run("Расписание двух Заветов: название и кнопки в одной строке, без меток", () => {
+  await run("Расписание двух Заветов: статус в строке с названием каждого Завета", () => {
     const verify=(grid,name)=>{
       const heads=[...grid.querySelectorAll(".reading-testament-head")];
       equal(heads.length,1);
@@ -1808,17 +1783,14 @@
       equal([...grid.querySelectorAll(".reading-schedule-title")].map(x=>x.textContent),[name]);
       equal(heads[0].querySelector(".reading-schedule-title").textContent,name);
       equal(grid.querySelectorAll(".scroll-paper .vbtn").length,0);
-      equal(grid.querySelectorAll(".xmapbtn").length,1);
-      equal([...grid.querySelectorAll(".reading-testament-card")].map(c=>c.getAttribute("aria-label")).sort(),["Ветхий Завет","Новый Завет"]);
-      for(const head of heads){
-        equal(head.querySelectorAll(".reading-actions .vbtn").length,1);
-        equal(!!head.querySelector(".reading-actions .xmapbtn"),true);
-        equal(getComputedStyle(head).alignItems,"center");
+      equal(grid.querySelectorAll(".xmapbtn").length,2);
+      equal([...grid.querySelectorAll(".reading-testament-card")].map(c=>c.getAttribute("aria-label")),["Новый Завет","Ветхий Завет"]);
+      for(const row of grid.querySelectorAll(".passage-heading")){
+        const title=row.querySelector("h3").getBoundingClientRect();
+        const actions=row.querySelector(".xmapbtn").getBoundingClientRect();
+        equal(Math.abs((title.top+title.bottom)/2-(actions.top+actions.bottom)/2)<1,true);
+        equal(title.right<=actions.left,true);
       }
-      const title=heads[0].querySelector(".reading-schedule-title").getBoundingClientRect();
-      const actions=heads[0].querySelector(".reading-actions").getBoundingClientRect();
-      equal(Math.abs((title.top+title.bottom)/2-(actions.top+actions.bottom)/2)<1,true);
-      equal(title.right<=actions.left,true);
     };
     verify(element("#testaments"),"Расписание церкви");
     window.ogPlanAdd({id:"test-compact-head",name:"Два Завета",books:["Быт.","Мф."],start:app.today(),mode:"par",by:"chapters",amount:1});
@@ -1930,13 +1902,13 @@
     equal(grid.querySelectorAll(".tcard").length,2);
     equal(grid.querySelector(".reading-schedule-title").textContent,"Два Завета");
     equal(!!grid.querySelector(".reading-schedule-title .reading-schedule-icon svg"),true);
-    equal(getComputedStyle(grid).borderTopColor,"rgba(0, 0, 0, 0)");
+    equal(getComputedStyle(grid).borderTopWidth,"0px");
     equal([...grid.querySelectorAll(".tcard")].every(c=>getComputedStyle(c).borderTopWidth==="0px"),true);
     equal(Math.round(grid.getBoundingClientRect().width),Math.round(element("#testaments").getBoundingClientRect().width));
-    const statuses=()=>[...document.querySelectorAll("#xCards .scroll-ink:not(.scroll-old) .scroll-progress-line")].map(s=>s.textContent);
+    const statuses=()=>[...document.querySelectorAll("#xCards .scroll-status")].map(s=>s.textContent);
     equal(statuses(),["Сегодня","Сегодня"]);
     window.ogPlanMark("test-shared-frame");
-    equal(statuses(),["Заранее","Заранее"]);
+    equal(statuses(),["Сегодня ✓","Сегодня ✓"]);
     equal(document.querySelector("#xCards .scroll-tick"),null);
     window.ogPlanUndo("test-shared-frame");
     equal(statuses(),["Сегодня","Сегодня"]);
@@ -1945,17 +1917,14 @@
   await run("Свиток показывает дату непрочитанного отрывка при отставании",()=>{
     const id="test-passage-status";
     window.ogPlanAdd({id,name:"Матфей",books:["Мф."],start:"2026-09-26",by:"chapters",amount:1});
-    const status=()=>element("#xCards .scroll-ink:not(.scroll-old) .scroll-progress-line").textContent;
-    const paceColor=()=>getComputedStyle(element("#xCards .scroll-ink:not(.scroll-old) .scroll-progress-line")).color;
-    equal(status(),"Догнать −2 дня");
-    equal(element("#xCards .next-bible-roll .scroll-progress-line").previousElementSibling.classList.contains("scroll-ref"),true);
-    equal(paceColor(),"rgb(255, 86, 92)");
-    window.ogPlanMark(id);equal(status(),"Догнать −1 день");
+    const status=()=>element("#xCards .scroll-status").textContent;
+    equal(status(),"Догнать 2 дня");
+    equal(element("#xCards .scroll-ref .passage-date").textContent.includes("26"),true);
+    window.ogPlanMark(id);equal(status(),"Догнать 1 день");
     window.ogPlanMarkNext(id);equal(status(),"Сегодня");
-    window.ogPlanMarkNext(id);equal(status(),"Заранее");
-    window.ogPlanMarkNext(id);equal(status(),"Заранее +1 день");
-    equal(paceColor(),"rgb(86, 255, 148)");
-    window.ogPlanUndo(id);equal(status(),"Заранее");
+    window.ogPlanMarkNext(id);equal(status(),"Сегодня ✓");
+    window.ogPlanMarkNext(id);equal(status(),"В запасе 1 день");
+    window.ogPlanUndo(id);equal(status(),"Сегодня ✓");
     window.ogPlanUndo(id);equal(status(),"Сегодня");
   });
 

@@ -2262,7 +2262,11 @@ async function main() {
     const privacy=item(" reader-mode-menu","readerClassic","Конфиденциальность");
     privacy.querySelector(".umt").append(el("small","reader-mode-menu-sub",audiences[myProfile.privacy?.audience||"public"]));
     privacy.onclick=()=>{closeUserMenu();openPrivacy()};
-    m.append(who,about,privacy,mode,bell,statistics,out);
+    const theme=item(" theme-menu","sun","Тёмная тема");
+    theme.setAttribute("role","menuitemcheckbox");
+    theme.setAttribute("aria-checked",$("guestTheme").getAttribute("aria-pressed"));
+    theme.onclick=()=>$("guestTheme").click();
+    m.append(who,about,privacy,mode,theme,bell,statistics,out);
     const r = top.getBoundingClientRect();
     m.style.top = (r.bottom + window.scrollY + 6) + "px";
     m.style.right = Math.max(8, document.documentElement.clientWidth - r.right) + "px";
