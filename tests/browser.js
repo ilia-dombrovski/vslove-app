@@ -54,21 +54,21 @@
   if(location.search==="")await run("Серия после пропуска видна серым сразу при запуске и восстанавливается после чтения", () => {
     const num=element("#streak"),line=num.closest(".streakline"),hint=element("#streakRepair");
     equal(app.summary().streak,0);
-    equal(num.textContent,"3");
+    equal(num.textContent,"0");
     equal(line.classList.contains("streak-recovering"),true);
     equal(getComputedStyle(num).color,getComputedStyle(element("#streakWord")).color);
     equal(hint.hidden,false);
-    equal(hint.textContent.includes("за 2 дня"),true);
+    equal(hint.textContent.includes("0 из 1"),true);
     const markers=[...document.querySelectorAll("#paceTiles .pacekey")];
     equal(markers.length,2);
     equal(element("#paceCard").parentElement.hidden,true);
     equal(element("#paceCard").getBoundingClientRect().height,0);
     equal(getComputedStyle(element("#paceCard .pacetitle")).textAlign,"left");
     mark(1);
-    equal(num.textContent,"4");
-    equal(hint.textContent.includes("за 1 день"),true);
+    equal(num.textContent,"1");
+    equal(hint.textContent.includes("0 из 1"),true);
     equal(line.classList.contains("streak-recovering"),true);
-    mark(1);
+    mark(2);
     equal(app.summary().streak,5);
     equal(num.textContent,"5");
     equal(line.classList.contains("streak-recovering"),false);

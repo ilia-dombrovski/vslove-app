@@ -13,6 +13,9 @@ window.Date = class extends SystemDate {
 if (!new URLSearchParams(location.search).has("restore")) {
   localStorage.setItem("ogonek-onb", "1");
   // Seed the normal browser suite with a recoverable gap before the app starts.
-  const hist=location.search===""?["2026-09-24","2026-09-25","2026-09-26"]:[];
-  localStorage.setItem("ogonek-rv-year1", JSON.stringify({ v: 3, planChosen: true, hist }));
+  const recovering=location.search==="";
+  const hist=recovering?["2026-09-26","2026-09-27","2026-09-28"]:[];
+  const track=recovering?{read:[0],log:[{p:0,d:"2026-09-28"}]}:{read:[],log:[]};
+  if(recovering)window.testDay=30;
+  localStorage.setItem("ogonek-rv-year1", JSON.stringify({ v: 3, planChosen: true, hist,nt:track,ot:track }));
 }
