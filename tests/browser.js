@@ -30,7 +30,8 @@
 
   await run("Воодушевить — видимая кнопка в списке и профиле, причины ограничений",async()=>{
     const {cheerAvailability,createCheerButton}=await import("../src/encouragement-service.js");
-    const {KIND}=await import("../src/encouragement-config.js");
+    const {createEncouragementConfig}=await import("../src/encouragement-config.js");
+    const {KIND}=createEncouragementConfig();
     const args={isFriend:true,recipient:{},sender:{},sameSex:true,recipientRead:false,senderRead:true};
     const root=document.createElement("div"); document.body.append(root);
     let picks=0, help="";
