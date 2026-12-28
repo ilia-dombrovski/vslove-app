@@ -50,6 +50,18 @@
     }finally{root.remove();}
   });
 
+  await run("Уведомление о заявке видно поверх профиля, переход в настройки доступен",()=>{
+    const modal=document.createElement("div");modal.className="fmodal";document.body.append(modal);
+    let opened=false;
+    try{
+      app.toast("В режиме «Личное чтение» заявки отключены",{label:"Настройки",fn:()=>opened=true});
+      const toast=element("#toast");
+      equal(toast.hidden,false);
+      equal(Number(getComputedStyle(toast).zIndex)>Number(getComputedStyle(modal).zIndex),true);
+      element("#toast .toastbtn").click();equal(opened,true);
+    }finally{modal.remove();element("#toast").hidden=true;}
+  });
+
   function chooseMain(name) {
     const row=[...document.querySelectorAll("#schedList .slrow")].find(b=>b.querySelector(".slcompact-title")?.textContent===name);
     if(!row)throw new Error("Расписание не найдено: "+name);

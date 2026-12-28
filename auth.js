@@ -4,7 +4,7 @@ import { usageTracker } from "./src/usage.js?v=20261227170000";
 import { createSectionCounts, watchPathCard } from "./src/section-counts.js?v=2";
 import { firebaseConfig } from "./firebase-config.js?v=202610031821";
 import { createEncouragementService, cheerAvailability, createCheerButton } from "./src/encouragement-service.js?v=20261228094000";
-import { createFriendActions, pendingFriendRequests, createCoalescedUpdate, buildFriendPreviews, friendListPhase, createProfileNavigation } from "./src/friend-actions.js?v=20261127-profile-open";
+import { createFriendActions, pendingFriendRequests, createCoalescedUpdate, buildFriendPreviews, friendListPhase, createProfileNavigation } from "./src/friend-actions.js?v=20261228095200";
 import { createEncouragementConfig } from "./src/encouragement-config.js?v=flame-words-1";
 import { createFriendLookup } from "./src/friend-lookup.js?v=refactor10";
 import { mountFoldedFriends } from "./src/profile-friends.js?v=20261227234500";
@@ -475,7 +475,7 @@ async function main() {
     } catch (e) { console.warn(e); O().toast("Не удалось добавить друга. Проверьте код или почту."); }
   }
 
-  const {addFriendUid,acceptRequest,declineRequest,removeFriend,unfollow}=createFriendActions({F,db,O,getContext:()=>({me,myRef,myFriends,myFollowing})});
+  const {addFriendUid,acceptRequest,declineRequest,removeFriend,unfollow}=createFriendActions({F,db,O,getContext:()=>({me,myRef,myFriends,myFollowing,myFollowers,myProfile}),openPrivacy});
 
   // подписка на профили: друзья и те, на кого я подписан
   function syncFriendSubs(friends, following) {
@@ -1184,7 +1184,14 @@ async function main() {
         }
         else {
           const b = el("button", "btn btn-xp friend-add-text", "Добавить\nв друзья"); b.type = "button"; b.setAttribute("aria-label", "Добавить в друзья");
-          b.addEventListener("click", async () => { b.disabled = true; const ok = await addFriendUid(u); b.textContent = ok ? "Заявка отправлена" : "Добавить\nв друзья"; b.disabled = ok; if(ok){b.classList.add("reader-add-sent");b.setAttribute("aria-label","Заявка отправлена");} });
+          b.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            b.disabled = true; b.textContent = "Отправляю…";
+            const ok = await addFriendUid(u);
+            b.textContent = ok ? (myFriends.includes(u) ? "Уже друзья" : "Заявка отправлена") : "Добавить\nв друзья";
+            b.disabled = ok;
+            if(ok){b.classList.add("reader-add-sent");b.setAttribute("aria-label",b.textContent);}
+          });
           row.append(b);
         }
         return row;
@@ -1195,7 +1202,7 @@ async function main() {
         const box = el("div", "frel");
         box.append(el("p", "hint", asksMe ? "Этот человек хочет стать вашим другом." : "Хотите читать вместе? Отправьте заявку — когда её примут, вы станете друзьями."));
         const go = el("button", "btn-main", asksMe ? "Принять заявку" : "Добавить в друзья"); go.type = "button";
-        go.addEventListener("click", async () => { go.disabled = true; if (asksMe) await acceptRequest(id); else await addFriendUid(id); closeProfile(); });
+        go.addEventListener("click", async () => { go.disabled = true; const ok = asksMe ? await acceptRequest(id) : await addFriendUid(id); if(ok)closeProfile(); else go.disabled=false; });
         box.append(go); sheet.insertBefore(box, sheet.children[1]);
         mountProfile(); return;
       }
@@ -1822,7 +1829,7 @@ async function main() {
         row.addEventListener("click", (e) => { if (!e.target.closest("button")) openProfile(u); });
         const c = cardCache[u] || friendData[u] || {}; nm.textContent = c.name || "Читатель"; av.replaceWith(avatarEl(c.name, c.photo, 34));
         const ok = el("button", "btn btn-xp", "Принять"); ok.type = "button";
-        ok.addEventListener("click", () => { ok.disabled = true; acceptRequest(u); });
+        ok.addEventListener("click", async () => { ok.disabled = true; if(!await acceptRequest(u))ok.disabled=false; });
         const no = el("button", "btn", "Отклонить"); no.type = "button";
         no.addEventListener("click", () => { no.disabled = true; declineRequest(u); });
         const bt = el("div", "fbtns"); bt.append(ok, no); row.append(bt); rq.append(row);
