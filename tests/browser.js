@@ -136,33 +136,24 @@
       equal(page().classList.contains("reading-page-turn"), false);
       equal(page().querySelector(".scroll-old"),null);
     });
-    await run("Классический режим перелистывает книгу вперёд и назад без салюта", async () => {
-      const mode=window.VSloveReaderMode, visual=window.OgonekProgressVisual;
+    await run("Классический режим показывает плоские кнопки без вспышки и сдвига отрывков",()=>{
+      const mode=window.VSloveReaderMode;
       const page=()=>element("#testaments .tcard:first-of-type .reading-book-page");
+      const button=()=>page().querySelector(".tbtn");
+      equal(getComputedStyle(button()).boxShadow!=="none",true);
       mode.apply("classic");
       try{
-        equal(visual.reduceMotion(),true);
-        equal(visual.reduceReadingMotion(),false);
+        equal(window.OgonekProgressVisual.reduceMotion(),true);
+        equal(getComputedStyle(button()).boxShadow,"none");
         equal(getComputedStyle(element("#heroFlame .f2")).animationName,"none");
+        equal(getComputedStyle(element("#gemChip")).display,"none");
         mark(1);
         equal(app.getState().nt.read,[0]);
-        equal(page().classList.contains("reading-page-turn"),true);
-        equal(getComputedStyle(page().querySelector(".scroll-old")).animationName,"rollOut");
-        equal(getComputedStyle(page().querySelector(".scroll-ink")).animationName,"rollIn");
-        equal(getComputedStyle(page().querySelector(".scroll-ink")).animationDuration,"1s");
-
-        equal(document.querySelector(".reading-spark-flight"),null);
-        equal(document.querySelector("canvas.sparks"),null);
-        await new Promise(resolve=>setTimeout(resolve,1150));
         equal(page().classList.contains("reading-page-turn"),false);
-        mark(1);
-        await new Promise(resolve=>setTimeout(resolve,1150));
+        equal(getComputedStyle(page().querySelector(".passage-done")).boxShadow,"none");
+        equal(document.querySelector(".reading-spark-flight,.mark-spark,canvas.sparks"),null);
+        mark(1);equal(app.getState().nt.read,[0,1]);
         page().querySelector(".undolink").click();
-        equal(page().classList.contains("reading-page-reverse"),true);
-        equal(getComputedStyle(page().querySelector(".scroll-old")).animationName,"rollOut");
-        equal(getComputedStyle(page().querySelector(".scroll-ink")).animationName,"rollIn");
-
-        await new Promise(resolve=>setTimeout(resolve,1150));
         equal(page().classList.contains("reading-page-turn"),false);
         equal(app.getState().nt.read,[0]);
       }finally{mode.apply("advanced")}
@@ -834,22 +825,22 @@
     }finally{if(document.querySelector(".gmodal .gtest"))document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))}
   });
 
-  await run("Гость видит короткую подпись «Прочитал» даже с сохранённым полом", () => {
+  await run("Гость видит короткую подпись «Отметить» даже с сохранённым полом", () => {
     app.setState({ ...app.getState(), gender: "f" });
-    equal(element("#testaments .tbtn").firstChild.textContent, "Прочитал");
-    equal(element("#howReadLabel").textContent, "Прочитал");
+    equal(element("#testaments .tbtn").firstChild.textContent, "Отметить");
+    equal(element("#howReadLabel").textContent, "Отметить");
     mark(1);
     equal(element("#testaments .passage-done").textContent, "Прочитано ✓");
-      equal(element("#testaments .tbtn.nextmark").firstChild.textContent, "Прочитал");
+      equal(element("#testaments .tbtn.nextmark").firstChild.textContent, "Отметить");
   });
 
-  await run("Вход, пол в профиле и выход сразу обновляют подписи", () => {
+  await run("Подпись «Отметить» одинакова после входа, смены пола и выхода", () => {
     let logged = false;
     window.ogAuthInfo = () => ({ logged });
     app.setState({ ...app.getState(), gender: "f" });
     logged = true;
     window.ogRefresh();
-    equal(element("#testaments .tbtn").firstChild.textContent, "Прочитала");
+    equal(element("#testaments .tbtn").firstChild.textContent, "Отметить");
     window.ogGroupsNet({
       uid: "reader",
       name: () => "Читатель",
@@ -860,25 +851,25 @@
     });
     try {
       const labels = ["#testaments .tbtn", "#groupCard .rgmark", "#howReadLabel"];
-      for (const [gender, label] of [["f", "Прочитала"], ["m", "Прочитал"]]) {
+      for (const gender of ["f", "m"]) {
         window.ogGenderLocal(gender);
-        for (const selector of labels) equal(element(selector).textContent, label);
+        for (const selector of labels) equal(element(selector).textContent, "Отметить");
       }
       mark(1);
       equal(element("#testaments .passage-done").textContent, "Прочитано ✓");
-      equal(element("#testaments .tbtn.nextmark").firstChild.textContent, "Прочитал");
+      equal(element("#testaments .tbtn.nextmark").firstChild.textContent, "Отметить");
       window.ogGenderLocal("f");
       equal(element("#testaments .passage-done").textContent, "Прочитано ✓");
-      equal(element("#testaments .tbtn.nextmark").firstChild.textContent, "Прочитала");
+      equal(element("#testaments .tbtn.nextmark").firstChild.textContent, "Отметить");
       logged = false;
       window.ogRefresh();
       equal(element("#testaments .passage-done").textContent, "Прочитано ✓");
-      equal(element("#testaments .tbtn.nextmark").firstChild.textContent, "Прочитал");
-      equal(element("#howReadLabel").textContent, "Прочитал");
+      equal(element("#testaments .tbtn.nextmark").firstChild.textContent, "Отметить");
+      equal(element("#howReadLabel").textContent, "Отметить");
       logged = true;
       window.__ogResetGender();
       equal(element("#testaments .passage-done").textContent, "Прочитано ✓");
-      equal(element("#testaments .tbtn.nextmark").firstChild.textContent, "Прочитал");
+      equal(element("#testaments .tbtn.nextmark").firstChild.textContent, "Отметить");
     } finally {
       window.ogGroupsNet(null);
       delete window.ogAuthInfo;
@@ -931,19 +922,14 @@
     }finally{window.ogGroupsNet(null)}
   });
 
-  await run("Подтверждение чтения запускает салют как при сохранении профиля", () => {
+  await run("Подтверждение учитывает системное ограничение анимации", () => {
     const button=element("#testaments .tcard .tbtn");
-    const animate=button.getBoundingClientRect().width>0&&!window.OgonekProgressVisual.reduceReadingMotion();
-    const before=new Set(document.querySelectorAll("canvas.sparks"));
-    const newSparks=()=>[...document.querySelectorAll("canvas.sparks")].filter(n=>!before.has(n));
     button.click();
     equal(app.getState().nt.read,[]);
-    equal(newSparks().length,0);
+    equal(document.querySelector(".mark-spark"),null);
     button.click();
     equal(app.getState().nt.read,[0]);
-    if(animate)equal(newSparks().length>0,true);
-    equal(document.querySelector(".reading-tap-check"),null);
-    newSparks().forEach(n=>n.remove());
+    equal(document.querySelectorAll(".mark-spark").length,window.OgonekProgressVisual.reduceMotion()?0:16);
   });
 
   await run("Анимации пламени, драгоценных камней и глобуса работают в продвинутом режиме на компьютере", () => {
@@ -976,14 +962,17 @@
     root.setAttribute("data-desktop-motion","");
     try{
       equal(window.OgonekProgressVisual.reduceReadingMotion(),false);
-      const button=element("#testaments .tcard .tbtn"),before=new Set(document.querySelectorAll("canvas.sparks"));
+      const button=element("#testaments .tcard .tbtn");
       button.click();button.click();
       const page=element("#testaments .tcard .reading-book-page");
       equal(page.classList.contains("reading-page-turn"),true);
       equal(getComputedStyle(page.querySelector(".scroll-ink")).animationName,"rollIn");
       equal(getComputedStyle(page.querySelector(".scroll-old")).animationName,"rollOut");
 
-      equal([...document.querySelectorAll("canvas.sparks")].some(n=>!before.has(n)),true);
+      const done=page.querySelector(".passage-done");
+      equal(done.querySelectorAll(".mark-spark").length,16);
+      equal(done.getAnimations().some(a=>a.effect.getTiming().duration===430),true);
+      equal(!!document.querySelector(".reading-spark-flight path"),true);
       equal(!!document.querySelector(".reading-spark-flight"),true);
       await new Promise(resolve=>setTimeout(resolve,1150));
       equal(page.classList.contains("reading-page-turn"),false);
@@ -1325,8 +1314,10 @@
     equal(button().classList.contains("nextmark"),true);
     equal(button().getBoundingClientRect().left>first.right,true);
     equal(button().getBoundingClientRect().height>=44,true);
-    equal(control().getAttribute("aria-label").startsWith("Отменить последнюю отметку:"),true);
-    equal(control().offsetWidth,44);equal(control().offsetHeight,44);
+    equal(control().getAttribute("aria-label").includes("Отменить последнюю отметку:"),true);
+    equal(control().tagName,"BUTTON");
+    equal(getComputedStyle(control()).backgroundColor,"rgb(70, 217, 146)");
+    equal(control().offsetWidth,button().offsetWidth);equal(control().offsetHeight,44);
     equal(control().getBoundingClientRect().right<button().getBoundingClientRect().left,true);
     equal(element("#testaments .tcard:nth-of-type(2)").querySelector(".reading-undo-btn"),null);
     mark(1);equal(app.getState().nt.read,[0,1]);
@@ -1351,7 +1342,7 @@
     equal(card().querySelector(".reading-book-page").classList.contains("reading-page-turn"),!window.OgonekProgressVisual.reduceReadingMotion());
     const markBounds=card().querySelector(".tbtn").getBoundingClientRect(),undoBounds=card().querySelector(".reading-undo-btn").getBoundingClientRect();
     equal(Math.abs(markBounds.top+markBounds.height/2-undoBounds.top-undoBounds.height/2)<1,true);
-    equal(Math.round(undoBounds.width),44);
+    equal(Math.round(undoBounds.width),Math.round(markBounds.width));
     equal(Math.round(undoBounds.height),44);
     card().querySelector(".undolink").click();
     equal(ref(),before);
@@ -1366,7 +1357,9 @@
       equal(!!element("#testaments .paired-track-map"),true);
       const back=element("#testaments .xmapbtn");
       equal(back.getAttribute("aria-expanded"),"true");
-      equal(back.textContent,"К чтению");back.click();
+      equal(back.textContent,"Вернуться к чтению");
+      window.ogRefresh();element("#testaments .xmapbtn").click();
+      equal(document.activeElement===document.querySelectorAll("#testaments .scroll-status")[index],true);
       equal(document.querySelector("#testaments .vbtn"),null);
     }
   });
@@ -1446,8 +1439,8 @@
       equal(card().querySelector(".reading-completed-btn"),null);
       equal(card().querySelectorAll(".tbtn").length,1);
       const undo=card().querySelector(".reading-undo-btn"),mark=card().querySelector(".tbtn");
-      equal(undo.offsetWidth,44);equal(undo.offsetHeight,44);
-      equal(undo.getBoundingClientRect().left>mark.getBoundingClientRect().right,true);
+      equal(undo.offsetWidth,mark.offsetWidth);equal(undo.offsetHeight,44);
+      equal(undo.getBoundingClientRect().right<mark.getBoundingClientRect().left,true);
       equal(card().querySelector(".reading-page-check").textContent,"✓");
       equal(cell().offsetWidth,pageCellWidth);
       equal(card().querySelector(".reading-book-active .label").textContent,"Сегодня");
@@ -1604,7 +1597,11 @@
     const context=element(".gstage canvas").getContext("2d"),originalFill=context.fillText,fonts=[];
     context.fillText=function(text,...args){if(/[А-Яа-яЁё]/.test(text))fonts.push(this.font);return originalFill.call(this,text,...args)};
     try{
-      await new Promise(resolve=>setTimeout(resolve,300));
+      // Chrome's virtual clock can advance past a fixed delay before the first canvas frame.
+      await new Promise(resolve=>{
+        const timeout=setTimeout(resolve,2000);
+        requestAnimationFrame(()=>{clearTimeout(timeout);resolve()});
+      });
       equal(fonts.length>0,true);
       equal(fonts.every(font=>font.includes("Alegreya")),true);
       equal(getComputedStyle(element(".gmodal .gchip")).fontFamily,getComputedStyle(document.body).fontFamily);
@@ -1921,9 +1918,9 @@
     const id="test-passage-status";
     window.ogPlanAdd({id,name:"Матфей",books:["Мф."],start:"2026-09-26",by:"chapters",amount:1});
     const status=()=>element("#xCards .scroll-status").textContent;
-    equal(status(),"Догнать 2 дня");
+    equal(status(),"Догнать · 2");
     equal(element("#xCards .scroll-ref .passage-date").textContent.includes("26"),true);
-    window.ogPlanMark(id);equal(status(),"Догнать 1 день");
+    window.ogPlanMark(id);equal(status(),"Догнать · 1");
     window.ogPlanMarkNext(id);equal(status(),"Сегодня");
     window.ogPlanMarkNext(id);equal(status(),"Сегодня ✓");
     window.ogPlanMarkNext(id);equal(status(),"В запасе 1 день");

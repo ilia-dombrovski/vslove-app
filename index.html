@@ -216,7 +216,7 @@
       <p class="howhead">Как читать заранее</p>
       <ol>
         <li>Прочитайте сегодняшние отрывки.</li>
-        <li>Прочитайте заранее и <b>следующий день</b> — в Новом <b>и</b> в Ветхом Завете (кнопка «<span id="howReadLabel">Прочитал</span>» под «Следующий»).</li>
+        <li>Прочитайте заранее и <b>следующий день</b> — в Новом <b>и</b> в Ветхом Завете (кнопка «<span id="howReadLabel">Отметить</span>» под «Следующий»).</li>
         <li>Готово: <b>+1 день к графику</b>. Опережение видно отдельно для каждого завета.</li>
       </ol>
       <p class="hownote">Если отстаёте, дополнительные отрывки помогают догнать план. Когда оба завета прочитаны вперёд, следующие дни уже покрыты чтением.</p>
@@ -314,7 +314,7 @@
 <link rel="stylesheet" href="styles/reader-mode.css?v=20261217-classic-page-turn">
 <script src="src/reader-mode.js?v=20261205-modes2"></script>
 <script src="src/sounds.js?v=20261205-modes2"></script>
-<script src="src/progress-visual.js?v=20261217-classic-page-turn"></script>
+<script src="src/progress-visual.js?v=20261228225200"></script>
 <script src="src/award-visual.js?v=refactor6"></script>
 <script src="src/bible-verses.js?v=refactor7"></script>
 <script src="src/reading-progress.js?v=20261228231500"></script>
@@ -326,7 +326,7 @@
 <script src="src/app.js?v=20261228231500"></script>
 <script src="src/reading-groups.js?v=20261222-instant-group-undo"></script>
 <script src="globe.js?v=20261222-shared-font"></script>
-<script type="module" src="auth.js?v=20261228224500" onerror="document.documentElement.classList.remove('auth-starting')"></script>
+<script type="module" src="auth.js?v=20261228225200" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
 (function(){var B="20261228231500";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
@@ -531,6 +531,6 @@ body[data-page="home"]{--reading-gain:#56ff94}
   body[data-page="home"] .scroll-mark-actions>.tbtn.armed{animation:armpulse 1s ease-in-out infinite}
 }
 </style>
-<link rel="stylesheet" href="styles/home.css?v=20261228224500">
+<link rel="stylesheet" href="styles/home.css?v=20261228225200">
 </body>
 </html>
