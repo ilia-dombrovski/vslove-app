@@ -214,6 +214,47 @@
     window.ogSetPage("home");
     window.ogChurchUndo();equal(flame(),0);equal(app.summary().heroFlameDay,"");equal(cheer.canCheer(unread),false);
   });
+  await run("Пламя учитывает отрывок на сегодня, прочитанный вчера заранее",()=>{
+    window.testDay=29;
+    const yesterday="2026-09-28";
+    const ahead={read:[0,1],log:[{p:0,d:yesterday},{p:1,d:yesterday}]};
+    const normal={read:[0],log:[{p:0,d:yesterday}]};
+    const initial={...app.fresh(),planChosen:true,nt:ahead,ot:normal};
+    const flame=()=>{const f=element("#heroFlame");return f.classList.contains("off")?0:f.classList.contains("half")?1:2};
+    app.setState(initial);
+    equal(flame(),1);
+    equal(element("#flame-nt").classList.contains("off"),false);
+    equal(element("#testaments .tcard .tlink .label").textContent,"Прочитано заранее");
+    equal(element("#testaments .tcard .tbtn").disabled,true);
+    equal(element("#testaments .tcard .nextmark").disabled,false);
+    equal(element("#heroSub").textContent.includes("Ветхий Завет"),true);
+    equal(element("#heroSub").textContent.includes("Новый Завет"),false);
+    mark(2);
+    equal(flame(),2);equal(element("#heroSub").textContent,"");
+    equal(app.getState().nt.log,ahead.log);equal(app.getState().nt.read,[0,1]);
+    // Both passages were read yesterday: today's flame is full without a false reading record.
+    app.setState({...initial,nt:ahead,ot:ahead});
+    equal(flame(),2);equal(app.summary().heroFlameDay,"");
+    window.testDay=30;app.setState({...initial,nt:ahead,ot:ahead});
+    equal(flame(),0);
+    // Reading a later passage is not a substitute for today's missing one.
+    window.testDay=29;const wrong={read:[0,2],log:[{p:0,d:yesterday},{p:2,d:yesterday}]};
+    app.setState({...initial,nt:wrong,ot:ahead});
+    equal(flame(),1);equal(element("#heroSub").textContent.includes("Новый Завет"),true);
+  });
+  await run("Отрывок заранее в выбранном личном расписании зажигает главное пламя",()=>{
+    const id="advance-main";window.ogPlanAdd({id,name:"Личное чтение",books:["Ин."],start:app.today(),by:"chapters",amount:1});
+    window.ogSetPage("plan");chooseMain("Личное чтение");window.ogSetPage("home");
+    const st=app.getState();st.plans[id].nt={read:[0,1],log:[{p:0,d:app.today()},{p:1,d:app.today()}]};
+    window.testDay=29;app.setState(st);
+    equal(element("#heroFlame").classList.contains("off"),false);
+    equal(element("#heroFlame").classList.contains("half"),false);
+    equal(element("#xCards .tlink .label").textContent,"Прочитано заранее");
+    equal(app.getState().plans[id].nt.log,st.plans[id].nt.log);
+    window.testDay=30;app.setState(st);
+    equal(element("#heroFlame").classList.contains("off"),true);
+  });
+
   await run("Главное расписание зажигает пламя полностью при непрочитанном дополнительном", () => {
     window.ogPlanAdd({id:"unread-extra",name:"Дополнительное",books:["Ин."],start:app.today(),by:"chapters",amount:1});
     mark(1);equal(element("#heroFlame").classList.contains("half"),true);

@@ -93,18 +93,28 @@ const {FLAME,reduceMotion,vibrate,burst,ignite}=window.OgonekProgressVisual;
 const {iceSound,fireSound}=window.OgonekSounds;
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 
+// The scheduled passage is fulfilled even if its reading was recorded earlier.
+function scheduledReadPosition(S,k,track,t){
+  if(!S||S.ms)return -1;
+  const p=Array.isArray(S.dates)?S.dates.indexOf(t):dayNo(t)-dayNo(S.start);
+  return Number.isInteger(p)&&p>=0&&p<S.plan.length&&dayParts(S.plan[p],k).length&&
+    (track?.read||[]).includes(p)?p:-1;
+}
+
 const ahead={nt:false,ot:false}; // «следующий отрывок» открыт, но ещё не отмечен
 function renderTestament(k){
   const t=today(), st=state[k], np=nextP(k);
   if(np>=DAYS)ahead[k]=false;
   const isAhead=ahead[k], doneToday=datesOf(k).has(t), s=streak(k);
   const todays=st.log.filter(x=>x.d===t);
-  const lit=doneToday&&!isAhead;
-  const viewP=(doneToday&&!isAhead)?todays[todays.length-1].p:Math.min(np,DAYS-1);
+  const todayCovered=scheduledReadPosition(SCHED,k,st,t);
+  const preRead=!doneToday&&todayCovered>=0&&np>todayCovered;
+  const lit=(doneToday&&!isAhead)||preRead;
+  const viewP=preRead?todayCovered:(doneToday&&!isAhead)?todays[todays.length-1].p:Math.min(np,DAYS-1);
   const x=part(k,viewP);
   const card=el("div","tcard");
   const head=el("div","thead");
-  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 64 80");svg.setAttribute("class","flame"+(lit?"":" off"));svg.id="flame-"+k;svg.innerHTML=FLAME;
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 64 80");svg.setAttribute("class","flame"+((lit||todayCovered>=0)?"":" off"));svg.id="flame-"+k;svg.innerHTML=FLAME;
   const hb=el("div");hb.className="tht";hb.append(el("b",null,T[k].label)); // одна общая серия — в огоньке наверху, у заветов отдельной нет
   // огонёк за каждый прочитанный сегодня отрывок
   if(todays.length){
@@ -117,14 +127,14 @@ function renderTestament(k){
   // слева — сегодняшний отрывок, справа — следующий
   const cols=el("div","tcols"), left=el("div","tcol"), right=el("div","tcol");
   const a=readingLeaf(x,"tlink");
-  const tp=todayP(), lab=lit?"Прочитано сегодня":viewP===tp?"Сегодня":viewP<tp?"Догнать":"Заранее";
+  const tp=todayP(), lab=preRead?"Прочитано заранее":lit?"Прочитано сегодня":viewP===tp?"Сегодня":viewP<tp?"Догнать":"Заранее";
   a.append(el("span","label",lab),...leafRefs(x),el("span","sub",dayLabel(viewP)));
   const btn=el("button","tbtn");btn.type="button";
-  if(np>=DAYS&&!doneToday){btn.textContent="Завет пройден!";btn.classList.add("done");btn.disabled=true}
-  else if(doneToday&&!isAhead){btn.textContent="Прочитано ✓";btn.classList.add("done");btn.disabled=true}
+  if(np>=DAYS&&!doneToday&&!preRead){btn.textContent="Завет пройден!";btn.classList.add("done");btn.disabled=true}
+  else if(lit){btn.textContent="Прочитано ✓";btn.classList.add("done");btn.disabled=true}
   else{btn.textContent="Прочитал(а)";if(!doneToday)btn.classList.add("nudge");confirmTap(btn,"Нажмите ещё раз",()=>complete(k))} // огонёк ещё не горит — кнопка мигает
   left.append(a,btn);
-  if(lit){const u=el("button","linkbtn undolink","Отменить");u.type="button";u.addEventListener("click",()=>undoMark(k,viewP));left.append(u)}
+  if(lit&&!preRead){const u=el("button","linkbtn undolink","Отменить");u.type="button";u.addEventListener("click",()=>undoMark(k,viewP));left.append(u)}
   if(lit&&np<DAYS){
     const nx=part(k,np), box=el("div","nextbox");
     const a2=readingLeaf(nx,"nextlink");
@@ -2977,7 +2987,7 @@ function renderExtras(){
   const visX=ids.filter(i=>String(i).indexOf("fire-")!==0);
   // 13.11: «Главное расписание» / «Расписание 2» на главной не пишем — только во вкладке «Мои расписания»
   ids.forEach(id=>{const S=xS(id);if(!S)return;if(String(id).indexOf("fire-")===0)return;const card=el("section","card xcard");
-    const hd=el("div","reading-head"),dn=S.keys.filter(k=>xToday(id,k).length).length;
+    const hd=el("div","reading-head"),dn=S.keys.filter(k=>xToday(id,k).length||scheduledReadPosition(S,k,xSt(id)[k],today())>=0).length;
     const hr=el("span","xhr");const km=el("span","kmark "+(id==="spb"?"k-spb":"k-my"));km.append(icoEl(id==="spb"?"flame":myEmb(xDef(id))),id==="spb"?"Церковь":"Моё");hr.append(km);if(dn===S.keys.length)hr.append(el("span","xst ok","готово ✓")); // счётчик «0 из 1» убран — показываем только «готово»
     hd.append(el("h2",null,id==="spb"?"Расписание церкви":xName(id)),hr);
     // Кнопка «Где я» — самостоятельный элемент заголовка, справа, как в карточке Библии.
@@ -2986,12 +2996,13 @@ function renderExtras(){
     if(id!=="spb"&&S.ms&&xmapOpen.has(id)){try{const m=xmapEl(id);if(m)card.append(m)}catch(e){console.warn(e)}}
     if(id!=="spb"&&(state.finished||[]).some(f=>f.id===id&&!f.gone)){card.classList.add("xfin");card.append(el("p","xfinhint","🎉 Прочитано до конца! Сегодня ещё можно отменить отметку. Завтра расписание само уйдёт в «Архив» в разделе «Статистика»."))}
     const tg=el("div","tgrid");
-    S.keys.forEach(k=>{const tcd=el("div","tcard"),np=xNext(id,k),ti=dayNo(today())-dayNo(S.start),tod=xToday(id,k),done=tod.length>0;
+    S.keys.forEach(k=>{const tcd=el("div","tcard"),np=xNext(id,k),ti=dayNo(today())-dayNo(S.start),tod=xToday(id,k);
+      const covered=scheduledReadPosition(S,k,xSt(id)[k],today()),preRead=!tod.length&&covered>=0&&np>covered,done=tod.length>0||preRead;
       const th=el("div","thead");const hb=el("div","tht");hb.append(el("b",null,S.keys.length>1?S.labels[k]:"Сегодня"));th.append(hb);tcd.append(th);
       if(np>=S.plan.length&&!done){tcd.append(el("p","muted","Расписание пройдено 🎉"));tg.append(tcd);return}
-      const shown=done?tod[tod.length-1].p:np,x=part2(S,k,shown);try{if(x&&x.book)th.append(verseBtn(k,shown,x,id))}catch(e){}
+      const shown=preRead?covered:done?tod[tod.length-1].p:np,x=part2(S,k,shown);try{if(x&&x.book)th.append(verseBtn(k,shown,x,id))}catch(e){}
       const cols=el("div","tcols"),left=el("div","tcol"),right=el("div","tcol");
-      const leftLabel=done?"Прочитано сегодня":shown<xCut(id,S)?"Догнать":shown<=ti?"Сегодня":"Заранее";
+      const leftLabel=preRead?"Прочитано заранее":done?"Прочитано сегодня":shown<xCut(id,S)?"Догнать":shown<=ti?"Сегодня":"Заранее";
       let a=S.ms?xMsCardLink(id,k,S,shown,x,leftLabel,"tlink"):null;
       if(!a){a=readingLeaf(x,"tlink");
         a.append(el("span","label",leftLabel),...(x.segments?leafRefs(x):xCardRef(x,S)),...(!S.ms&&x.title?[el("span","mst",x.title)]:[]),el("span","sub",xDate(S,shown)))}
@@ -2999,7 +3010,7 @@ function renderExtras(){
       if(done){btn.textContent="Прочитано ✓";btn.classList.add("done");btn.disabled=true}else{btn.textContent="Прочитал(а)";btn.classList.add("nudge");confirmTap(btn,"Нажмите ещё раз",()=>xMark(id,k,np))}
       left.append(a,btn);
       if(!done&&shown<xCut(id,S)&&id!=="spb"&&S.ms){const n=xLateUnits(id,k);if(n>1){const j=el("button","linkbtn xjump","Пропустить "+n+" и читать по расписанию");j.type="button";confirmTap(j,"Нажмите ещё раз",()=>xJump(id,k));left.append(j)}}
-      if(done){const u=el("button","linkbtn undolink","Отменить");u.type="button";u.addEventListener("click",()=>xUndo(id,k));left.append(u)}
+      if(done&&!preRead){const u=el("button","linkbtn undolink","Отменить");u.type="button";u.addEventListener("click",()=>xUndo(id,k));left.append(u)}
       const nx=done?np:np+1;
       if(nx<S.plan.length&&part2(S,k,nx).book){const y=part2(S,k,nx),nextLabel=done?"Следующий":"Потом";
         let a2=S.ms?xMsCardLink(id,k,S,nx,y,nextLabel,"nextlink"+(done?"":" later")):null;
@@ -3065,7 +3076,7 @@ function mainFlameStatus(){
   for(const k of S.keys){
     const track=progress[k]||{},read=new Set(track.read||[]),skip=new Set(track.skip||[]);
     const todayMarked=(track.log||[]).some(l=>l.d===t&&read.has(l.p)&&dayParts(S.plan[l.p],k).length);
-    if(todayMarked){done++;continue}
+    if(todayMarked||scheduledReadPosition(S,k,track,t)>=0){done++;continue}
     const pending=S.plan.some((r,p)=>!read.has(p)&&!skip.has(p)&&dayParts(r,k).length);
     if(pending)missing.push(S.labels[k]||S.short[k]||"Отрывок");
   }
