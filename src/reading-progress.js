@@ -1,5 +1,5 @@
 window.OgonekReadingProgress=(function(){
-function create({getState,KEYS,DAYS,WD,PLAN_START,today,add,dayNo,isOffDay,part,dueBy,todayP,save,primaryBible=true}){
+function create({getState,KEYS,DAYS,WD,PLAN_START,today,add,dayNo,isOffDay,part,dueBy,todayP,save,primaryBible=true,getMainPlan}){
 const datesOf=k=>new Set(getState()[k].log.map(x=>x.d));
 // Ministry plans use nt/ot storage too; distinguish them by their definition.
 function isMinistry(id,p){return !!(p?.def?.ms||getState().myScheds?.[id]?.ms)}
@@ -26,7 +26,7 @@ function bothSet(){const sets=KEYS.map(datesOf),all=new Set(sets.flatMap(x=>[...
    и если подряд пропущено не больше 7 дней. Иначе серия начинается заново (рекорд сохраняется). */
 const REPAIR_WIN=7,REPAIR_MAX=7;
 let _rpK="",_rpV=new Set();
-function repaidDays(){
+function legacyRepaidDays(){
   const cnt={};const addLog=lg=>{const c={};(lg||[]).forEach(x=>{c[x.d]=(c[x.d]||0)+1});for(const d in c)cnt[d]=Math.max(cnt[d]||0,c[d])};
   bibleLogs().forEach(addLog);
   const hist=legacyBibleHistory(),frozen=primaryBible?(getState().frzDays||[]):[];
@@ -40,6 +40,55 @@ function repaidDays(){
       if(lit.has(d)){const dn=dayNo(d);q=q.filter(x=>dn-dayNo(x)<=REPAIR_WIN);let extra=(cnt[d]||1)-1;while(extra>0&&q.length){paid.add(q.pop());extra--}}
       d=add(d,1)}}
   _rpK=key;_rpV=paid;return paid}
+
+// A day is covered only by its own scheduled passages, never by a number of
+// unrelated marks. Actual reading dates still maintain the daily habit.
+function mainPlan(){try{return getMainPlan?.()||null}catch(e){return null}}
+function recovery(){
+  const s=getState(),t=today(),plan=mainPlan(),base=anySet(),paid=new Set(),advance=new Set(),groups=[];
+  if(!Array.isArray(s.repairLegacy))s.repairLegacy=[...legacyRepaidDays()].sort().slice(0,Math.max(0,+s.repN||0));
+  s.repairLegacy.forEach(d=>paid.add(d));
+  const history=Object.assign({},s.repairHistory||{});
+  const pid=plan?.id;
+  Object.entries(history).forEach(([id,ds])=>{if(id!==pid&&Array.isArray(ds))ds.forEach(d=>paid.add(d))});
+  paid.forEach(d=>base.add(d));
+  if(primaryBible)(s.frzDays||[]).forEach(d=>base.add(d));
+  if(primaryBible&&WD){for(let d=PLAN_START;d<=t;d=add(d,1))if(isOffDay(d))base.add(d)}
+  const done=new Map(),required=new Set();
+  if(plan){
+    const marks={};
+    for(const k of plan.keys){
+      const tr=plan.progress[k]||{},read=new Set(tr.read||[]),m=new Map();
+      for(const x of tr.log||[])if(read.has(x.p)&&x.d&&(!m.has(x.p)||x.d<m.get(x.p)))m.set(x.p,x.d);
+      marks[k]=m;
+    }
+    for(let p=0;p<plan.length;p++){
+      const d=plan.dates?.[p]||add(plan.start,p);if(d>t)break;
+      const ks=plan.keys.filter(k=>plan.hasPart(k,p));if(!ks.length)continue;
+      required.add(d);
+      if(ks.every(k=>marks[k].has(p))){
+        const when=ks.map(k=>marks[k].get(p)).sort().pop();done.set(d,when);
+        if(when<=d){advance.add(d);base.add(d)}
+      }
+    }
+  }
+  const first=[...base].filter(d=>d<=t).sort()[0],restored=[];
+  if(first){
+    for(let d=first;d<t;){
+      if(base.has(d)){d=add(d,1);continue}
+      const gap=[];while(d<t&&!base.has(d)){gap.push(d);d=add(d,1)}
+      const due=add(gap[0],REPAIR_WIN),eligible=gap.length<=REPAIR_MAX&&gap.every(x=>required.has(x));
+      const closed=gap.filter(x=>done.has(x)&&done.get(x)<=due&&done.get(x)<=t).length;
+      if(eligible&&closed===gap.length){gap.forEach(x=>{paid.add(x);restored.push(x)})}
+      else groups.push({gap,due,closed,remaining:gap.length-closed,ok:eligible&&t<=due});
+    }
+  }
+  if(pid)history[pid]=restored;
+  return {paid,advance,groups,history};
+}
+function repaidDays(){return getMainPlan?recovery().paid:legacyRepaidDays()}
+function rememberRepairs(){if(!getMainPlan)return false;const s=getState(),h=recovery().history;if(JSON.stringify(s.repairHistory||{})===JSON.stringify(h))return false;s.repairHistory=h;return true}
+
 // сколько пропущенных дней перед текущей серией ещё не закрыто (до 60 дней назад)
 function streakGap(){const s=withFrozen(anySet()),t=today();let cur=s.has(t)?t:add(t,-1),after=0;
   while(s.has(cur)){after++;cur=add(cur,-1)}
@@ -47,8 +96,9 @@ function streakGap(){const s=withFrozen(anySet()),t=today();let cur=s.has(t)?t:a
   if(!gap.length||!s.has(cur))return null;
   let before=0;while(s.has(cur)){before++;cur=add(cur,-1)}
   gap.reverse();const due=add(gap[0],REPAIR_WIN),ok=gap.length<=REPAIR_MAX&&due>=t;
-  return {gap,after,before,todayRead:s.has(t),ok,due}}
-function withFrozen(set){const s=new Set(set);if(primaryBible)getState().frzDays.forEach(d=>s.add(d));try{repaidDays().forEach(d=>s.add(d))}catch(e){}
+  const r=getMainPlan?recovery().groups.find(g=>g.gap[0]===gap[0]):null;
+  return {gap,after,before,todayRead:s.has(t),ok:getMainPlan?!!r?.ok:ok,due,closed:r?.closed||0,remaining:r?.remaining??gap.length}}
+function withFrozen(set){const s=new Set(set);if(primaryBible)getState().frzDays.forEach(d=>s.add(d));try{if(getMainPlan){const r=recovery();r.paid.forEach(d=>s.add(d));r.advance.forEach(d=>s.add(d))}else repaidDays().forEach(d=>s.add(d))}catch(e){}
   if(primaryBible&&WD){let d=PLAN_START<today()?PLAN_START:today();const t=today();while(d<=t){if(isOffDay(d))s.add(d);d=add(d,1)}} // выходные дни расписания не прерывают серию
   return s}
 function streakOf(set){let cur=today();if(!set.has(cur))cur=add(cur,-1);let n=0;while(set.has(cur)){n++;cur=add(cur,-1)}return n}
@@ -66,6 +116,7 @@ function freezesNow(){if(!primaryBible)return 0;const t=today(),tp=Math.max(0,to
   return Math.max(0,Math.min(...KEYS.map(k=>getState()[k].log.length-Math.min(DAYS,tp+(datesOf(k).has(t)?1:0)))))}
 function coveredDay(d){const due=Math.min(DAYS,planIdx(d)+1);return due>0&&KEYS.every(k=>readBy(k,d)>=due)}
 function applyFreezes(){
+  if(getMainPlan){const plan=mainPlan();if(!primaryBible||!plan?.primary)return 0;const s=getState(),actual=anySet(),old=new Set(s.frzDays||[]),r=recovery();const gap=[...r.advance].filter(d=>d<today()&&!old.has(d)&&!actual.has(d));if(gap.length){s.frzDays.push(...gap);save()}return gap.length}
   if(!primaryBible)return 0;
   const s=withFrozen(anySet());if(!s.size)return 0;
   const last=[...s].sort().pop(), y=add(today(),-1);
@@ -77,7 +128,7 @@ function applyFreezes(){
 function level(xp){let k=1;while(xp>=50*k*(k+1))k++;const lo=50*(k-1)*k,hi=50*k*(k+1);return {k,pct:(xp-lo)/(hi-lo)*100}}
 
 
-return {bibleReadDates,datesOf,keyHasPart,activeKeys,bothSet,repaidDays,streakGap,withFrozen,streakOf,anySet,streak,planIdx,readBy,freezesNow,coveredDay,applyFreezes,level,REPAIR_WIN,REPAIR_MAX};
+return {bibleReadDates,datesOf,keyHasPart,activeKeys,bothSet,repaidDays,rememberRepairs,streakGap,withFrozen,streakOf,anySet,streak,planIdx,readBy,freezesNow,coveredDay,applyFreezes,level,REPAIR_WIN,REPAIR_MAX};
 }
 return {create};
 })();

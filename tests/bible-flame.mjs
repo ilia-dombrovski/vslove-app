@@ -31,3 +31,35 @@ assert.equal(r.freezesNow(),0);
 s.plans.spb={def:{id:"spb"},nt:log(t),ot:log()};
 assert.equal(r.bibleReadDates().has(t),true);
 console.log("Bible-only flame regressions passed");
+
+let now="2026-11-30";
+const start="2026-11-01",p=d=>(Date.parse(d)-Date.parse(start))/86400000;
+const mark=(state,k,date,when=now)=>{state[k].read.push(p(date));state[k].log.push({d:when,p:p(date)})};
+const exact=state=>window.OgonekReadingProgress.create({getState:()=>state,KEYS:["nt","ot"],DAYS:100,WD:null,PLAN_START:start,today:()=>now,add:dateAdd,dayNo:d=>Date.parse(d)/86400000,isOffDay:()=>false,part:()=>({book:"Gen"}),dueBy:()=>30,todayP:()=>29,save:()=>{},getMainPlan:()=>({id:"test@"+start,primary:true,start,length:100,keys:["nt","ot"],hasPart:()=>true,progress:state})});
+s=fresh();mark(s,"nt","2026-11-24","2026-11-24");
+r=exact(s);
+for(const d of ["2026-11-25","2026-11-26","2026-11-27"])mark(s,"ot",d);
+assert.equal(r.streakGap().closed,0,"one Testament is not a closed date");
+for(const d of ["2026-11-25","2026-11-26","2026-11-27"])mark(s,"nt",d);
+assert.equal(r.streakGap().closed,3);
+assert.equal(r.streakGap().remaining,2);
+assert.equal(r.streak(),1);
+mark(s,"nt","2026-11-30");mark(s,"ot","2026-11-30");
+assert.equal(r.streakGap().remaining,2,"today does not repay old dates");
+for(const d of ["2026-11-28","2026-11-29"]){mark(s,"nt",d);mark(s,"ot",d)}
+assert.equal(r.streakGap(),null);
+assert.equal(r.streak(),7);
+assert.equal(r.rememberRepairs(),true);
+s.ot.read=s.ot.read.filter(x=>x!==p("2026-11-29"));
+assert.equal(r.streakGap().remaining,1,"undo reopens the gap");
+s=fresh();mark(s,"nt","2026-11-24","2026-11-24");r=exact(s);
+now="2026-12-03";
+for(let d="2026-11-25";d<now;d=dateAdd(d,1)){mark(s,"nt",d);mark(s,"ot",d)}
+assert.equal(r.streakGap().ok,false,"deadline is anchored to first missed date");
+assert.equal(r.streak(),1);
+s=fresh();now="2026-11-30";
+for(let d="2026-11-25";d<=now;d=dateAdd(d,1))mark(s,"nt",d,d);
+r=exact(s);assert.equal(r.streak(),6,"old OT backlog does not break daily reading");
+s=fresh();mark(s,"nt","2026-11-28","2026-11-28");mark(s,"nt","2026-11-29","2026-11-28");mark(s,"ot","2026-11-29","2026-11-28");
+r=exact(s);assert.equal(r.streak(),2);assert.equal(r.applyFreezes(),1);
+console.log("Calendar-date recovery regressions passed");

@@ -83,7 +83,7 @@ function save(){
   return p;
 }
 
-const {bibleReadDates,datesOf,keyHasPart,activeKeys,bothSet,repaidDays,streakGap,withFrozen,streakOf,anySet,streak,planIdx,readBy,freezesNow,coveredDay,applyFreezes,level,REPAIR_WIN,REPAIR_MAX}=window.OgonekReadingProgress.create({getState:()=>state,KEYS,DAYS,WD,PLAN_START,today,add,dayNo,isOffDay,part,dueBy,todayP,save,primaryBible:!SCHED.ms});
+const {bibleReadDates,datesOf,keyHasPart,activeKeys,bothSet,repaidDays,rememberRepairs,streakGap,withFrozen,streakOf,anySet,streak,planIdx,readBy,freezesNow,coveredDay,applyFreezes,level,REPAIR_WIN,REPAIR_MAX}=window.OgonekReadingProgress.create({getState:()=>state,KEYS,DAYS,WD,PLAN_START,today,add,dayNo,isOffDay,part,dueBy,todayP,save,primaryBible:!SCHED.ms,getMainPlan:mainRecoveryPlan});
 
 /* (awards are defined after the reaction helpers below) */
 
@@ -3059,6 +3059,11 @@ function mainSchedule(rows){
 }
 // The main schedule selection is shared with the globe. A ministry book does
 // not light the Bible flame, and no other schedule can substitute for it.
+function mainRecoveryPlan(){
+  const row=mainSchedule(schedRows());if(!row||row.kind==="conf")return null;
+  const S=row.primary?SCHED:xS(row.id);if(!S||S.ms)return null;
+  return {id:row.id+"@"+S.start,primary:row.primary,start:S.start,dates:S.dates,length:S.plan.length,keys:S.keys,hasPart:(k,p)=>dayParts(S.plan[p],k).length>0,progress:row.primary?state:(state.plans||{})[row.id]||{}};
+}
 function mainFlameStatus(){
   const off={level:0,missing:[]};
   const row=mainSchedule(schedRows());
@@ -3072,19 +3077,21 @@ function mainFlameStatus(){
   const S=row.primary?SCHED:xS(row.id);
   if(!S||S.ms)return off;
   const progress=row.primary?state:(state.plans||{})[row.id]||{};
-  let done=0;const missing=[];
+  let done=0,actual=false,required=0;const missing=[];
+  const p=Array.isArray(S.dates)?S.dates.indexOf(t):dayNo(t)-dayNo(S.start);
   for(const k of S.keys){
-    const track=progress[k]||{},read=new Set(track.read||[]),skip=new Set(track.skip||[]);
-    const todayMarked=(track.log||[]).some(l=>l.d===t&&read.has(l.p)&&dayParts(S.plan[l.p],k).length);
-    if(todayMarked||scheduledReadPosition(S,k,track,t)>=0){done++;continue}
-    const pending=S.plan.some((r,p)=>!read.has(p)&&!skip.has(p)&&dayParts(r,k).length);
-    if(pending)missing.push(S.labels[k]||S.short[k]||"Отрывок");
+    const track=progress[k]||{},read=new Set(track.read||[]);
+    actual=actual||(track.log||[]).some(l=>l.d===t&&read.has(l.p)&&dayParts(S.plan[l.p],k).length);
+    if(p<0||p>=S.plan.length||!dayParts(S.plan[p],k).length)continue;
+    required++;
+    if(scheduledReadPosition(S,k,track,t)>=0)done++;
+    else missing.push(S.labels[k]||S.short[k]||"Отрывок");
   }
-  return {level:done?(missing.length?1:2):0,missing};
+  return {level:required&&done===required?2:done||actual?1:0,missing};
 }
 function animateMainFlame(before){
   const level=mainFlameStatus().level;
-  if(level>before)ignite($("heroFlame"),level===2?2:0);
+  if(!streakGap()?.ok&&level>before)ignite($("heroFlame"),level===2?2:0);
 }
 function chooseMainSchedule(id){
   state.globeSchedule=id;
@@ -4886,7 +4893,7 @@ function repairInfo(){
 /* 3) Пропустили вчера — серия возвращается сама, как только вчерашний отрывок прочитан (через «Догнать»).
    Без кнопки и без ограничения «раз в 30 дней». «Отпущенный» отрывок не считается прочитанным. */
 function autoRepair(){
-  const n=repaidDays().size,was=state.repN||0;if(n===was)return false;
+  const hadLegacy=Array.isArray(state.repairLegacy),n=repaidDays().size,was=state.repN||0,changed=rememberRepairs();if(n===was){if(changed||!hadLegacy)save();return false;}
   state.repN=n;if(n>was){const st=streak();state.best=Math.max(state.best||0,st);
     const g=streakGap();if(!g||!g.ok)setTimeout(()=>{toast("Пропуск закрыт — серия снова "+st+" "+plural(st,"день","дня","дней")+" подряд!")},400)}
   save();return false;
@@ -4895,7 +4902,7 @@ function renderRepair(){
   let box=$("streakRepair");const hero=$("heroFlame")&&$("heroFlame").closest(".card");if(!hero)return;
   if(!box){box=el("div","srepair");box.id="streakRepair";hero.append(box)}
   const g=streakGap(),hf=$("heroFlame");
-  if(hf)hf.classList.toggle("smolder",!!(g&&g.ok)&&mainFlameStatus().level<2); // огонёк тлеет, пока пропуск можно наверстать
+  if(hf){hf.classList.toggle("smolder",!!(g&&g.ok));if(g?.ok)hf.classList.remove("off","half")} // огонёк тлеет, пока пропуск можно наверстать
   const fmt=d=>parse(d).toLocaleDateString("ru-RU",{day:"numeric",month:"long"});
   // наверстать уже нельзя: несколько дней после перерыва — спокойное «начнём снова» с рекордом
   if(g&&!g.ok){const end=g.gap[g.gap.length-1],best=Math.max(state.best||0,streak());
@@ -4904,11 +4911,11 @@ function renderRepair(){
     box.hidden=true;return}
   box.classList.remove("srnew");
   box.hidden=!g;if(!g)return;box.textContent="";
-  const n=g.gap.length,need=n+(g.todayRead?0:1),total=g.before+n+g.after+(g.todayRead?0:1);
+  const n=g.gap.length,need=g.remaining,total=g.before+n+g.after+(g.todayRead?0:1);
   const days=n===1?fmt(g.gap[0]):fmt(g.gap[0])+" – "+fmt(g.gap[n-1]);
-  const dueTxt=g.due===today()?"сегодня":parse(g.due).toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"long"});
-  const tx=el("div","srtx");tx.append(el("b",null,(mainFlameStatus().level===2?"Восстановление серии":"Пламя тлеет")+" · пропущено: "+days),
-    el("span",null,"Наверстайте до "+(g.due===today()?"конца дня":dueTxt)+": прочитайте ещё "+need+" "+plural(need,"отрывок","отрывка","отрывков")+(g.todayRead?"":" (с сегодняшним)")+" — по одному за каждый пропущенный день — и серия вернётся: "+total+" "+plural(total,"день","дня","дней")+" подряд."));
+  const dueTxt=g.due===today()?"конца дня":parse(g.due).toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"long"});
+  const tx=el("div","srtx");tx.append(el("b",null,"Пламя тлеет · пропущено: "+days),
+    el("span",null,"Восстановлено дней: "+g.closed+" из "+n+". Осталось: "+need+". До "+dueTxt+" прочитайте все отрывки главного расписания за эти даты. Прежняя серия вернётся, когда весь пропуск будет закрыт."));
   box.append(tx);
 }
 
