@@ -126,6 +126,40 @@ try {
  await assertSucceeds(getDocs(collection(anon,"section_counts")));
  const {recordUsage}=await import("../src/usage.js");
  const sdk=await import("firebase/firestore");
+ const {submitVote,receipt,pollId}=await import("../survey/store.js");
+ const poll="survey_totals/"+pollId;
+ const vote=[["read","streak","stats","library","diamonds","cheer","groups","globe"],["read","groups","stats"]];
+ await assertFails(submitVote(sdk,anon,"a",vote));
+ await assertFails(submitVote(sdk,b,"a",vote));
+ await assertFails(setDoc(receipt(sdk,a,"a"),{done:true}));
+ await assertSucceeds(submitVote(sdk,a,"a",vote));
+ await assertFails(submitVote(sdk,a,"a",vote));
+ await assertFails(getDoc(receipt(sdk,b,"a")));
+ await assertFails(getDoc(receipt(sdk,anon,"a")));
+ await assertFails(deleteDoc(receipt(sdk,a,"a")));
+ await assertFails(getDocs(collection(a,poll+"/receipts")));
+ assert.deepEqual((await getDoc(receipt(sdk,a,"a"))).data(),{done:true});
+ await assertFails(setDoc(doc(b,poll),{total:increment(1)},{merge:true}));
+ const inc=()=>increment(1);
+ async function malformed(fields){
+   const batch=writeBatch(b);
+   batch.set(receipt(sdk,b,"b"),{done:true});
+   batch.set(doc(b,poll),{total:inc(),used:{stats:inc()},keep:{groups:inc()},...fields},{merge:true});
+   return batch.commit();
+ }
+ await assertFails(malformed({uid:"b"}));
+ await assertFails(malformed({keep:{read:inc(),groups:inc(),stats:inc(),globe:inc()}}));
+ await assertFails(malformed({used:{none:inc(),read:inc()}}));
+ await assertFails(malformed({keep:{unknown:inc()}}));
+ await assertFails(malformed({onlyUsed:inc()}));
+ await assertFails(malformed({used:{read:increment(2)}}));
+ await assertSucceeds(submitVote(sdk,b,"b",[["none"],["read"]]));
+ await assertSucceeds(submitVote(sdk,c,"c",[["read"],["none"]]));
+ const summary=(await assertSucceeds(getDoc(doc(anon,poll)))).data();
+ assert.deepEqual(summary,{total:3,onlyUsed:1,onlyKeep:1,
+   used:{read:2,streak:1,stats:1,library:1,diamonds:1,cheer:1,groups:1,globe:1,none:1},
+   keep:{read:2,groups:1,stats:1,none:1}});
+ console.log("PASS survey totals, validation, receipt privacy and duplicate prevention");
  const track=(db,id,key)=>recordUsage(sdk,db,id,utcDay,key);
  await assertSucceeds(track(a,"a","start"));
  await assertSucceeds(track(a,"a","start"));

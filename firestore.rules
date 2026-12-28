@@ -5,6 +5,50 @@ service cloud.firestore {
     function currentDay(day) {
       return day == string(request.time.year()) + '-' + pad(request.time.month()) + '-' + pad(request.time.day());
     }
+    // One receipt per account. Choices exist only as increments on the public totals.
+    match /survey_totals/features202612 {
+      function bumpIfSelected(old, next, changed, k) {
+        return !changed.hasAny([k]) || (next[k] is int && next[k] == old.get(k,0) + 1);
+      }
+      function selection(old, next, limit, onlyDelta) {
+        let changed = next.diff(old).affectedKeys();
+        return next.keys().hasOnly(['read','streak','stats','library','diamonds','cheer','groups','globe','none'])
+          && changed.size() > 0 && changed.size() <= limit
+          && (!changed.hasAny(['none']) || changed.size() == 1)
+          && onlyDelta == (changed.hasOnly(['read']) ? 1 : 0)
+          && bumpIfSelected(old,next,changed,'read')
+          && bumpIfSelected(old,next,changed,'streak')
+          && bumpIfSelected(old,next,changed,'stats')
+          && bumpIfSelected(old,next,changed,'library')
+          && bumpIfSelected(old,next,changed,'diamonds')
+          && bumpIfSelected(old,next,changed,'cheer')
+          && bumpIfSelected(old,next,changed,'groups')
+          && bumpIfSelected(old,next,changed,'globe')
+          && bumpIfSelected(old,next,changed,'none');
+      }
+      function validPoll(old, next) {
+        let receipt = /databases/$(database)/documents/survey_totals/features202612/receipts/$(request.auth.uid);
+        return !exists(receipt) && getAfter(receipt).data == {'done':true}
+          && next.keys().hasOnly(['total','used','keep','onlyUsed','onlyKeep'])
+          && next.total is int && next.total == old.get('total',0) + 1
+          && next.onlyUsed is int && next.onlyKeep is int
+          && selection(old.get('used',{}),next.used,8,next.onlyUsed-old.get('onlyUsed',0))
+          && selection(old.get('keep',{}),next.keep,3,next.onlyKeep-old.get('onlyKeep',0));
+      }
+      allow get: if true;
+      allow create, update: if request.auth != null
+        && validPoll(resource == null ? {} : resource.data,request.resource.data);
+      match /receipts/{uid} {
+        function counted() {
+          let path = /databases/$(database)/documents/survey_totals/features202612;
+          return getAfter(path).data.total == (exists(path) ? get(path).data.total : 0) + 1;
+        }
+        allow get: if request.auth != null && request.auth.uid == uid;
+        allow create: if request.auth != null && request.auth.uid == uid
+          && request.resource.data == {'done':true} && counted();
+      }
+    }
+
     function metrics() {
       return ['home','library','friends','path','schedule','globe','visit','passage','mark',
         'menu','diamond','start','resume','pass','fail','perfect','review',
