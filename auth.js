@@ -3,7 +3,7 @@ import { markGoogleRedirect, restoreGoogleSession, googleSignInMode } from "./sr
 import { usageTracker } from "./src/usage.js?v=20261227170000";
 import { createSectionCounts, watchPathCard } from "./src/section-counts.js?v=2";
 import { firebaseConfig } from "./firebase-config.js?v=202610031821";
-import { createEncouragementService, cheerAvailability, createCheerButton } from "./src/encouragement-service.js?v=20261228094000";
+import { createEncouragementService, cheerAvailability, createCheerButton } from "./src/encouragement-service.js?v=20261228201000";
 import { createFriendActions, pendingFriendRequests, createCoalescedUpdate, buildFriendPreviews, friendListPhase, createProfileNavigation } from "./src/friend-actions.js?v=20261228095200";
 import { createEncouragementConfig } from "./src/encouragement-config.js?v=flame-words-1";
 import { createFriendLookup } from "./src/friend-lookup.js?v=refactor10";
@@ -545,7 +545,7 @@ async function main() {
   const flameSvg = window.OgonekProgressVisual.flameSvg;
   /* ---------- воодушевление и приглашение почитать вместе ---------- */
   const {CHEERS,INVITES,KIND,kindOf}=createEncouragementConfig();
-  const {sentTodaySet,sentToday,left,markSent,litToday,readAnyToday,canCheer,canInvite,sendMsg}=createEncouragementService({KIND,lsGet,lsSet,O,F,db,fLit,fProfileReadToday,getProfile:()=>myProfile,setProfile:v=>{myProfile=v},getRef:()=>myRef,getMe:()=>me,myName,myPhoto});
+  const {sentTodaySet,sentToday,left,markSent,litToday,readAnyToday,canCheer,canInvite,sendMsg}=createEncouragementService({syncReading:()=>publishSummary(true),KIND,lsGet,lsSet,O,F,db,fLit,fProfileReadToday,getProfile:()=>myProfile,setProfile:v=>{myProfile=v},getRef:()=>myRef,getMe:()=>me,myName,myPhoto});
 
   function actionButton(uid, d, kind) {
     const K = KIND[kind], b = el("button", "cheerbtn" + (kind === "invite" ? " invitebtn" : "")); b.type = "button";
@@ -602,15 +602,32 @@ async function main() {
     K.list.forEach((txt, i) => {
       const o = el("button", "cheeropt", txt); o.type = "button";
       o.addEventListener("click", async () => {
-        list.querySelectorAll("button").forEach((b) => { b.disabled = true; });
-        const ok = await sendMsg(uid, i, kind);
-        if (ok && (kind === "cheer" || kind === "invite")) track(kind);
-        closeProfile();
-        if (ok) { renderFriends(); try { navigator.vibrate && navigator.vibrate([30, 40, 30]); } catch (e) {} }
+        const buttons = list.querySelectorAll("button");
+        buttons.forEach(b => b.disabled = true);
+        note.textContent = "Отправляем…";
+        const slow = setTimeout(() => { note.textContent = "Ждём ответа сервера. Окно можно закрыть."; }, 5000);
+        let ok = false;
+        try {
+          ok = await sendMsg(uid, i, kind, message => {
+            if (modal.isConnected) note.textContent = message;
+            else O().toast(message);
+          });
+        } catch (e) {
+          console.warn(e);
+          note.textContent = "Ошибка при отправке. Попробуйте ещё раз.";
+        } finally {
+          clearTimeout(slow);
+          if (!ok) buttons.forEach(b => b.disabled = false);
+        }
+        if (!ok) return;
+        if (modal.isConnected) closeProfile();
+        renderFriends();
+        if (kind === "cheer" || kind === "invite") track(kind);
+        try { navigator.vibrate?.([30, 40, 30]); } catch {}
       });
       list.append(o);
     });
-    const note = el("p", "hint", K.rule(left(kind))); note.style.margin = "0";
+    const note = el("p", "hint", K.rule(left(kind))); note.style.margin = "0"; note.setAttribute("role","status");
     sheet.append(head, note, el("span", "label", "Выберите слова"), list);
     modal.append(sheet); document.body.append(modal); list.querySelector("button").focus();
   }

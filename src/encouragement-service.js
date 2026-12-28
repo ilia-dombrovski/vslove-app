@@ -29,7 +29,7 @@ export function createCheerButton({state, compact=false, K, sent, full, name, fl
   return b;
 }
 
-export function createEncouragementService({KIND,lsGet,lsSet,O,F,db,fLit,fProfileReadToday,getProfile,setProfile,getRef,getMe,myName,myPhoto}){
+export function createEncouragementService({KIND,lsGet,lsSet,O,F,db,fLit,fProfileReadToday,getProfile,setProfile,getRef,getMe,myName,myPhoto,syncReading}){
   const sentMap = (kind) => { try { return JSON.parse(lsGet(KIND[kind].key) || "{}"); } catch (e) { return {}; } };
   // кому я отправил сегодня: этот браузер + профиль (чтобы лимит работал на всех устройствах)
   function sentTodaySet(kind) {
@@ -53,68 +53,66 @@ export function createEncouragementService({KIND,lsGet,lsSet,O,F,db,fLit,fProfil
   // звать почитать вместе: я сегодня ещё не начинал читать, и друг тоже
   const canInvite = (d) => !readAnyToday(O().summary()) && !readAnyToday(d);
 
-  async function sendMsg(uid, i, kind) {
-    const K = KIND[kind], day = O().today();
-    const data = { from: getMe().uid, name: String(myName() || "Друг").slice(0, 60), photo: myPhoto(), msg: i, day, at: F.serverTimestamp() };
-    if (kind !== "cheer") data.kind = kind;
-    const suffix = { invite: "_inv", conf: "_conf", confjoin: "_cjoin" }[kind] || "";
+  // A dismissed sheet can be opened again while Firestore is still writing.
+  const pending = new Set();
+  async function sendMsg(uid, i, kind, report = message => O().toast(message)) {
+    const K = KIND[kind], day = O().today(), from = getMe()?.uid;
+    const fail = message => { report(message); return false; };
+    if (!from) return fail("Войдите в приложение ещё раз.");
+    const key = from + "/" + kind;
+    if (pending.has(key)) return fail("Предыдущее сообщение ещё отправляется.");
+    if (sentToday(uid, kind)) return fail(K.again);
+    if (!left(kind)) return fail(K.full);
+    pending.add(key);
+    let timer;
     try {
       if (kind === "cheer") {
         const sender = getProfile();
-        if (sender?.privacy?.audience === "private" || sender?.privacy?.activity) {
-          O().toast(cheerHelp[sender.privacy.audience === "private" ? "private" : "activity"]); return false;
+        if (sender?.privacy?.audience === "private") return fail(cheerHelp.private);
+        if (sender?.privacy?.activity) return fail(cheerHelp.activity);
+        if (!litToday(O().summary())) return fail(cheerHelp.reading);
+        const read = (collection,id) => F.getDocFromServer(F.doc(db,collection,id));
+        const visible = !sender?.globeHide && sender?.privacy?.audience !== "friends";
+        // Only time out reads. A pending write can still succeed after reconnecting.
+        const [peer, globe, mine] = await Promise.race([
+          Promise.all([read("profiles",uid),read("globe",uid),visible ? read("globe",from) : null]),
+          new Promise((_,reject) => {timer=setTimeout(()=>reject(new Error("Reading check timed out")),12000)})
+        ]);
+        clearTimeout(timer);
+        if (!peer?.exists()) return fail("Не удалось проверить чтение друга.");
+        const friend = peer.data();
+        if (friend.privacy?.audience === "private" || friend.privacy?.activity)
+          return fail("Воодушевление для этого друга недоступно.");
+        if (fLit(friend,day) || (globe?.exists() && fProfileReadToday(friend,day,globe.data())))
+          return fail("Друг сегодня уже прочитал — воодушевление не требуется.");
+        if (getMe()?.uid !== from || day !== O().today() || !litToday(O().summary()))
+          return fail("Данные изменились. Откройте список друзей заново.");
+        // Rules check both sender markers before accepting the inbox document.
+        if (getProfile()?.flameDay !== day || (visible && mine?.data()?.lit !== day)) {
+          if (!await syncReading()) return fail("Не удалось синхронизировать ваше чтение. Попробуйте ещё раз.");
         }
-        const s = O().summary();
-        if (!litToday(s)) { O().toast("Сначала прочитайте сегодняшний отрывок"); return false; }
-        // A friend's cached profile can be hours old. Never send a cheer
-        // without checking the recipient's latest reading on the server.
-        let peer;
-        try {
-          const peerRef = F.doc(db, "profiles", uid);
-          peer = await (F.getDocFromServer ? F.getDocFromServer(peerRef) : F.getDoc(peerRef));
-        } catch (e) {
-          console.warn("Could not check friend's reading status", e);
-          O().toast("Не удалось проверить чтение друга. Проверьте интернет.");
-          return false;
-        }
-        if (!peer || !peer.exists()) {
-          O().toast("Не удалось проверить чтение друга.");
-          return false;
-        }
-        if (peer.data().privacy?.audience === "private" || peer.data().privacy?.activity) {
-          O().toast("Воодушевление для этого друга недоступно."); return false;
-        }
-        if (litToday(peer.data())) {
-          O().toast("Друг сегодня уже прочитал — воодушевление не требуется.");
-          return false;
-        }
-        // A separate globe write can arrive before the profile summary.
-        // Verify the current public flame server-side to avoid bothering readers.
-        let globe;
-        try {
-          const ref = F.doc(db, "globe", uid);
-          globe = await (F.getDocFromServer ? F.getDocFromServer(ref) : F.getDoc(ref));
-        } catch (e) {
-          console.warn("Could not verify friend's globe", e);
-          O().toast("Не удалось проверить чтение друга. Попробуйте позже.");
-          return false;
-        }
-        if (globe && globe.exists() && fProfileReadToday(peer.data(), day, globe.data())) {
-          O().toast("Друг сегодня уже прочитал — воодушевление не требуется.");
-          return false;
-        }
-        // The normal reading sync owns the globe and full profile.
-        await F.setDoc(getRef(), { flameDay: day }, { merge: true });
       }
-      await F.setDoc(F.doc(db, "cheers", uid, "inbox", getMe().uid + "_" + day + suffix), data);
-      markSent(uid, kind); O().toast(K.sent); return true;
+      if (getMe()?.uid !== from || day !== O().today()) return fail("Откройте список друзей заново.");
+      if (sentToday(uid,kind)) return fail(K.again);
+      if (!left(kind)) return fail(K.full);
+      const data = {from,name:String(myName() || "Друг").slice(0,60),photo:myPhoto(),msg:i,day,at:F.serverTimestamp()};
+      if (kind !== "cheer") data.kind = kind;
+      const suffix = {invite:"_inv",conf:"_conf",confjoin:"_cjoin"}[kind] || "";
+      await F.setDoc(F.doc(db,"cheers",uid,"inbox",from+"_"+day+suffix),data);
+      if (getMe()?.uid === from && O().today() === day) {
+        markSent(uid,kind);
+        O().toast(K.sent);
+      }
+      return true;
     } catch (e) {
-      console.warn(e);
-      if (e && e.code === "permission-denied") { O().toast("Отправка не подтверждена сервером."); return false; }
-      O().toast("Не удалось отправить: " + (e && e.code ? e.code : "ошибка приложения")); return false;
+      console.warn("Message failed", e);
+      if (e?.code === "permission-denied") return fail("Сервер отклонил отправку. Обновите список друзей и проверьте, не отправляли ли вы сообщение сегодня.");
+      return fail("Не удалось отправить. Проверьте подключение и выберите фразу ещё раз.");
+    } finally {
+      clearTimeout(timer);
+      pending.delete(key);
     }
   }
-
 
 return {sentTodaySet,sentToday,left,markSent,litToday,readAnyToday,canCheer,canInvite,sendMsg};
 }
