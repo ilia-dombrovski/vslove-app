@@ -151,21 +151,26 @@
     equal(element("#celebrate").hidden, true);
   });
 
-  await run("Большое пламя зависит только от выбранного главного расписания", () => {
+  await run("Большое пламя зависит только от выбранного главного расписания", async () => {
     const id="test-main-flame";
     const name="Дополнительное чтение";
     window.ogPlanAdd({id,name,books:["Ин."],start:app.today(),by:"chapters",amount:1});
     const flame=()=>{const f=element("#heroFlame");return f.classList.contains("off")?0:f.classList.contains("half")?1:2};
-    equal(flame(),0);
-    window.ogPlanMark(id);
     equal(flame(),0);equal(app.summary().heroFlameDay,"");
-    equal(app.summary().streak,1);
+    const {createEncouragementService}=await import("../src/encouragement-service.js");
+    const {fLit,fProfileReadToday}=await import("../src/friend-progress.js");
+    const cheer=createEncouragementService({O:()=>app,fLit,fProfileReadToday});
+    const unread={heroFlameDay:""},read={heroFlameDay:app.today()};
+    equal(cheer.canCheer(unread),false);
+    window.ogPlanMark(id);
+    equal(flame(),0);equal(app.summary().heroFlameDay,app.today());
+    equal(app.summary().streak,1);equal(cheer.canCheer(unread),true);equal(cheer.canCheer(read),false);
     mark(1);equal(flame(),1);
     mark(2);equal(flame(),2);
     window.ogPlanUndo(id);equal(flame(),2);
     equal(element("#heroSub").textContent,"");
     window.ogSetPage("plan");chooseMain(name);
-    equal(flame(),0);equal(app.summary().heroFlameDay,"");
+    equal(flame(),0);equal(app.summary().heroFlameDay,app.today());
     window.ogSetPage("home");
     window.ogPlanMark(id);equal(flame(),2);
     equal(app.summary().heroFlameDay,app.today());
@@ -173,7 +178,7 @@
     window.ogSetPage("plan");chooseMain("Церковь");
     equal(flame(),2);
     window.ogSetPage("home");
-    window.ogChurchUndo();equal(flame(),0);
+    window.ogChurchUndo();equal(flame(),0);equal(app.summary().heroFlameDay,"");equal(cheer.canCheer(unread),false);
   });
   await run("Главное расписание зажигает пламя полностью при непрочитанном дополнительном", () => {
     window.ogPlanAdd({id:"unread-extra",name:"Дополнительное",books:["Ин."],start:app.today(),by:"chapters",amount:1});
