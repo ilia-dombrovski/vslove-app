@@ -84,7 +84,7 @@ function save(){
   return p;
 }
 
-const {bibleReadDates,datesOf,keyHasPart,activeKeys,bothSet,repaidDays,rememberRepairs,streakGap,withFrozen,streakOf,anySet,streak,planIdx,readBy,freezesNow,coveredDay,applyFreezes,level,REPAIR_WIN,REPAIR_MAX}=window.OgonekReadingProgress.create({getState:()=>state,KEYS,DAYS,WD,PLAN_START,today,add,dayNo,isOffDay,part,dueBy,todayP,save,primaryBible:!SCHED.ms,getMainPlan:mainRecoveryPlan});
+const {bibleReadDates,datesOf,keyHasPart,activeKeys,bothSet,repaidDays,streakGap,withFrozen,streakOf,anySet,streak,planIdx,readBy,freezesNow,coveredDay,applyFreezes,level,REPAIR_WIN,REPAIR_MAX}=window.OgonekReadingProgress.create({getState:()=>state,KEYS,DAYS,WD,PLAN_START,today,add,dayNo,isOffDay,part,dueBy,todayP,save,primaryBible:!SCHED.ms,getMainPlan:mainRecoveryPlan});
 
 /* (awards are defined after the reaction helpers below) */
 
@@ -1960,7 +1960,7 @@ $("freezeChip").addEventListener("click",()=>toast("Дни в запасе со�
     // 6. что значат цифры
     d=sec("Что значат цифры и значки");
     const ul=el("ul","gkeys");
-    [[fl(false)+"","<b>Серия — дней подряд.</b> Каждый день, когда вы прочитали хотя бы один отрывок, пламя горит и серия растёт. Прочитали оба завета — огонь горит в полную силу. Пропустили день — пламя тлеет: в течение 7 дней с первого пропуска дочитайте отрывки за пропущенные дни. Достаточно догнать один из Заветов за весь пропуск. Если пропущено больше 7 дней подряд или срок прошёл — серия начинается заново, рекорд сохраняется."],
+    [[fl(false)+"","<b>Серия — дней подряд.</b> Каждый день, когда вы прочитали хотя бы один отрывок, пламя горит и серия растёт. Прочитали оба завета — огонь горит в полную силу. Пропустили день — пламя тлеет: в течение 7 дней после каждого пропуска прочитайте один дополнительный отрывок за этот день. Например, два отрывка Нового Завета за день закроют один пропуск. Если пропущено больше 7 дней подряд или срок прошёл — серия начинается заново, рекорд сохраняется."],
      [fl(true),"<b>Маленькое пламя</b> — сегодня прочитан один завет из двух. Серия уже засчитана, но можно дочитать и второй."],
      ['<span style="color:var(--ok)">+2</span>',"<b>Опережение.</b> НЗ и ВЗ — на сколько дней вы впереди плана (зелёным) или позади (красным). «По плану» — вы идёте точно в график."],
      [DAY_ICON,"<b>Дни в запасе.</b> Читайте оба Завета с опережением. Каждый день в запасе поможет сохранить серию при пропуске."],
@@ -4904,10 +4904,9 @@ function repairInfo(){
   const ok=gap.every(d=>{const i=planIdx(d);return i>=0&&KEYS.every(k=>readSet(k).has(Math.min(i,DAYS-1)))});
   return {gap:gap.reverse(),before,ok,auto};
 }
-/* 3) Пропустили вчера — серия возвращается сама, как только вчерашний отрывок прочитан (через «Догнать»).
-   Без кнопки и без ограничения «раз в 30 дней». «Отпущенный» отрывок не считается прочитанным. */
+/* Дополнительные отрывки закрывают пропуски автоматически. */
 function autoRepair(){
-  const hadLegacy=Array.isArray(state.repairLegacy),n=repaidDays().size,was=state.repN||0,changed=rememberRepairs();if(n===was){if(changed||(!hadLegacy&&state.repairLegacy?.length))save();return false;}
+  const n=repaidDays().size,was=state.repN||0;if(n===was)return false;
   state.repN=n;if(n>was){const st=streak();state.best=Math.max(state.best||0,st);
     const g=streakGap();if(!g||!g.ok)setTimeout(()=>{toast("Пропуск закрыт — серия снова "+st+" "+plural(st,"день","дня","дней")+" подряд!")},400)}
   save();return false;
@@ -4929,7 +4928,7 @@ function renderRepair(){
   const days=n===1?fmt(g.gap[0]):fmt(g.gap[0])+" – "+fmt(g.gap[n-1]);
   const dueTxt=g.due===today()?"конца дня":parse(g.due).toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"long"});
   const tx=el("div","srtx");tx.append(el("b",null,"Пламя тлеет · пропущено: "+days),
-    el("span",null,"Восстановлено дней: "+g.closed+" из "+n+". Осталось: "+need+". До "+dueTxt+" дочитайте главное расписание за эти даты. Если читаете оба Завета, достаточно догнать один и тот же Завет за все пропущенные дни."));
+    el("span",null,"Восстановлено дней: "+g.closed+" из "+n+". Осталось: "+need+". До "+dueTxt+" прочитайте по одному дополнительному отрывку за каждый пропуск. Первый отрывок в каждом Завете за сегодня не считается дополнительным. Догонять всё расписание не нужно."));
   box.append(tx);
 }
 
