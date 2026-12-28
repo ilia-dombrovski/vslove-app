@@ -960,16 +960,17 @@ html[data-view=dark] .screen{box-shadow:0 0 0 1px #303956,0 14px 36px #06081777}
 .when .due{font-size:12px;color:var(--muted);white-space:nowrap}
 .screen .plans .info{flex:0 1 auto}
 .screen .plans .mark{touch-action:manipulation}
-.screen .plans .finished{display:flex;justify-content:center;align-items:center;color:var(--good-text);background:var(--good-soft);border-radius:50%;width:36px;height:36px}
 .screen .plans .caught .node:not(.here){background:var(--accent);border-color:var(--accent)}
 .screen.c .journey{padding-top:22px}
 .screen.c .journey .heading small{color:white}
 .screen.b .plans>.row,.screen.b .plans>.row.bible{min-height:100px}
 .screen .plans .row .info strong{overflow-wrap:anywhere}
-.screen .receipt{display:flex;gap:7px;align-items:center;justify-content:space-between;margin:5px 16px 3px;padding:0 11px;background:var(--good-soft);color:var(--good-text);border-radius:12px;font-size:13px;font-weight:540;min-height:40px}
-.receipt span{flex:1}
-.receipt svg{width:17px}
-.receipt button{font-weight:650;min-height:40px}
+.screen.b .plans>.row.done .mark[aria-pressed=true]{min-width:44px;width:44px}
+.screen .plans .mark[aria-pressed=true] svg{width:21px;height:21px}
+.screen .plans .confirmed{color:var(--good-text);font-size:12px;font-weight:600;line-height:1.35}
+.screen .plans .forward{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:36px;padding:0 10px;border-radius:10px;background:var(--blue-soft);color:var(--link-ink);font-weight:650;font-size:13px;align-self:flex-start}
+.screen .plans .forward svg{width:17px;height:17px}
+.screen .plans .forward:hover{box-shadow:0 0 0 1px currentColor}
 .screen .plans .when:hover .status{box-shadow:0 0 0 1px currentColor}
 .screen .parts .when{gap:4px}
 .screen .parts .due{font-size:11px}
@@ -978,7 +979,7 @@ html[data-view=dark] .screen{box-shadow:0 0 0 1px #303956,0 14px 36px #06081777}
 @container(max-width:375px){
  .screen .parts .due{display:none}
  .screen .plans .when{gap:4px}
- .screen .receipt{font-size:12px;margin-inline:10px;padding:0 8px;gap:5px}
+ .screen .plans .forward{font-size:12px;padding-inline:6px}
  .screen.b .plans>.row,.screen.b .plans>.row.bible{min-height:91px}
  .screen.b .plans .row .info strong{font-size:16px}
  .screen .heading small{font-size:12px}
@@ -1060,7 +1061,7 @@ catalog.books.forEach((book,b)=>book.m.forEach(([start,title],n)=>{
 }))
 const items=[...todaySlots,...chapters]
 const tracks=names.map((_,i)=>items.filter(x=>x.slot===i).sort((a,b)=>a.day-b.day))
-const wasRead=x=>x.day<0&&!(x.slot===0&&x.day===-1||x.slot===2&&x.day===-2)
+const wasRead=x=>x.day<0&&!(x.slot===0&&x.day===-1||x.slot===2&&[-3,-2].includes(x.day))
 const initialMarks=Object.fromEntries(chapters.map(x=>[x.id,wasRead(x)||x.slot===1&&x.day===1]))
 const hasRead=id=>id<4?state.done[id]:state.extra[id]
 const allToday=()=>state.done[0]||state.done[1]||chapters.some(x=>x.slot<2&&!wasRead(x)&&hasRead(x.id))
@@ -1079,8 +1080,21 @@ function pace(i){
  if(day===0)return {name,next,day,text:'Сегодня',style:'ontime'}
  return {name,next,day,text:day===1?'Завтра':'Впереди · '+(day-1),style:'ahead'}
 }
-function paceButton(i,p){
- const date=p.next&&(p.day<0||p.day>1)?dateString(p.day):''
+// Keep a just-read gap visible until the reader chooses to move on.
+function cardItem(i,p){
+ const held=items[state.held[i]]
+ if(held&&held.slot===i&&held.day<0&&hasRead(held.id)&&p.next&&held.day<p.day&&p.day<=0)return held
+ return p.next&&p.day<=0?p.next:todaySlots[i]
+}
+function paceButton(i,p,x){
+ if(hasRead(x.id)){
+  const label=x.day===0?'Сегодня':dateString(x.day)
+  const date=`<button class="when" data-go="date${i}" data-item="${x.id}" aria-label="${p.name}. ${label}. Открыть расписание"><span class="status ontime">${label}${icon('go')}</span></button>`
+  if(x.day===0)return '<div class="confirmed" role="status">Отрывок прочитан</div>'+date
+  const forward=p.day<0?p.text:'Сегодня'
+  return `<div class="confirmed" role="status">Прочитано · ${label}</div><button class="forward" data-go="forward${i}" aria-label="${forward}. Далее · ${p.next.text}">${forward}${icon('arrow')}</button>`
+ }
+ const date=p.day<0?dateString(p.day):''
  return `<button class="when" data-go="detail${i}" aria-label="${p.name}. ${p.text}. ${date} Открыть расписание"><span class="status ${p.style}">${p.text}${icon('go')}</span>${date?'<span class="due">'+date+'</span>':''}</button>`
 }
 function setRead(id,read){
@@ -1091,13 +1105,6 @@ function setRead(id,read){
  if(read&&x.question)state.latest=id
  save()
 }
-let lastMark=null
-function confirmation(){
- const x=items[lastMark]
- if(!x||!hasRead(x.id))return ''
- return `<div class="receipt" role="status">${icon('ok')}<span>${x.text}</span><button data-go="undo" aria-label="Отменить отметку · ${x.text}">Отменить</button></div>`
-}
-
 const calendars=[tracks[0].map((x,i)=>[x,tracks[1][i]].filter(Boolean)),tracks[2].map(x=>[x]),tracks[3].map(x=>[x])]
 for(let i=tracks[0].length;i<tracks[1].length;i++)calendars[0].push([tracks[1][i]])
 const months=calendars.map(groups=>{
@@ -1106,7 +1113,7 @@ const months=calendars.map(groups=>{
  return days
 })
 const shades=['#ffbe39','#f94568','#3db6ed']
-const getStart=()=>({play:true,extra:{...initialMarks},amended:{},done:[false,true,false,false],rubies:8,diamonds:2,solved:{},missed:Array.from({length:chapters.length+4},()=>[]),bought:[],ribbon:-1,picks:[],step:1,submitted:false})
+const getStart=()=>({play:true,held:{},extra:{...initialMarks},amended:{},done:[false,true,false,false],rubies:8,diamonds:2,solved:{},missed:Array.from({length:chapters.length+4},()=>[]),bought:[],ribbon:-1,picks:[],step:1,submitted:false})
 const state=getStart()
 const key='vslove-design-interactive-calendar-05'
 try{Object.assign(state,JSON.parse(sessionStorage.getItem(key)||'{}'))}catch{}
@@ -1208,7 +1215,7 @@ function ticket(){
 const concepts=[
  ['С первой строки','Нажмите на стих, чтобы открыть его на сайте. Прочитанное отметьте на главной.'],
  ['Путь','Нажмите на дату или статус, чтобы открыть это место в расписании. Галочки можно снять в любой момент.'],
- ['Ритм недели','В каждом расписании виден первый непрочитанный отрывок. Отметьте его, чтобы перейти к следующему.']
+ ['Ритм недели','Галочка остаётся на прочитанном отрывке. Стрелка ведёт к следующему. Будущие дни доступны в расписании.']
 ]
 function terrain(){
  return '<svg class="terrain" viewBox="0 0 380 160" preserveAspectRatio="none" aria-hidden="true">'+Array.from({length:18},(_,i)=>`<path d="M${130+i*12} -10 q10 35 64 37t47 39q-18 46 12 54t1 54" stroke="var(--highlight)" stroke-width=".8" opacity="${.13+i*.027}" fill="none" transform="translate(0 ${i*1.6})"/>`).join('')+'</svg>'
@@ -1234,19 +1241,22 @@ function mount([name,caption],k){
   return `<a class="info" ${link(x.id)} aria-label="${name}, ${x.slot<2?testaments[x.slot]:x.text}. Открыть на сайте в новой вкладке">${reverse?label+title:title+label}</a>`
  }
  function mark(i,x){
-  if(!x)return '<span class="finished">'+icon('ok')+'</span>'
-  const inside=k===1||k===0&&i>1?'<span>'+icon('ok')+'</span>':k===2?'Прочитал(а)':'Отметить'
-  return `<button class="mark" data-go="done${i}" data-item="${x.id}" aria-label="Отметить как прочитанное · ${x.text}" title="Отметить как прочитанное">${inside}</button>`
+  const read=hasRead(x.id)
+  const action=read?'Снять отметку':'Отметить как прочитанное'
+  const compact=k===1||k===0&&i>1
+  const inside=compact?'<span>'+icon('ok')+'</span>':read?icon('ok'):k===2?'Прочитал(а)':'Отметить'
+  return `<button class="mark" data-go="done${i}" data-item="${x.id}" aria-pressed="${read}" aria-label="${action} · ${x.text}" title="${action}">${inside}</button>`
  }
  function row(i,p,here){
-  const info=p.next?infoLink(p.next,k===1||i<2):'<strong>'+p.name+'</strong>'
+  const x=cardItem(i,p)
+  const info=infoLink(x,k===1||i<2)
   const node=k===1?'<span class="node '+(here?'here':'')+'"></span>':''
-  return `<div data-slot="${i}" class="row ${p.day>0||!p.next?'caught':''} ${i<2?'bible':''} ${i===1?'ot':''}">${node}<div class="timelineInfo">${info}${paceButton(i,p)}</div>${mark(i,p.next)}</div>`
+  return `<div data-slot="${i}" class="row ${hasRead(x.id)?'done':''} ${p.day>0||!p.next?'caught':''} ${i<2?'bible':''} ${i===1?'ot':''}">${node}<div class="timelineInfo">${info}${paceButton(i,p,x)}</div>${mark(i,x)}</div>`
  }
  function home(){
  const plans=tracks.map((_,i)=>pace(i))
  const n=plans.filter(p=>!p.next||p.day>0).length
- const next=plans.find(p=>p.next&&p.day<=0)?.next||plans.find(p=>p.next)?.next
+ const next=plans.find(p=>p.next&&p.day<=0)?.next
  const rows=plans.map((p,i)=>row(i,p,next?.slot===i))
  const progress=n===4?'На сегодня всё':'На сегодня · '+n+' из 4'
  const top=`<div class="top"><div class="brand">В Слове${state.play&&state.ribbon>=0?'<i class="ribbon" style="--rib:'+shades[state.ribbon]+'"></i>':''}</div><div class="series" aria-live="polite">${flame}${series()} дней</div>${state.play?'<button class="wallet" data-go="wallet" aria-label="Награды, рубинов '+state.rubies+'">'+gem()+state.rubies+'</button>':''}</div>`
@@ -1257,14 +1267,14 @@ function mount([name,caption],k){
  const quote=`<a class="quote" href="https://bible.recoveryversion.ru/matt/28/20" target="_blank" rel="noopener noreferrer"><span>И се, Я с вами <b>во все дни</b> до скончания века.</span><small>Матфея 28:20 ${icon('out')}</small></a>`
  const first=section(quote+group+rows[2]+rows[3])
  const route=`<div class="journey">${terrain()}${head(next?'Продолжить':'Готово',progress)}<span class="track">${plans.map((p,i)=>'<i class="'+(!p.next||p.day>0?'fill':next?.slot===i?'next':'')+'"></i>').join('')}</span></div>`
- const go=next?`<a class="cta" ${link(next.id)}>Открыть ${next.slot<2?next.text:next.text.split(' · ')[0].toLowerCase()} ${icon('out')}</a>`:cta('plan0','Расписание','calendar')
+ const go=next&&cardItem(next.slot,plans[next.slot])!==next?cta('forward'+next.slot,'Далее · '+next.text.split(' · ')[0]):next?`<a class="cta" ${link(next.id)}>Открыть ${next.slot<2?next.text:next.text.split(' · ')[0].toLowerCase()} ${icon('out')}</a>`:cta('plan0','Расписание','calendar')
  const second=route+section(rows.join(''))+'<div class="action">'+go+'</div>'
  const week='<button data-go="week" class="week" aria-label="График чтения, 14–20 декабря">'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map((d,i)=>{
  const lit=i<3||i===3&&allToday()
  return `<span>${d}<b class="${lit?'past':''} ${i===3?'today':''}">${lit?icon('ok'):14+i}</b></span>`
  }).join('')+'</button>'
  const third=section(week+head(next?'Продолжить':'Готово',progress)+rows.join(''))
- s.innerHTML=top+[first,second,third][k]+confirmation()+(state.play?ticket():"")+nav
+ s.innerHTML=top+[first,second,third][k]+(state.play?ticket():"")+nav
  }
  function sheet(title,body,sub=''){
  s.querySelector('.sheet')?.remove()
@@ -1437,7 +1447,7 @@ function mount([name,caption],k){
  }
  function checkCalendar(id){
  const x=items[id],top=s.querySelector('.schedule .list').scrollTop
- lastMark=null
+ if(x.day<=0)delete state.held[x.slot]
  setRead(id,!hasRead(id))
  for(const view of views)if(view.s!==s)view.sync(id)
  calendar(selection,x.day,top)
@@ -1450,11 +1460,12 @@ function mount([name,caption],k){
  const x=items[id]
  if(!x||!!hasRead(id)===read)return
  const from=views.map(v=>v.s.querySelector('.plans .node.here')?.getBoundingClientRect().top)
- lastMark=read?id:null
+ if(read&&x.day<0)state.held[x.slot]=id
+ else delete state.held[x.slot]
  setRead(id,read)
  views.forEach(v=>v.sync(id))
  const row=s.querySelector('[data-slot="'+x.slot+'"]')
- row.querySelector('a,button')?.focus({preventScroll:true})
+ row.querySelector('.forward,.mark')?.focus({preventScroll:true})
  if(read)views.forEach((v,j)=>v.react(x.slot,from[j]))
  }
 
@@ -1469,13 +1480,21 @@ function mount([name,caption],k){
  if(op==='now')calendar(selection,0)
  if(op==='resume')calendar(selection,+b.dataset.anchor)
  if(op.startsWith('tick'))checkCalendar(Number(op.slice(4)))
- if(op==='undo'&&lastMark!==null){recentSlot=-1;advance(lastMark,false)}
+ if(op.startsWith('date'))calendar(i<2?0:i-1,items[Number(b.dataset.item)].day)
+ if(op.startsWith('forward')){
+  delete state.held[i]
+  save()
+  for(const view of views)if(!view.s.querySelector('.schedule,.sheet'))view.home()
+  const row=s.querySelector('[data-slot="'+i+'"]')
+  row.querySelector('a').focus({preventScroll:true})
+  animate(row,[{opacity:.3,transform:'translateX(12px)'},{opacity:1,transform:'none'}],280)
+ }
  if(op.startsWith('done')){
  const id=Number(b.dataset.item)
- if(pace(i).next?.id===id&&!(e.detail>0&&i===recentSlot&&performance.now()-recentTap<400)){
+ if(cardItem(i,pace(i)).id===id&&!(e.detail>0&&i===recentSlot&&performance.now()-recentTap<400)){
   recentSlot=i
   recentTap=performance.now()
-  advance(id,true)
+  advance(id,!hasRead(id))
  }
  }
  if(op==='path')path()
