@@ -1001,6 +1001,32 @@ html[data-view=dark] .screen{box-shadow:0 0 0 1px #303956,0 14px 36px #06081777}
  .screen .plans .row .info .endWord{white-space:normal}
  .screen .plans .when .due{font-size:11px}
 }
+.pagePick{display:inline-flex;align-items:center;gap:3px;color:var(--link-ink);font:550 12px/1.2 Golos,sans-serif;min-height:32px;white-space:nowrap;margin-block:-5px}
+.pagePick svg,.planned .pagePick svg{height:14px;width:14px;margin:0;transform:rotate(90deg)}
+.pagePick b{font-weight:600;color:var(--good-text);border-left:1px solid var(--line);margin-left:2px;padding-left:5px}
+.pagePick:hover{text-decoration:underline}
+.bookRef{display:flex;flex-wrap:wrap;column-gap:6px;align-items:center;color:var(--muted);font:450 12px/1.35 Golos,sans-serif}
+.planned .bookTitle{flex:1;min-width:0}
+.planned .bookTitle a{min-height:0}
+.planned .pagePick{margin:0}
+.pageDialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:24px;padding:22px;width:min(350px,92vw);max-height:88dvh;box-shadow:0 12px 50px #08153633;margin-inline:0}
+.pageDialog::backdrop{background:#050e2459}
+.pageDialog h3{font:700 24px/1.15 var(--display);margin:6px 0}
+.pageDialog small{color:var(--muted);font-size:13px}
+.pageDialog .pageCount{display:flex;justify-content:space-between;align-items:center;margin:20px 0 10px;font-size:14px;font-weight:600}
+.pageGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:0 0 20px}
+.pageGrid button{position:relative;min-width:0;min-height:44px;background:var(--page);border:1px solid var(--line);border-radius:12px;font-size:15px;font-weight:550}
+.pageGrid button[aria-pressed=true]{color:var(--good-text);background:var(--good-soft);border-color:var(--good)}
+.pageGrid button[aria-pressed=true]::before{content:'✓';position:absolute;top:1px;right:4px;font-size:10px;font-weight:700}
+.pageDialog .cta{height:46px}
+.pageDialog .closePages{float:right;width:36px;height:36px;color:var(--muted);font-size:25px;margin:-8px -8px 0 6px}
+.series.cold svg{color:var(--muted)}
+.screen.c .series.cold svg{color:#d8e2fa}
+.series.cold svg path:first-child{fill:none;stroke:currentColor;stroke-width:1.8;transform:scale(.88);transform-origin:center}
+.series.cold svg path+path{fill:currentColor}
+.series svg{overflow:visible;transform-origin:50% 90%}
+.series span{display:inline-block}
+.screen .streakTrail{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:12;filter:drop-shadow(0 0 4px #ff9417)}
 </style>
 <main><header><h1>В Слове · Макеты</h1>
 <button id="reset" title="Начать заново" aria-label="Начать заново"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>Начать заново</button>
@@ -1044,9 +1070,9 @@ const testaments=['Новый Завет','Ветхий Завет']
 const names=[...testaments,'Жизнеизучение по Иоанну','Нормальная христианская жизнь']
 const bookNames={'Мф.':'Матфея','Исх.':'Исход','Мк.':'Марка','Лк.':'Луки','Ин.':'Иоанна','Быт.':'Бытие'}
 const dateString=(day,mode='short')=>new Date(Date.UTC(2026,11,17+day)).toLocaleDateString('ru-RU',{timeZone:'UTC',...({short:{day:'numeric',month:'short'},full:{day:'numeric',month:'long',year:'numeric'},month:{month:'long',year:'numeric'}}[mode])})
-const addItem=(day,slot,text,url,question,subtitle='')=>{
+const addItem=(day,slot,text,url,question,subtitle='',pages=null)=>{
  const id=day===0?slot:chapters.length+4
- const x={slot,day,text,url,question,id,subtitle}
+ const x={slot,day,text,url,question,id,subtitle,pages}
  if(day===0)todaySlots[slot]=x
  else chapters.push(x)
  urls[id]=url
@@ -1065,15 +1091,25 @@ catalog.bible.forEach((v,i)=>{
 catalog.books.forEach((book,b)=>book.m.forEach(([start,title],n)=>{
  const end=(book.m[n+1]?.[0]??book.last+1)-1
  const text=(b?'Глава ':'Сообщение ')+(n+1)+' · с. '+start+(end>start?'–'+end:'')
- addItem(n-(b?1:5),2+b,text,'https://ministrybooks.online/?mb='+book.id+'&part='+start,null,title)
+ addItem(n-(b?1:5),2+b,text,'https://ministrybooks.online/?mb='+book.id+'&part='+start,null,title,Array.from({length:end-start+1},(_,i)=>start+i))
 }))
 const items=[...todaySlots,...chapters]
 const tracks=names.map((_,i)=>items.filter(x=>x.slot===i).sort((a,b)=>a.day-b.day))
 const wasRead=x=>x.day<0&&!(x.slot===0&&x.day===-1||x.slot===2&&[-3,-2].includes(x.day))
 const initialMarks=Object.fromEntries(chapters.map(x=>[x.id,wasRead(x)||x.slot===1&&x.day===1]))
 const hasRead=id=>id<4?state.done[id]:state.extra[id]
-const allToday=()=>state.done[0]||state.done[1]||chapters.some(x=>x.slot<2&&!wasRead(x)&&hasRead(x.id))
-const link=i=>'href="'+urls[i]+'" target="_blank" rel="noopener noreferrer"'
+const bibleComplete=()=>tracks.slice(0,2).every(track=>track.every(x=>x.day>0||hasRead(x.id)))
+function link(i){
+ const x=items[i],partial=state.pages[i]
+ const page=partial&&x.pages.find(n=>!partial.includes(n))
+ const url=page?urls[i].replace(/part=\d+/,'part='+page):urls[i]
+ return 'href="'+url+'" target="_blank" rel="noopener noreferrer"'
+}
+function pagePick(x){
+ const count=state.pages[x.id]?.length||0
+ const progress=count?'<b>'+count+'/'+x.pages.length+'</b>':''
+ return `<button class="pagePick" data-go="pages${x.id}" aria-label="Отметить страницы · ${x.text}">${x.text.split(' · ')[1]} ${progress}${icon('go')}</button>`
+}
 // A gap through today takes priority. Count actual future marks, even if not consecutive.
 function pace(i){
  const track=tracks[i]
@@ -1103,6 +1139,7 @@ function paceButton(i,p,x){
 }
 function setRead(id,read){
  const x=items[id]
+ if(x.pages)delete state.pages[id]
  if(id<4)state.done[id]=read
  else state.extra[id]=read
  if(x.day<0)state.amended[id]=true
@@ -1117,7 +1154,7 @@ const months=calendars.map(groups=>{
  return days
 })
 const shades=['#ffbe39','#f94568','#3db6ed']
-const getStart=()=>({play:true,held:{},extra:{...initialMarks},amended:{},done:[false,true,false,false],rubies:8,diamonds:2,solved:{},missed:Array.from({length:chapters.length+4},()=>[]),bought:[],ribbon:-1,picks:[],step:1,submitted:false})
+const getStart=()=>({play:true,pages:{},held:{},extra:{...initialMarks},amended:{},done:[false,true,false,false],rubies:8,diamonds:2,solved:{},missed:Array.from({length:chapters.length+4},()=>[]),bought:[],ribbon:-1,picks:[],step:1,submitted:false})
 const state=getStart()
 const key='vslove-design-interactive-calendar-05'
 try{Object.assign(state,JSON.parse(sessionStorage.getItem(key)||'{}'))}catch{}
@@ -1219,7 +1256,7 @@ function ticket(){
 const concepts=[
  ['С первой строки','Нажмите на стих, чтобы открыть его на сайте. Прочитанное отметьте на главной.'],
  ['Путь','Нажмите на дату или статус, чтобы открыть это место в расписании. Галочки можно снять в любой момент.'],
- ['Ритм недели','Галочка остаётся на прочитанном отрывке. Чтобы перейти к следующему, нажмите на стрелку или смахните карточку влево.']
+ ['Ритм недели','Нажмите на диапазон страниц, чтобы отметить часть главы. После чтения смахните карточку влево или нажмите на стрелку.']
 ]
 function terrain(){
  return '<svg class="terrain" viewBox="0 0 380 160" preserveAspectRatio="none" aria-hidden="true">'+Array.from({length:18},(_,i)=>`<path d="M${130+i*12} -10 q10 35 64 37t47 39q-18 46 12 54t1 54" stroke="var(--highlight)" stroke-width=".8" opacity="${.13+i*.027}" fill="none" transform="translate(0 ${i*1.6})"/>`).join('')+'</svg>'
@@ -1235,13 +1272,18 @@ function mount([name,caption],k){
  tab.onclick=()=>selectLayout(index)
  main.querySelector('.layouts').append(tab)
  const total=()=>done.filter(Boolean).length
- const series=()=>16+Number(allToday())
+ let pendingFlame=null
  const cta=(op,label,g='arrow')=>`<button class="cta" data-go="${op}">${label} ${icon(g)}</button>`
 
- function infoLink(x,reverse=false){
+ function infoLink(x,reverse=false,editable=false){
   const label='<small>'+(x.slot<2?testaments[x.slot]:x.text)+'</small>'
   const name=x.slot<2?x.text:names[x.slot]
   const title='<strong>'+name.replace(/(\S+)$/, '<span class="endWord">$1'+icon('out')+'</span>')+'</strong>'
+  if(editable&&x.pages){
+   const ref='<div class="bookRef">'+x.text.split(' · ')[0]+pagePick(x)+'</div>'
+   const book='<a class="info" '+link(x.id)+'>'+title+'</a>'
+   return reverse?ref+book:book+ref
+  }
   return `<a class="info" ${link(x.id)} aria-label="${name}, ${x.slot<2?testaments[x.slot]:x.text}. Открыть на сайте в новой вкладке">${reverse?label+title:title+label}</a>`
  }
  function mark(i,x){
@@ -1253,19 +1295,20 @@ function mount([name,caption],k){
  }
  function row(i,p,here){
   const x=cardItem(i,p)
-  const info=infoLink(x,k===1||i<2)
+  const info=infoLink(x,k===1||i<2,true)
   const label=p.text+'. Далее · '+p.item.text
   const actions=x===p.item?mark(i,x):`<div class="stepActions">${mark(i,x)}<button class="forward" data-go="forward${i}" title="${label}" aria-label="${label}">${icon('go')}</button></div>`
   const node=k===1?'<span class="node '+(here?'here':'')+'"></span>':''
   return `<div data-slot="${i}" class="row ${hasRead(x.id)?'done':''} ${!p.next?'caught':''} ${i<2?'bible':''} ${i===1?'ot':''}">${node}<div class="timelineInfo">${info}${paceButton(i,p,x)}</div>${actions}</div>`
  }
  function home(){
+ const litToday=bibleComplete()
  const plans=tracks.map((_,i)=>pace(i))
  const n=plans.filter(p=>!p.next).length
  const next=plans.find(p=>p.next)?.next
  const rows=plans.map((p,i)=>row(i,p,next?.slot===i))
  const progress=n===4?'На сегодня всё':'На сегодня · '+n+' из 4'
- const top=`<div class="top"><div class="brand">В Слове${state.play&&state.ribbon>=0?'<i class="ribbon" style="--rib:'+shades[state.ribbon]+'"></i>':''}</div><div class="series" aria-live="polite">${flame}${series()} дней</div>${state.play?'<button class="wallet" data-go="wallet" aria-label="Награды, рубинов '+state.rubies+'">'+gem()+state.rubies+'</button>':''}</div>`
+ const top=`<div class="top"><div class="brand">В Слове${state.play&&state.ribbon>=0?'<i class="ribbon" style="--rib:'+shades[state.ribbon]+'"></i>':''}</div><div class="series ${litToday?'lit':'cold'}" aria-live="polite" title="${litToday?'Библия прочитана по сегодняшний день':'Прочитайте оба Завета по сегодняшний день'}">${flame}<span>${litToday?17:16} дней</span></div>${state.play?'<button class="wallet" data-go="wallet" aria-label="Награды, рубинов '+state.rubies+'">'+gem()+state.rubies+'</button>':''}</div>`
  const nav='<nav>'+['Чтение','Расписание','Путь','Друзья','Профиль'].map((name,i)=>`<button data-go="${['home','plan0','path','friends','profile'][i]}">${icon(['book','calendar','road','people','user'][i])}${name}</button>`).join('')+'</nav>'
  const head=(title,sub)=>`<div class="heading">${title}<small aria-live="polite">${sub}</small></div>`
  const section=x=>'<div class="plans">'+x+'</div>'
@@ -1276,11 +1319,34 @@ function mount([name,caption],k){
  const go=next&&cardItem(next.slot,plans[next.slot])!==next?cta('forward'+next.slot,'Далее · '+next.text.split(' · ')[0]):next?`<a class="cta" ${link(next.id)}>Открыть ${next.slot<2?next.text:next.text.split(' · ')[0].toLowerCase()} ${icon('out')}</a>`:cta('plan0','Расписание','calendar')
  const second=route+section(rows.join(''))+'<div class="action">'+go+'</div>'
  const week='<button data-go="week" class="week" aria-label="График чтения, 14–20 декабря">'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map((d,i)=>{
- const lit=i<3||i===3&&allToday()
+ const lit=i<3||i===3&&litToday
  return `<span>${d}<b class="${lit?'past':''} ${i===3?'today':''}">${lit?icon('ok'):14+i}</b></span>`
  }).join('')+'</button>'
  const third=section(week+head(next?'Продолжить':'Готово',progress)+rows.join(''))
  s.innerHTML=top+[first,second,third][k]+(state.play?ticket():"")+nav
+ if(pendingFlame!==null&&litToday&&motion()&&s.offsetWidth)ignite(pendingFlame)
+ pendingFlame=null
+ }
+ function ignite(slot){
+ const start=s.querySelector('[data-go="done'+slot+'"]').getBoundingClientRect()
+ const fire=s.querySelector('.series svg'),end=fire.getBoundingClientRect(),box=s.getBoundingClientRect()
+ const x=start.left+start.width/2-box.left,y=start.top+start.height/2-box.top
+ const u=end.left+end.width/2-box.left,v=end.top+end.height/2-box.top
+ const bend=Math.min(box.width-12,Math.max(x,u)+48)
+ const path=`M ${x} ${y} C ${bend} ${y-50} ${bend} ${v+36} ${u} ${v}`
+ s.insertAdjacentHTML('beforeend',`<svg class="streakTrail" aria-hidden="true"><path d="${path}" pathLength="100" fill="none" stroke="#ff9826" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="31 110"/><circle r="4" fill="#ffda59"/></svg>`)
+ const trail=s.lastElementChild,dot=trail.querySelector('circle')
+ dot.style.offsetPath='path("'+path+'")'
+ animate(dot,[{offsetDistance:'0%'},{offsetDistance:'100%'}],630)
+ animate(trail.firstElementChild,[{strokeDashoffset:31},{strokeDashoffset:-69}],630)
+ animate(trail,[{opacity:1},{opacity:0}],160,610).finished.then(()=>trail.remove())
+ animate(fire,[{filter:'grayscale(1)',opacity:.45,transform:'scale(.88)'},{filter:'drop-shadow(0 0 6px #ff9627)',opacity:1,transform:'scale(1.75)',offset:.42},{transform:'scale(1)'}],610,540)
+ const count=s.querySelector('.series span')
+ count.textContent='16 дней'
+ animate(count,[{transform:'translateY(0)'},{opacity:0,transform:'translateY(-5px)'}],120,510).finished.then(()=>{
+  count.textContent='17 дней'
+  animate(count,[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'scale(1.18)'},{transform:'none'}],380)
+ })
  }
  function sheet(title,body,sub=''){
  s.querySelector('.sheet')?.remove()
@@ -1309,7 +1375,7 @@ function mount([name,caption],k){
  }
  if(k===2){
  animate(s.querySelectorAll('.plans .row')[i],[{transform:'translateY(3px)'},{transform:'translateY(-3px)'},{transform:'none'}],430)
- if(i<2)animate(s.querySelector('.week .today'),[{transform:'rotateY(-180deg)'},{transform:'rotateY(0deg)'}],720)
+ if(i<2&&bibleComplete())animate(s.querySelector('.week .today'),[{transform:'rotateY(-180deg)'},{transform:'rotateY(0deg)'}],720)
  }
  if(i<2)animate(s.querySelector('.quest'),[{opacity:.4,transform:'translateY(10px)'},{opacity:1,transform:'none'}],460)
  }
@@ -1388,8 +1454,9 @@ function mount([name,caption],k){
  let selection=0
  function planRow(x){
  const read=hasRead(x.id)
- const title=x.slot<2?catalog.bible[x.day-prevDate][2*x.slot]+' '+catalog.bible[x.day-prevDate][2*x.slot+1]:x.text
- return `<div class="planned"><a ${link(x.id)} aria-label="${x.text}. Открыть на сайте"><strong>${title}${icon('out')}</strong><small>${x.slot<2?testaments[x.slot]:x.subtitle}</small></a><button class="tick" aria-pressed="${read}" aria-label="${read?'Снять отметку':'Отметить'} · ${x.text}" data-go="tick${x.id}"><i>${icon('ok')}</i></button></div>`
+ const title=x.slot<2?catalog.bible[x.day-prevDate][2*x.slot]+' '+catalog.bible[x.day-prevDate][2*x.slot+1]:x.text.split(' · ')[0]
+ const entry=`<a ${link(x.id)} aria-label="${x.text}. Открыть на сайте"><strong>${title}${icon('out')}</strong><small>${x.slot<2?testaments[x.slot]:x.subtitle}</small></a>`
+ return `<div class="planned">${x.pages?'<div class="bookTitle">'+entry+pagePick(x)+'</div>':entry}<button class="tick" aria-pressed="${read}" aria-label="${read?'Снять отметку':'Отметить'} · ${x.text}" data-go="tick${x.id}"><i>${icon('ok')}</i></button></div>`
  }
  function planDay(group){
  const d=group[0].day,active=d===0,missed=d<0&&group.some(x=>!hasRead(x.id))
@@ -1451,10 +1518,62 @@ function mount([name,caption],k){
  resume.dataset.anchor=firstGap?.[0].day??groups[0][0].day
  if(!same)panel.querySelector('.tools button').focus({preventScroll:true})
  }
+ function choosePages(x){
+ const picked=new Set(hasRead(x.id)?x.pages:state.pages[x.id])
+ const dialog=document.createElement('dialog')
+ dialog.className='pageDialog'
+ dialog.setAttribute('aria-label','Отметить страницы')
+ dialog.innerHTML=`<button class="closePages" aria-label="Отмена">×</button><small>${names[x.slot]}</small>
+ <h3>${x.text.split(' · ')[0]}</h3><small>${x.subtitle}</small>
+ <div class="pageCount">Страницы <span aria-live="polite"></span></div>
+ <div class="pageGrid">${x.pages.map(n=>`<button data-page="${n}" aria-pressed="${picked.has(n)}">${n}</button>`).join('')}</div>
+ <button class="cta">Готово</button>`
+ const count=()=>dialog.querySelector('.pageCount span').textContent=picked.size+' из '+x.pages.length
+ count()
+ dialog.onclick=e=>{
+  e.stopPropagation()
+  const b=e.target.closest('button')
+  if(!b)return
+  if(b.hasAttribute('data-page')){
+   const n=Number(b.dataset.page)
+   if(picked.has(n))picked.delete(n)
+   else picked.add(n)
+   b.setAttribute('aria-pressed',picked.has(n))
+   count()
+   return
+  }
+  dialog.close()
+  if(!b.classList.contains('cta'))return
+  const full=picked.size===x.pages.length
+  if(full!==!!hasRead(x.id)){
+   if(s.querySelector('.schedule'))checkCalendar(x.id)
+   else advance(x.id,full)
+  }
+  if(!full){
+   if(picked.size)state.pages[x.id]=[...picked]
+   else delete state.pages[x.id]
+   save()
+   views.forEach(v=>v.sync(x.id))
+  }
+  const origin=s.querySelector('.schedule')||s.querySelector('.plans')
+  origin.querySelector('[data-go="pages'+x.id+'"]')?.focus({preventScroll:true})
+ }
+ dialog.onclose=()=>dialog.remove()
+ s.append(dialog)
+ dialog.showModal()
+ const rect=s.getBoundingClientRect()
+ dialog.style.left=Math.max(0,Math.min(innerWidth-dialog.offsetWidth,rect.left+(rect.width-dialog.offsetWidth)/2))+'px'
+ animate(dialog,[{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],190)
+ }
+ function record(id,read){
+ const before=bibleComplete()
+ setRead(id,read)
+ if(!before&&bibleComplete()&&motion())views.forEach(v=>v.igniteOnHome(items[id].slot))
+ }
  function checkCalendar(id){
  const x=items[id],top=s.querySelector('.schedule .list').scrollTop
  if(x.day<=0)delete state.held[x.slot]
- setRead(id,!hasRead(id))
+ record(id,!hasRead(id))
  for(const view of views)if(view.s!==s)view.sync(id)
  calendar(selection,x.day,top)
  const tick=s.querySelector('[data-go="tick'+id+'"]')
@@ -1468,7 +1587,7 @@ function mount([name,caption],k){
  const from=views.map(v=>v.s.querySelector('.plans .node.here')?.getBoundingClientRect().top)
  if(read&&x.day<0)state.held[x.slot]=id
  else delete state.held[x.slot]
- setRead(id,read)
+ record(id,read)
  views.forEach(v=>v.sync(id))
  const row=s.querySelector('[data-slot="'+x.slot+'"]')
  const focusTarget=row.querySelector('.forward')||row.querySelector('.mark')
@@ -1505,6 +1624,7 @@ function mount([name,caption],k){
  if(op.startsWith('detail'))calendar(i<2?0:i-1,pace(i).item.day)
  if(op==='now')calendar(selection,0)
  if(op==='resume')calendar(selection,+b.dataset.anchor)
+ if(op.startsWith('pages'))choosePages(items[Number(op.slice(5))])
  if(op.startsWith('tick'))checkCalendar(Number(op.slice(4)))
  if(op.startsWith('forward')){
   delete state.held[i]
@@ -1541,7 +1661,7 @@ function mount([name,caption],k){
  if(op==='encourage'){b.textContent='Готово';b.disabled=true}
  if(op==='profile')sheet('Профиль','<button class="row" data-go="settings"><span class="info"><strong>Настройки</strong><small>'+(state.play?'Интерактивный':'Классический')+' режим</small></span>'+icon('go')+'</button>'+(state.play?'<button class="row" data-go="wallet"><span class="info"><strong>Награды</strong></span><span class="currency">'+gem()+state.rubies+' '+gem(true)+state.diamonds+'</span>'+icon('go')+'</button>':'')+'<h3>Мои расписания</h3>'+['Библия за 2 года',names[2],names[3]].map((title,i)=>`<div class="heading">${title}</div><p>${['День 81 из 730','Сообщение 6','Глава 2'][i]}</p>`).join('')+cta('path','Путь','road'))
  }
- views.push({home,s,react,sync(id){
+ views.push({home,s,react,igniteOnHome(slot){pendingFlame=slot},sync(id){
  const list=s.querySelector('.schedule .list')
  if(!list){home();return}
  const x=items[id]
