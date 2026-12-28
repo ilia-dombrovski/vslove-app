@@ -54,7 +54,7 @@ function recovery(){
   paid.forEach(d=>base.add(d));
   if(primaryBible)(s.frzDays||[]).forEach(d=>base.add(d));
   if(primaryBible&&WD){for(let d=PLAN_START;d<=t;d=add(d,1))if(isOffDay(d))base.add(d)}
-  const done=new Map(),required=new Set();
+  const done=new Map();
   if(plan){
     const marks={};
     for(const k of plan.keys){
@@ -65,9 +65,9 @@ function recovery(){
     for(let p=0;p<plan.length;p++){
       const d=plan.dates?.[p]||add(plan.start,p);if(d>t)break;
       const ks=plan.keys.filter(k=>plan.hasPart(k,p));if(!ks.length)continue;
-      required.add(d);
+      done.set(d,new Map(ks.map(k=>[k,marks[k].get(p)])));
       if(ks.every(k=>marks[k].has(p))){
-        const when=ks.map(k=>marks[k].get(p)).sort().pop();done.set(d,when);
+        const when=ks.map(k=>marks[k].get(p)).sort().pop();
         if(when<=d){advance.add(d);base.add(d)}
       }
     }
@@ -77,8 +77,20 @@ function recovery(){
     for(let d=first;d<t;){
       if(base.has(d)){d=add(d,1);continue}
       const gap=[];while(d<t&&!base.has(d)){gap.push(d);d=add(d,1)}
-      const due=add(gap[0],REPAIR_WIN),eligible=gap.length<=REPAIR_MAX&&gap.every(x=>required.has(x));
-      const closed=gap.filter(x=>done.has(x)&&done.get(x)<=due&&done.get(x)<=t).length;
+      const due=add(gap[0],REPAIR_WIN),eligible=gap.length<=REPAIR_MAX&&gap.every(x=>done.has(x));
+      // Track one Testament across the whole gap. A single assigned part is mandatory.
+      const closed=Math.max(0,...(plan?.keys||[]).map(k=>{
+        let count=0,caughtUp=false;
+        for(const x of gap){
+          const parts=done.get(x);
+          const when=parts?.size===1?parts.values().next().value:parts?.get(k);
+          if(!when||when>due||when>t)continue;
+          count++;
+          if(when>x)caughtUp=true;
+        }
+        // Reading ahead alone uses the advance rule above, not retroactive repair.
+        return caughtUp?count:0;
+      }));
       if(eligible&&closed===gap.length){gap.forEach(x=>{paid.add(x);restored.push(x)})}
       else groups.push({gap,due,closed,remaining:gap.length-closed,ok:eligible&&t<=due});
     }
