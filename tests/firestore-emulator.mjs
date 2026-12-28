@@ -132,6 +132,19 @@ try {
  await assertFails(submitVote(sdk,anon,"a",vote));
  await assertFails(submitVote(sdk,b,"a",vote));
  await assertFails(setDoc(receipt(sdk,a,"a"),{done:true}));
+ const deferral=(db,id)=>doc(db,poll+"/deferrals/"+id);
+ const postpone=(db,id)=>setDoc(deferral(db,id),{used:true});
+ await assertFails(postpone(anon,"a"));
+ await assertFails(postpone(b,"a"));
+ await assertFails(setDoc(deferral(a,"a"),{used:true,answers:["read"]}));
+ await assertSucceeds(postpone(a,"a"));
+ await assertFails(postpone(a,"a"));
+ await assertFails(deleteDoc(deferral(a,"a")));
+ await assertFails(getDoc(deferral(b,"a")));
+ await assertFails(getDoc(deferral(anon,"a")));
+ await assertFails(getDocs(collection(a,poll+"/deferrals")));
+ assert.deepEqual((await getDoc(deferral(a,"a"))).data(),{used:true});
+ assert.equal((await getDoc(doc(anon,poll))).exists(),false);
  await assertSucceeds(submitVote(sdk,a,"a",vote));
  await assertFails(submitVote(sdk,a,"a",vote));
  await assertFails(getDoc(receipt(sdk,b,"a")));
@@ -155,6 +168,7 @@ try {
  await assertFails(malformed({used:{read:increment(2)}}));
  await assertSucceeds(submitVote(sdk,b,"b",[["none"],["read"]]));
  await assertSucceeds(submitVote(sdk,c,"c",[["read"],["none"]]));
+ await assertFails(postpone(b,"b"));
  const summary=(await assertSucceeds(getDoc(doc(anon,poll)))).data();
  assert.deepEqual(summary,{total:3,onlyUsed:1,onlyKeep:1,
    used:{read:2,streak:1,stats:1,library:1,diamonds:1,cheer:1,groups:1,globe:1,none:1},

@@ -25,7 +25,7 @@ jobs:
           java-version: '21'
       - name: Install emulator dependencies
         run: npm install --no-save --package-lock=false firebase@11 @firebase/rules-unit-testing@4 firebase-tools@14
-      - name: Check Firestore access and survey counters in emulator
+      - name: Check Firestore access, survey counters and one-time deferrals
         run: npx firebase emulators:exec --only firestore --project demo-v-slove "node tests/firestore-emulator.mjs"
   deploy:
     needs: verify

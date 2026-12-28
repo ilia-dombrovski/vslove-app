@@ -8,7 +8,7 @@ import { GoogleAuth } from 'google-auth-library';
 const project = 'fire-app-a69cc';
 const releaseName = `projects/${project}/releases/cloud.firestore`;
 const api = 'https://firebaserules.googleapis.com/v1/';
-const baselineCommit = 'd584e0534a374a5b844e47c251db115f3fdb4811';
+const baselineCommit = '975252a412aa790b7547299b71149e2cb87c92d2';
 const target = readFileSync('firestore.rules', 'utf8');
 const baseline = execFileSync('git',['show',baselineCommit+':firestore.rules'],{encoding:'utf8'});
 // Compare tokens, not formatting/comments. Quoted literals remain intact.
@@ -36,7 +36,7 @@ try {
   if(hash(before.text) === hash(target)) {
     console.log('Production rules already match the tested repository version.');
   } else {
-    if(hash(before.text)!==hash(baseline)) throw Error('Production rules differ from the expected pre-survey baseline. No release changed.');
+    if(hash(before.text)!==hash(baseline)) throw Error('Production rules differ from the expected pre-deferral baseline. No release changed.');
     const next = await request('POST',`projects/${project}/rulesets`,{source:{files:[{name:'firestore.rules',content:target}]}});
     // A concurrent console publish must not be overwritten.
     if((await active()).release.rulesetName!==before.release.rulesetName) throw Error('Production rules changed concurrently. No release changed.');
