@@ -481,17 +481,6 @@ header{flex-wrap:wrap;gap:12px}
 @media(max-width:720px){header h1{width:100%}header .flex{gap:8px;flex-wrap:wrap}header .modes button{font-size:12px;padding:8px}header button{font-size:12px}}
 
 .screen{height:844px}
-.pacebar{display:grid;grid-template-columns:1.13fr 1fr 1fr;gap:3px;flex-shrink:0;padding:4px;background:var(--faint);border-radius:16px;margin:17px 19px 0}
-.pacebar button{font-size:13px;font-weight:550;min-height:37px;display:flex;align-items:center;justify-content:center;gap:5px;border-radius:12px}
-.pacebar b{background:#ffdfbe;color:#8f4009;font-size:12px;min-width:19px;padding:2px 4px;border-radius:9px}
-.pacebar svg{width:15px;height:15px}
-.pacebar button[aria-pressed=true]{color:var(--on);background:var(--accent)}
-.a .pacebar{background:#ffffff14}
-.b .pacebar{background:#e8e9f2}
-.c .pacewrap{background:#103e34;padding:1px 0;color:#fffcf0;margin-top:-1px}
-.c .pacebar{background:#ffffff18}
-.c .pacebar button[aria-pressed=true]{background:#d4f88b;color:#113e34}
-.c .pacewrap.alt{padding-bottom:18px;border-radius:0 0 23px 23px;margin-bottom:4px}
 .c .journey,.play .c .journey{padding-top:17px;padding-bottom:18px}
 .play .c .plans>.row{min-height:79px}
 .play .b .plans{margin-top:5px}
@@ -499,58 +488,6 @@ header{flex-wrap:wrap;gap:12px}
 .play .a .quote span{font-size:5.7cqw}
 .play .a .plans>.row{min-height:68px}
 .c .action{padding-top:7px}
-.altbody{display:flex;flex-direction:column;flex:1;min-height:0;padding:0 21px;overflow:auto;scrollbar-width:thin}
-.altbody .dayline{margin:19px 0 6px;min-height:48px;display:flex;align-items:center;justify-content:space-between}
-.dayline strong{font-size:21px;letter-spacing:-.7px;font-weight:600}
-.dayline small{font-size:13px;color:var(--muted)}
-.dayline .arrows{display:flex;gap:4px}
-.arrows button{width:42px;height:42px;background:var(--faint);border-radius:14px;color:var(--accent)}
-.arrows button:disabled{opacity:.25;cursor:default}
-.arrows .prev svg{transform:rotate(180deg)}
-.altbody .row{min-height:84px;border-bottom:1px solid var(--line);gap:7px}
-.altbody .row .info{justify-content:center;min-height:68px}
-.altbody .row .info strong{font-size:16px}
-.altbody .bible .info strong{font-size:18px}
-.altbody .row .info small{margin:0 0 4px}
-.altbody .mark{padding:0 11px;background:var(--faint);color:var(--accent);border:0}
-.altbody .row .mark[aria-pressed=true]{background:#dbf5e5;color:#165530}
-.a .altbody .mark[aria-pressed=true]{background:#2b4662;color:#8ff0cb}
-.b .altbody .mark{color:#533aba;background:#ece7ff}
-.b .altbody .ot .mark{color:#a8490b;background:#ffead6}
-.altbody .daytag{margin-top:17px;color:var(--muted);font-size:13px;font-weight:550}
-.accents{margin:12px 0 2px;padding:12px 13px;border-radius:14px;background:var(--faint);font-size:13px;line-height:1.4;color:var(--muted);display:flex;gap:10px;justify-content:space-between;align-items:center}
-.accents button{font-weight:600;color:var(--accent);min-height:32px}
-.altbody .cta{margin-top:15px}
-.altbody .empty{margin:auto 0;text-align:center;padding:0 10px 12px}
-.empty h3{font-size:24px;letter-spacing:-.8px;font-weight:600}
-.empty .bigok{background:var(--faint);color:var(--accent);display:grid;place-items:center;width:66px;height:66px;border-radius:50%;margin:12px auto}
-.empty svg{width:35px;height:35px}
-.empty p{color:var(--muted);margin:11px 0 19px;font-size:15px}
-.altbody .more{font-size:14px;color:var(--accent);min-height:46px;font-weight:550;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:auto}
-.altbody .more svg{width:16px}
-.altbody .summary{font-size:13px;margin:3px 0 4px;color:var(--muted);line-height:1.5}
-.older .info strong{font-size:15px!important}
-.altbody .pastMark{font-size:12px;min-width:80px;text-align:right}
-.dayline span.count{font-size:13px;display:flex;align-items:center;gap:3px;color:var(--muted)}
-.pacewrap{flex-shrink:0}
-.altbody .more:disabled{color:var(--muted);font-weight:400}
-@container(max-width:357px){
- .pacebar{margin-inline:11px;margin-top:12px;gap:2px}
- .pacebar button{font-size:12px;gap:3px}
- .altbody{padding:0 13px}
- .altbody .row .info strong{font-size:14px}
- .altbody .bible .info strong{font-size:16px}
- .altbody .mark{font-size:12px;padding:0 8px;gap:4px}
- .altbody .dayline{margin:12px 0 4px}
- .dayline strong{font-size:19px}
- .altbody .row{min-height:81px}
- .altbody .row .info small{font-size:12px}
- .play .b .plans>.row{min-height:77px}
-}
-.c .altbody .mark,.c .sheet .mark{width:auto;height:auto}
-.altbody .dayline strong{font-size:clamp(16px,5.25cqw,21px)}
-.altbody .dayline .arrows{flex-shrink:0}
-
 .screen{height:876px}
 nav button:nth-child(2){flex:1.35}
 nav button{font-size:11px}
@@ -826,7 +763,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  --pop:var(--bright);--banner:var(--night-deep);
 }
 
-.screen[data-theme] :is(.brand,.sheet h3,.tools h3,.heading,.summaryBox h4,.dayline strong,.empty h3){
+.screen[data-theme] :is(.brand,.sheet h3,.tools h3,.heading,.summaryBox h4){
  font-family:var(--display);letter-spacing:0;font-weight:700;line-height:1.13
 }
 .screen[data-theme] .brand{font-size:clamp(23px,6.8cqw,26px)}
@@ -844,10 +781,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .screen[data-theme] .status.behind,.screen.b[data-theme] .bible .status.behind{color:var(--orange-text);background:var(--orange-soft)}
 .screen[data-theme] .status.ahead,.screen.b[data-theme] .bible .status.ahead{color:var(--link-ink);background:var(--blue-soft)}
 .screen[data-theme] .status.ontime,.screen.b[data-theme] .bible .status.ontime{color:var(--good-text);background:var(--good-soft)}
-.screen[data-theme] .pacebar b{color:var(--orange-text);background:var(--orange-soft)}
-.screen[data-theme] .altbody .mark[aria-pressed=true],.screen[data-theme] .sheet .mark[aria-pressed=true]{color:var(--good-text);background:var(--good-soft);box-shadow:none}
-.screen[data-theme] .pacebar{border-radius:14px}
-.screen[data-theme] .pacebar button{font-weight:600;min-height:36px;border-radius:10px}
 .screen[data-theme] .nav,.screen[data-theme] nav{background:var(--card)}
 .screen[data-theme] .sheet,.screen[data-theme] .schedule{color:var(--text);background:var(--bg)}
 .screen[data-theme] .sheet .tools,.screen[data-theme] .schedule .tools{color:var(--muted)}
@@ -863,7 +796,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .screen.b .top{padding:16px 19px 0}
 .play .screen.b .series{color:var(--text);font-size:15px}
 .play .screen.b .wallet{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:12px;font-weight:650}
-.screen.b .pacebar{margin:12px 16px 0;background:var(--card);border:1px solid var(--line)}
 .screen.b .plans{padding:0 16px;margin-top:8px;gap:8px;justify-content:space-evenly}
 .screen.b .plans .week{padding:6px 0 7px;background:transparent;box-shadow:none;border-radius:0}
 .screen.b .week span{gap:5px;font-weight:500;line-height:1.2}
@@ -880,26 +812,26 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .screen.b .plans .ot .info small{color:var(--strong)}
 [data-palette=purple] .screen.b .plans .ot .info small{color:var(--orange-text)}
 .screen.b .info small{font:450 12px/1.3 Golos,sans-serif;color:var(--muted);letter-spacing:0}
-.screen.b .info strong,.screen.b .plans .bible .info strong,.screen.b .altbody .row .info strong{
+.screen.b .info strong,.screen.b .plans .bible .info strong{
  color:var(--link-ink);font:700 18px/1.15 var(--display);letter-spacing:0;
  text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px;text-decoration-color:color-mix(in srgb,currentColor 70%,transparent)
 }
 .screen.b .plans .bible .info strong{font-size:19px}
-.screen.b .plans .info strong svg,.screen.b .altbody .row .info strong svg{width:13px;height:13px;color:var(--link-ink)}
+.screen.b .plans .info strong svg{width:13px;height:13px;color:var(--link-ink)}
 .screen.b .plans .info strong svg{display:none}
 .screen.b .timelineInfo .info{padding:0 0 3px}
 .screen.b .timelineInfo{gap:2px}
-.screen.b .plans>.row .mark,.screen.b .altbody .mark,.screen.b .sheet .mark{
+.screen.b .plans>.row .mark,.screen.b .sheet .mark{
  background:var(--pop);color:var(--action-ink);border-radius:12px;min-width:106px;min-height:42px;font-size:14px;letter-spacing:0;
  padding-inline:8px;box-shadow:0 3px color-mix(in srgb,var(--pop) 62%,black);font-weight:700
 }
-.screen.b .plans .bible:not(.ot) .mark,.screen.b .altbody .bible:not(.ot) .mark{
+.screen.b .plans .bible:not(.ot) .mark{
  background:var(--accent);color:var(--on);box-shadow:0 3px color-mix(in srgb,var(--accent) 62%,black)
 }
-.screen.b .plans>.row.done .mark[aria-pressed=true],.screen.b .altbody .done .mark[aria-pressed=true],.screen.b .sheet .mark[aria-pressed=true]{
+.screen.b .plans>.row.done .mark[aria-pressed=true],.screen.b .sheet .mark[aria-pressed=true]{
  color:#fff;background:#198150;box-shadow:0 3px #105332;gap:3px;font-weight:650
 }
-.screen.b[data-theme=dark] .plans>.row.done .mark[aria-pressed=true],.screen.b[data-theme=dark] .altbody .done .mark[aria-pressed=true],.screen.b[data-theme=dark] .sheet .mark[aria-pressed=true]{background:var(--good);color:#082915;box-shadow:0 3px #1a7d54}
+.screen.b[data-theme=dark] .plans>.row.done .mark[aria-pressed=true],.screen.b[data-theme=dark] .sheet .mark[aria-pressed=true]{background:var(--good);color:#082915;box-shadow:0 3px #1a7d54}
 .screen.b .plans>.row .mark:active{transform:translateY(2px);box-shadow:none}
 .classic .screen.b .plans>.row .mark{box-shadow:none;transform:none}
 .screen.b .quest{
@@ -919,7 +851,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .screen.b .sheet a.info strong{font-family:var(--display);font-size:18px;color:var(--link-ink);text-decoration:underline}
 /* Quote and path layouts */
 .screen.a[data-theme]{background:linear-gradient(155deg,var(--faint),var(--page) 57%)}
-.screen.a .pacebar{background:var(--card);border:1px solid var(--line)}
 .screen.a .wallet{background:var(--card);border:1px solid var(--line);color:var(--text)}
 .screen.a .quote span{font:500 6.4cqw/1.25 var(--display);letter-spacing:-.3px}
 .screen.a .quote b{color:var(--strong);background:linear-gradient(transparent 65%,color-mix(in srgb,var(--pop) 36%,transparent) 65%)}
@@ -941,9 +872,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 }
 .screen .done .node{background:var(--accent);border-color:var(--accent)}
 .screen.c .cta{background:var(--accent);color:var(--on)}
-.screen.c :is(.top,.journey,.pacewrap){background:var(--banner);color:#fff}
+.screen.c :is(.top,.journey){background:var(--banner);color:#fff}
 .screen.c .journey .heading,.screen.c .journey .heading small{color:white}
-.screen.c .pacebar button[aria-pressed=true]{background:var(--pop);color:var(--action-ink)}
 .screen.c .track i.fill{background:var(--highlight)}
 .screen.c .track i.next{background:linear-gradient(90deg,var(--highlight) 12%,#ffffff35 12%)}
 .screen:is(.a,.c) .quest{
@@ -951,7 +881,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  box-shadow:0 4px color-mix(in srgb,var(--deep) 72%,black)
 }
 .screen:is(.a,.c) .quest small{color:var(--highlight)}
-.screen.a :is(.sheet,.altbody) .mark:not([aria-pressed=true]){color:var(--accent);border-color:var(--line)}
 .screen[data-theme=dark] .schedule .bar{background:var(--line)}
 .screen[data-theme=dark] .sheet .option:disabled:not(.wrong,.right){opacity:.72}
 .screen[data-theme] .sheet .feedback a,.screen[data-theme] .sheet .option b{color:var(--accent)}
@@ -959,10 +888,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 @container(max-width:365px){
  .screen.b .plans,.screen.b .quest{gap:6px}
  .screen.b .plans{padding-inline:11px}
- .screen.b .quest,.screen.b .pacebar{margin-inline:11px}
+ .screen.b .quest{margin-inline:11px}
  .screen.b .plans>.row,.screen.b .plans>.row.bible{padding:7px 9px;gap:6px;min-height:88px}
- .screen.b .plans>.row .mark,.screen.b .altbody .mark,.screen.b .sheet .mark{font-size:12px;min-width:92px;padding-inline:5px}
- .screen.b .plans .info strong,.screen.b .plans .bible .info strong,.screen.b .altbody .row .info strong{font-size:16px}
+ .screen.b .plans>.row .mark,.screen.b .sheet .mark{font-size:12px;min-width:92px;padding-inline:5px}
+ .screen.b .plans .info strong,.screen.b .plans .bible .info strong{font-size:16px}
  .screen.b .plans .info small{font-size:11.5px}
  .screen.b .quest strong{font-size:16px}
  .screen.b .quest .art{width:43px}
@@ -1025,6 +954,44 @@ html[data-view=dark] .screen{box-shadow:0 0 0 1px #303956,0 14px 36px #06081777}
  #reset{font-size:0;gap:0;min-width:36px;justify-content:center}
  header .palettes button{flex:auto}
 }
+/* Each row advances on its own. */
+.screen .plans .when{display:flex;align-items:center;gap:8px;min-height:32px;text-align:left;flex-wrap:wrap}
+.screen .plans .when .status{margin:0}
+.when .due{font-size:12px;color:var(--muted);white-space:nowrap}
+.screen .plans .info{flex:0 1 auto}
+.screen .plans .mark{touch-action:manipulation}
+.screen .plans .finished{display:flex;justify-content:center;align-items:center;color:var(--good-text);background:var(--good-soft);border-radius:50%;width:36px;height:36px}
+.screen .plans .caught .node:not(.here){background:var(--accent);border-color:var(--accent)}
+.screen.c .journey{padding-top:22px}
+.screen.c .journey .heading small{color:white}
+.screen.b .plans>.row,.screen.b .plans>.row.bible{min-height:100px}
+.screen .plans .row .info strong{overflow-wrap:anywhere}
+.screen .receipt{display:flex;gap:7px;align-items:center;justify-content:space-between;margin:5px 16px 3px;padding:0 11px;background:var(--good-soft);color:var(--good-text);border-radius:12px;font-size:13px;font-weight:540;min-height:40px}
+.receipt span{flex:1}
+.receipt svg{width:17px}
+.receipt button{font-weight:650;min-height:40px}
+.screen .plans .when:hover .status{box-shadow:0 0 0 1px currentColor}
+.screen .parts .when{gap:4px}
+.screen .parts .due{font-size:11px}
+.screen .parts .row .timelineInfo{justify-content:space-between}
+.screen .parts .row .info strong{font-size:15px}
+@container(max-width:375px){
+ .screen .parts .due{display:none}
+ .screen .plans .when{gap:4px}
+ .screen .receipt{font-size:12px;margin-inline:10px;padding:0 8px;gap:5px}
+ .screen.b .plans>.row,.screen.b .plans>.row.bible{min-height:91px}
+ .screen.b .plans .row .info strong{font-size:16px}
+ .screen .heading small{font-size:12px}
+ .screen .parts .row .info strong{font-size:14px}
+}
+.endWord{white-space:nowrap}
+.screen .plans .row .info strong{text-wrap:pretty}
+.screen .parts .row .when{flex-wrap:nowrap}
+.screen .parts .row .when .due{white-space:nowrap}
+@container(max-width:335px){
+ .screen .plans .row .info .endWord{white-space:normal}
+ .screen .plans .when .due{font-size:11px}
+}
 </style>
 <main><header><h1>В Слове · Макеты</h1>
 <button id="reset" title="Начать заново" aria-label="Начать заново"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>Начать заново</button>
@@ -1065,8 +1032,8 @@ const catalog={"bible":[["Мф.","1:1–2","Быт.","1:1–5"],["Мф.","1:3–
 const refs=[],urls=[],daily=[],chapters=[],qIDs=[],todaySlots=[]
 const prevDate=-80
 const testaments=['Новый Завет','Ветхий Завет']
-const names=['Матфея 28:16–20','Исход 25:23–40','Жизнеизучение по Иоанну','Нормальная христианская жизнь']
-const info=[...testaments,'Сообщение 6 · с. 19–22','Глава 2 · с. 7–11']
+const names=[...testaments,'Жизнеизучение по Иоанну','Нормальная христианская жизнь']
+const bookNames={'Мф.':'Матфея','Исх.':'Исход','Мк.':'Марка','Лк.':'Луки','Ин.':'Иоанна','Быт.':'Бытие'}
 const dateString=(day,mode='short')=>new Date(Date.UTC(2026,11,17+day)).toLocaleDateString('ru-RU',{timeZone:'UTC',...({short:{day:'numeric',month:'short'},full:{day:'numeric',month:'long',year:'numeric'},month:{month:'long',year:'numeric'}}[mode])})
 const addItem=(day,slot,text,url,question,subtitle='')=>{
  const id=day===0?slot:chapters.length+4
@@ -1082,7 +1049,7 @@ catalog.bible.forEach((v,i)=>{
   const name=v[slot*2],range=v[slot*2+1]
   if(!name||!range)continue
   const [,chapter,verse]=range.match(/^(\d+)(?::(\d+))?/)
-  const text=i===80?names[slot]:name+' '+range
+  const text=(bookNames[name]||name)+' '+range.replaceAll('—','–')
   addItem(i+prevDate,slot,text,'https://bible.recoveryversion.ru/'+catalog.slug[name]+'/'+chapter+'/'+(verse||1),catalog.quiz[i]?.[slot?'ot':'nt'])
  }
 })
@@ -1093,31 +1060,42 @@ catalog.books.forEach((book,b)=>book.m.forEach(([start,title],n)=>{
 }))
 const items=[...todaySlots,...chapters]
 const tracks=names.map((_,i)=>items.filter(x=>x.slot===i).sort((a,b)=>a.day-b.day))
-const previous=chapters.filter(x=>x.day<0).sort((a,b)=>a.day-b.day||a.slot-b.slot)
-const aheadDay=day=>chapters.filter(x=>x.day===day)
-const labelDay=day=>day>=-2&&day<=3?['Вторник','Вчера','Сегодня','Завтра','Суббота','Воскресенье'][day+2]+', '+(17+day)+' декабря':dateString(day,'full')
 const wasRead=x=>x.day<0&&!(x.slot===0&&x.day===-1||x.slot===2&&x.day===-2)
 const initialMarks=Object.fromEntries(chapters.map(x=>[x.id,wasRead(x)||x.slot===1&&x.day===1]))
 const hasRead=id=>id<4?state.done[id]:state.extra[id]
 const allToday=()=>state.done[0]||state.done[1]||chapters.some(x=>x.slot<2&&!wasRead(x)&&hasRead(x.id))
-const missedBefore=()=>previous.filter(x=>!hasRead(x.id))
-const recovered=()=>previous.filter(x=>hasRead(x.id)&&(!wasRead(x)||state.amended[x.id]))
-const countLeft=()=>missedBefore().length
-const futureCount=()=>chapters.filter(x=>x.day>0&&hasRead(x.id)).length
 const link=i=>'href="'+urls[i]+'" target="_blank" rel="noopener noreferrer"'
+// The first gap, even if a later day has already been checked.
 function pace(i){
  const track=tracks[i]
- const late=track.filter(x=>x.day<0&&!hasRead(x.id))
- const ahead=track.filter(x=>x.day>0&&hasRead(x.id))
- const diff=ahead.length
+ const next=track.find(x=>!hasRead(x.id))
  const name=i<2?testaments[i]:names[i]
- if(late.length)return {text:'Догнать · '+late.length,style:'behind',day:late[0].day,name}
- if(diff)return {text:'Заранее · '+diff,style:'ahead',day:ahead[0].day,name}
- return {text:'По плану',style:'ontime',day:0,name}
+ if(!next)return {name,next,day:track.at(-1).day,text:'Завершено',style:'ontime'}
+ const day=next.day
+ if(day<0){
+  const count=track.filter(x=>x.day<0&&!hasRead(x.id)).length
+  return {name,next,day,text:'Догнать · '+count,style:'behind'}
+ }
+ if(day===0)return {name,next,day,text:'Сегодня',style:'ontime'}
+ return {name,next,day,text:day===1?'Завтра':'Впереди · '+(day-1),style:'ahead'}
 }
-function paceButton(i){
- const p=pace(i)
- return `<button class="status ${p.style}" data-go="detail${i}" aria-label="${p.name}. ${p.text}. Открыть расписание">${p.text}${icon('go')}</button>`
+function paceButton(i,p){
+ const date=p.next&&(p.day<0||p.day>1)?dateString(p.day):''
+ return `<button class="when" data-go="detail${i}" aria-label="${p.name}. ${p.text}. ${date} Открыть расписание"><span class="status ${p.style}">${p.text}${icon('go')}</span>${date?'<span class="due">'+date+'</span>':''}</button>`
+}
+function setRead(id,read){
+ const x=items[id]
+ if(id<4)state.done[id]=read
+ else state.extra[id]=read
+ if(x.day<0)state.amended[id]=true
+ if(read&&x.question)state.latest=id
+ save()
+}
+let lastMark=null
+function confirmation(){
+ const x=items[lastMark]
+ if(!x||!hasRead(x.id))return ''
+ return `<div class="receipt" role="status">${icon('ok')}<span>${x.text}</span><button data-go="undo" aria-label="Отменить отметку · ${x.text}">Отменить</button></div>`
 }
 
 const calendars=[tracks[0].map((x,i)=>[x,tracks[1][i]].filter(Boolean)),tracks[2].map(x=>[x]),tracks[3].map(x=>[x])]
@@ -1127,10 +1105,8 @@ const months=calendars.map(groups=>{
  groups.forEach((g,i)=>{g.forEach(x=>x.position=i);days[dateString(g[0].day,'month')]??=g[0].day})
  return days
 })
-const extraLink=x=>`<a class="info" href="${x.url}" target="_blank" rel="noopener noreferrer" aria-label="${x.slot<2?x.text:names[x.slot]+', '+x.text}. Открыть на сайте"><small>${x.slot<2?info[x.slot]:x.text}</small><strong>${(x.slot<2?x.text:names[x.slot]).replace(/(\S+)$/, '<span style="white-space:nowrap">$1'+icon('out')+'</span>')}</strong></a>`
-
 const shades=['#ffbe39','#f94568','#3db6ed']
-const getStart=()=>({play:true,panels:[0,0,0],extra:{...initialMarks},amended:{},last:null,done:[false,true,false,false],rubies:8,diamonds:2,solved:{},missed:Array.from({length:chapters.length+4},()=>[]),bought:[],ribbon:-1,picks:[],step:1,submitted:false})
+const getStart=()=>({play:true,extra:{...initialMarks},amended:{},done:[false,true,false,false],rubies:8,diamonds:2,solved:{},missed:Array.from({length:chapters.length+4},()=>[]),bought:[],ribbon:-1,picks:[],step:1,submitted:false})
 const state=getStart()
 const key='vslove-design-interactive-calendar-05'
 try{Object.assign(state,JSON.parse(sessionStorage.getItem(key)||'{}'))}catch{}
@@ -1222,7 +1198,7 @@ const order=i=>[[2,1,3],[1,3,2],[3,2,1],[3,1,2],[2,3,1]][i%5]
 const correct=()=>state.picks.filter(n=>n===1).length
 const prize=()=>[1,5,10,20][Math.min(3,state.step)]
 function ticket(){
- const q=ready()[0],waiting=q===undefined,seen=state.done[0]||state.done[1]
+ const q=ready()[0],waiting=q===undefined
  const title=waiting?state.submitted?'Посмотреть результат':state.picks.length?'Продолжить тест':'Тест по прочитанному':daily[q][0]
  const badge=waiting?state.submitted?correct()+' из 10':(10-state.picks.length)+' вопросов':refs[q]
  const reward=waiting?state.submitted?'':prize():state.missed[q].length?'':1
@@ -1231,8 +1207,8 @@ function ticket(){
 
 const concepts=[
  ['С первой строки','Нажмите на стих, чтобы открыть его на сайте. Прочитанное отметьте на главной.'],
- ['Путь','Сегодняшний день выделен рамкой. Кнопка «К непрочитанному» возвращает к первому незавершённому дню.'],
- ['Ритм недели','Переключайтесь между Библией, Жизнеизучением и книгой. В каждом плане можно отметить прочитанное.']
+ ['Путь','Нажмите на дату или статус, чтобы открыть это место в расписании. Галочки можно снять в любой момент.'],
+ ['Ритм недели','В каждом расписании виден первый непрочитанный отрывок. Отметьте его, чтобы перейти к следующему.']
 ]
 function terrain(){
  return '<svg class="terrain" viewBox="0 0 380 160" preserveAspectRatio="none" aria-hidden="true">'+Array.from({length:18},(_,i)=>`<path d="M${130+i*12} -10 q10 35 64 37t47 39q-18 46 12 54t1 54" stroke="var(--highlight)" stroke-width=".8" opacity="${.13+i*.027}" fill="none" transform="translate(0 ${i*1.6})"/>`).join('')+'</svg>'
@@ -1248,92 +1224,67 @@ function mount([name,caption],k){
  tab.onclick=()=>selectLayout(index)
  main.querySelector('.layouts').append(tab)
  const total=()=>done.filter(Boolean).length
- const bible=()=>Number(done[0])+Number(done[1])
  const series=()=>16+Number(allToday())
  const cta=(op,label,g='arrow')=>`<button class="cta" data-go="${op}">${label} ${icon(g)}</button>`
 
- const infoLink=(i,reverse=false)=>{const label='<small>'+info[i]+'</small>',title='<strong>'+names[i].replace(/(\S+)$/, '<span style="white-space:nowrap">$1'+icon('out')+'</span>')+'</strong>'
- return `<a class="info" ${link(i)} aria-label="${names[i]}, ${info[i]}. Открыть на сайте в новой вкладке">${reverse?label+title:title+label}</a>`
+ function infoLink(x,reverse=false){
+  const label='<small>'+(x.slot<2?testaments[x.slot]:x.text)+'</small>'
+  const name=x.slot<2?x.text:names[x.slot]
+  const title='<strong>'+name.replace(/(\S+)$/, '<span class="endWord">$1'+icon('out')+'</span>')+'</strong>'
+  return `<a class="info" ${link(x.id)} aria-label="${name}, ${x.slot<2?testaments[x.slot]:x.text}. Открыть на сайте в новой вкладке">${reverse?label+title:title+label}</a>`
  }
- const mark=i=>{
- const state=done[i],label=state?'Снять отметку':'Отметить как прочитанное'
- const inside=k===1||k===0&&i>1?'<span>'+icon('ok')+'</span>':state?icon('ok')+'Прочитано':k===2?'Прочитал(а)':'Отметить'
- return `<button class="mark" data-go="done${i}" aria-label="${label} · ${names[i]}" title="${label}" aria-pressed="${state}">${inside}</button>`
+ function mark(i,x){
+  if(!x)return '<span class="finished">'+icon('ok')+'</span>'
+  const inside=k===1||k===0&&i>1?'<span>'+icon('ok')+'</span>':k===2?'Прочитал(а)':'Отметить'
+  return `<button class="mark" data-go="done${i}" data-item="${x.id}" aria-label="Отметить как прочитанное · ${x.text}" title="Отметить как прочитанное">${inside}</button>`
  }
- const row=i=>`<div class="row ${done[i]?'done':''} ${i<2?'bible':''} ${i===1?'ot':''}">${k===1?'<span class="node '+(done.indexOf(false)===i?'here':'')+'"></span>':''}<div class="timelineInfo">${infoLink(i,k===1||i<2)}${paceButton(i)}</div>${mark(i)}</div>`
- state.panels[k]??=0
- const at=()=>state.panels[k]
- function bar(){
- const n=countLeft()
- const choice=(value,name,selected)=>`<button data-go="day${value}" aria-pressed="${selected}">${name}</button>`
- return `<div class="pacewrap ${at()?'alt':''}"><div class="pacebar" role="group" aria-label="Расписание">${choice(-1,'Догнать'+(n?'<b>'+n+'</b>':' '+icon('ok')),at()<0)}${choice(0,'Сегодня',at()===0)}${choice(1,'Вперёд '+icon('arrow'),at()>0)}</div></div>`
+ function row(i,p,here){
+  const info=p.next?infoLink(p.next,k===1||i<2):'<strong>'+p.name+'</strong>'
+  const node=k===1?'<span class="node '+(here?'here':'')+'"></span>':''
+  return `<div data-slot="${i}" class="row ${p.day>0||!p.next?'caught':''} ${i<2?'bible':''} ${i===1?'ot':''}">${node}<div class="timelineInfo">${info}${paceButton(i,p)}</div>${mark(i,p.next)}</div>`
  }
- function extraRow(x){
- const read=!!state.extra[x.id],title=read?'Снять отметку':'Отметить как прочитанное'
- return `<div class="row ${x.slot<2?'bible':''} ${x.slot===1?'ot':''} ${read?'done':''}">${extraLink(x)}<button class="mark" data-go="extra${x.id}" aria-pressed="${read}" aria-label="${title} · ${x.text}">${read?icon('ok')+'Прочитано':'Отметить'}</button></div>`
- }
- function alternate(){
- const d=at()
- if(d<0){
- const left=missedBefore()
- const recent=previous.find(x=>state.last===x.id&&state.extra[x.id])
- const undo=recent?`<div class="accents" role="status"><span>Прочитано · ${recent.text}</span><button data-go="extra${recent.id}">Отменить</button></div>`:''
- const history=recovered().length?'<button class="more" data-go="history">Навёрстано · '+recovered().length+' '+icon('go')+'</button>':''
- const body=left.length?`<div class="dayline"><strong>Пропущено</strong><small>Осталось · ${left.length}</small></div>`+[...new Set(left.map(x=>x.day))].map(day=>{
- const tasks=left.filter(x=>x.day===day)
- return tasks.length?'<div class="daytag">'+labelDay(day)+'</div>'+tasks.map(extraRow).join(''):''
- }).join(''):`<div class="empty"><div class="bigok">${icon('ok')}</div><h3>Всё наверстали</h3><p>Пропущенных отрывков больше нет.</p>${cta('day0','К чтению на сегодня')}</div>`
- return '<div class="altbody">'+body+undo+history+'</div>'
- }
- const entries=aheadDay(d),n=entries.filter(x=>state.extra[x.id]).length
- return `<div class="altbody"><div class="dayline"><strong>${labelDay(d)}</strong><div class="arrows"><button aria-label="Предыдущий день" class="prev" data-go="day${d-1}">${icon('go')}</button><button aria-label="Следующий день" data-go="day${d+1}" ${d===3?'disabled':''}>${icon('go')}</button></div></div><div class="summary" aria-live="polite">${n===4?'Всё прочитано заранее':'Прочитано заранее · '+n+' из 4'}</div>${entries.map(extraRow).join('')}${d<3?'<button class="more" data-go="day'+(d+1)+'">Дальше · '+(18+d)+' декабря '+icon('arrow')+'</button>':'<button class="more" data-go="day0">К чтению на сегодня '+icon('arrow')+'</button>'}</div>`
- }
- function history(){
- sheet('Навёрстано',recovered().map(x=>'<div class="daytag">'+labelDay(x.day)+'</div>'+extraRow(x)).join('')+cta('day-1','К пропущенному','back'))
- }
- function chooseDay(d){
- if(d< -1||d>3)return
- state.panels[k]=d;save();home()
- animate(s.querySelector('.altbody,.plans'),[{opacity:.4,transform:'translateY(7px)'},{opacity:1,transform:'none'}],260)
- }
-
  function home(){
- const next=done.indexOf(false),n=total(),j=done[0]?1:0
+ const plans=tracks.map((_,i)=>pace(i))
+ const n=plans.filter(p=>!p.next||p.day>0).length
+ const next=plans.find(p=>p.next&&p.day<=0)?.next||plans.find(p=>p.next)?.next
+ const rows=plans.map((p,i)=>row(i,p,next?.slot===i))
+ const progress=n===4?'На сегодня всё':'На сегодня · '+n+' из 4'
  const top=`<div class="top"><div class="brand">В Слове${state.play&&state.ribbon>=0?'<i class="ribbon" style="--rib:'+shades[state.ribbon]+'"></i>':''}</div><div class="series" aria-live="polite">${flame}${series()} дней</div>${state.play?'<button class="wallet" data-go="wallet" aria-label="Награды, рубинов '+state.rubies+'">'+gem()+state.rubies+'</button>':''}</div>`
- const nav='<nav>'+['Сегодня','Расписание','Путь','Друзья','Профиль'].map((name,i)=>`<button data-go="${['home','plan0','path','friends','profile'][i]}">${icon(['book','calendar','road','people','user'][i])}${name}</button>`).join('')+'</nav>'
+ const nav='<nav>'+['Чтение','Расписание','Путь','Друзья','Профиль'].map((name,i)=>`<button data-go="${['home','plan0','path','friends','profile'][i]}">${icon(['book','calendar','road','people','user'][i])}${name}</button>`).join('')+'</nav>'
  const head=(title,sub)=>`<div class="heading">${title}<small aria-live="polite">${sub}</small></div>`
  const section=x=>'<div class="plans">'+x+'</div>'
- const group=`<div class="group">${head('Библия','За 2 года')}<div class="parts">${row(0)}${row(1)}</div></div>`
+ const group=`<div class="group">${head('Библия','За 2 года')}<div class="parts">${rows[0]}${rows[1]}</div></div>`
  const quote=`<a class="quote" href="https://bible.recoveryversion.ru/matt/28/20" target="_blank" rel="noopener noreferrer"><span>И се, Я с вами <b>во все дни</b> до скончания века.</span><small>Матфея 28:20 ${icon('out')}</small></a>`
- const first=section(quote+group+row(2)+row(3))
- const route=`<div class="journey">${terrain()}${head('Сегодня',n+' из 4')}<span class="track">${done.map((v,i)=>'<i class="'+(v?'fill':next===i?'next':'')+'"></i>').join('')}</span></div>`
- const go=next<0?cta('path','Посмотреть путь','road'):`<a class="cta" ${link(next)}>Открыть ${[names[0],names[1],'сообщение 6','главу 2'][next]} ${icon('out')}</a>`
- const second=route+section(done.map((_,i)=>row(i)).join(''))+'<div class="action">'+go+'</div>'
+ const first=section(quote+group+rows[2]+rows[3])
+ const route=`<div class="journey">${terrain()}${head(next?'Продолжить':'Готово',progress)}<span class="track">${plans.map((p,i)=>'<i class="'+(!p.next||p.day>0?'fill':next?.slot===i?'next':'')+'"></i>').join('')}</span></div>`
+ const go=next?`<a class="cta" ${link(next.id)}>Открыть ${next.slot<2?next.text:next.text.split(' · ')[0].toLowerCase()} ${icon('out')}</a>`:cta('plan0','Расписание','calendar')
+ const second=route+section(rows.join(''))+'<div class="action">'+go+'</div>'
  const week='<button data-go="week" class="week" aria-label="График чтения, 14–20 декабря">'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map((d,i)=>{
  const lit=i<3||i===3&&allToday()
  return `<span>${d}<b class="${lit?'past':''} ${i===3?'today':''}">${lit?icon('ok'):14+i}</b></span>`
  }).join('')+'</button>'
- const third=section(week+head('Сегодня',n+' из 4')+done.map((_,i)=>row(i)).join(''))
- s.innerHTML=top+bar()+(at()?alternate():[first,second,third][k])+(state.play?ticket():"")+nav
+ const third=section(week+head(next?'Продолжить':'Готово',progress)+rows.join(''))
+ s.innerHTML=top+[first,second,third][k]+confirmation()+(state.play?ticket():"")+nav
  }
  function sheet(title,body,sub=''){
  s.querySelector('.sheet')?.remove()
- s.insertAdjacentHTML('beforeend',`<div class="sheet"><div class="tools"><button data-go="home">${icon('back')} ${at()?'Назад':'Сегодня'}</button><span>${sub}</span></div><h3>${title}</h3>${body}</div>`)
+ s.insertAdjacentHTML('beforeend',`<div class="sheet"><div class="tools"><button data-go="home">${icon('back')} Чтение</button><span>${sub}</span></div><h3>${title}</h3>${body}</div>`)
  s.querySelector('.sheet button').focus({preventScroll:true});s.firstElementChild.inert=true;s.querySelectorAll(':scope > :not(.sheet)').forEach(el=>el.inert=true)
  }
 
  function path(){
- const rows=done.map((v,i)=>`<div class="row ${v?'done':''}"><span class="node ${done.indexOf(false)===i?'here':''}"></span>${infoLink(i)}${v?icon('ok'):''}</div>`).join('')
- sheet('Путь',`<div class="pathlist">${rows}</div><button class="row" data-go="day-1"><span class="info"><strong>Пропущено · ${countLeft()}</strong></span>${icon('go')}</button><button class="row" data-go="day1"><span class="info"><strong>Вперёд</strong><small>Прочитано заранее · ${futureCount()}</small></span>${icon('go')}</button><h3>Друзья на пути</h3>${friends()}`,total()+' из 4')
+ const rows=done.map((v,i)=>`<div class="row ${v?'done':''}"><span class="node ${done.indexOf(false)===i?'here':''}"></span>${infoLink(items[i])}${v?icon('ok'):''}</div>`).join('')
+ sheet('Путь',`<div class="pathlist">${rows}</div><button class="row" data-go="plan0"><span class="info"><strong>Расписание</strong></span>${icon('go')}</button><h3>Друзья на пути</h3>${friends()}`,'Сегодня · '+total()+' из 4')
  }
  function weekStats(){calendar(0)}
  const friend=(i,name,ref)=>`<button data-go="person${i}" class="row"><span class="info"><strong>${name}</strong><small>${ref}</small></span>${icon('go')}</button>`
  const friends=()=>friend(0,'Андрей','Иоанна 1:6–13')+friend(1,'Мария','Бытие 1:1–5')
  function react(i,was){
- if(at()||s.querySelector('.schedule'))return
+ if(s.querySelector('.schedule')||!s.offsetWidth)return
  const target=s.querySelector('[data-go="done'+i+'"]')
  animate(target,[{transform:'scale(.86)'},{transform:'scale(1.09)',offset:.55},{transform:'scale(1)'}],430)
- if(done[i])burst(s,target)
+ burst(s,target)
+ animate(s.querySelector('[data-slot="'+i+'"] .timelineInfo'),[{opacity:.25,transform:'translateX(12px)'},{opacity:1,transform:'none'}],340)
  if(k===0&&i===0)animate(s.querySelector('.quote span'),[{opacity:0,transform:'perspective(460px) rotateX(-76deg)'},{opacity:1,transform:'none'}],640)
  if(k===1){
  const dest=s.querySelector('.plans .node.here'),r=dest?.getBoundingClientRect()
@@ -1421,7 +1372,7 @@ function mount([name,caption],k){
  let selection=0
  function planRow(x){
  const read=hasRead(x.id)
- const title=x.slot<2?x.text.replace('Матфея ','Мф. ').replace('Исход ','Исх. '):x.text
+ const title=x.slot<2?catalog.bible[x.day-prevDate][2*x.slot]+' '+catalog.bible[x.day-prevDate][2*x.slot+1]:x.text
  return `<div class="planned"><a ${link(x.id)} aria-label="${x.text}. Открыть на сайте"><strong>${title}${icon('out')}</strong><small>${x.slot<2?testaments[x.slot]:x.subtitle}</small></a><button class="tick" aria-pressed="${read}" aria-label="${read?'Снять отметку':'Отметить'} · ${x.text}" data-go="tick${x.id}"><i>${icon('ok')}</i></button></div>`
  }
  function planDay(group){
@@ -1486,61 +1437,50 @@ function mount([name,caption],k){
  }
  function checkCalendar(id){
  const x=items[id],top=s.querySelector('.schedule .list').scrollTop
- if(id<4)done[id]=!done[id]
- else{
-  state.extra[id]=!state.extra[id]
-  if(x.day<0){state.amended[id]=true;state.last=hasRead(id)?id:null}
- }
- if(hasRead(id)&&x.question)state.latest=id
- save()
+ lastMark=null
+ setRead(id,!hasRead(id))
  for(const view of views)if(view.s!==s)view.sync(id)
  calendar(selection,x.day,top)
  const tick=s.querySelector('[data-go="tick'+id+'"]')
  tick.focus({preventScroll:true})
- animate(tick,[{transform:'scale(.7)'},{transform:'scale(1.1)'},{transform:'none'}],350)
+ animate(tick,[{transform:'scale(.7)'},{transform:'scale(1.1)'},{transform:'scale(1)'}],350)
  }
 
+ function advance(id,read){
+ const x=items[id]
+ if(!x||!!hasRead(id)===read)return
+ const from=views.map(v=>v.s.querySelector('.plans .node.here')?.getBoundingClientRect().top)
+ lastMark=read?id:null
+ setRead(id,read)
+ views.forEach(v=>v.sync(id))
+ const row=s.querySelector('[data-slot="'+x.slot+'"]')
+ row.querySelector('a,button')?.focus({preventScroll:true})
+ if(read)views.forEach((v,j)=>v.react(x.slot,from[j]))
+ }
+
+ let recentSlot=-1,recentTap=0
  s.onclick=e=>{
  const b=e.target.closest('button')
  if(!b)return
  const op=b.dataset.go,i=Number(op.slice(-1))
- if(op==='home'){if(b.closest('nav'))state.panels[k]=0;save();home();if(state.play&&ready().length===0)animate(s.querySelector('.wallet'),[{transform:'scale(1.19)'},{transform:'scale(1)'}],430)}
+ if(op==='home'){home();if(state.play&&ready().length===0)animate(s.querySelector('.wallet'),[{transform:'scale(1.19)'},{transform:'scale(1)'}],430)}
  if(op.startsWith('plan'))calendar(i)
  if(op.startsWith('detail'))calendar(i<2?0:i-1,pace(i).day)
  if(op==='now')calendar(selection,0)
  if(op==='resume')calendar(selection,+b.dataset.anchor)
  if(op.startsWith('tick'))checkCalendar(Number(op.slice(4)))
- if(op.startsWith('day'))chooseDay(Number(op.slice(3)))
- if(op==='history')history()
- if(op.startsWith('extra')){
- const id=Number(op.slice(5)),x=chapters.find(x=>x.id===id)
- if(!x)return
- const active=state.extra[id]=!state.extra[id]
- if(active&&x.question)state.latest=id; if(x.day<0)state.amended[id]=true
- state.last=active&&x.day<0?id:null
- const before=b.getBoundingClientRect()
- const inHistory=!!b.closest('.sheet')
- save()
- views.forEach(v=>v.sync(id))
- if(inHistory&&recovered().length)history()
- const target=s.querySelector('[data-go="extra'+id+'"]')
- if(active){
- burst(s,target||{getBoundingClientRect:()=>before})
- animate(s.querySelector('.pacebar b,.pacebar svg'),[{transform:'scale(1.45)'},{transform:'scale(1)'}],460)
+ if(op==='undo'&&lastMark!==null){recentSlot=-1;advance(lastMark,false)}
+ if(op.startsWith('done')){
+ const id=Number(b.dataset.item)
+ if(pace(i).next?.id===id&&!(e.detail>0&&i===recentSlot&&performance.now()-recentTap<400)){
+  recentSlot=i
+  recentTap=performance.now()
+  advance(id,true)
  }
- if(x.day<0)animate(s.querySelector('.altbody'),[{opacity:.5,transform:'translateY(7px)'},{opacity:1,transform:'none'}],340)
- target?.focus({preventScroll:true})
  }
  if(op==='path')path()
  if(op==='week')weekStats()
 
- if(op.startsWith('done')){
- const from=views.map(v=>v.s.querySelector('.plans .node.here')?.getBoundingClientRect().top)
- done[i]=!done[i];if(i<2&&done[i])state.latest=i;save()
- views.forEach(v=>v.sync(i))
- s.querySelector('[data-go="done'+i+'"]').focus({preventScroll:true})
- views.forEach((v,j)=>v.react(i,from[j]))
- }
  if(op==='settings')settings()
  if(op.startsWith('tone')){setTheme(op.slice(4));saveAppearance()}
  if(op.startsWith('mode')){toggleMode(i===0);settings()}
