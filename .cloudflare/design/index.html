@@ -1099,8 +1099,7 @@ function paceButton(i,p,x){
   return `<div class="confirmed" role="status">Прочитано · ${dateString(x.day)}</div>${remaining}`
  }
  const date=x.day<0?dateString(x.day):''
- const confirmation=x.day===0&&hasRead(x.id)?'<div class="confirmed" role="status">Отрывок прочитан</div>':''
- return confirmation+`<button class="when" data-go="detail${i}" aria-label="${p.name}. ${p.text}. ${date} Открыть расписание"><span class="status ${p.style}">${p.text}${icon('go')}</span>${date?'<span class="due">'+date+'</span>':''}</button>`
+ return `<button class="when" data-go="detail${i}" aria-label="${p.name}. ${p.text}. ${date} Открыть расписание"><span class="status ${p.style}">${p.text}${icon('go')}</span>${date?'<span class="due">'+date+'</span>':''}</button>`
 }
 function setRead(id,read){
  const x=items[id]
