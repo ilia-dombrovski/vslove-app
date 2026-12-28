@@ -2395,6 +2395,11 @@ async function main() {
       finally { profileRecoveryBusy = false; }
       if (!me || me.uid !== user.uid) return;
       notifyOnboarding();
+      if (location.hostname === "bible-fire.ru" && onboardingStatus() === "returning") {
+        import("./survey/survey.js?v=20261228111000")
+          .then(({offerSurvey})=>offerSurvey(F,db,auth,user))
+          .catch(()=>{}); // The optional survey must never interrupt reading or sync.
+      }
       if (progressVerified && profileReady && !myNameSet && !window.__onbActive && !document.body.classList.contains("onbon")) await askName(user); // в «первом входе» имя спрашивается на своём шаге
       if (!me || me.uid !== user.uid) return;
       if (user.email) F.setDoc(F.doc(db, "emails", user.email.toLowerCase()), { uid: user.uid }).catch((e) => console.warn(e));
