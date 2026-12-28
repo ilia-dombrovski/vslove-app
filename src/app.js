@@ -1604,7 +1604,7 @@ function gemAnswer(it,ok,answer,choice){
   vibrate(ok?[30]:[160]);drawGemQ()
 }
 function drawGemQ(){
-  stopKnowledgeSpeech();stopKnowledgeWordObserver();const sheet=document.querySelector(".gmodal .fsheet");if(!sheet||!gemRun)return;if(gemMatchCleanup){gemMatchCleanup();gemMatchCleanup=null;}clearTimeout(gemFeedbackTimer);gemFeedbackTimer=null;sheet.classList.remove("gem-flash-right","gem-flash-wrong","gem-match-sheet","gem-knowledge-sheet");sheet.textContent="";sheet.scrollTop=0;
+  stopKnowledgeSpeech();stopKnowledgeWordObserver();const sheet=document.querySelector(".fmodal.gmodal .fsheet");if(!sheet||!gemRun)return;if(gemMatchCleanup){gemMatchCleanup();gemMatchCleanup=null;}clearTimeout(gemFeedbackTimer);gemFeedbackTimer=null;sheet.classList.remove("gem-flash-right","gem-flash-wrong","gem-match-sheet","gem-knowledge-sheet");sheet.textContent="";sheet.scrollTop=0;
   const r=gemRun,g=state.gems;
   if(gemFailed(r)&&!r.feedback){finishGem();return}
   // Knowledge matching checks the five pairs as one round without pushing to res.
@@ -1792,7 +1792,7 @@ function finishGem(){
     }
     save();renderGems()
   }
-  r.done=true;const sheet=document.querySelector(".gmodal .fsheet");if(!sheet)return;
+  r.done=true;const sheet=document.querySelector(".fmodal.gmodal .fsheet");if(!sheet)return;
   if(gemMatchCleanup){gemMatchCleanup();gemMatchCleanup=null;}
   clearTimeout(gemFeedbackTimer);gemFeedbackTimer=null;
   sheet.textContent="";sheet.className="fsheet gresult";sheet.scrollTop=0;
@@ -1960,7 +1960,7 @@ $("freezeChip").addEventListener("click",()=>toast("Дни в запасе со�
     // 6. что значат цифры
     d=sec("Что значат цифры и значки");
     const ul=el("ul","gkeys");
-    [[fl(false)+"","<b>Серия — дней подряд.</b> Каждый день, когда вы прочитали хотя бы один отрывок, пламя горит и серия растёт. Прочитали оба завета — огонь горит в полную силу. Пропустили день — пламя тлеет: в течение 7 дней прочитайте по одному лишнему отрывку за каждый пропущенный день, и серия вернётся. Если пропущено больше 7 дней подряд или срок прошёл — серия начинается заново, рекорд сохраняется."],
+    [[fl(false)+"","<b>Серия — дней подряд.</b> Каждый день, когда вы прочитали хотя бы один отрывок, пламя горит и серия растёт. Прочитали оба завета — огонь горит в полную силу. Пропустили день — пламя тлеет: в течение 7 дней с первого пропуска дочитайте отрывки за пропущенные дни. Достаточно догнать один из Заветов за весь пропуск. Если пропущено больше 7 дней подряд или срок прошёл — серия начинается заново, рекорд сохраняется."],
      [fl(true),"<b>Маленькое пламя</b> — сегодня прочитан один завет из двух. Серия уже засчитана, но можно дочитать и второй."],
      ['<span style="color:var(--ok)">+2</span>',"<b>Опережение.</b> НЗ и ВЗ — на сколько дней вы впереди плана (зелёным) или позади (красным). «По плану» — вы идёте точно в график."],
      [DAY_ICON,"<b>Дни в запасе.</b> Читайте оба Завета с опережением. Каждый день в запасе поможет сохранить серию при пропуске."],
@@ -4860,8 +4860,8 @@ function applyPage(){
   const fe=$("friendsEmpty");if(fe){let was=false;try{was=!!localStorage.getItem("ogonek-owner")}catch(e){}const has=!$("friendsCard").hidden||was;fe.hidden=has;const login=$("loginTop"),can=login&&!login.hidden;
     fe.querySelector("p").textContent=can?"Войдите через Google (кнопка вверху), чтобы добавлять друзей, видеть их на пути и воодушевлять друг друга.":"Друзья доступны в приложении «В Слове» после входа через Google."}
   try{renderConfFriendsCard()}catch(e){console.warn(e)}
-  const nav=$("botNav");if(!nav)return;nav.textContent="";
-  list.forEach(([p,icon,label,short])=>{const b=el("button","bn");b.type="button";b.dataset.navPage=p;b.setAttribute("aria-label",label);
+  const nav=$("botNav");if(!nav)return;
+  if(!nav.childElementCount)list.forEach(([p,icon,label,short])=>{const b=el("button","bn");b.type="button";b.dataset.navPage=p;b.setAttribute("aria-label",label);
     const ii=icoEl(icon);ii.classList.add("bni");b.append(ii,el("span","bnl",short||label));
     b.addEventListener("click",()=>{const G=window.OgonekGlobe;if(G&&G.isOpen&&G.isOpen())G.close();closeGem();setPage(p)});nav.append(b);
     // глобус читателей — в центре нижней панели, открывается поверх любой страницы
@@ -4929,7 +4929,7 @@ function renderRepair(){
   const days=n===1?fmt(g.gap[0]):fmt(g.gap[0])+" – "+fmt(g.gap[n-1]);
   const dueTxt=g.due===today()?"конца дня":parse(g.due).toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"long"});
   const tx=el("div","srtx");tx.append(el("b",null,"Пламя тлеет · пропущено: "+days),
-    el("span",null,"Восстановлено дней: "+g.closed+" из "+n+". Осталось: "+need+". До "+dueTxt+" прочитайте все отрывки главного расписания за эти даты. Прежняя серия вернётся, когда весь пропуск будет закрыт."));
+    el("span",null,"Восстановлено дней: "+g.closed+" из "+n+". Осталось: "+need+". До "+dueTxt+" дочитайте главное расписание за эти даты. Если читаете оба Завета, достаточно догнать один и тот же Завет за все пропущенные дни."));
   box.append(tx);
 }
 
@@ -5098,13 +5098,14 @@ function noteBadge(g,pp,x,y){
 
 // пока открыт глобус: нижняя панель видна, кнопка-глобус подсвечена, остальные — нет
 function syncGlobeNav(){
-  const open=!!document.querySelector(".gmodal");
+  const open=!!window.OgonekGlobe?.isOpen?.(),gems=!!document.querySelector(".fmodal.gmodal");
+  document.body.classList.toggle("treasures-open",gems);
   document.body.classList.toggle("globe-open",open);
   const nav=$("botNav");
   if(!nav)return;
   document.documentElement.style.setProperty("--navh",nav.offsetHeight+"px");
   nav.querySelectorAll(".bn").forEach(button=>{
-    const active=open?button.classList.contains("bnglobe"):button.dataset.navPage===curPage;
+    const active=open?button.classList.contains("bnglobe"):gems?button.id==="gemNav":button.dataset.navPage===curPage;
     button.classList.toggle("on",active);
     if(active)button.setAttribute("aria-current","page");
     else button.removeAttribute("aria-current");

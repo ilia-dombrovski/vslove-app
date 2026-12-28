@@ -355,7 +355,7 @@
     equal(app.summary().streak, 2);
   });
 
-  await run("Восстановление требует прочитать оба отрывка конкретного пропущенного дня",()=>{
+  await run("Восстановление по одному Завету за пропущенный день",()=>{
     window.testDay=30;
     const t=app.today(),old="2026-09-28",base={read:[0,2],log:[{p:0,d:old},{p:2,d:t}]};
     app.setState({...app.fresh(),planChosen:true,nt:base,ot:base});
@@ -363,7 +363,7 @@
     equal(element("#heroFlame").classList.contains("smolder"),true);
     equal(element("#streakRepair").textContent.includes("0 из 1"),true);
     const st=app.getState();st.nt.read.push(1);st.nt.log.push({p:1,d:t});app.setState(st);
-    equal(app.summary().streak,1);
+    equal(app.summary().streak,3);
     const both=app.getState();both.ot.read.push(1);both.ot.log.push({p:1,d:t});app.setState(both);
     equal(app.summary().streak,3);
     equal(element("#heroFlame").classList.contains("smolder"),false);
@@ -456,6 +456,23 @@
     equal(position().spots, [{ b: globe.bookIndex("Откр."), l: true }]);
     window.ogPlanRemove(id);
     equal(position().b, globe.bookIndex("Мф."));
+  });
+
+  await run("Нижняя панель переключает Глобус, Сокровища и главную",async()=>{
+    const G=window.OgonekGlobe,prev=window.ogonekOpenGlobe;
+    window.ogonekOpenGlobe=()=>G.open({people:[]});
+    try{
+      element("#botNav .bnglobe").click();await Promise.resolve();
+      equal(G.isOpen(),true);
+      element("#gemNav").click();await Promise.resolve();
+      equal(G.isOpen(),false);
+      equal(document.body.classList.contains("globe-open"),false);
+      equal(element("#botNav .on").id,"gemNav");
+      element(".gem-menu-modal .gem-diamond-section");
+      element("#botNav [data-nav-page=home]").click();await Promise.resolve();
+      equal(document.querySelector(".gem-menu-modal"),null);
+      equal(element("#botNav .on").dataset.navPage,"home");
+    }finally{G.close();window.ogonekOpenGlobe=prev}
   });
 
   await run("Вчерашний огонёк на глобусе погас, а сегодняшний горит", () => {

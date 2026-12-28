@@ -39,7 +39,10 @@ const exact=state=>window.OgonekReadingProgress.create({getState:()=>state,KEYS:
 s=fresh();mark(s,"nt","2026-11-24","2026-11-24");
 r=exact(s);
 for(const d of ["2026-11-25","2026-11-26","2026-11-27"])mark(s,"ot",d);
-assert.equal(r.streakGap().closed,0,"one Testament is not a closed date");
+assert.equal(r.streakGap().closed,3);
+for(const d of ["2026-11-28","2026-11-29"])mark(s,"nt",d);
+assert.equal(r.streakGap().remaining,2,"cannot mix Testaments across the gap");
+for(let i=0;i<2;i++){s.nt.read.pop();s.nt.log.pop()}
 for(const d of ["2026-11-25","2026-11-26","2026-11-27"])mark(s,"nt",d);
 assert.equal(r.streakGap().closed,3);
 assert.equal(r.streakGap().remaining,2);
@@ -51,7 +54,10 @@ assert.equal(r.streakGap(),null);
 assert.equal(r.streak(),7);
 assert.equal(r.rememberRepairs(),true);
 s.ot.read=s.ot.read.filter(x=>x!==p("2026-11-29"));
+assert.equal(r.streakGap(),null,"NT alone covers the gap");
+s.nt.read=s.nt.read.filter(x=>x!==p("2026-11-29"));
 assert.equal(r.streakGap().remaining,1,"undo reopens the gap");
+mark(s,"ot","2026-11-29");assert.equal(r.streak(),7,"OT alone covers the gap");
 s=fresh();mark(s,"nt","2026-11-24","2026-11-24");r=exact(s);
 now="2026-12-03";
 for(let d="2026-11-25";d<now;d=dateAdd(d,1)){mark(s,"nt",d);mark(s,"ot",d)}
