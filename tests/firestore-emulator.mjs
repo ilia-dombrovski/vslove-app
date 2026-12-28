@@ -182,10 +182,10 @@ try {
  await assertSucceeds(getDoc(doc(sender,"profiles/target")));
  // Private sender is rejected atomically; neither half of the request remains.
  await assertSucceeds(setDoc(doc(sender,"profiles/sender"),{privacy:{audience:"private"}},{merge:true}));
- const denied=writeBatch(sender);
- denied.update(doc(sender,"profiles/b"),{followers:["sender"]});
- denied.update(doc(sender,"profiles/sender"),{following:["target","b"]});
- await assertFails(denied.commit());
+ const deniedFriendRequest=writeBatch(sender);
+ deniedFriendRequest.update(doc(sender,"profiles/b"),{followers:["sender"]});
+ deniedFriendRequest.update(doc(sender,"profiles/sender"),{following:["target","b"]});
+ await assertFails(deniedFriendRequest.commit());
  assert.deepEqual((await getDoc(doc(sender,"profiles/sender"))).data().following,["target"]);
  console.log("PASS Firestore emulator: ownership, globe sync, encouragement, invitation and inbox access");
 } finally {await env.cleanup()}
