@@ -760,6 +760,43 @@
     }finally{modal.remove()}
   });
 
+  await run("Пропуск опроса требует подтверждения и сохраняет выбор при возврате",async()=>{
+    const {openSurvey}=await import("../survey/survey.js");
+    let skips=0,votes=0;
+    const modal=openSurvey(async()=>{votes++},async()=>{
+      if(++skips===1)throw Error("offline");
+      return "deferred";
+    });
+    try{
+      const click=selector=>modal.querySelector(selector).click();
+      click('input[value="read"]');
+      click('[type=submit]');
+      click('input[value="groups"]');
+      click(".poll-close");
+      equal(modal.querySelector(".poll-confirm").hidden,false);
+      equal(skips,0);
+      click(".poll-confirm .poll-primary");
+      equal(modal.querySelector("input:checked").value,"groups");
+      click("form .poll-back");
+      equal(modal.querySelector("input:checked").value,"read");
+      click(".poll-close");
+      click(".poll-confirm .poll-back");await Promise.resolve();
+      equal(modal.open,true);
+      equal(modal.querySelector(".poll-confirm .poll-error").hidden,false);
+      click(".poll-confirm .poll-back");await Promise.resolve();
+      equal([modal.open,skips,votes],[false,2,0]);
+    }finally{modal.remove()}
+    const other=openSurvey(async()=>{},async()=>"used");
+    try{
+      other.querySelector(".poll-close").click();
+      other.querySelector(".poll-confirm .poll-back").click();
+      await Promise.resolve();
+      equal(other.open,true);
+      equal(other.querySelector(".poll-close"),null);
+      equal(other.querySelector("form").hidden,false);
+    }finally{other.remove()}
+  });
+
   const report = document.createElement("pre");
   report.id = "browser-test-report";
   report.dataset.result = failures ? "fail" : "pass";

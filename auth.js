@@ -339,7 +339,7 @@ async function main() {
     if (location.hostname !== "bible-fire.ru" || !me || me !== auth.currentUser ||
         surveyUser === me || navigator.onLine === false || onboardingStatus() !== "returning") return;
     const user = surveyUser = me;
-    import("./survey/survey.js?v=20261228113000")
+    import("./survey/survey.js?v=20261228114000")
       .then(({offerSurvey})=>offerSurvey(F,db,auth,user))
       .catch(()=>{ if(surveyUser === user) surveyUser = null; });
   }
