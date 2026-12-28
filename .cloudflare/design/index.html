@@ -1001,11 +1001,10 @@ html[data-view=dark] .screen{box-shadow:0 0 0 1px #303956,0 14px 36px #06081777}
  .screen .plans .row .info .endWord{white-space:normal}
  .screen .plans .when .due{font-size:11px}
 }
-.pagePick{display:inline-flex;align-items:center;gap:3px;color:var(--link-ink);font:550 12px/1.2 Golos,sans-serif;min-height:32px;white-space:nowrap;margin-block:-5px}
+.pagePick{display:inline-flex;flex-wrap:wrap;align-items:center;gap:3px;color:var(--link-ink);font:550 12px/1.2 Golos,sans-serif;min-height:32px;white-space:nowrap;margin-block:-5px}
 .pagePick svg,.planned .pagePick svg{height:14px;width:14px;margin:0;transform:rotate(90deg)}
-.pagePick b{font-weight:600;color:var(--good-text);border-left:1px solid var(--line);margin-left:2px;padding-left:5px}
+.pagePick b{white-space:nowrap;font-weight:600;color:var(--good-text);border-left:1px solid var(--line);margin-left:2px;padding-left:5px}
 .pagePick:hover{text-decoration:underline}
-.bookRef{display:flex;flex-wrap:wrap;column-gap:6px;align-items:center;color:var(--muted);font:450 12px/1.35 Golos,sans-serif}
 .planned .bookTitle{flex:1;min-width:0}
 .planned .bookTitle a{min-height:0}
 .planned .pagePick{margin:0}
@@ -1105,10 +1104,12 @@ function link(i){
  const url=page?urls[i].replace(/part=\d+/,'part='+page):urls[i]
  return 'href="'+url+'" target="_blank" rel="noopener noreferrer"'
 }
-function pagePick(x){
+function pagePick(x,onCard=false){
  const count=state.pages[x.id]?.length||0
- const progress=count?'<b>'+count+'/'+x.pages.length+'</b>':''
- return `<button class="pagePick" data-go="pages${x.id}" aria-label="Отметить страницы · ${x.text}">${x.text.split(' · ')[1]} ${progress}${icon('go')}</button>`
+ const [section,range]=x.text.split(' · ')
+ const progress=count?count+' из '+x.pages.length:''
+ const label=onCard?section:range
+ return `<button class="pagePick" data-go="pages${x.id}" aria-haspopup="dialog" aria-label="Отметить страницы · ${x.text} ${progress}">${label}${icon('go')}${progress?'<b>'+progress+'</b>':''}</button>`
 }
 // A gap through today takes priority. Count actual future marks, even if not consecutive.
 function pace(i){
@@ -1256,7 +1257,7 @@ function ticket(){
 const concepts=[
  ['С первой строки','Нажмите на стих, чтобы открыть его на сайте. Прочитанное отметьте на главной.'],
  ['Путь','Нажмите на дату или статус, чтобы открыть это место в расписании. Галочки можно снять в любой момент.'],
- ['Ритм недели','Нажмите на диапазон страниц, чтобы отметить часть главы. После чтения смахните карточку влево или нажмите на стрелку.']
+ ['Ритм недели','Нажмите на номер сообщения или главы, чтобы отметить страницы. После чтения смахните карточку влево или нажмите на стрелку.']
 ]
 function terrain(){
  return '<svg class="terrain" viewBox="0 0 380 160" preserveAspectRatio="none" aria-hidden="true">'+Array.from({length:18},(_,i)=>`<path d="M${130+i*12} -10 q10 35 64 37t47 39q-18 46 12 54t1 54" stroke="var(--highlight)" stroke-width=".8" opacity="${.13+i*.027}" fill="none" transform="translate(0 ${i*1.6})"/>`).join('')+'</svg>'
@@ -1280,7 +1281,7 @@ function mount([name,caption],k){
   const name=x.slot<2?x.text:names[x.slot]
   const title='<strong>'+name.replace(/(\S+)$/, '<span class="endWord">$1'+icon('out')+'</span>')+'</strong>'
   if(editable&&x.pages){
-   const ref='<div class="bookRef">'+x.text.split(' · ')[0]+pagePick(x)+'</div>'
+   const ref=pagePick(x,true)
    const book='<a class="info" '+link(x.id)+'>'+title+'</a>'
    return reverse?ref+book:book+ref
   }
