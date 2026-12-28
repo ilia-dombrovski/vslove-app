@@ -28,6 +28,28 @@
     return match;
   }
 
+  await run("Воодушевить — видимая кнопка в списке и профиле, причины ограничений",async()=>{
+    const {cheerAvailability,createCheerButton}=await import("../src/encouragement-service.js");
+    const {createEncouragementConfig}=await import("../src/encouragement-config.js");
+    const {KIND}=createEncouragementConfig();
+    const args={isFriend:true,recipient:{},sender:{},sameSex:true,recipientRead:false,senderRead:true};
+    const root=document.createElement("div"); document.body.append(root);
+    let picks=0, help="";
+    const button=(patch,compact)=>createCheerButton({state:cheerAvailability({...args,...patch}),compact,K:KIND.cheer,
+      sent:false,full:false,name:"Друг",flameSvg:()=>document.createElement("span"),onPick:()=>picks++,onBlocked:m=>help=m});
+    try{
+      for(const compact of [true,false]){
+        const b=button({sender:{privacy:{audience:"private"}}},compact);root.append(b);
+        equal(b.textContent,"Воодушевить");b.click();equal(help.includes("Личное чтение"),true);equal(picks,0);
+        const unread=button({senderRead:false},compact);root.append(unread);
+        unread.click();equal(help.includes("Сначала прочитайте"),true);equal(picks,0);
+        equal(button({recipientRead:true},compact),null);
+        equal(button({recipient:{privacy:{audience:"private"}}},compact),null);
+      }
+      const ready=button({},true);root.append(ready);ready.click();equal(picks,1);
+    }finally{root.remove();}
+  });
+
   function chooseMain(name) {
     const row=[...document.querySelectorAll("#schedList .slrow")].find(b=>b.querySelector(".slcompact-title")?.textContent===name);
     if(!row)throw new Error("Расписание не найдено: "+name);

@@ -3,7 +3,7 @@ import { markGoogleRedirect, restoreGoogleSession, googleSignInMode } from "./sr
 import { usageTracker } from "./src/usage.js?v=20261227170000";
 import { createSectionCounts, watchPathCard } from "./src/section-counts.js?v=2";
 import { firebaseConfig } from "./firebase-config.js?v=202610031821";
-import { createEncouragementService } from "./src/encouragement-service.js?v=flame-words-1";
+import { createEncouragementService, cheerAvailability, createCheerButton } from "./src/encouragement-service.js?v=20261228094000";
 import { createFriendActions, pendingFriendRequests, createCoalescedUpdate, buildFriendPreviews, friendListPhase, createProfileNavigation } from "./src/friend-actions.js?v=20261127-profile-open";
 import { createEncouragementConfig } from "./src/encouragement-config.js?v=flame-words-1";
 import { createFriendLookup } from "./src/friend-lookup.js?v=refactor10";
@@ -545,21 +545,25 @@ async function main() {
   // пол: братья — братьям, сёстры — сёстрам; пока кто-то не выбрал пол — как раньше
   const myG = () => { try { return (window.ogGender && window.ogGender()) || ""; } catch (e) { return ""; } };
   const sameSex = (d) => { const g = myG(), h = d && d.gender; return !g || !h || g === h; };
-  function friendAction(uid, d) {
-    if (!me || !d || myProfile.privacy?.audience==="private" || myProfile.privacy?.activity || d.privacy?.activity || !sameSex(d) || profileReadToday(d, uid, O().today())) return null;
-    if (canCheer(d)) return actionButton(uid, d, "cheer");
-    if (canInvite(d)) return actionButton(uid, d, "invite");
-    return null;
+  function compactFriendAction(uid, d, compact = true) {
+    if (!me || !d) return null;
+    const state = cheerAvailability({
+      isFriend: uid !== me.uid && myFriends.includes(uid),
+      recipient: d, sender: myProfile, sameSex: sameSex(d),
+      recipientRead: profileReadToday(d, uid, O().today()),
+      senderRead: litToday(O().summary())
+    });
+    const sent = sentToday(uid, "cheer");
+    return createCheerButton({state, compact, K:KIND.cheer, sent,
+      full:!sent && left("cheer") === 0, name:d.name, flameSvg,
+      onPick:()=>openPicker(uid,d,"cheer"),
+      onBlocked:message=>O().toast(message)});
   }
-  function compactFriendAction(uid, d) {
-    if (!me || !d || myProfile.privacy?.audience==="private" || !myFriends.includes(uid) || d.privacy?.activity || myProfile?.privacy?.activity ||
-        !sameSex(d) || profileReadToday(d, uid, O().today()) || !canCheer(d)) return null;
-    const action = actionButton(uid, d, "cheer");
-    const sent = sentToday(uid, "cheer"), full = !sent && left("cheer") === 0;
-    action.lastChild.textContent = sent ? "Отправлено ✓" : full ? "Лимит" : "Воодушевить";
-    action.setAttribute("aria-label", (sent ? KIND.cheer.done : full ? KIND.cheer.full : KIND.cheer.btn) + " · " + (d.name || "Друг"));
-    action.title = sent ? KIND.cheer.done : full ? KIND.cheer.full : KIND.cheer.btn;
-    return action;
+  function friendInvite(uid, d) {
+    if (!me || !d || myProfile.privacy?.audience==="private" || myProfile.privacy?.activity ||
+        d.privacy?.audience==="private" || d.privacy?.activity || !sameSex(d) ||
+        profileReadToday(d, uid, O().today()) || !canInvite(d)) return null;
+    return actionButton(uid,d,"invite");
   }
   function bookSvg() {
     const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -1144,9 +1148,10 @@ async function main() {
     // Собственное расписание уже показано на главной и в разделе расписаний.
     // В чужом профиле оставляем отрывки, чтобы друзья видели прогресс.
     if (!isMe&&!d.privacy?.activity) sheet.append(reading);
-    const act = !isMe && myFriends.includes(id) && friendAction(id, d);
+    const act = !isMe && compactFriendAction(id, d, false);
     if (act) sheet.append(act);
-    else if (!isMe && myFriends.includes(id) && !litToday(d) && !litToday(O().summary())) sheet.append(el("p", "hint", "Прочитайте сегодняшний отрывок — и сможете воодушевить друга."));
+    const invite = !isMe && myFriends.includes(id) && friendInvite(id,d);
+    if (invite) sheet.append(invite);
     // стихи, которые затронули (из сводки профиля)
     try { const nb = O().notesEl && O().notesEl(d.notes, isMe); if (nb) sheet.append(nb); } catch (e) { console.warn(e); }
     if ((isMe && edit) || String(d.about || "").trim()) sheet.append(aboutBox);

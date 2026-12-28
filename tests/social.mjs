@@ -4,7 +4,17 @@ async function load(name){return import("data:text/javascript;base64,"+Buffer.fr
 globalThis.window={Ogonek:{planId:"spb",DAYS:364}};
 const {fLit,fProfileReadToday,fScheduleReadToday,fLiveAhead}=await load("friend-progress");
 const {createEncouragementConfig}=await load("encouragement-config");
-const {createEncouragementService}=await load("encouragement-service");
+const {createEncouragementService,cheerAvailability}=await load("encouragement-service");
+{
+  const args={isFriend:true,recipient:{},sender:{},sameSex:true,recipientRead:false,senderRead:true};
+  assert.equal(cheerAvailability(args),"ready");
+  assert.equal(cheerAvailability({...args,senderRead:false}),"reading");
+  assert.equal(cheerAvailability({...args,sender:{privacy:{audience:"private"}}}),"private");
+  assert.equal(cheerAvailability({...args,sender:{privacy:{activity:true}}}),"activity");
+  assert.equal(cheerAvailability({...args,sender:{privacy:{audience:"friends"}}}),"ready");
+  for(const patch of [{isFriend:false},{sameSex:false},{recipientRead:true},{recipient:null},{recipient:{privacy:{audience:"private"}}},{recipient:{privacy:{activity:true}}}])
+    assert.equal(cheerAvailability({...args,...patch}),"hidden");
+}
 const {createFriendActions,pendingFriendRequests,createCoalescedUpdate,buildFriendPreviews,friendListPhase,createProfileNavigation}=await load("friend-actions");
 {const nav=createProfileNavigation(),a=nav.begin(),b=nav.begin();assert.equal(nav.current(a),false);assert.equal(nav.current(b),true);nav.cancel();assert.equal(nav.current(b),false);}
 assert.equal(friendListPhase(false,[],new Set([]),new Set([]),false),"loading");
@@ -88,6 +98,13 @@ const O=()=>({today:()=>day,summary:()=>({lit:lit?day:""}),toast:m=>messages.pus
 const F={doc:(_, ...p)=>p.join("/"),serverTimestamp:()=>123,setDoc:async(p,d,o)=>{if(fail&&p.startsWith("cheers/"))throw Object.assign(new Error("test rejection"),{code:"permission-denied"});writes.push([p,d,o])},updateDoc:async(p,d)=>writes.push([p,d]),arrayUnion:x=>["union",x],arrayRemove:x=>["remove",x],getDoc:async()=>({exists:()=>true,data:()=>({following:[]})}),getDocFromServer:async(path)=>{if(peerUnavailable)throw new Error("offline");return {exists:()=>true,data:()=>path.startsWith("globe/")?{lit:peerGlobeRead?day:"",seen:day,spots:peerGlobeSpot?[{b:0,l:true}]:[]}:{lit:peerRead?day:""}}}};
 const s=createEncouragementService({KIND,lsGet:k=>storage.get(k),lsSet:(k,v)=>storage.set(k,v),O,F,db:null,fLit:(d,t)=>d.lit===t,getProfile:()=>profile,setProfile:v=>profile=v,getRef:()=>"profiles/a",getMe:()=>({uid:"a"}),myName:()=>"A",myPhoto:()=>"",fProfileReadToday});
 assert.equal(s.left("cheer"),2);
+profile={privacy:{audience:"private"}};
+assert.equal(await s.sendMsg("b",0,"cheer"),false);
+assert.equal(writes.length,0);
+profile={privacy:{activity:true}};
+assert.equal(await s.sendMsg("b",0,"cheer"),false);
+assert.equal(writes.length,0);
+profile={};
 assert.equal(await s.sendMsg("b",0,"cheer"),true);
 assert.deepEqual(writes[0],["profiles/a",{flameDay:day},{merge:true}]);
 assert.equal(writes[1][0],"cheers/b/inbox/a_"+day);
