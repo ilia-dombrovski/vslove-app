@@ -54,21 +54,21 @@
   if(location.search==="")await run("Серия после пропуска видна серым сразу при запуске и восстанавливается после чтения", () => {
     const num=element("#streak"),line=num.closest(".streakline"),hint=element("#streakRepair");
     equal(app.summary().streak,0);
-    equal(num.textContent,"3");
+    equal(num.textContent,"0");
     equal(line.classList.contains("streak-recovering"),true);
     equal(getComputedStyle(num).color,getComputedStyle(element("#streakWord")).color);
     equal(hint.hidden,false);
-    equal(hint.textContent.includes("за 2 дня"),true);
+    equal(hint.textContent.includes("0 из 1"),true);
     const markers=[...document.querySelectorAll("#paceTiles .pacekey")];
     equal(markers.length,2);
     equal(element("#paceCard").parentElement.hidden,true);
     equal(element("#paceCard").getBoundingClientRect().height,0);
     equal(getComputedStyle(element("#paceCard .pacetitle")).textAlign,"left");
     mark(1);
-    equal(num.textContent,"4");
-    equal(hint.textContent.includes("за 1 день"),true);
+    equal(num.textContent,"1");
+    equal(hint.textContent.includes("0 из 1"),true);
     equal(line.classList.contains("streak-recovering"),true);
-    mark(1);
+    mark(2);
     equal(app.summary().streak,5);
     equal(num.textContent,"5");
     equal(line.classList.contains("streak-recovering"),false);
@@ -1507,6 +1507,33 @@
     equal(app.summary().streak, 2);
   });
 
+  await run("Главное пламя учитывает прочитанные заранее отрывки за точную дату",()=>{
+    window.testDay=29;
+    const yesterday="2026-09-28",ahead={read:[0,1],log:[{p:0,d:yesterday},{p:1,d:yesterday}]},normal={read:[0],log:[{p:0,d:yesterday}]};
+    const flame=()=>{const f=element("#heroFlame");return f.classList.contains("off")?0:f.classList.contains("half")?1:2};
+    const initial={...app.fresh(),planChosen:true,nt:ahead,ot:normal};
+    app.setState(initial);equal(flame(),1);
+    app.setState({...initial,nt:ahead,ot:ahead});equal(flame(),2);equal(app.summary().heroFlameDay,"");
+    window.testDay=30;app.setState({...initial,nt:ahead,ot:ahead});equal(flame(),0);
+    window.testDay=29;const wrong={read:[0,2],log:[{p:0,d:yesterday},{p:2,d:yesterday}]};
+    app.setState({...initial,nt:wrong,ot:ahead});equal(flame(),1);
+  });
+
+  await run("Восстановление требует прочитать оба отрывка конкретного пропущенного дня",()=>{
+    window.testDay=30;
+    const t=app.today(),old="2026-09-28",base={read:[0,2],log:[{p:0,d:old},{p:2,d:t}]};
+    app.setState({...app.fresh(),planChosen:true,nt:base,ot:base});
+    equal(app.summary().streak,1);
+    equal(element("#heroFlame").classList.contains("smolder"),true);
+    equal(element("#streakRepair").textContent.includes("0 из 1"),true);
+    const st=app.getState();st.nt.read.push(1);st.nt.log.push({p:1,d:t});app.setState(st);
+    equal(app.summary().streak,1);
+    const both=app.getState();both.ot.read.push(1);both.ot.log.push({p:1,d:t});app.setState(both);
+    equal(app.summary().streak,3);
+    equal(element("#heroFlame").classList.contains("smolder"),false);
+    equal(element("#streakRepair").hidden,true);
+  });
+
   await run("Библия за 30 дней: главы равномерно и без разрывов между книгами", () => {
     const engine=window.OgonekBibleSchedule,{BOOKS,dayParts,buildSched}=engine;
     for(const mode of ["seq","par"]){
@@ -1950,7 +1977,7 @@
     neutralCore.remove();
     window.ogPlanMark(single);
     equal(flame(),"off");
-    equal(app.summary().heroFlameDay,"");
+    equal(app.summary().heroFlameDay,app.today());
     mark(1);
     equal(flame(),"half");
     equal(glow().includes("drop-shadow"),true);
