@@ -38,6 +38,13 @@ service cloud.firestore {
       allow get: if true;
       allow create, update: if request.auth != null
         && validPoll(resource == null ? {} : resource.data,request.resource.data);
+      // A deferral is private, immutable and never increments the vote totals.
+      match /deferrals/{uid} {
+        allow get: if request.auth != null && request.auth.uid == uid;
+        allow create: if request.auth != null && request.auth.uid == uid
+          && request.resource.data == {'used':true}
+          && !existsAfter(/databases/$(database)/documents/survey_totals/features202612/receipts/$(uid));
+      }
       match /receipts/{uid} {
         function counted() {
           let path = /databases/$(database)/documents/survey_totals/features202612;
