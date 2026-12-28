@@ -69,6 +69,9 @@
     equal(hint.textContent.includes("0 из 1"),true);
     equal(line.classList.contains("streak-recovering"),true);
     mark(2);
+    equal(app.summary().streak,1);
+    equal(hint.textContent.includes("0 из 1"),true);
+    mark(1);
     equal(app.summary().streak,5);
     equal(num.textContent,"5");
     equal(line.classList.contains("streak-recovering"),false);
