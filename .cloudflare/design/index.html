@@ -780,6 +780,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .screen[data-theme] .status{font-size:12px;font-weight:550;border-radius:8px;letter-spacing:0;gap:3px}
 .screen[data-theme] .status.behind,.screen.b[data-theme] .bible .status.behind{color:var(--orange-text);background:var(--orange-soft)}
 .screen[data-theme] .status.ahead,.screen.b[data-theme] .bible .status.ahead{color:var(--link-ink);background:var(--blue-soft)}
+html[data-palette=blue] .screen[data-theme=dark] :is(.bible .status,.status).ahead{
+ background:#234f77;color:#d4efff;box-shadow:inset 0 0 0 1px #5589b4
+}
 .screen[data-theme] .status.ontime,.screen.b[data-theme] .bible .status.ontime{color:var(--good-text);background:var(--good-soft)}
 .screen[data-theme] .nav,.screen[data-theme] nav{background:var(--card)}
 .screen[data-theme] .sheet,.screen[data-theme] .schedule{color:var(--text);background:var(--bg)}
@@ -833,7 +836,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 }
 .screen.b[data-theme=dark] .plans>.row.done .mark[aria-pressed=true],.screen.b[data-theme=dark] .sheet .mark[aria-pressed=true]{background:var(--good);color:#082915;box-shadow:0 3px #1a7d54}
 .screen.b .plans>.row .mark:active{transform:translateY(2px);box-shadow:none}
-.classic .screen.b .plans>.row .mark{box-shadow:none;transform:none}
+.classic .screen.b[data-theme] .plans>.row .mark{box-shadow:none;transform:none}
+.classic .screen.b[data-theme] .plans>.row.done .mark[aria-pressed=true]{
+ background:var(--good-soft);color:var(--good-text);box-shadow:none
+}
 .screen.b .quest{
  margin:7px 16px 0;min-height:100px;border-radius:16px;padding:12px 12px 12px 8px;gap:10px;background:var(--faint);
  border:1px solid color-mix(in srgb,var(--accent) 30%,var(--card));box-shadow:none;color:var(--text)
@@ -968,9 +974,12 @@ html[data-view=dark] .screen{box-shadow:0 0 0 1px #303956,0 14px 36px #06081777}
 .screen.b .plans>.row.done .mark[aria-pressed=true]{min-width:44px;width:44px}
 .screen .plans .mark[aria-pressed=true] svg{width:21px;height:21px}
 .screen .plans .confirmed{color:var(--good-text);font-size:12px;font-weight:600;line-height:1.35}
-.screen .plans .forward{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:36px;padding:0 10px;border-radius:10px;background:var(--blue-soft);color:var(--link-ink);font-weight:650;font-size:13px;align-self:flex-start}
-.screen .plans .forward svg{width:17px;height:17px}
-.screen .plans .forward:hover{box-shadow:0 0 0 1px currentColor}
+.screen .plans .stepActions{display:flex;align-items:center;gap:4px}
+.screen .parts .stepActions .mark{flex:1}
+.screen .plans .forward{display:grid;place-items:center;width:40px;height:48px;color:var(--link-ink);border-radius:12px}
+.screen .plans .forward svg{width:24px;height:24px;stroke-width:2.4}
+@media(hover:hover){.screen .plans .forward:hover{background:var(--blue-soft)}}
+.screen .plans .remaining{margin-top:4px;font-size:12px;font-weight:600;color:var(--orange-text)}
 .screen .plans .when:hover .status{box-shadow:0 0 0 1px currentColor}
 .screen .parts .when{gap:4px}
 .screen .parts .due{font-size:11px}
@@ -979,7 +988,6 @@ html[data-view=dark] .screen{box-shadow:0 0 0 1px #303956,0 14px 36px #06081777}
 @container(max-width:375px){
  .screen .parts .due{display:none}
  .screen .plans .when{gap:4px}
- .screen .plans .forward{font-size:12px;padding-inline:6px}
  .screen.b .plans>.row,.screen.b .plans>.row.bible{min-height:91px}
  .screen.b .plans .row .info strong{font-size:16px}
  .screen .heading small{font-size:12px}
@@ -1087,7 +1095,8 @@ function cardItem(i,p){
 }
 function paceButton(i,p,x){
  if(x!==p.item){
-  return `<div class="confirmed" role="status">Прочитано · ${dateString(x.day)}</div><button class="forward" data-go="forward${i}" aria-label="${p.text}. Далее · ${p.next.text}">${p.text}${icon('arrow')}</button>`
+  const remaining=p.style==='behind'?'<div class="remaining">'+p.text+'</div>':''
+  return `<div class="confirmed" role="status">Прочитано · ${dateString(x.day)}</div>${remaining}`
  }
  const date=x.day<0?dateString(x.day):''
  const confirmation=x.day===0&&hasRead(x.id)?'<div class="confirmed" role="status">Отрывок прочитан</div>':''
@@ -1211,7 +1220,7 @@ function ticket(){
 const concepts=[
  ['С первой строки','Нажмите на стих, чтобы открыть его на сайте. Прочитанное отметьте на главной.'],
  ['Путь','Нажмите на дату или статус, чтобы открыть это место в расписании. Галочки можно снять в любой момент.'],
- ['Ритм недели','Галочка остаётся на прочитанном отрывке. Стрелка ведёт к следующему. Будущие дни доступны в расписании.']
+ ['Ритм недели','Галочка остаётся на прочитанном отрывке. Чтобы перейти к следующему, нажмите на стрелку или смахните карточку влево.']
 ]
 function terrain(){
  return '<svg class="terrain" viewBox="0 0 380 160" preserveAspectRatio="none" aria-hidden="true">'+Array.from({length:18},(_,i)=>`<path d="M${130+i*12} -10 q10 35 64 37t47 39q-18 46 12 54t1 54" stroke="var(--highlight)" stroke-width=".8" opacity="${.13+i*.027}" fill="none" transform="translate(0 ${i*1.6})"/>`).join('')+'</svg>'
@@ -1246,8 +1255,10 @@ function mount([name,caption],k){
  function row(i,p,here){
   const x=cardItem(i,p)
   const info=infoLink(x,k===1||i<2)
+  const label=p.text+'. Далее · '+p.item.text
+  const actions=x===p.item?mark(i,x):`<div class="stepActions">${mark(i,x)}<button class="forward" data-go="forward${i}" title="${label}" aria-label="${label}">${icon('go')}</button></div>`
   const node=k===1?'<span class="node '+(here?'here':'')+'"></span>':''
-  return `<div data-slot="${i}" class="row ${hasRead(x.id)?'done':''} ${!p.next?'caught':''} ${i<2?'bible':''} ${i===1?'ot':''}">${node}<div class="timelineInfo">${info}${paceButton(i,p,x)}</div>${mark(i,x)}</div>`
+  return `<div data-slot="${i}" class="row ${hasRead(x.id)?'done':''} ${!p.next?'caught':''} ${i<2?'bible':''} ${i===1?'ot':''}">${node}<div class="timelineInfo">${info}${paceButton(i,p,x)}</div>${actions}</div>`
  }
  function home(){
  const plans=tracks.map((_,i)=>pace(i))
@@ -1461,9 +1472,29 @@ function mount([name,caption],k){
  setRead(id,read)
  views.forEach(v=>v.sync(id))
  const row=s.querySelector('[data-slot="'+x.slot+'"]')
- row.querySelector('.forward,.mark')?.focus({preventScroll:true})
+ const focusTarget=row.querySelector('.forward')||row.querySelector('.mark')
+ focusTarget?.focus({preventScroll:true})
  if(read)views.forEach((v,j)=>v.react(x.slot,from[j]))
  }
+
+ // Only a completed gap can be paged forward. Leave vertical scrolling and taps alone.
+ let swipe=null
+ s.addEventListener('touchstart',e=>{
+  const button=e.target.closest('[data-slot]')?.querySelector('.forward')
+  const touch=e.touches[0]
+  swipe=button&&e.touches.length===1?{button,x:touch.clientX,y:touch.clientY}:null
+ },{passive:true})
+ s.addEventListener('touchcancel',()=>{swipe=null})
+ s.addEventListener('touchend',e=>{
+  const start=swipe
+  swipe=null
+  if(!start||!start.button.isConnected||e.touches.length)return
+  const touch=e.changedTouches[0]
+  const dx=start.x-touch.clientX,dy=Math.abs(start.y-touch.clientY)
+  if(dx<44||dx<dy*1.5)return
+  e.preventDefault()
+  start.button.click()
+ },{passive:false})
 
  let recentSlot=-1,recentTap=0
  s.onclick=e=>{
