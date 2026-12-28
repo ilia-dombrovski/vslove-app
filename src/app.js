@@ -76,6 +76,7 @@ let state=fresh();
 try{state=migrate(JSON.parse(localStorage.getItem(KEY)||"null"))}catch(e){}
 let remoteSave=null;
 function save(){
+  state.best=Math.max(Number(state.best)||0,streak());
   try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
   const p=remoteSave?remoteSave(JSON.parse(JSON.stringify(state))):null;
   if(window.Ogonek&&window.Ogonek.onSave)try{window.Ogonek.onSave()}catch(e){}
@@ -3616,8 +3617,21 @@ function onbCoach(){const card=$("testaments");if(!card)return;const box=card.cl
 
 /* ---------- start ---------- */
 if(state.dropAfter){const id=state.dropAfter;delete state.dropAfter;if(id!==SCHED.id){if(state.plans)delete state.plans[id];if(state.myScheds)delete state.myScheds[id];if(state.extra)delete state.extra[id]}try{save()}catch(e){}}
-function initSeen(){if(!Array.isArray(state.seenAwards))state.seenAwards=AWARDS.filter(a=>a.ok()).map(a=>a.id)}
-initSeen();
+function initRecordAndAwards(){
+  // Recover records missed by older clients, using the same days as the current streak.
+  if(((state.schedDef&&state.schedDef.id)||"spb")===SCHED.id){
+    let best=Number(state.best)||0,run=0,previous="";
+    const t=today();
+    for(const d of [...withFrozen(anySet())].filter(d=>typeof d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=t).sort()){
+      run=previous&&add(previous,1)===d?run+1:1;
+      best=Math.max(best,run);
+      previous=d;
+    }
+    state.best=best;
+  }
+  if(!Array.isArray(state.seenAwards))state.seenAwards=AWARDS.filter(a=>a.ok()).map(a=>a.id)
+}
+initRecordAndAwards();
 const used=applyFreezes();
 render();
 if(used)toast("Дни в запасе сохранили вашу серию ("+used+" "+daysWord(used)+")");
@@ -3627,7 +3641,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){applyFree
 
 function summary(){
   const S=paceSeries(), last=S.dates.length-1, out={};
-  out.streak=streak(); out.best=state.best; out.xp=state.xp; out.level=level(state.xp).k;
+  out.streak=streak(); out.best=Math.max(out.streak,Number(state.best)||0); out.xp=state.xp; out.level=level(state.xp).k;
   KEYS.forEach(k=>{
     const np=nextP(k), dates=[...datesOf(k)].sort();
     out[k+"Streak"]=streak(k); out[k+"Next"]=np; out[k+"Read"]=state[k].read.length;
@@ -5255,7 +5269,7 @@ window.Ogonek={
   setMyPhoto(url){state.photo=url||"";renderPath()},
   fresh, score,
   getState:()=>JSON.parse(JSON.stringify(state)),
-  setState(s){state=migrate(s);initSeen();try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
+  setState(s){state=migrate(s);initRecordAndAwards();try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
     if(((state.schedDef&&state.schedDef.id)||"spb")!==SCHED.id){let n=0;try{n=+sessionStorage.getItem("ogonek-sched-reload")||0;sessionStorage.setItem("ogonek-sched-reload",String(n+1))}catch(e){}if(n<2){location.reload();return}}
     const u=applyFreezes();render();if(u)toast("Дни в запасе сохранили вашу серию");},
   setRemote(fn){remoteSave=fn},

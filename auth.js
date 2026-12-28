@@ -1051,7 +1051,7 @@ async function main() {
     };
     [
       [streak, O().plural(streak, "день подряд", "дня подряд", "дней подряд"), "flame"],
-      [d.best || 0, "Рекорд дней", "awards"],
+      [Math.max(Number(streak)||0, Number(d.best)||0), "Рекорд дней", "awards"],
       [d.gems || 0, O().plural(d.gems || 0, "алмаз", "алмаза", "алмазов"), "gem"],
       [d.rubies ?? "—", d.rubies == null ? "Рубины" : O().plural(d.rubies, "рубин", "рубина", "рубинов"), "ruby"]
     ].forEach(([value, label, icon]) => {
