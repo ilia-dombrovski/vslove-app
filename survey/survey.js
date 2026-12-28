@@ -1,17 +1,18 @@
 import {steps, options, valid, icon} from "./model.js?v=20261228111000";
-import {pollId, receipt, submitVote} from "./store.js?v=20261228111000";
+import {receipt, submitVote} from "./store.js?v=20261228111000";
 
 export async function offerSurvey(F,db,auth,user){
   const uid=user.uid;
-  const key="vslove-poll-"+pollId+"-"+uid;
+  // The old local flag also meant "skipped". Only a server receipt counts.
   const current=()=>auth.currentUser?.uid===uid;
-  const remember=()=>{try{localStorage.setItem(key,"1")}catch{}};
-  try{if(localStorage.getItem(key))return}catch{}
-  if(!current()||navigator.onLine===false||!window.HTMLDialogElement)return;
-  const answered=async()=>(await F.getDocFromServer(receipt(F,db,uid))).exists();
-  if(await answered()){remember();return}
-  // Leave login, onboarding and open reading activities undisturbed.
-  for(let i=0;i<30&&current();i++){
+  if(!current()||!window.HTMLDialogElement)return;
+  const answered=async()=>{
+    const snap=await F.getDocFromServer(receipt(F,db,uid));
+    return snap.exists()&&!snap.metadata.hasPendingWrites;
+  };
+  if(await answered())return;
+  // Wait for the home page even after a long onboarding or reading session.
+  while(current()){
     await new Promise(resolve=>setTimeout(resolve,1500));
     if(!current())return;
     if(document.hidden||document.body.dataset.page!=="home"||window.__onbActive||
@@ -23,12 +24,10 @@ export async function offerSurvey(F,db,auth,user){
       catch(error){
         if(error.code!=="permission-denied"||!current()||!await answered())throw error;
       }
-      remember();
     });
     const unsubscribe=auth.onAuthStateChanged(()=>{if(!current())modal.close()});
     modal.addEventListener("close",()=>{
       unsubscribe();
-      if(current()&&!modal.dataset.pending&&!modal.dataset.failed)remember();
       modal.remove();
     },{once:true});
     return;
@@ -38,18 +37,19 @@ export async function offerSurvey(F,db,auth,user){
 export function openSurvey(save){
   const modal=document.createElement("dialog");
   modal.className="poll";
+  modal.setAttribute("closedby","none");
+  modal.addEventListener("cancel",event=>event.preventDefault());
   modal.setAttribute("aria-labelledby","poll-title");
   modal.innerHTML=`
     <form>
-      <header><span class="poll-tag">${icon("flame")} Опрос «В Слове»</span>
-        <button type="button" class="poll-close" aria-label="Закрыть опрос">×</button></header>
+      <header><span class="poll-tag">${icon("flame")} Опрос «В Слове»</span></header>
       <div class="poll-step"></div>
       <h2 id="poll-title" tabindex="-1"></h2>
       <div class="poll-hint"><span></span><b aria-live="polite"></b></div>
       <div class="poll-list"></div>
       <p class="poll-error" role="alert" hidden></p>
       <footer><button type="submit" class="poll-primary" disabled>Отправить ответ</button>
-      <button type="button" class="poll-skip">Пропустить</button></footer>
+      <button type="button" class="poll-back" hidden>Назад</button></footer>
     </form>
     <div class="poll-thanks" hidden>
       ${icon("heart")}<h2>Спасибо за ответ!</h2>
@@ -61,17 +61,17 @@ export function openSurvey(save){
   const form=modal.querySelector("form"), thanks=modal.querySelector(".poll-thanks");
   let step, boxes;
   const answers=[[],[]];
-  const skip=form.querySelector(".poll-skip");
+  const back=form.querySelector(".poll-back");
   function draw(index){
     step=index;
     form.querySelector(".poll-error").hidden=true;
     const current=steps[step];
-    form.querySelector(".poll-step").textContent="Вопрос "+(step+1)+" из "+steps.length;
+    form.querySelector(".poll-step").textContent="Обязательный опрос · Вопрос "+(step+1)+" из "+steps.length;
     form.querySelector("h2").textContent=current.title;
     form.querySelector(".poll-hint span").textContent=current.hint;
     form.querySelector(".poll-hint b").hidden=!current.limit;
     form.querySelector("[type=submit]").textContent=step?"Отправить ответы":"Далее";
-    skip.textContent=step?"Назад":"Пропустить";
+    back.hidden=step===0;
     const list=form.querySelector(".poll-list");
     list.innerHTML=[...options,["none",current.none]].map(([id,label,image,detail])=>
       `<label>${icon(image)}<span>${label}${detail?`<small>${detail}</small>`:""}</span><input type="checkbox" value="${id}"></label>`).join("");
@@ -81,8 +81,8 @@ export function openSurvey(save){
     refresh();
     if(modal.open)form.querySelector("h2").focus();
   }
-  skip.onclick=()=>{
-    if(!step)return modal.close();
+  back.onclick=()=>{
+    if(!step||modal.dataset.pending)return;
     answers[step]=selected();
     draw(0);
   };
@@ -110,18 +110,21 @@ export function openSurvey(save){
     modal.dataset.pending="1";
     message.hidden=true;
     submit.textContent="Отправляем…";
-    for(const el of [...boxes,skip,submit])el.disabled=true;
+    for(const el of [...boxes,back,submit])el.disabled=true;
+    const slow=setTimeout(()=>{
+      message.textContent="Ждём подтверждения. Если связь прервалась, отправка продолжится после подключения.";
+      message.hidden=false;
+    },8000);
     try{
       await save(answers);
     }catch{
-      modal.dataset.failed="1";
       message.textContent="Не удалось отправить ответы. Проверьте соединение и попробуйте ещё раз.";
       message.hidden=false;
-      skip.disabled=false;
+      back.disabled=false;
       submit.textContent="Попробовать снова";
       refresh();
       return;
-    }finally{delete modal.dataset.pending}
+    }finally{clearTimeout(slow);delete modal.dataset.pending}
     if(!modal.open)return;
     form.hidden=true;
     thanks.hidden=false;
@@ -129,7 +132,7 @@ export function openSurvey(save){
     thanks.querySelector("button").focus();
   };
   thanks.querySelector("h2").id="poll-saved";
-  modal.querySelectorAll(".poll-close,.poll-thanks button").forEach(b=>b.onclick=()=>modal.close());
+  thanks.querySelector("button").onclick=()=>modal.close();
   draw(0);
   modal.showModal();
   return modal;
