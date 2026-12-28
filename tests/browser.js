@@ -724,6 +724,42 @@
     }
   });
 
+  await run("Обязательный опрос закрывается только после подтверждения обоих ответов",async()=>{
+    const {openSurvey}=await import("../survey/survey.js");
+    const calls=[];
+    const modal=openSurvey(async answers=>{
+      calls.push(answers.map(ids=>[...ids]));
+      if(calls.length===1)throw Error("offline");
+    });
+    try{
+      const submit=modal.querySelector("[type=submit]");
+      const back=modal.querySelector(".poll-back");
+      const choose=id=>modal.querySelector('input[value="'+id+'"]').click();
+      const cancel=()=>{
+        equal(modal.dispatchEvent(new Event("cancel",{cancelable:true})),false);
+        equal(modal.open,true);
+      };
+      equal(modal.querySelector(".poll-close,.poll-skip"),null);
+      equal([back.hidden,submit.disabled],[true,true]);
+      cancel();
+      choose("read");submit.click();
+      equal([back.hidden,submit.disabled],[false,true]);
+      cancel();
+      choose("none");back.click();
+      equal(modal.querySelector("input:checked").value,"read");
+      submit.click();
+      equal(modal.querySelector("input:checked").value,"none");
+      submit.click();await Promise.resolve();
+      equal(modal.querySelector(".poll-error").hidden,false);
+      cancel();
+      submit.click();await Promise.resolve();
+      equal(calls,[[["read"],["none"]],[["read"],["none"]]]);
+      equal(modal.querySelector(".poll-thanks").hidden,false);
+      modal.querySelector(".poll-thanks button").click();
+      equal(modal.open,false);
+    }finally{modal.remove()}
+  });
+
   const report = document.createElement("pre");
   report.id = "browser-test-report";
   report.dataset.result = failures ? "fail" : "pass";

@@ -334,7 +334,21 @@ async function main() {
       Object.values(s.plans || {}).some(hasReads) || s.conf?.log?.length ||
       s.hist?.length || s.finished?.length || s.frzDays?.length || s.comp?.length);
   }
-  function notifyOnboarding(){ window.dispatchEvent(new Event("og-auth")); }
+  let surveyUser = null;
+  function checkSurvey(){
+    if (location.hostname !== "bible-fire.ru" || !me || me !== auth.currentUser ||
+        surveyUser === me || navigator.onLine === false || onboardingStatus() !== "returning") return;
+    const user = surveyUser = me;
+    import("./survey/survey.js?v=20261228113000")
+      .then(({offerSurvey})=>offerSurvey(F,db,auth,user))
+      .catch(()=>{ if(surveyUser === user) surveyUser = null; });
+  }
+  window.addEventListener("online",checkSurvey);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkSurvey()});
+  function notifyOnboarding(){
+    window.dispatchEvent(new Event("og-auth"));
+    checkSurvey();
+  }
   let progressRecoveryBusy = false, profileRecoveryBusy = false;
   function fofChanged() {
     const fof = friendCardIndex();
@@ -2278,6 +2292,7 @@ async function main() {
   };
   A.onAuthStateChanged(auth, async (user) => {
     if (user !== auth.currentUser) return;
+    surveyUser = null;
     sessionResolved = true;
     clearTimeout(startupTimer);
     top.hidden = false;
@@ -2395,11 +2410,6 @@ async function main() {
       finally { profileRecoveryBusy = false; }
       if (!me || me.uid !== user.uid) return;
       notifyOnboarding();
-      if (location.hostname === "bible-fire.ru" && onboardingStatus() === "returning") {
-        import("./survey/survey.js?v=20261228111000")
-          .then(({offerSurvey})=>offerSurvey(F,db,auth,user))
-          .catch(()=>{}); // The optional survey must never interrupt reading or sync.
-      }
       if (progressVerified && profileReady && !myNameSet && !window.__onbActive && !document.body.classList.contains("onbon")) await askName(user); // в «первом входе» имя спрашивается на своём шаге
       if (!me || me.uid !== user.uid) return;
       if (user.email) F.setDoc(F.doc(db, "emails", user.email.toLowerCase()), { uid: user.uid }).catch((e) => console.warn(e));

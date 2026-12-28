@@ -9,7 +9,6 @@ body:has(.poll[open]){overflow:hidden}
 .poll-icon svg,.poll-icon .gemicon{display:block;width:100%;height:100%;margin:0}
 .poll-tag .poll-icon{width:21px;height:25px}
 .poll button{font:inherit;cursor:pointer}
-.poll .poll-close{width:34px;height:34px;padding:0;background:var(--bg);color:var(--muted);font:24px/1 system-ui;border-radius:50%}
 .poll h2{color:inherit;font:750 24px/1.17 var(--body);letter-spacing:-.035em;margin:12px 0 0;text-align:left}
 .poll-hint,.poll-thanks p{font-size:14px;color:var(--muted)}
 .poll-hint{margin:8px 0 14px}
@@ -24,10 +23,10 @@ body:has(.poll[open]){overflow:hidden}
 .poll input:checked{background:#ed690f;border-color:#ed690f}
 .poll input:checked:after{content:"";width:9px;height:5px;border:solid #fff;border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
 .poll :focus-visible{outline:2px solid var(--link);outline-offset:2px}
-.poll footer{padding-top:14px}
-.poll .poll-primary,.poll .poll-skip{width:100%;height:48px;color:white;background:#e75f08;font-weight:700;border-radius:15px}
+.poll footer{padding:14px 0 8px}
+.poll .poll-primary,.poll .poll-back{width:100%;height:48px;color:white;background:#e75f08;font-weight:700;border-radius:15px}
 .poll .poll-primary:disabled{background:var(--line);color:var(--muted);cursor:default}
-.poll .poll-skip{color:var(--muted);background:none;font-size:14px;font-weight:550;height:42px}
+.poll .poll-back{color:var(--muted);background:none;font-size:14px;font-weight:550;height:42px}
 .poll-thanks{padding:32px;text-align:center}
 .poll-thanks h2{text-align:center}
 .poll-thanks .poll-icon{width:60px;height:60px}
@@ -42,6 +41,6 @@ body:has(.poll[open]){overflow:hidden}
 .poll label:last-child{font-size:13px}
 .poll-list{gap:5px}
 .poll footer{padding-top:10px}
-.poll .poll-skip{height:39px}
+.poll .poll-back{height:39px}
 }
 .poll-error{color:var(--ink);font-size:14px;margin:6px 0 0}
