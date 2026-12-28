@@ -1,3 +1,34 @@
+// Keep the control visible when only the sender is not yet eligible.
+// Never expose actions for a non-friend, a hidden recipient or a reader who already read.
+export function cheerAvailability({isFriend, recipient, sender, sameSex, recipientRead, senderRead}) {
+  if (!isFriend || !recipient || recipient.privacy?.audience === "private" ||
+      recipient.privacy?.activity || !sameSex || recipientRead) return "hidden";
+  if (sender?.privacy?.audience === "private") return "private";
+  if (sender?.privacy?.activity) return "activity";
+  return senderRead ? "ready" : "reading";
+}
+export const cheerHelp = {
+  private:"В режиме «Личное чтение» воодушевления отключены. Выберите «Только друзья» или «Все пользователи» в настройках конфиденциальности.",
+  activity:"Чтобы воодушевлять друзей, включите «Активность чтения и Путь» в настройках конфиденциальности.",
+  reading:"Сначала прочитайте сегодняшний отрывок Библии — затем сможете воодушевить друга."
+};
+export function createCheerButton({state, compact=false, K, sent, full, name, flameSvg, onPick, onBlocked}) {
+  if (state === "hidden") return null;
+  const blocked = state !== "ready", b = document.createElement("button");
+  b.type = "button";
+  b.className = "cheerbtn" + (blocked ? " cheerbtn-unavailable" : "");
+  const label = sent ? (compact ? "Отправлено ✓" : K.done) : full ? (compact ? "Лимит" : K.full) : K.btn;
+  const description = sent ? K.done : full ? K.full : blocked ? cheerHelp[state] : K.btn;
+  b.append(flameSvg(!blocked), document.createTextNode(label));
+  b.disabled = sent || full;
+  b.title = description;
+  b.setAttribute("aria-label", label + " · " + (name || "Друг"));
+  if (blocked) b.setAttribute("aria-description", description);
+  b.addEventListener("click", e => { e.stopPropagation(); if (blocked) onBlocked(cheerHelp[state]); else onPick(); });
+  b.addEventListener("keydown", e => e.stopPropagation());
+  return b;
+}
+
 export function createEncouragementService({KIND,lsGet,lsSet,O,F,db,fLit,fProfileReadToday,getProfile,setProfile,getRef,getMe,myName,myPhoto}){
   const sentMap = (kind) => { try { return JSON.parse(lsGet(KIND[kind].key) || "{}"); } catch (e) { return {}; } };
   // кому я отправил сегодня: этот браузер + профиль (чтобы лимит работал на всех устройствах)
@@ -29,6 +60,10 @@ export function createEncouragementService({KIND,lsGet,lsSet,O,F,db,fLit,fProfil
     const suffix = { invite: "_inv", conf: "_conf", confjoin: "_cjoin" }[kind] || "";
     try {
       if (kind === "cheer") {
+        const sender = getProfile();
+        if (sender?.privacy?.audience === "private" || sender?.privacy?.activity) {
+          O().toast(cheerHelp[sender.privacy.audience === "private" ? "private" : "activity"]); return false;
+        }
         const s = O().summary();
         if (!litToday(s)) { O().toast("Сначала прочитайте сегодняшний отрывок"); return false; }
         // A friend's cached profile can be hours old. Never send a cheer
@@ -45,6 +80,9 @@ export function createEncouragementService({KIND,lsGet,lsSet,O,F,db,fLit,fProfil
         if (!peer || !peer.exists()) {
           O().toast("Не удалось проверить чтение друга.");
           return false;
+        }
+        if (peer.data().privacy?.audience === "private" || peer.data().privacy?.activity) {
+          O().toast("Воодушевление для этого друга недоступно."); return false;
         }
         if (litToday(peer.data())) {
           O().toast("Друг сегодня уже прочитал — воодушевление не требуется.");
