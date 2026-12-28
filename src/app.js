@@ -4893,7 +4893,7 @@ function repairInfo(){
 /* 3) Пропустили вчера — серия возвращается сама, как только вчерашний отрывок прочитан (через «Догнать»).
    Без кнопки и без ограничения «раз в 30 дней». «Отпущенный» отрывок не считается прочитанным. */
 function autoRepair(){
-  const hadLegacy=Array.isArray(state.repairLegacy),n=repaidDays().size,was=state.repN||0,changed=rememberRepairs();if(n===was){if(changed||!hadLegacy)save();return false;}
+  const hadLegacy=Array.isArray(state.repairLegacy),n=repaidDays().size,was=state.repN||0,changed=rememberRepairs();if(n===was){if(changed||(!hadLegacy&&state.repairLegacy?.length))save();return false;}
   state.repN=n;if(n>was){const st=streak();state.best=Math.max(state.best||0,st);
     const g=streakGap();if(!g||!g.ok)setTimeout(()=>{toast("Пропуск закрыт — серия снова "+st+" "+plural(st,"день","дня","дней")+" подряд!")},400)}
   save();return false;

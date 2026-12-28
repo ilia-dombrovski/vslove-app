@@ -83,7 +83,7 @@ function recovery(){
       else groups.push({gap,due,closed,remaining:gap.length-closed,ok:eligible&&t<=due});
     }
   }
-  if(pid)history[pid]=restored;
+  if(pid){if(restored.length)history[pid]=restored;else delete history[pid]}
   return {paid,advance,groups,history};
 }
 function repaidDays(){return getMainPlan?recovery().paid:legacyRepaidDays()}

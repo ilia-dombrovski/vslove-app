@@ -63,3 +63,8 @@ r=exact(s);assert.equal(r.streak(),6,"old OT backlog does not break daily readin
 s=fresh();mark(s,"nt","2026-11-28","2026-11-28");mark(s,"nt","2026-11-29","2026-11-28");mark(s,"ot","2026-11-29","2026-11-28");
 r=exact(s);assert.equal(r.streak(),2);assert.equal(r.applyFreezes(),1);
 console.log("Calendar-date recovery regressions passed");
+
+s=fresh();now="2026-11-30";
+mark(s,"nt","2026-11-28","2026-11-28");mark(s,"nt","2026-11-29");mark(s,"nt","2026-11-30");
+s.repN=1;r=exact(s);assert.equal(r.streak(),3,"previously restored days survive migration");
+assert.equal(r.repaidDays().has("2026-11-29"),true);
