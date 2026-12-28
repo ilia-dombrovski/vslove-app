@@ -1066,36 +1066,32 @@ const initialMarks=Object.fromEntries(chapters.map(x=>[x.id,wasRead(x)||x.slot==
 const hasRead=id=>id<4?state.done[id]:state.extra[id]
 const allToday=()=>state.done[0]||state.done[1]||chapters.some(x=>x.slot<2&&!wasRead(x)&&hasRead(x.id))
 const link=i=>'href="'+urls[i]+'" target="_blank" rel="noopener noreferrer"'
-// The first gap, even if a later day has already been checked.
+// A gap through today takes priority. Count actual future marks, even if not consecutive.
 function pace(i){
  const track=tracks[i]
- const next=track.find(x=>!hasRead(x.id))
  const name=i<2?testaments[i]:names[i]
- if(!next)return {name,next,day:track.at(-1).day,text:'Завершено',style:'ontime'}
- const day=next.day
- if(day<0){
-  const count=track.filter(x=>x.day<0&&!hasRead(x.id)).length
-  return {name,next,day,text:'Догнать · '+count,style:'behind'}
+ const missed=track.filter(x=>x.day<0&&!hasRead(x.id))
+ if(missed.length)return {name,next:missed[0],item:missed[0],text:'Догнать · '+missed.length,style:'behind'}
+ const today=todaySlots[i]
+ if(hasRead(today.id)){
+  const ahead=track.filter(x=>x.day>0&&hasRead(x.id))
+  if(ahead.length)return {name,item:ahead.at(-1),text:'Заранее · '+ahead.length,style:'ahead'}
  }
- if(day===0)return {name,next,day,text:'Сегодня',style:'ontime'}
- return {name,next,day,text:day===1?'Завтра':'Впереди · '+(day-1),style:'ahead'}
+ return {name,next:hasRead(today.id)?null:today,item:today,text:'Сегодня',style:'ontime'}
 }
 // Keep a just-read gap visible until the reader chooses to move on.
 function cardItem(i,p){
  const held=items[state.held[i]]
- if(held&&held.slot===i&&held.day<0&&hasRead(held.id)&&p.next&&held.day<p.day&&p.day<=0)return held
- return p.next&&p.day<=0?p.next:todaySlots[i]
+ if(held&&held.slot===i&&held.day<0&&hasRead(held.id)&&p.next&&held.day<p.next.day)return held
+ return p.item
 }
 function paceButton(i,p,x){
- if(hasRead(x.id)){
-  const label=x.day===0?'Сегодня':dateString(x.day)
-  const date=`<button class="when" data-go="date${i}" data-item="${x.id}" aria-label="${p.name}. ${label}. Открыть расписание"><span class="status ontime">${label}${icon('go')}</span></button>`
-  if(x.day===0)return '<div class="confirmed" role="status">Отрывок прочитан</div>'+date
-  const forward=p.day<0?p.text:'Сегодня'
-  return `<div class="confirmed" role="status">Прочитано · ${label}</div><button class="forward" data-go="forward${i}" aria-label="${forward}. Далее · ${p.next.text}">${forward}${icon('arrow')}</button>`
+ if(x!==p.item){
+  return `<div class="confirmed" role="status">Прочитано · ${dateString(x.day)}</div><button class="forward" data-go="forward${i}" aria-label="${p.text}. Далее · ${p.next.text}">${p.text}${icon('arrow')}</button>`
  }
- const date=p.day<0?dateString(p.day):''
- return `<button class="when" data-go="detail${i}" aria-label="${p.name}. ${p.text}. ${date} Открыть расписание"><span class="status ${p.style}">${p.text}${icon('go')}</span>${date?'<span class="due">'+date+'</span>':''}</button>`
+ const date=x.day<0?dateString(x.day):''
+ const confirmation=x.day===0&&hasRead(x.id)?'<div class="confirmed" role="status">Отрывок прочитан</div>':''
+ return confirmation+`<button class="when" data-go="detail${i}" aria-label="${p.name}. ${p.text}. ${date} Открыть расписание"><span class="status ${p.style}">${p.text}${icon('go')}</span>${date?'<span class="due">'+date+'</span>':''}</button>`
 }
 function setRead(id,read){
  const x=items[id]
@@ -1251,12 +1247,12 @@ function mount([name,caption],k){
   const x=cardItem(i,p)
   const info=infoLink(x,k===1||i<2)
   const node=k===1?'<span class="node '+(here?'here':'')+'"></span>':''
-  return `<div data-slot="${i}" class="row ${hasRead(x.id)?'done':''} ${p.day>0||!p.next?'caught':''} ${i<2?'bible':''} ${i===1?'ot':''}">${node}<div class="timelineInfo">${info}${paceButton(i,p,x)}</div>${mark(i,x)}</div>`
+  return `<div data-slot="${i}" class="row ${hasRead(x.id)?'done':''} ${!p.next?'caught':''} ${i<2?'bible':''} ${i===1?'ot':''}">${node}<div class="timelineInfo">${info}${paceButton(i,p,x)}</div>${mark(i,x)}</div>`
  }
  function home(){
  const plans=tracks.map((_,i)=>pace(i))
- const n=plans.filter(p=>!p.next||p.day>0).length
- const next=plans.find(p=>p.next&&p.day<=0)?.next
+ const n=plans.filter(p=>!p.next).length
+ const next=plans.find(p=>p.next)?.next
  const rows=plans.map((p,i)=>row(i,p,next?.slot===i))
  const progress=n===4?'На сегодня всё':'На сегодня · '+n+' из 4'
  const top=`<div class="top"><div class="brand">В Слове${state.play&&state.ribbon>=0?'<i class="ribbon" style="--rib:'+shades[state.ribbon]+'"></i>':''}</div><div class="series" aria-live="polite">${flame}${series()} дней</div>${state.play?'<button class="wallet" data-go="wallet" aria-label="Награды, рубинов '+state.rubies+'">'+gem()+state.rubies+'</button>':''}</div>`
@@ -1266,7 +1262,7 @@ function mount([name,caption],k){
  const group=`<div class="group">${head('Библия','За 2 года')}<div class="parts">${rows[0]}${rows[1]}</div></div>`
  const quote=`<a class="quote" href="https://bible.recoveryversion.ru/matt/28/20" target="_blank" rel="noopener noreferrer"><span>И се, Я с вами <b>во все дни</b> до скончания века.</span><small>Матфея 28:20 ${icon('out')}</small></a>`
  const first=section(quote+group+rows[2]+rows[3])
- const route=`<div class="journey">${terrain()}${head(next?'Продолжить':'Готово',progress)}<span class="track">${plans.map((p,i)=>'<i class="'+(!p.next||p.day>0?'fill':next?.slot===i?'next':'')+'"></i>').join('')}</span></div>`
+ const route=`<div class="journey">${terrain()}${head(next?'Продолжить':'Готово',progress)}<span class="track">${plans.map((p,i)=>'<i class="'+(!p.next?'fill':next?.slot===i?'next':'')+'"></i>').join('')}</span></div>`
  const go=next&&cardItem(next.slot,plans[next.slot])!==next?cta('forward'+next.slot,'Далее · '+next.text.split(' · ')[0]):next?`<a class="cta" ${link(next.id)}>Открыть ${next.slot<2?next.text:next.text.split(' · ')[0].toLowerCase()} ${icon('out')}</a>`:cta('plan0','Расписание','calendar')
  const second=route+section(rows.join(''))+'<div class="action">'+go+'</div>'
  const week='<button data-go="week" class="week" aria-label="График чтения, 14–20 декабря">'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map((d,i)=>{
@@ -1476,11 +1472,10 @@ function mount([name,caption],k){
  const op=b.dataset.go,i=Number(op.slice(-1))
  if(op==='home'){home();if(state.play&&ready().length===0)animate(s.querySelector('.wallet'),[{transform:'scale(1.19)'},{transform:'scale(1)'}],430)}
  if(op.startsWith('plan'))calendar(i)
- if(op.startsWith('detail'))calendar(i<2?0:i-1,pace(i).day)
+ if(op.startsWith('detail'))calendar(i<2?0:i-1,pace(i).item.day)
  if(op==='now')calendar(selection,0)
  if(op==='resume')calendar(selection,+b.dataset.anchor)
  if(op.startsWith('tick'))checkCalendar(Number(op.slice(4)))
- if(op.startsWith('date'))calendar(i<2?0:i-1,items[Number(b.dataset.item)].day)
  if(op.startsWith('forward')){
   delete state.held[i]
   save()
