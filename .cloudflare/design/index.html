@@ -216,9 +216,6 @@ svg{width:21px;height:21px;vertical-align:middle;flex-shrink:0}
 .brand{font-size:30px;font-weight:650;letter-spacing:-1.35px}
 .series{font-size:17px;font-weight:570;gap:6px;letter-spacing:-.3px}
 .series svg{width:18px;height:23px}
-.a{--bg:#141b33;--muted:#b3c0dd;--accent:#ffc53d;--on:#1b2340;--faint:#ffffff14;--line:#ffffff22;background:radial-gradient(ellipse 96% 55% at 92% 18%,#244a9d,transparent),linear-gradient(165deg,#172651,#141b33 70%);color:white}
-.b{--bg:#f5f6fa;--muted:#646983;--accent:#6b4fd8;--on:white;--faint:#ece7ff;--line:#dfe2ec;background:var(--bg);color:#1b2340}
-.c{--bg:#faf8f0;--muted:#65716c;--accent:#12624e;--on:white;--faint:#e4ede3;--line:#183d3225;background:var(--bg);color:#153a33}
 .plans{display:flex;flex-direction:column;flex:1;padding:0 22px;justify-content:space-evenly}
 .heading{font-size:21px;font-weight:610;letter-spacing:-.65px}
 .heading small{color:var(--muted);font-size:14px;font-weight:440;letter-spacing:0}
@@ -252,7 +249,7 @@ svg{width:21px;height:21px;vertical-align:middle;flex-shrink:0}
 .c .plans:before{position:absolute;content:'';top:14%;bottom:14%;width:2px;background:#cddacf;left:28px}
 .c .plans>.row{position:relative;min-height:87px}
 .c .plans>.row+.row{border-top:1px solid var(--line)}
-.node{position:absolute;left:-29px;width:12px;height:12px;border:2px solid #89a299;background:var(--bg);border-radius:50%;box-shadow:0 0 0 6px var(--bg)}
+.node{position:absolute;left:-29px;width:12px;height:12px;border:2px solid var(--muted);background:var(--bg);border-radius:50%;box-shadow:0 0 0 6px var(--bg)}
 .node.here{width:16px;height:16px;left:-31px;background:#195c42;border:4px solid #cef08e;box-shadow:0 0 0 5px var(--bg),0 0 0 6px #7f9e84}
 .done .node{background:#12624e;border-color:#12624e}
 .c .cta{border-radius:40px;background:#103e34;color:#e5ffac}
@@ -366,9 +363,7 @@ a:active{opacity:.74}
  .sheet{padding:17px}
 }
 header{flex-wrap:wrap;gap:12px}
-header .modes{display:flex;gap:3px;padding:4px;border-radius:20px;background:#d9dfea}
-.modes button{padding:9px 16px;border-radius:18px;font-weight:550}
-.modes button.active{background:white;color:#1b2340;box-shadow:0 2px 6px #142b5117}
+
 .screen{height:813px}
 .top{padding:19px 21px 0}
 .brand{font-size:27px}
@@ -772,17 +767,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .screen {
  --display:Alegreya,Georgia,serif;
  --page:#f5f6fa;--card:#fff;--text:#1b2340;--minor:#626a85;--rule:#dfe2ec;
- --orange:#ff7a1a;--orange-soft:#fff0e2;--orange-text:#a14503;
- --violet:#6b4fd8;--violet-soft:#ece7ff;--violet-text:#5b3fc5;
+ --orange-soft:#fff0e2;--orange-text:#a14503;
  --good:#1f9d63;--good-text:#176740;--good-soft:#def4e7;
  --blue:#1d6fd6;--link-ink:#175fb8;--blue-soft:#e6f0fc;
- --action-ink:#321706;
 }
 .screen[data-theme=dark]{
  color-scheme:dark;
  --page:#10142a;--card:#1a1f3a;--text:#eef0fa;--minor:#a2a8c4;--rule:#2c3356;
- --orange:#ff8a33;--orange-soft:#3a2614;--orange-text:#ffa65e;
- --violet:#a08cff;--violet-soft:#2a2550;--violet-text:#b7aaff;
+ --orange-soft:#3a2614;--orange-text:#ffa65e;
  --good:#3fcf8a;--good-text:#82ebba;--good-soft:#173b36;
  --blue:#6aa8ff;--link-ink:#86b8ff;--blue-soft:#1a2b4a;
 }
@@ -790,10 +782,50 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  background:var(--bg);color:var(--text);border-radius:29px;
  box-shadow:0 12px 35px -14px #17254845,0 1px 3px #16264518;
 }
-.b[data-theme]{
- --bg:var(--page);--line:var(--rule);--accent:var(--violet);--muted:var(--minor);--faint:var(--violet-soft);--on:white
+/* A palette belongs to the whole gallery. Layouts consume the same theme tokens. */
+:root,[data-palette=purple]{
+ --primary:#6b4fd8;--secondary:#ff7a1a;--deep:#39287b;--deep-end:#5a3fbc;
+ --highlight:#ffb469;--bright:#ff8a33;--soft:#ece7ff;--emphasis:#5b3fc5;
+ --night-primary:#a08cff;--night-soft:#2a2550;--night-emphasis:#bdadff;
+ --night-deep:#251c54;--secondary-ink:#321706;
+ --art-edge:#ff8938;--art-light:#ffe6ab;--art-face:#ffb332;--art-ink:#562996;
 }
-.b[data-theme=dark]{--on:#191531}
+[data-palette=blue]{
+ --primary:#254bb0;--secondary:#ffc53d;--deep:#142e64;--deep-end:#2954bd;
+ --highlight:#ffda75;--bright:#ffcf56;--soft:#e1ebff;--emphasis:#2049b0;
+ --night-primary:#ffcb4b;--night-soft:#223459;--night-emphasis:#ffda72;
+ --night-deep:#111f42;--secondary-ink:#142344;
+ --art-edge:#eca014;--art-light:#fff3b1;--art-face:#ffcf4a;--art-ink:#203679;
+}
+[data-palette=green]{
+ --primary:#12624e;--secondary:#bfe97e;--deep:#103e34;--deep-end:#1c5843;
+ --highlight:#d4f88b;--bright:#b8eb77;--soft:#e4efdf;--emphasis:#12624e;
+ --night-primary:#d4f88b;--night-soft:#203f37;--night-emphasis:#c7f696;
+ --night-deep:#09211e;--secondary-ink:#113e30;
+ --art-edge:#95cd5e;--art-light:#f2ffc6;--art-face:#cafa82;--art-ink:#164832;
+}
+[data-palette=blue] .screen[data-theme=light]{
+ --page:#f4f7ff;--text:#182749;--minor:#546585;--rule:#d7dfef;--link-ink:#2049ac
+}
+[data-palette=blue] .screen[data-theme=dark]{
+ --page:#111b34;--card:#1c2847;--minor:#b3c0dd;--rule:#334366;--link-ink:#98bcff;
+}
+[data-palette=green] .screen[data-theme=light]{
+ --page:#faf8f0;--card:#fffef9;--text:#153a33;--minor:#526b60;--rule:#d9e3d8;--link-ink:#116250;
+}
+[data-palette=green] .screen[data-theme=dark]{
+ --page:#0e2725;--card:#173630;--text:#fffdf0;--minor:#a9c5b9;--rule:#34524a;--link-ink:#9de4cd;
+}
+.screen[data-theme]{
+ --bg:var(--page);--line:var(--rule);--accent:var(--primary);--on:white;--muted:var(--minor);
+ --faint:var(--soft);--strong:var(--emphasis);--pop:var(--secondary);
+ --banner:var(--deep);--action-ink:var(--secondary-ink);
+}
+.screen[data-theme=dark]{
+ --accent:var(--night-primary);--on:var(--page);--faint:var(--night-soft);--strong:var(--night-emphasis);
+ --pop:var(--bright);--banner:var(--night-deep);
+}
+
 .screen[data-theme] :is(.brand,.sheet h3,.tools h3,.heading,.summaryBox h4,.dayline strong,.empty h3){
  font-family:var(--display);letter-spacing:0;font-weight:700;line-height:1.13
 }
@@ -836,16 +868,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .screen.b .plans .week{padding:6px 0 7px;background:transparent;box-shadow:none;border-radius:0}
 .screen.b .week span{gap:5px;font-weight:500;line-height:1.2}
 .screen.b .week b{color:var(--text);box-shadow:none;background:var(--card);border:1px solid var(--line)}
-.screen.b .week b.past{background:var(--violet-soft);border-color:transparent;color:var(--violet-text)}
-.screen.b .week b.today{border:2px solid var(--orange);color:var(--orange-text)}
-.screen.b .week b.today.past{background:var(--orange);color:var(--action-ink)}
+.screen.b .week b.past{background:var(--faint);border-color:transparent;color:var(--strong)}
+.screen.b .week b.today{border:2px solid var(--pop);color:var(--text)}
+.screen.b .week b.today.past{background:var(--pop);color:var(--action-ink)}
 .screen.b .plans>.heading{margin:0 2px;font-size:23px}
 .screen.b .plans>.row,.screen.b .plans>.row.bible{
  background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:16px;box-shadow:none;
  padding:9px 13px;gap:9px;min-height:94px
 }
-.screen.b .plans .bible .info small{color:var(--violet-text);font-weight:650;margin-bottom:3px;font-size:13px}
-.screen.b .plans .ot .info small{color:var(--orange-text)}
+.screen.b .plans .bible .info small{color:var(--strong);font-weight:650;margin-bottom:3px;font-size:13px}
+.screen.b .plans .ot .info small{color:var(--strong)}
+[data-palette=purple] .screen.b .plans .ot .info small{color:var(--orange-text)}
 .screen.b .info small{font:450 12px/1.3 Golos,sans-serif;color:var(--muted);letter-spacing:0}
 .screen.b .info strong,.screen.b .plans .bible .info strong,.screen.b .altbody .row .info strong{
  color:var(--link-ink);font:700 18px/1.15 var(--display);letter-spacing:0;
@@ -857,8 +890,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .screen.b .timelineInfo .info{padding:0 0 3px}
 .screen.b .timelineInfo{gap:2px}
 .screen.b .plans>.row .mark,.screen.b .altbody .mark,.screen.b .sheet .mark{
- background:var(--orange);color:var(--action-ink);border-radius:12px;min-width:106px;min-height:42px;font-size:14px;letter-spacing:0;
- padding-inline:8px;box-shadow:0 3px color-mix(in srgb,var(--orange) 62%,black);font-weight:700
+ background:var(--pop);color:var(--action-ink);border-radius:12px;min-width:106px;min-height:42px;font-size:14px;letter-spacing:0;
+ padding-inline:8px;box-shadow:0 3px color-mix(in srgb,var(--pop) 62%,black);font-weight:700
 }
 .screen.b .plans .bible:not(.ot) .mark,.screen.b .altbody .bible:not(.ot) .mark{
  background:var(--accent);color:var(--on);box-shadow:0 3px color-mix(in srgb,var(--accent) 62%,black)
@@ -870,49 +903,55 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .screen.b .plans>.row .mark:active{transform:translateY(2px);box-shadow:none}
 .classic .screen.b .plans>.row .mark{box-shadow:none;transform:none}
 .screen.b .quest{
- margin:7px 16px 0;min-height:100px;border-radius:16px;padding:12px 12px 12px 8px;gap:10px;background:var(--violet-soft);
+ margin:7px 16px 0;min-height:100px;border-radius:16px;padding:12px 12px 12px 8px;gap:10px;background:var(--faint);
  border:1px solid color-mix(in srgb,var(--accent) 30%,var(--card));box-shadow:none;color:var(--text)
 }
 .screen.b .quest:before,.screen.b .quest:after{display:none}
 .screen.b .quest strong{font:700 18px/1.16 var(--display);letter-spacing:0}
-.screen.b .quest small,.screen.b .quest .pay,.screen.b .quest>svg:last-child{color:var(--violet-text)}
+.screen.b .quest small,.screen.b .quest .pay,.screen.b .quest>svg:last-child{color:var(--strong)}
 .screen.b .quest .art{width:52px;height:62px;filter:drop-shadow(0 3px 4px #27104625)}
 .screen.b nav{margin-top:13px}
 .screen.b .schedule .tabs,.screen.b .schedule .jump button,.screen.b .schedule .jump select{background:var(--card);border:1px solid var(--line)}
-.screen.b .schedule .planDay.today{background:var(--violet-soft)}
+.screen.b .schedule .planDay.today{background:var(--faint)}
 .screen.b .schedule .planDay.focused:not(.today){background:var(--card)}
 .screen.b .sheet .heading{font-size:21px}
 .screen.b .sheet .row strong{font-family:Golos,sans-serif;color:var(--text);font-size:16px;text-decoration:none}
 .screen.b .sheet a.info strong{font-family:var(--display);font-size:18px;color:var(--link-ink);text-decoration:underline}
-/* Alternate reading layouts */
-.screen.a[data-theme=light]{
- --bg:#f4f7ff;--card:#fff;--text:#182749;--line:#d7dfef;--muted:#546585;--accent:#254bb0;--faint:#e4ecff;--on:#fff;
- background:linear-gradient(154deg,#e1ebff,#f8faff 60%)
+/* Quote and path layouts */
+.screen.a[data-theme]{background:linear-gradient(155deg,var(--faint),var(--page) 57%)}
+.screen.a .pacebar{background:var(--card);border:1px solid var(--line)}
+.screen.a .wallet{background:var(--card);border:1px solid var(--line);color:var(--text)}
+.screen.a .quote span{font:500 6.4cqw/1.25 var(--display);letter-spacing:-.3px}
+.screen.a .quote b{color:var(--strong);background:linear-gradient(transparent 65%,color-mix(in srgb,var(--pop) 36%,transparent) 65%)}
+.screen.a .parts .row{background:var(--card);border:1px solid var(--line)}
+.screen.a .parts .mark:not([aria-pressed=true]){
+ background:var(--pop);color:var(--action-ink);box-shadow:0 3px color-mix(in srgb,var(--pop) 65%,black)
 }
-.screen.a[data-theme=dark]{--card:#1c2847;--text:white;--link-ink:#98bcff;--faint:#283658;background:radial-gradient(ellipse 96% 55% at 92% 18%,#244a9d,transparent),linear-gradient(165deg,#172651,#141b33 70%)}
-.screen.a[data-theme=light] .pacebar{background:#d4e0fa}
-.screen.a[data-theme=light] .wallet,.screen.c[data-theme=light] .wallet{background:#fff;border:1px solid var(--line);color:var(--text)}
-.screen.a[data-theme] .quote span{font:500 6.4cqw/1.25 var(--display);letter-spacing:-.3px}
-.screen.a[data-theme=light] .quote b{color:var(--accent);background:linear-gradient(transparent 65%,#ffe39b 65%)}
-.screen.a[data-theme=light] .parts .row{background:#fff;border:1px solid var(--line)}
-.screen.a[data-theme=light] .parts .mark:not([aria-pressed=true]){background:#ffc53d;color:#172342}
-.screen.a[data-theme=light] .parts .mark[aria-pressed=true]{background:var(--good-soft);color:var(--good-text)}
-.screen.a[data-theme=light] .plans>.row .mark[aria-pressed=true] span{background:var(--accent);color:white}
-.screen.a[data-theme=light] .row.done strong{color:var(--text)}
-.screen.a[data-theme=light] .plans>.row .mark span{border-color:var(--muted)}
-.screen.a[data-theme=light] .parts .bible .info strong{color:var(--accent)}
-.screen.c[data-theme=light]{--card:#fffdf6;--text:#153a33}
-.screen.c[data-theme=dark]{--bg:#0e2725;--card:#173630;--text:#fffdf0;--muted:#a9c5b9;--line:#34524a;--accent:#d4f88b;--on:#143126;--faint:#203f37;--link-ink:#adddef}
-.screen.c[data-theme=dark] .plans:before{background:#53766c}
-.screen.c[data-theme=dark] .plans .node.here{box-shadow:0 0 0 5px var(--bg),0 0 0 6px #7f9e84}
-.screen.c[data-theme=dark] .done .node{background:var(--accent);border-color:var(--accent)}
-.screen.c[data-theme=dark] .mark[aria-pressed=true] span{color:var(--on)}
-.screen.c[data-theme=dark] .mark span{border-color:var(--muted)}
-.screen.c[data-theme=dark] .cta{background:#d4f88b;color:#103e34}
-.screen.c[data-theme=dark] .quest{background:#164837}
-.screen.c[data-theme=dark] .journey,.screen.c[data-theme=dark] .top,.screen.c[data-theme=dark] .pacewrap{background:#09211e}
-.screen.c[data-theme=light] .top .wallet{background:#ffffff15;border:0;color:#fff}
-.screen.c[data-theme] .top,.screen.c[data-theme] .journey,.screen.c[data-theme] .pacewrap{color:#fffdf0}
+.screen.a .parts .mark[aria-pressed=true]{background:var(--good-soft);color:var(--good-text)}
+.screen.a .row.done strong{color:var(--text)}
+.screen.a .plans>.row .mark span,.screen.c .mark span{border-color:var(--muted)}
+.screen.a .plans>.row .mark[aria-pressed=true] span,.screen.c .mark[aria-pressed=true] span{
+ background:var(--accent);border-color:var(--accent);color:var(--on)
+}
+.screen.a .parts .bible .info strong{color:var(--strong)}
+.screen.c .plans:before{background:color-mix(in srgb,var(--accent) 30%,var(--page))}
+.screen .node.here{
+ background:var(--primary);border-color:var(--highlight);
+ box-shadow:0 0 0 5px var(--bg),0 0 0 6px color-mix(in srgb,var(--accent) 60%,var(--bg))
+}
+.screen .done .node{background:var(--accent);border-color:var(--accent)}
+.screen.c .cta{background:var(--accent);color:var(--on)}
+.screen.c :is(.top,.journey,.pacewrap){background:var(--banner);color:#fff}
+.screen.c .journey .heading,.screen.c .journey .heading small{color:white}
+.screen.c .pacebar button[aria-pressed=true]{background:var(--pop);color:var(--action-ink)}
+.screen.c .track i.fill{background:var(--highlight)}
+.screen.c .track i.next{background:linear-gradient(90deg,var(--highlight) 12%,#ffffff35 12%)}
+.screen:is(.a,.c) .quest{
+ color:white;background:linear-gradient(110deg,var(--deep),var(--deep-end));
+ box-shadow:0 4px color-mix(in srgb,var(--deep) 72%,black)
+}
+.screen:is(.a,.c) .quest small{color:var(--highlight)}
+.screen.a :is(.sheet,.altbody) .mark:not([aria-pressed=true]){color:var(--accent);border-color:var(--line)}
 .screen[data-theme=dark] .schedule .bar{background:var(--line)}
 .screen[data-theme=dark] .sheet .option:disabled:not(.wrong,.right){opacity:.72}
 .screen[data-theme] .sheet .feedback a,.screen[data-theme] .sheet .option b{color:var(--accent)}
@@ -934,50 +973,78 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 .classic .screen .series{display:flex;color:inherit;background:transparent;padding:0;font:550 15px Golos,sans-serif}
 .classic .screen .series svg{display:none}
 .screen.b .week b.past{box-shadow:0 3px color-mix(in srgb,var(--accent) 80%,var(--page))}
-.screen.b .week b.today.past{box-shadow:0 3px color-mix(in srgb,var(--orange) 65%,black)}
+.screen.b .week b.today.past{box-shadow:0 3px color-mix(in srgb,var(--pop) 65%,black)}
 .classic .screen.b .week b.past{box-shadow:none}
 .screen.b .sheet .cta{border-radius:12px}
 .screen.b .sheet .quizhead+h3{font-size:25px}
 .screen.b .sheet .bar{background:var(--line)}
-body{background:#e8ebf3}
+body{background:#e8ebf3;--control:#dce1ed;--label:#47516c;--selected:white;--active:var(--primary)}
 main{max-width:1296px}
-header{margin-bottom:24px;align-items:center}
+header{display:grid;grid-template-columns:1fr auto;gap:18px;margin-bottom:26px}
 header h1{font:700 29px/1.1 Alegreya,Georgia,serif;letter-spacing:-.3px}
-header .modes,header .shows,.tones{display:flex;align-items:center;gap:2px;background:#dce1ed;border-radius:12px;padding:4px}
-header .modes button,header .shows button,.tones button{font:550 13px Golos,Arial,sans-serif;min-height:34px;padding:0 12px;border-radius:9px;display:inline-flex;align-items:center;gap:6px;color:#47516c}
-header .modes button.active,header .shows button[aria-pressed=true],.tones button[aria-pressed=true]{background:white;color:#1b2340;box-shadow:0 1px 5px #17254815}
-header svg,.tones svg,h2 svg{width:17px;height:17px}
-#reset{font-size:13px;font-weight:500;display:inline-flex;gap:6px;align-items:center}
-header .flex{gap:12px}
-h2{display:flex;align-items:center;justify-content:space-between;font-size:18px;margin:0 3px 13px}
-h2 .headingName{font-weight:600;letter-spacing:-.45px;font-size:18px;color:inherit;display:flex;align-items:center;gap:8px}
-h2 .headingName svg{width:18px;height:18px}
-h2 .flip{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;border-radius:10px;background:#ffffffa8;padding:8px 11px;font-weight:520;letter-spacing:0}
+#reset{font-size:13px;font-weight:500;display:inline-flex;gap:6px;align-items:center;color:var(--label);min-height:36px}
+header svg{width:17px;height:17px}
+header .flex{grid-column:1/-1;gap:16px}
+header [role=group]{display:flex;gap:2px;background:var(--control);border-radius:14px;padding:4px}
+header [role=group] button{
+ font:550 14px Golos,Arial,sans-serif;min-height:39px;padding:0 15px;border-radius:10px;display:inline-flex;
+ justify-content:center;align-items:center;gap:7px;color:var(--label);white-space:nowrap
+}
+header [role=group] button[aria-pressed=true]{background:var(--selected);color:inherit;box-shadow:0 1px 5px #17254815}
+header [role=group] button[data-palette][aria-pressed=true]{box-shadow:0 0 0 1.5px var(--active);color:var(--active)}
+header .palettes{margin-right:auto}
+.palettes i{border-radius:50%;width:21px;height:21px;background:linear-gradient(135deg,var(--primary) 52%,var(--secondary) 52%);box-shadow:inset 0 0 0 1px #0001}
+header .layouts[role=group]{display:none}
+.grid h2{font-size:18px;letter-spacing:-.4px;margin:0 4px 14px}
+.grid h2 span{color:var(--label);font-size:13px;margin-right:8px;font-variant-numeric:tabular-nums}
 .caption{margin-top:16px}
 footer{margin-top:20px;text-align:center;padding:15px 0 0}
-html[data-view=dark] body{background:#0b0f21;color:#eef0fa}
-html[data-view=dark] :is(header .shows,header .modes,h2 .flip){background:#1d233d}
-html[data-view=dark] :is(header button,header .shows button,header .modes button,h2 .flip,footer,.caption){color:#bdc6e2}
-html[data-view=dark] :is(header .shows button[aria-pressed=true],header .modes button.active){background:#364163;color:#fff}
+html[data-view=dark] body{background:#0b0f21;color:#eef0fa;--control:#1d233d;--label:#bdc6e2;--selected:#364163;--active:var(--night-primary)}
+html[data-view=dark] :is(footer,.caption){color:var(--label)}
 html[data-view=dark] footer{border-color:#303956}
 html[data-view=dark] .screen{box-shadow:0 0 0 1px #303956,0 14px 36px #06081777}
-@media(min-width:1120px) and (max-width:1210px){header .flex{gap:8px}header .shows button,header .modes button{padding-inline:9px}}
+@media(min-width:1120px) and (max-width:1210px){header [role=group] button{padding-inline:10px}}
 @media(max-width:1119px){
- header h1{font-size:25px;width:100%}
- header .flex{display:flex;flex-wrap:wrap}
- header .shows button,header .modes button{font-size:12px;padding-inline:9px}
- header .shows button{flex:1;justify-content:center}
- header .shows{width:100%}
- header .modes{flex:1}
- header .modes button{flex:1;justify-content:center}
- #reset{font-size:0;gap:0;width:36px}
+ header{gap:10px;margin-bottom:12px}
+ header h1{font-size:24px}
+ header .flex{display:grid;grid-template-columns:auto 1fr;gap:9px}
+ header .palettes,header .layouts[role=group]{grid-column:1/-1;margin:0;display:flex}
+ header [role=group] button{flex:1;min-height:36px;font-size:12px;padding:0 5px;gap:5px}
+ header .shows button{font-size:0;gap:0;min-width:36px}
+ .palettes i{width:16px;height:16px}
+ header .layouts[role=group]{background:none;border-radius:0;padding:0}
+ header .layouts button[aria-pressed=true]{background:none;box-shadow:inset 0 -2px var(--active);border-radius:0;color:var(--active)}
+ .grid h2,.grid section:not(.current){display:none}
 }
-@media(max-width:375px){
- header .shows button{padding-inline:4px;font-size:11.5px}
- header .shows button svg{display:none}
+@media(max-width:385px){
+ header [role=group] button{font-size:11px;padding:0 2px;gap:3px}
+ header .shows button{font-size:0;gap:0;min-width:29px}
+ .palettes i{width:13px;height:13px}
+}
+@media(max-width:365px){
+ #reset{font-size:0;gap:0;min-width:36px;justify-content:center}
+ header .palettes button{flex:auto}
 }
 </style>
-<main><header><h1>В Слове · Макеты</h1><div class="flex"><div class="shows" role="group" aria-label="Тема макетов"><button data-gallery="light">Светлая</button><button data-gallery="dark">Тёмная</button></div><div class="modes"><button data-mode="play">Интерактивный</button><button data-mode="classic">Классический</button></div><button id="reset" title="Начать заново" aria-label="Начать заново"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>Начать заново</button></div></header>
+<main><header><h1>В Слове · Макеты</h1>
+<button id="reset" title="Начать заново" aria-label="Начать заново"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>Начать заново</button>
+<div class="flex">
+ <div class="palettes" role="group" aria-label="Цветовая гамма">
+  <button data-palette="purple"><i></i>Фиолетовая</button>
+  <button data-palette="blue"><i></i>Жёлто-синяя</button>
+  <button data-palette="green"><i></i>Зелёная</button>
+ </div>
+ <div class="shows" role="group" aria-label="Тема макетов">
+  <button data-gallery="light" aria-label="Светлая тема" title="Светлая тема">Светлая</button>
+  <button data-gallery="dark" aria-label="Тёмная тема" title="Тёмная тема">Тёмная</button>
+ </div>
+ <div class="modes" role="group" aria-label="Режим">
+  <button data-mode="play">Интерактивный</button>
+  <button data-mode="classic">Классический</button>
+ </div>
+ <div class="layouts" role="group" aria-label="Макет"></div>
+</div></header>
+
 <div class="grid"></div>
 <footer>В примере сегодня 17 декабря 2026 года. Отметки общие для всех макетов и сохраняются в этой вкладке.</footer></main>
 <script>
@@ -1073,14 +1140,13 @@ function gem(blue=false,cls=''){
  const colors=blue?['#c4f6ff','#71eaff','#21baf9','#007de5','#3144be','#6ba3ff']:['#ffc6d9','#ff8199','#ff385f','#de164d','#9f104e','#ff6487']
  return `<svg class="${cls}" viewBox="0 0 52 46" aria-hidden="true">${['2,16 12,3 19,16','12,3 26,3 19,16','19,16 26,3 33,16','26,3 40,3 33,16','40,3 50,16 33,16','2,16 19,16 26,44','19,16 33,16 26,44','33,16 50,16 26,44'].map((pts,i)=>'<polygon points="'+pts+'" fill="'+colors[[1,0,1,2,5,3,2,4][i]]+'" stroke="'+colors[[1,0,1,2,5,3,2,4][i]]+'" stroke-width=".8" stroke-linejoin="round"/>').join('')}<path fill="white" d="M13 6l1.5 5L20 13l-5.5 1.5L13 20l-1.6-5.5L6 13l5.4-2z"/></svg>`
 }
-function stack(k){
- const [edge,light,face]=[['#fcaf20','#fff3b1','#ffcf4a'],['#95cd5e','#f2ffc6','#cafa82'],['#ff8938','#ffe6ab','#ffb332']][k]
+function stack(){
  return `<svg class="art" viewBox="0 0 90 90" aria-hidden="true">
  <g transform="rotate(19 47 45)"><rect x="26" y="12" width="48" height="62" rx="9" fill="#ffffff85"/><rect x="26" y="8" width="48" height="62" rx="9" fill="#f3f2ff"/></g>
- <rect x="14" y="14" width="52" height="65" rx="10" fill="${edge}"/><rect x="14" y="10" width="52" height="65" rx="10" fill="${face}"/>
- <path d="M14 59V21Q14 10 25 10H58Z" fill="${light}" opacity=".57"/>
- <path d="M29 34c1-15 26-15 23 0-1 7-12 8-12 15" stroke="${['#203679','#164832','#6531a5'][k]}" fill="none" stroke-width="7" stroke-linecap="round"/>
- <circle cx="40" cy="61" r="4" fill="${['#203679','#164832','#6531a5'][k]}"/>
+ <rect x="14" y="14" width="52" height="65" rx="10" fill="var(--art-edge)"/><rect x="14" y="10" width="52" height="65" rx="10" fill="var(--art-face)"/>
+ <path d="M14 59V21Q14 10 25 10H58Z" fill="var(--art-light)" opacity=".57"/>
+ <path d="M29 34c1-15 26-15 23 0-1 7-12 8-12 15" stroke="var(--art-ink)" fill="none" stroke-width="7" stroke-linecap="round"/>
+ <circle cx="40" cy="61" r="4" fill="var(--art-ink)"/>
  <g transform="translate(48 53) scale(.74)">${gem().replace('<svg ','<svg width="52" height="46" ')}</g></svg>`
 }
 function animate(node,frames,ms,delay=0){
@@ -1092,7 +1158,7 @@ function burst(s,target){
  for(let n=0;n<16;n++){
  const f=document.createElement('i'),a=n*2.4,dist=38+n*3
  f.className='spark'
- f.style.cssText='left:'+(b.x-r.x+b.width/2)+'px;top:'+(b.y-r.y+b.height/2)+'px;width:6px;height:7px;background:'+['#ffbb34','#fe5175','#31c6ad','#9e83ff'][n%4]
+ f.style.cssText='left:'+(b.x-r.x+b.width/2)+'px;top:'+(b.y-r.y+b.height/2)+'px;width:6px;height:7px;background:'+['var(--pop)','#fe5175','var(--highlight)','var(--accent)'][n%4]
  s.append(f)
  animate(f,[{transform:'scale(.4)'},{opacity:1,offset:.55},{transform:'translate('+Math.sin(a)*dist+'px,'+(Math.cos(a)*dist+10)+'px) rotate(195deg)',opacity:0}],610,n*9).finished.then(()=>f.remove())
  }
@@ -1103,24 +1169,47 @@ const sun='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="curre
 const moon='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linejoin="round"><path d="M20.5 14.4A9.1 9.1 0 0 1 9.6 3.5a9.1 9.1 0 1 0 10.9 10.9Z"/></svg>'
 const toneLabel=t=>t==='dark'?moon+'Тёмная':sun+'Светлая'
 const themeSwitch=t=>'<div class="themeSelect">'+['light','dark'].map(x=>'<button data-go="tone'+x+'" aria-pressed="'+(x===t)+'">'+toneLabel(x)+'</button>').join('')+'</div>'
-function applyTone(s,t){
- s.dataset.theme=t
- s.parentElement.querySelector('h2 .flip').innerHTML=toneLabel(t)
- s.querySelectorAll('.themeSelect button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.go==='tone'+t))
+const root=document.documentElement
+const params=new URLSearchParams(location.search)
+function saveAppearance(){
+ const url=new URL(location.href)
+ url.searchParams.set('palette',root.dataset.palette)
+ url.searchParams.set('view',root.dataset.view)
+ if(url.protocol==='https:'||url.protocol==='http:')window.history.replaceState(null,'',url)
+ try{
+  sessionStorage.setItem('vslove-mockup-gallery',root.dataset.view)
+  sessionStorage.setItem('vslove-mockup-palette',root.dataset.palette)
+ }catch{}
 }
-function showGallery(view){
+function choosePalette(name){
+ const buttons=main.querySelectorAll('button[data-palette]')
+ const choice=Array.from(buttons).find(b=>b.dataset.palette===name)||buttons[0]
+ root.dataset.palette=choice.dataset.palette
+ buttons.forEach(b=>b.setAttribute('aria-pressed',b===choice))
+}
+function setTheme(view){
  if(view!=='dark')view='light'
- document.documentElement.dataset.view=view
+ root.dataset.view=view
  main.querySelectorAll('[data-gallery]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.gallery===view))
- views.forEach(({s})=>applyTone(s,view))
- try{sessionStorage.setItem('vslove-mockup-gallery',view)}catch{}
+ views.forEach(({s})=>{
+  s.dataset.theme=view
+  s.querySelectorAll('.themeSelect button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.go==='tone'+view))
+ })
 }
-document.querySelector('.shows').onclick=e=>{
+main.querySelector('.palettes').onclick=e=>{
  const b=e.target.closest('button')
- if(b)showGallery(b.dataset.gallery)
+ if(b){choosePalette(b.dataset.palette);saveAppearance()}
 }
-document.querySelector('[data-gallery="light"]').innerHTML=toneLabel('light')
-document.querySelector('[data-gallery="dark"]').innerHTML=toneLabel('dark')
+main.querySelectorAll('[data-gallery]').forEach(b=>{
+ b.innerHTML=toneLabel(b.dataset.gallery)
+ b.onclick=()=>{setTheme(b.dataset.gallery);saveAppearance()}
+})
+function selectLayout(index){
+ views.forEach(({s},i)=>{
+  s.parentElement.classList.toggle('current',i===index)
+  main.querySelector('.layouts').children[i].setAttribute('aria-pressed',i===index)
+ })
+}
 
 const update=()=>{save();document.body.className=state.play?'play':'classic'
  document.querySelectorAll('.modes button').forEach((b,i)=>{const a=i===Number(!state.play);b.classList.toggle('active',a);b.setAttribute('aria-pressed',a)})
@@ -1132,12 +1221,12 @@ const ready=()=>qIDs.filter(i=>hasRead(i)&&!state.solved[i]&&(!wasRead(items[i])
 const order=i=>[[2,1,3],[1,3,2],[3,2,1],[3,1,2],[2,3,1]][i%5]
 const correct=()=>state.picks.filter(n=>n===1).length
 const prize=()=>[1,5,10,20][Math.min(3,state.step)]
-function ticket(k){
+function ticket(){
  const q=ready()[0],waiting=q===undefined,seen=state.done[0]||state.done[1]
  const title=waiting?state.submitted?'Посмотреть результат':state.picks.length?'Продолжить тест':'Тест по прочитанному':daily[q][0]
  const badge=waiting?state.submitted?correct()+' из 10':(10-state.picks.length)+' вопросов':refs[q]
  const reward=waiting?state.submitted?'':prize():state.missed[q].length?'':1
- return `<button class="quest" data-go="${waiting?'test':'quiz'}">${stack(k)}<span><small>${badge}${reward?'<span class="pay">+'+reward+gem(waiting)+'</span>':''}</small><strong>${title}</strong></span>${icon('go')}</button>`
+ return `<button class="quest" data-go="${waiting?'test':'quiz'}">${stack()}<span><small>${badge}${reward?'<span class="pay">+'+reward+gem(waiting)+'</span>':''}</small><strong>${title}</strong></span>${icon('go')}</button>`
 }
 
 const concepts=[
@@ -1146,14 +1235,18 @@ const concepts=[
  ['Ритм недели','Переключайтесь между Библией, Жизнеизучением и книгой. В каждом плане можно отметить прочитанное.']
 ]
 function terrain(){
- return '<svg class="terrain" viewBox="0 0 380 160" preserveAspectRatio="none" aria-hidden="true">'+Array.from({length:18},(_,i)=>`<path d="M${130+i*12} -10 q10 35 64 37t47 39q-18 46 12 54t1 54" stroke="#a3d8ac" stroke-width=".8" opacity="${.13+i*.027}" fill="none" transform="translate(0 ${i*1.6})"/>`).join('')+'</svg>'
+ return '<svg class="terrain" viewBox="0 0 380 160" preserveAspectRatio="none" aria-hidden="true">'+Array.from({length:18},(_,i)=>`<path d="M${130+i*12} -10 q10 35 64 37t47 39q-18 46 12 54t1 54" stroke="var(--highlight)" stroke-width=".8" opacity="${.13+i*.027}" fill="none" transform="translate(0 ${i*1.6})"/>`).join('')+'</svg>'
 }
 function mount([name,caption],k){
  const el=document.createElement('section')
- el.innerHTML=`<h2><span class="headingName">${name}</span><button class="flip" aria-label="Сменить тему макета"></button></h2><div class="screen ${'acb'[k]}"></div><p class="caption">${caption}</p>`
+ el.innerHTML=`<h2><span>0${views.length+1}</span>${name}</h2><div class="screen ${'acb'[k]}"></div><p class="caption">${caption}</p>`
  document.querySelector('.grid').append(el)
  const s=el.querySelector('.screen'),done=state.done
- el.querySelector('.flip').onclick=()=>applyTone(s,s.dataset.theme==='dark'?'light':'dark')
+ const tab=document.createElement('button')
+ const index=views.length
+ tab.textContent=name
+ tab.onclick=()=>selectLayout(index)
+ main.querySelector('.layouts').append(tab)
  const total=()=>done.filter(Boolean).length
  const bible=()=>Number(done[0])+Number(done[1])
  const series=()=>16+Number(allToday())
@@ -1221,7 +1314,7 @@ function mount([name,caption],k){
  return `<span>${d}<b class="${lit?'past':''} ${i===3?'today':''}">${lit?icon('ok'):14+i}</b></span>`
  }).join('')+'</button>'
  const third=section(week+head('Сегодня',n+' из 4')+done.map((_,i)=>row(i)).join(''))
- s.innerHTML=top+bar()+(at()?alternate():[first,second,third][k])+(state.play?ticket(k):"")+nav
+ s.innerHTML=top+bar()+(at()?alternate():[first,second,third][k])+(state.play?ticket():"")+nav
  }
  function sheet(title,body,sub=''){
  s.querySelector('.sheet')?.remove()
@@ -1449,7 +1542,7 @@ function mount([name,caption],k){
  views.forEach((v,j)=>v.react(i,from[j]))
  }
  if(op==='settings')settings()
- if(op.startsWith('tone'))applyTone(s,op.slice(4))
+ if(op.startsWith('tone')){setTheme(op.slice(4));saveAppearance()}
  if(op.startsWith('mode')){toggleMode(i===0);settings()}
  if(op==='wallet'||op==='blue')wallet(op==='blue')
  if(op.startsWith('ribbon'))ribbon(i)
@@ -1473,7 +1566,12 @@ function mount([name,caption],k){
 }
 ;[2,0,1].forEach(i=>mount(concepts[i],i))
 update()
-let preferred
-try{preferred=sessionStorage.getItem('vslove-mockup-gallery')}catch{}
-showGallery(new URLSearchParams(location.search).get('view')||preferred)
+selectLayout(0)
+let preferred,scheme
+try{
+ preferred=sessionStorage.getItem('vslove-mockup-gallery')
+ scheme=sessionStorage.getItem('vslove-mockup-palette')
+}catch{}
+choosePalette(params.get('palette')||scheme)
+setTheme(params.get('view')||preferred)
 </script></html>
