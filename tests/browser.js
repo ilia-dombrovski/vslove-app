@@ -330,6 +330,20 @@
     equal(app.getState().xp, xp + 5);
   });
 
+  await run("Рекорд учитывает текущую серию и сохраняет более длинную прошлую",()=>{
+    const log=Array.from({length:9},(_,p)=>({p,d:"2026-09-"+(20+p)}));
+    const nt={log,read:log.map(x=>x.p)};
+    app.setState({...app.fresh(),planChosen:true,nt,best:1});
+    equal(app.summary().streak,9);
+    equal(app.summary().best,9);
+    equal(app.getState().best,9);
+    app.setState({...app.fresh(),planChosen:true,nt,best:24});
+    equal(app.summary().best,24);
+    window.testDay=30;
+    app.setState({...app.fresh(),planChosen:true,nt,best:1});
+    equal(app.summary().best,9);
+  });
+
   await run("Прочитанные заранее отрывки сохраняют серию через пропущенный день", () => {
     window.testDay = 30;
     const progress = {
