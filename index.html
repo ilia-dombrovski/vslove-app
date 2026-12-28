@@ -4,7 +4,7 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ff7a1a">
+<meta name="theme-color" content="#f5f9fc">
 <meta name="description" content="В Слове — вся Библия за 2 года, 10 минут в день вместе с друзьями.">
 <link rel="manifest" href="manifest.webmanifest?v=20261203131502">
 <link rel="icon" href="favicon.svg?v=20261203130001" type="image/svg+xml">
@@ -14,6 +14,10 @@
 /* Network-independent startup watchdog: never wait indefinitely for Firebase. */
 (function(){
   var root=document.documentElement;
+  try{
+    const theme=localStorage.getItem("vslove-theme");
+    if(theme==="light"||theme==="dark")root.dataset.theme=theme;
+  }catch(e){}
   root.classList.add("auth-starting");
   function release(){
     if(!root.classList.contains("auth-starting"))return;
@@ -57,6 +61,12 @@
 <div class="app" id="app">
   <header class="top">
     <div class="brand"><h1>В Слове</h1></div>
+    <button id="guestTheme" class="theme-toggle" type="button" aria-label="Тёмная тема">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <path class="moon" d="M21 13A9 9 0 1 1 11 3a8 8 0 0 0 10 10Z"/>
+        <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+      </svg>
+    </button>
     <button class="chip gem-home-chip gem-header-chip" id="gemChip" type="button" aria-haspopup="dialog" aria-label="Драгоценные камни. Алмазы: 0. Рубины: 0. Открыть меню">
       <span class="home-gem-orbit" aria-hidden="true"><span class="home-gem-orbit-item home-gem-diamond"><span class="gemicon"></span></span><span class="home-gem-orbit-item home-gem-ruby"><span class="knowledge-reward-icon"></span></span></span><span class="home-gem-counts"><span id="gemChipText">0</span><span id="rubyChipText">0</span></span>
     </button>
@@ -77,14 +87,22 @@
       <div>
         <div class="streakline"><span class="streak-num" id="streak">0</span><span class="streak-word" id="streakWord">дней подряд</span></div>
       </div>
-      <div class="herort" hidden style="display:none">
-        <div class="pacebar inhero" id="paceCard">
-          <div class="pace-heading">
-            <span class="pacetitle">График чтения</span>
-            <span class="pacepills" id="paceTiles"></span>
-          </div>
-        </div>
+      <div class="herort">
+      <details class="pacebar inhero" id="paceCard">
+        <summary>
+          <span class="pacetitle">График чтения</span>
+          <span class="pacepills" id="paceTiles"></span>
+        </summary>
+      </details>
       </div>
+    </div>
+    <div class="pacebody inherobody" id="paceBody" hidden>
+      <div class="chartbox" id="paceChart" role="img" aria-label="График: на сколько дней вы впереди или позади плана"></div>
+      <div class="legend" id="paceLegend"></div>
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <span class="startlbl" id="planStartLbl"></span>
+      </div>
+      <details class="pacetable"><summary>Показать таблицей</summary><div id="paceTable"></div></details>
     </div>
     <div class="hero-sub" id="heroSub"></div>
   </section>
@@ -305,13 +323,13 @@
 <link rel="stylesheet" href="styles/design-system.css?v=20261222-larger-flame">
 <script src="src/reading-statistics.js?v=20261205-statistics"></script>
 <script src="src/verse-knowledge.js?v=20261216-compact-verse-knowledge"></script>
-<script src="src/app.js?v=20261228191500"></script>
+<script src="src/app.js?v=20261228224500"></script>
 <script src="src/reading-groups.js?v=20261222-instant-group-undo"></script>
 <script src="globe.js?v=20261222-shared-font"></script>
-<script type="module" src="auth.js?v=20261222-profile-rubies" onerror="document.documentElement.classList.remove('auth-starting')"></script>
+<script type="module" src="auth.js?v=20261228224500" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261228191500";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261228224500";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
@@ -507,44 +525,12 @@ body[data-page="home"]{--reading-gain:#56ff94}
 /* Bible cards: slide only the passages, keeping the controls stationary. */
 @keyframes rollIn{from{transform:translateX(var(--roll-offset,100%));opacity:.3}to{transform:translateX(0);opacity:1}}
 @keyframes rollOut{from{transform:translateX(0);opacity:1}to{transform:translateX(calc(-1 * var(--roll-offset,100%)));opacity:.3}}
-body[data-page="home"] .scroll-pair .bible-roll{
-  padding:0;filter:none;background:#1a2039;border-radius:16px;overflow:hidden;
-  box-shadow:inset 0 0 0 1px #39425f
-}
-body[data-page="home"] .scroll-pair .bible-roll.needs-reading::before{
-  inset:0;border:2px solid #8bdeff;border-radius:inherit;
-  box-shadow:inset 0 0 3px #52bfff,inset 0 0 8px #479aff99
-}
-body[data-page="home"] .scroll-pair .scroll-rod,
-body[data-page="home"] .scroll-pair .scroll-paper::after{display:none}
-body[data-page="home"] .scroll-pair .scroll-paper{background:linear-gradient(#26315333,transparent)}
-body[data-page="home"] .scroll-pair .bible-card-title{
-  padding:7px 4px 0;text-align:center;color:#eef0fc;font-size:1rem;font-weight:700;line-height:19px
-}
-body[data-page="home"] .scroll-pair .scroll-ink,
-body[data-page="home"] .scroll-pair .scroll-ink .scroll-status,
-body[data-page="home"] .scroll-pair .scroll-ink .scroll-next-caption{color:#bac2dd}
-body[data-page="home"] .scroll-pair .scroll-ink .scroll-status.negative{color:#ff565c;font-weight:800}
-body[data-page="home"] .scroll-pair .scroll-ink .scroll-status.positive{color:var(--reading-gain);font-weight:800}
-body[data-page="home"] .scroll-pair .scroll-ink .scroll-ref :is(.name,.reading-segment-link){color:#82b8ff;text-decoration:underline solid currentColor;text-decoration-thickness:2px;text-underline-offset:3px}
-body[data-page="home"] .scroll-pair .scroll-ink .scroll-ref :is(.name,.reading-segment-link)::after{filter:brightness(0) invert(80%)}
-body[data-page="home"] .scroll-pair:not(.single-scroll) .bible-roll .scroll-paper,
-body[data-page="home"] .scroll-pair:not(.single-scroll) .bible-roll .scroll-paper>.scroll-ink:not(.scroll-old){
-  height:auto;min-height:112px
-}
-body[data-page="home"] .scroll-pair:not(.single-scroll) .bible-roll .scroll-paper>.scroll-ink{
-  padding-block:5px
-}
-body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn.reading-done-mark:not(.armed){
-  grid-area:1/1;min-width:0;min-height:44px;padding:4px 2px;border-radius:12px;
-  background:#3fcf8a;color:#fff;box-shadow:0 3px 0 #267c53;opacity:1;
-  font-size:clamp(.78rem,3.55vw,1rem);font-weight:700;line-height:1.15;overflow-wrap:anywhere
-}
 .scroll-mark-actions>.reading-undo-btn{grid-area:1/2}
 @media(prefers-reduced-motion:no-preference){
   body[data-page="home"] .scroll-mark-actions>.tbtn.nudge:not(.armed){animation:nudge 1.6s ease-in-out infinite}
   body[data-page="home"] .scroll-mark-actions>.tbtn.armed{animation:armpulse 1s ease-in-out infinite}
 }
 </style>
+<link rel="stylesheet" href="styles/home.css?v=20261228224500">
 </body>
 </html>

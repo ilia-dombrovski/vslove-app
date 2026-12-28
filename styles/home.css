@@ -1,0 +1,144 @@
+/* Reading home only. Keep the system and manual theme choices in sync. */
+:root:has(body[data-page="home"]){
+  color-scheme:light;
+  --bg:light-dark(#f5f9fc,#0c2036);
+  --surface:light-dark(#fff,#16324e);
+  --ink:light-dark(#0a3456,#eff6fc);
+  --muted:light-dark(#506d85,#b2c8dc);
+  --line:light-dark(#d5e4ef,#2a4b67);
+  --link:light-dark(#125f98,#9bd5ff);
+  --sky:light-dark(#e2effa,#214569);
+  --gold:#eac16e;
+  --bronze:light-dark(#885907,#f2cb80);
+  --s-nt:light-dark(#317eaf,#81c5ef);
+  --s-ot:light-dark(#bb8225,#eac16e);
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]):has(body[data-page="home"]){color-scheme:dark}
+}
+:root[data-theme="dark"]:has(body[data-page="home"]){color-scheme:dark}
+body[data-page="home"] #app{
+  --schedule-heading-size:1.22rem;
+  --home-gap:clamp(8px,2.7vw,14px);
+}
+#app .reading-hero-shell .herort{margin-inline-start:auto}
+#app .reading-hero-shell .pacebar summary{gap:4px;min-height:44px}
+#app .reading-hero-shell .pacetitle{color:var(--link);font-weight:600}
+#app .reading-hero-shell .pacetitle::after,.home-plan .xmapbtn i{
+  content:"";display:inline-block;width:6px;height:6px;border:solid currentColor;
+  border-width:0 1.8px 1.8px 0;transform:translateY(-2px) rotate(45deg);margin-left:6px
+}
+#app .reading-hero-shell details[open] .pacetitle::after,.home-plan .xmapbtn.on i{transform:translateY(2px) rotate(-135deg)}
+#app .reading-hero-shell .pacekey{display:inline-block;width:8px;height:8px;border-radius:50%}
+#app .reading-hero-shell .pacepill{color:var(--ink);gap:6px}
+#app .reading-hero-shell .pacepill .pk{color:var(--muted)}
+#app .reading-hero-shell .pacepill b{font-weight:600}
+#app .reading-hero-shell .pacepills{gap:3px}
+#app .reading-hero-shell .pacebody{padding:0 4px}
+#app .reading-hero-shell .streak-num{font-variant-numeric:lining-nums}
+body[data-page="home"] #app .home-plan.reading-schedule-grid{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:9px;padding:0;
+  background:transparent;border:0;box-shadow:none
+}
+#app .home-plan .reading-testament-head,.home-plan .passage-heading{
+  display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0
+}
+#app .home-plan .reading-testament-head{padding:0;margin:0}
+#app .home-plan .reading-schedule-title{margin:0;gap:8px;color:var(--ink)}
+#app .home-plan .reading-schedule-icon{color:var(--bronze)}
+#app .home-plan .reading-testament-card{
+  display:flex;flex-direction:column;gap:4px;margin:0;padding:0;background:none;box-shadow:none;order:initial
+}
+#app .home-plan .passage-heading h3{margin:0;font:700 1.06rem/1.2 var(--body);color:var(--ink)}
+#app .home-plan .xmapbtn{
+  flex:0 0 auto;position:relative;display:flex;align-items:center;justify-content:center;
+  gap:3px;min-height:44px;min-width:44px;padding:0 13px;border:0;background:transparent;
+  font:600 .88rem/1.2 var(--body);color:var(--link);box-shadow:none;isolation:isolate
+}
+#app .home-plan .xmapbtn::before{
+  content:"";position:absolute;inset:7px 0;z-index:-1;background:var(--sky);border-radius:9px
+}
+#app .home-plan .xmapbtn.behind{color:var(--bronze)}
+#app .home-plan .xmapbtn.behind::before{background:light-dark(#f9edd4,#4d402b)}
+#app .home-plan .scroll-page{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px var(--home-gap);
+  width:100%;align-items:stretch
+}
+.home-plan .passage-tile{
+  min-width:0;position:relative;overflow:hidden;border-radius:15px;
+  background:var(--sky);border:1px solid transparent;display:flex
+}
+.home-plan .passage-tile.current{background:var(--surface);border-color:var(--line)}
+#app .passage-tile :is(.scroll-ink,.passage-preview){
+  position:static;display:flex;align-items:stretch;min-width:0;width:100%;padding:0;
+  text-align:left;color:var(--ink);font:500 1rem/1.2 var(--body)
+}
+#app .passage-tile :is(.scroll-ref,.passage-ref){
+  display:flex;flex:1;align-items:flex-start;justify-content:center;flex-direction:column;
+  gap:4px;padding:11px clamp(9px,3vw,16px);min-width:0;overflow-wrap:anywhere;
+  border:0;background:none;text-decoration:none;box-shadow:none
+}
+#app .passage-tile :is(.name,.reading-segment-link){
+  font:700 clamp(1rem,4.7vw,1.22rem)/1.18 var(--body);color:var(--link);
+  text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;
+  text-decoration-color:color-mix(in srgb,currentColor 48%,transparent);padding:0
+}
+#app .passage-tile .name::after,#app .passage-tile .reading-segment-link::after{display:none}
+.home-plan .passage-label,.home-plan .passage-date{font:500 .84rem/1.25 var(--body);color:var(--muted)}
+.home-plan .passage-label{font-weight:600}
+#app .home-plan .scroll-page .scroll-mark-actions{grid-row:2;grid-column:1;width:100%}
+#app .home-plan .has-previous .scroll-mark-actions{
+  grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--home-gap)
+}
+#app .home-plan .has-previous .tbtn{grid-area:1/2}
+#app .home-plan .has-previous .reading-undo-btn{grid-area:1/1;justify-self:end}
+#app .home-plan .passage-done{grid-area:1/1;color:var(--link);font:600 .9rem/1.15 var(--body);text-align:center}
+#app .home-plan .has-undo .passage-done{padding-right:44px}
+#app .home-plan .reading-book-page .scroll-mark-actions>.tbtn:not(.armed):not(:disabled){
+  background:var(--gold);color:#102f49;box-shadow:0 2px 0 #b18a45;border:0;
+  font:700 1.02rem/1.15 var(--body);animation:none;border-radius:12px
+}
+#app .home-plan .reading-book-page .scroll-mark-actions>.tbtn.armed{
+  background:#104c78;color:white;box-shadow:0 2px 0 #082f50;animation:none;border:0
+}
+#app .home-plan .reading-undo-btn{background:var(--sky);color:var(--link);box-shadow:none}
+#app .home-plan .reading-page-turn .scroll-ink{animation:rollIn 1s ease both!important;pointer-events:none}
+#app .home-plan .reading-page-turn .scroll-old{position:absolute;animation-name:rollOut!important}
+#app .home-plan .tbtn:active{transform:translateY(2px);box-shadow:none}
+@media(hover:hover){
+  #app .home-plan .xmapbtn:hover::before,#app .home-plan .tbtn:hover{filter:brightness(.94)}
+  #app .home-plan .passage-tile:hover{border-color:var(--link)}
+}
+@media(max-width:360px){
+  #app .home-plan .passage-heading h3{font-size:.97rem}
+  #app .home-plan .xmapbtn{font-size:.82rem;padding-inline:9px}
+  #app .home-plan .has-undo .passage-done{font-size:.78rem}
+}
+.top:has(#loginTop.user) #guestTheme,
+#guestTheme[aria-pressed="false"] .sun,#guestTheme[aria-pressed="true"] .moon{display:none}
+#guestTheme{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--link);margin-left:auto}
+#guestTheme svg{width:21px;height:21px}
+#guestTheme[aria-pressed="true"]{color:#eac16e}
+.top:has(#loginTop:not(.user)) #gemChip{margin-left:0}
+.usermenu .theme-menu::after{
+  content:"";width:34px;height:20px;flex:none;border-radius:20px;margin-left:auto;
+  background:radial-gradient(circle at 10px 50%,white 7px,transparent 7.5px),#69849c
+}
+.usermenu .theme-menu[aria-checked="true"]::after{
+  background:radial-gradient(circle at 24px 50%,#103452 7px,transparent 7.5px),#edc576
+}
+
+.home-plan .scroll-map{min-width:0}
+.home-plan .paired-track-map{padding-inline:0}
+.home-plan .paired-track-map .cmrow{grid-template-columns:34px repeat(2,minmax(0,1fr));padding-inline:0;gap:4px}
+@media(max-width:370px){
+  #app .top:has(#loginTop:not(.user)){gap:3px}
+  #app .top #loginTop:not(.user){padding-inline:7px;overflow-wrap:anywhere}
+}
+body[data-page="home"] #loginTop:not(.user){background:#145681;color:white;min-height:44px}
+#app .reading-hero-shell .pacepill.behind b{color:var(--bronze)}
+#app .reading-hero-shell .pacepill.ahead b{color:var(--link)}
+#app #streakRepair{
+  background:transparent;border:0;border-left:3px solid var(--gold);border-radius:0;
+  margin-top:12px;padding:2px 0 2px 12px
+}
