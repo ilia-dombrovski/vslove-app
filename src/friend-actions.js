@@ -3,33 +3,78 @@ export function pendingFriendRequests(followers, friends, declined, uid) {
   return [...new Set(followers)].filter(u => u && !excluded.has(u));
 }
 
-export function createFriendActions({F,db,O,getContext}){
-  // заявка в друзья: я подписываюсь на человека; дружба — когда он примет заявку (или если он уже подписан на меня)
+export function createFriendActions({F,db,O,getContext,openPrivacy}){
+  const privacyBlocked = () => {
+    O().toast("В режиме «Личное чтение» заявки отключены. Выберите «Только друзья» или «Все пользователи».",
+      openPrivacy ? {label:"Настройки",fn:openPrivacy} : undefined);
+    return false;
+  };
+  const failed = (e, message) => {
+    console.warn(e);
+    O().toast(e?.code === "permission-denied"
+      ? "Не удалось отправить заявку: проверьте настройки конфиденциальности. Возможно, профиль недоступен."
+      : message);
+    return false;
+  };
+  // Two matching documents must change together, or neither does.
   async function addFriendUid(fuid) {
-    if (fuid === getContext().me.uid) { O().toast("Это вы сами"); return false; }
-    if (getContext().myFriends.includes(fuid)) { O().toast("Вы уже друзья"); return false; }
-    const ref = F.doc(db, "profiles", fuid), already = getContext().myFollowing.includes(fuid);
+    const ctx = getContext(), uid = ctx.me?.uid;
+    if (!uid || !ctx.myRef || !fuid) { O().toast("Дождитесь загрузки профиля"); return false; }
+    if (fuid === uid) { O().toast("Это вы сами"); return false; }
+    if (ctx.myFriends.includes(fuid)) { O().toast("Вы уже друзья"); return false; }
+    if (ctx.myProfile?.privacy?.audience === "private") return privacyBlocked();
+    const ref = F.doc(db, "profiles", fuid), already = ctx.myFollowing.includes(fuid);
     try {
-      await F.updateDoc(ref, { followers: F.arrayUnion(getContext().me.uid) });
-      await F.updateDoc(getContext().myRef, { following: F.arrayUnion(fuid) });
-      let their = {}; try { const sn = await F.getDoc(ref); their = sn.exists() ? sn.data() : {}; } catch (e) {}
-      if ((their.following || []).includes(getContext().me.uid)) {          // он уже звал меня — сразу друзья
-        await F.updateDoc(ref, { friends: F.arrayUnion(getContext().me.uid) });
-        await F.updateDoc(getContext().myRef, { friends: F.arrayUnion(fuid) });
-        O().toast("Вы теперь друзья!");
-      } else if (already) O().toast("Заявка уже отправлена — ждём, когда друг её примет");
-      else O().toast("Заявка отправлена. Пока друг её не примет, вы подписаны на него");
+      const batch = F.writeBatch(db);
+      batch.update(ref, { followers: F.arrayUnion(uid) });
+      batch.update(ctx.myRef, { following: F.arrayUnion(fuid) });
+      await batch.commit();
+    } catch (e) {
+      // The privacy choice might have changed on another device.
+      if(e?.code==="permission-denied" && F.getDocFromServer) {
+        try {
+          const snap=await F.getDocFromServer(ctx.myRef);
+          if(snap.exists() && snap.data().privacy?.audience==="private") return privacyBlocked();
+        } catch (_) {}
+      }
+      return failed(e, "Не удалось отправить заявку. Проверьте подключение и повторите.");
+    }
+    if (getContext().me?.uid !== uid) return true;
+    // A friends-only profile is not readable before acceptance. The incoming
+    // request is already in our own followers; access to their profile is unnecessary.
+    let reciprocal = (ctx.myFollowers || []).includes(fuid) || (getContext().myFollowers || []).includes(fuid);
+    if (!reciprocal) {
+      try {
+        const sn=await (F.getDocFromServer ? F.getDocFromServer(ref) : F.getDoc(ref));
+        reciprocal=sn.exists() && (sn.data().following||[]).includes(uid);
+      } catch (_) {}
+    }
+    if (reciprocal && getContext().me?.uid === uid) {
+      if (await acceptRequest(fuid, true)) return true;
+      O().toast("Заявка отправлена. Подтверждение дружбы пока не удалось — попробуйте принять входящую заявку ещё раз.");
       return true;
-    } catch (e) { console.warn(e); O().toast("Не удалось отправить заявку. Попробуйте позже."); return false; }
+    }
+    O().toast(already ? "Заявка уже отправлена — ждём, когда друг её примет" : "Заявка отправлена");
+    return true;
   }
 
-  async function acceptRequest(uid) {
+  async function acceptRequest(uid, quiet=false) {
+    const ctx=getContext(), meUid=ctx.me?.uid;
+    if(!meUid || !ctx.myRef || !uid || uid===meUid)return false;
+    if(ctx.myProfile?.privacy?.audience==="private")return privacyBlocked();
     try {
-      await F.updateDoc(getContext().myRef, { friends: F.arrayUnion(uid), following: F.arrayUnion(uid), declined: F.arrayRemove(uid) });
-      await F.updateDoc(F.doc(db, "profiles", uid), { friends: F.arrayUnion(getContext().me.uid) });
-      await F.updateDoc(F.doc(db, "profiles", uid), { followers: F.arrayUnion(getContext().me.uid) }).catch(() => {});
-      O().toast("Заявка принята — теперь вы друзья!"); if (O().vibrate) O().vibrate([30, 40, 30]);
-    } catch (e) { console.warn(e); O().toast("Не удалось принять заявку. Попробуйте позже."); }
+      const ref=F.doc(db,"profiles",uid), batch=F.writeBatch(db);
+      batch.update(ctx.myRef, { friends:F.arrayUnion(uid), following:F.arrayUnion(uid), declined:F.arrayRemove(uid) });
+      batch.update(ref, { friends:F.arrayUnion(meUid) });
+      await batch.commit();
+      // This optional reciprocal subscription is separate from the confirmed friendship.
+      F.updateDoc(ref, { followers: F.arrayUnion(meUid) }).catch(() => {});
+      O().toast("Вы теперь друзья!"); if (O().vibrate) O().vibrate([30, 40, 30]);
+      return true;
+    } catch (e) {
+      if(quiet){console.warn(e);return false;}
+      return failed(e,"Не удалось принять заявку. Проверьте подключение и повторите.");
+    }
   }
   async function declineRequest(uid) {
     try { await F.updateDoc(getContext().myRef, { declined: F.arrayUnion(uid) }); O().toast("Заявка отклонена — человек останется подписчиком"); }

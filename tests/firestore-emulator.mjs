@@ -165,5 +165,27 @@ try {
  await assertFails(getDoc(doc(b,"cards/a")));
  await assertFails(setDoc(doc(a,"globe/a"),globe));
  await assertFails(setDoc(doc(c,"profiles/a"),{followers:["c"]},{merge:true}));
+ // Friends-of-friends request works even if the target shares profile details only with friends.
+ const sender=env.authenticatedContext("sender").firestore(), target=env.authenticatedContext("target").firestore();
+ await assertSucceeds(setDoc(doc(sender,"profiles/sender"),{friends:[],following:[],followers:[]}));
+ await assertSucceeds(setDoc(doc(target,"profiles/target"),{friends:[],following:[],followers:[],privacy:{audience:"friends"}}));
+ await assertFails(getDoc(doc(sender,"profiles/target")));
+ const request=writeBatch(sender);
+ request.update(doc(sender,"profiles/target"),{followers:["sender"]});
+ request.update(doc(sender,"profiles/sender"),{following:["target"]});
+ await assertSucceeds(request.commit());
+ assert.deepEqual((await getDoc(doc(target,"profiles/target"))).data().followers,["sender"]);
+ const accept=writeBatch(target);
+ accept.update(doc(target,"profiles/target"),{friends:["sender"],following:["sender"]});
+ accept.update(doc(target,"profiles/sender"),{friends:["target"]});
+ await assertSucceeds(accept.commit());
+ await assertSucceeds(getDoc(doc(sender,"profiles/target")));
+ // Private sender is rejected atomically; neither half of the request remains.
+ await assertSucceeds(setDoc(doc(sender,"profiles/sender"),{privacy:{audience:"private"}},{merge:true}));
+ const deniedFriendRequest=writeBatch(sender);
+ deniedFriendRequest.update(doc(sender,"profiles/b"),{followers:["sender"]});
+ deniedFriendRequest.update(doc(sender,"profiles/sender"),{following:["target","b"]});
+ await assertFails(deniedFriendRequest.commit());
+ assert.deepEqual((await getDoc(doc(sender,"profiles/sender"))).data().following,["target"]);
  console.log("PASS Firestore emulator: ownership, globe sync, encouragement, invitation and inbox access");
 } finally {await env.cleanup()}
