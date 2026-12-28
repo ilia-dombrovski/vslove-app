@@ -93,7 +93,7 @@ function save(){
   return p;
 }
 
-const {bibleReadDates,datesOf,keyHasPart,activeKeys,bothSet,repaidDays,streakGap,withFrozen,streakOf,anySet,streak,planIdx,readBy,freezesNow,coveredDay,applyFreezes,level,REPAIR_WIN,REPAIR_MAX}=window.OgonekReadingProgress.create({getState:()=>state,KEYS,DAYS,WD,PLAN_START,today,add,dayNo,isOffDay,part,dueBy,todayP,save,primaryBible:!SCHED.ms});
+const {bibleReadDates,datesOf,keyHasPart,activeKeys,bothSet,repaidDays,rememberRepairs,streakGap,withFrozen,streakOf,anySet,streak,planIdx,readBy,freezesNow,coveredDay,applyFreezes,level,REPAIR_WIN,REPAIR_MAX}=window.OgonekReadingProgress.create({getState:()=>state,KEYS,DAYS,WD,PLAN_START,today,add,dayNo,isOffDay,part,dueBy,todayP,save,primaryBible:!SCHED.ms,getMainPlan:mainRecoveryPlan});
 
 /* (awards are defined after the reaction helpers below) */
 
@@ -3135,34 +3135,46 @@ function mainSchedule(rows){
   return rows.find(r=>r.id===state.globeSchedule)||rows[0];
 }
 // The selected main plan is the only source of today's hero flame.
+function flameSchedule(){return mainSchedule(schedRows().filter(r=>r.kind!=="group"&&!isGroupSchedule(r.id)))}
+function mainRecoveryPlan(){
+  const row=flameSchedule();if(!row||row.kind==="conf")return null;
+  const S=row.primary?SCHED:xS(row.id);if(!S||S.ms)return null;
+  return {id:row.id+"@"+S.start,primary:row.primary,start:S.start,dates:S.dates,length:S.plan.length,keys:S.keys,hasPart:(k,p)=>dayParts(S.plan[p],k).length>0,progress:row.primary?state:(state.plans||{})[row.id]||{}};
+}
 function mainFlameProgress(){
-  const row=mainSchedule(schedRows().filter(r=>r.kind!=="group"&&!isGroupSchedule(r.id)));
-  const empty={id:null,done:0,total:0,missing:[],name:""};
+  const row=flameSchedule(),empty={id:null,level:0,done:0,total:0,missing:[],name:""};
   if(!row)return empty;
+  const t=today();
   if(row.kind==="conf"){
-    const read=(state.conf?.log||[]).some(x=>x.d===today());
-    return {id:row.id,done:read?1:0,total:1,missing:[],name:"Божья гора"};
+    try{const units=confToday(),when=confReadWhen(),done=units.filter(u=>when[u.i]===t).length;
+      return {id:row.id,level:done?(done===units.length?2:1):0,done,total:units.length,missing:done<units.length?["оставшаяся часть челленджа"]:[],name:"Божья гора"};
+    }catch(e){return empty}
   }
   const S=row.primary?SCHED:xS(row.id);
   if(!S||S.ms)return empty;
   const progress=row.primary?state:(state.plans||{})[row.id]||{};
-  const t=today(),done=k=>(progress[k]?.log||[]).some(x=>x.d===t);
-  // An exhausted Testament has no outstanding passage; a regular two-Testament
-  // schedule still needs a reading in each Testament, even if one is far ahead.
-  const keys=S.keys.filter(k=>done(k)||(row.primary?nextP(k):xNext(row.id,k))<S.plan.length);
-  const missing=keys.filter(k=>!done(k));
-  return {id:row.id,done:keys.length-missing.length,total:keys.length,missing,name:S.name,labels:S.labels};
+  let done=0,actual=false,total=0;const missing=[];
+  const p=Array.isArray(S.dates)?S.dates.indexOf(t):dayNo(t)-dayNo(S.start);
+  for(const k of S.keys){
+    const track=progress[k]||{},read=new Set(track.read||[]);
+    actual=actual||(track.log||[]).some(l=>l.d===t&&read.has(l.p)&&dayParts(S.plan[l.p],k).length);
+    if(p<0||p>=S.plan.length||!dayParts(S.plan[p],k).length)continue;
+    total++;
+    if(read.has(p))done++;
+    else missing.push(S.labels[k]||S.short[k]||"Отрывок");
+  }
+  return {id:row.id,level:total&&done===total?2:done||actual?1:0,done,total,missing,name:S.name};
 }
 function renderMainFlame(){
   const p=mainFlameProgress(),flame=$("heroFlame"),sub=$("heroSub");
-  flame.classList.toggle("off",p.done===0);
-  flame.classList.toggle("half",p.done>0&&p.done<p.total);
-  sub.textContent=p.done>0&&p.missing.length
-    ?"Чтобы пламя разгорелось, прочитайте ещё отрывок из "+(p.missing[0]==="nt"?"Нового":"Ветхого")+" Завета."
+  flame.classList.toggle("off",p.level===0);
+  flame.classList.toggle("half",p.level===1);
+  sub.textContent=p.level===1&&p.missing.length
+    ?"Чтобы пламя разгорелось, прочитайте оставшиеся отрывки главного расписания: "+p.missing.join(", ")+"."
     :"";
 }
 function isMainFlamePlan(id){return mainFlameProgress().id===id}
-function mainFlameLevel(){const p=mainFlameProgress();return p.total>0&&p.done===p.total?2:0}
+function mainFlameLevel(){return !streakGap()?.ok&&mainFlameProgress().level===2?2:0}
 function chooseMainSchedule(id){
   if(isGroupSchedule(id))return;
   cancelReadingSparks();
@@ -3170,6 +3182,7 @@ function chooseMainSchedule(id){
   if(undoSnap)undoSnap.state.globeSchedule=id;
   save();
   renderMainFlame();
+  renderRepair();
   renderExtras();
   renderSchedList();
 }
@@ -3740,7 +3753,7 @@ function summary(){
   // стихи, которые затронули: друзья видят их в профиле и на пути
   out.notes=(Array.isArray(state.notes)?state.notes:[]).slice(0,10).map(n=>({d:n.d,v:String(n.v||"").slice(0,40),r:String(n.r||"").slice(0,80),w:String(n.w||"").slice(0,1000)}));
   out.globeSchedule=globeSchedule();
-  out.heroFlameDay=mainFlameProgress().done>0?today():"";
+  out.heroFlameDay=bibleReadDates().has(today())?today():"";
   {const np=noPlan();out.noPlan=np;out.chosen=!np} // оба флага явно: профиль сохраняется с merge, старый флаг иначе остаётся
   return out;
 }
@@ -4964,7 +4977,7 @@ function repairInfo(){
 /* 3) Пропустили вчера — серия возвращается сама, как только вчерашний отрывок прочитан (через «Догнать»).
    Без кнопки и без ограничения «раз в 30 дней». «Отпущенный» отрывок не считается прочитанным. */
 function autoRepair(){
-  const n=repaidDays().size,was=state.repN||0;if(n===was)return false;
+  const hadLegacy=Array.isArray(state.repairLegacy),n=repaidDays().size,was=state.repN||0,changed=rememberRepairs();if(n===was){if(changed||(!hadLegacy&&state.repairLegacy?.length))save();return false;}
   state.repN=n;if(n>was){const st=streak();state.best=Math.max(state.best||0,st);
     /* The restored streak is visible in the hero without a popup. */}
   save();return false;
@@ -4974,13 +4987,9 @@ function renderRepair(){
   if(!box){box=el("div","srepair");box.id="streakRepair";hero.append(box)}
   const g=streakGap(),hf=$("heroFlame");
   const recovering=!!(g&&g.ok),num=$("streak"),word=$("streakWord");
-  if(hf)hf.classList.toggle("smolder",recovering); // огонёк тлеет, пока пропуск можно наверстать
+  if(hf){hf.classList.toggle("smolder",recovering);if(recovering)hf.classList.remove("off","half")} // огонёк тлеет, пока пропуск можно наверстать
   num.closest(".streakline").classList.toggle("streak-recovering",recovering);
-  if(recovering){
-    const pending=g.before+g.after;
-    num.textContent=pending;
-    word.textContent=plural(pending,"день подряд","дня подряд","дней подряд");
-  }
+  const current=streak();num.textContent=current;word.textContent=plural(current,"день подряд","дня подряд","дней подряд");
   const fmt=d=>parse(d).toLocaleDateString("ru-RU",{day:"numeric",month:"long"});
   // наверстать уже нельзя: несколько дней после перерыва — спокойное «начнём снова» с рекордом
   if(g&&!g.ok){const end=g.gap[g.gap.length-1],best=Math.max(state.best||0,streak());
@@ -4989,11 +4998,11 @@ function renderRepair(){
     box.hidden=true;return}
   box.classList.remove("srnew");
   box.hidden=!g;if(!g)return;box.textContent="";
-  const n=g.gap.length,need=n+(g.todayRead?0:1),total=g.before+n+g.after+(g.todayRead?0:1);
+  const n=g.gap.length,need=g.remaining,total=g.before+n+g.after+(g.todayRead?0:1);
   const days=n===1?fmt(g.gap[0]):fmt(g.gap[0])+" – "+fmt(g.gap[n-1]);
-  const dueTxt=g.due===today()?"сегодня":parse(g.due).toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"long"});
+  const dueTxt=g.due===today()?"конца дня":parse(g.due).toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"long"});
   const tx=el("div","srtx");tx.append(el("b",null,"Пламя тлеет · пропущено: "+days),
-    el("span",null,"Прочитайте отрывки ещё за "+need+" "+daysWord(need)+(g.todayRead?"":" (включая сегодняшний)")+" до "+(g.due===today()?"конца дня":dueTxt)+", чтобы восстановить серию: "+total+" "+daysWord(total)+" подряд."));
+    el("span",null,"Восстановлено дней: "+g.closed+" из "+n+". Осталось: "+need+". До "+dueTxt+" прочитайте все отрывки главного расписания за эти даты. Прежняя серия вернётся, когда весь пропуск будет закрыт."));
   box.append(tx);
 }
 
