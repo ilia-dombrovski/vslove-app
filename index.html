@@ -45,13 +45,22 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@400;500;600;700;800;900&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="styles/base.css?v=20261222-profile-rubies">
+<link rel="stylesheet" href="styles/base.css?v=20261228232500">
 
 <link rel="stylesheet" href="styles/reading-map.css?v=20261218-full-map">
-<link rel="stylesheet" href="styles/book-turn-fix.css?v=20261218-rounded-turn">
 </head>
 <body>
-<div class="auth-loading" role="status" aria-label="Проверяем вход и загружаем прогресс"></div>
+<div class="auth-loading" role="status" aria-label="Проверяем вход и загружаем прогресс">
+  <svg class="loading-logo" viewBox="0 0 512 512" aria-hidden="true">
+    <image href="icon-512.png?v=20261203131502" width="512" height="512"/>
+    <rect y="380" width="512" height="132" fill="#10183c"/>
+    <g stroke="#f8b957" stroke-width="11" fill="#f8b957">
+      <rect x="166" y="400" width="37" height="37" rx="6"/>
+      <rect x="239" y="400" width="37" height="37" rx="6"/>
+      <rect x="312" y="400" width="37" height="37" rx="6"/>
+    </g>
+  </svg>
+</div>
 <link rel="stylesheet" href="styles/conference.css?v=20261217-desktop-all-motion">
 
 <link rel="stylesheet" href="styles/flame-animation.css?v=20261217-desktop-all-motion">
@@ -323,20 +332,16 @@
 <link rel="stylesheet" href="styles/design-system.css?v=20261222-larger-flame">
 <script src="src/reading-statistics.js?v=20261205-statistics"></script>
 <script src="src/verse-knowledge.js?v=20261216-compact-verse-knowledge"></script>
-<script src="src/app.js?v=20261228231500"></script>
+<script src="src/app.js?v=20261228232500"></script>
 <script src="src/reading-groups.js?v=20261222-instant-group-undo"></script>
 <script src="globe.js?v=20261222-shared-font"></script>
 <script type="module" src="auth.js?v=20261228225200" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261228231500";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261228232500";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
-/* 2026-12-14: calm home, reference-inspired open book. No reading logic changes. */
-body[data-page="home"] .reading-book-page[data-book-kind="bible"]{--reading-paper-left:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22cover%22%20x1%3D%220%22%20x2%3D%220%22%20y1%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23bb995b%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%238b6232%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22paper%22%20x1%3D%220%22%20x2%3D%221%22%20y1%3D%220%22%20y2%3D%220%22%3E%3Cstop%20stop-color%3D%22%23f0ddba%22%2F%3E%3Cstop%20offset%3D%22.12%22%20stop-color%3D%22%23f9edcf%22%2F%3E%3Cstop%20offset%3D%22.67%22%20stop-color%3D%22%23fbf0d7%22%2F%3E%3Cstop%20offset%3D%22.92%22%20stop-color%3D%22%23f2e0bc%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e0cba3%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cg%3E%3Cpath%20fill%3D%22url(%23cover)%22%20stroke%3D%22%238b6232%22%20stroke-width%3D%22.6%22%20stroke-linejoin%3D%22round%22%20d%3D%22M100%2016%20C77%206%2046%202%2023%203%20Q1.5%204%201.5%2023%20V77%20Q1.5%2097%2023%2097%20C52%2097%2079%2092%20100%2099%20Z%22%2F%3E%3Cpath%20fill%3D%22%23d0b686%22%20d%3D%22M100%2016%20C77%207%2047%204%2024%206%20Q5%207%205%2024%20V75%20Q5%2093%2024%2094%20C52%2094%2079%2091%20100%2097%20Z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23f4e3bf%22%20stroke-width%3D%22.55%22%20d%3D%22M7%2079%20Q9%2093%2024%2093%20C53%2093%2079%2090%20100%2096.2%20M8%2078%20Q11%2091.8%2024%2091.8%20C53%2091.8%2079%2089.8%20100%2095.5%22%2F%3E%3Cpath%20fill%3D%22url(%23paper)%22%20stroke%3D%22%23d7c19a%22%20stroke-width%3D%22.45%22%20stroke-linejoin%3D%22round%22%20d%3D%22M100%2014%20C77%206%2047%203.5%2024%205%20Q6%206%206%2023%20V73%20Q6%2089%2024%2090.5%20C52%2090.5%2080%2089%20100%2095%20Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");--reading-paper-right:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22cover%22%20x1%3D%220%22%20x2%3D%220%22%20y1%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23bb995b%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%238b6232%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22paper%22%20x1%3D%220%22%20x2%3D%221%22%20y1%3D%220%22%20y2%3D%220%22%3E%3Cstop%20stop-color%3D%22%23f0ddba%22%2F%3E%3Cstop%20offset%3D%22.12%22%20stop-color%3D%22%23f9edcf%22%2F%3E%3Cstop%20offset%3D%22.67%22%20stop-color%3D%22%23fbf0d7%22%2F%3E%3Cstop%20offset%3D%22.92%22%20stop-color%3D%22%23f2e0bc%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e0cba3%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cg%20transform%3D%22translate(100%200)%20scale(-1%201)%22%3E%3Cpath%20fill%3D%22url(%23cover)%22%20stroke%3D%22%238b6232%22%20stroke-width%3D%22.6%22%20stroke-linejoin%3D%22round%22%20d%3D%22M100%2016%20C77%206%2046%202%2023%203%20Q1.5%204%201.5%2023%20V77%20Q1.5%2097%2023%2097%20C52%2097%2079%2092%20100%2099%20Z%22%2F%3E%3Cpath%20fill%3D%22%23d0b686%22%20d%3D%22M100%2016%20C77%207%2047%204%2024%206%20Q5%207%205%2024%20V75%20Q5%2093%2024%2094%20C52%2094%2079%2091%20100%2097%20Z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23f4e3bf%22%20stroke-width%3D%22.55%22%20d%3D%22M7%2079%20Q9%2093%2024%2093%20C53%2093%2079%2090%20100%2096.2%20M8%2078%20Q11%2091.8%2024%2091.8%20C53%2091.8%2079%2089.8%20100%2095.5%22%2F%3E%3Cpath%20fill%3D%22url(%23paper)%22%20stroke%3D%22%23d7c19a%22%20stroke-width%3D%22.45%22%20stroke-linejoin%3D%22round%22%20d%3D%22M100%2014%20C77%206%2047%203.5%2024%205%20Q6%206%206%2023%20V73%20Q6%2089%2024%2090.5%20C52%2090.5%2080%2089%20100%2095%20Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");--reading-turn-left:var(--reading-paper-left);--reading-turn-right:var(--reading-paper-right)}
-body[data-page="home"] .reading-book-page[data-book-kind="life-study"]{--reading-paper-left:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22cover%22%20x1%3D%220%22%20x2%3D%220%22%20y1%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%2387936a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2352613d%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22paper%22%20x1%3D%220%22%20x2%3D%221%22%20y1%3D%220%22%20y2%3D%220%22%3E%3Cstop%20stop-color%3D%22%23f0ddba%22%2F%3E%3Cstop%20offset%3D%22.12%22%20stop-color%3D%22%23f9edcf%22%2F%3E%3Cstop%20offset%3D%22.67%22%20stop-color%3D%22%23fbf0d7%22%2F%3E%3Cstop%20offset%3D%22.92%22%20stop-color%3D%22%23f2e0bc%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e0cba3%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cg%3E%3Cpath%20fill%3D%22url(%23cover)%22%20stroke%3D%22%2352613d%22%20stroke-width%3D%22.6%22%20stroke-linejoin%3D%22round%22%20d%3D%22M100%2016%20C77%206%2046%202%2023%203%20Q1.5%204%201.5%2023%20V77%20Q1.5%2097%2023%2097%20C52%2097%2079%2092%20100%2099%20Z%22%2F%3E%3Cpath%20fill%3D%22%23d0b686%22%20d%3D%22M100%2016%20C77%207%2047%204%2024%206%20Q5%207%205%2024%20V75%20Q5%2093%2024%2094%20C52%2094%2079%2091%20100%2097%20Z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23f4e3bf%22%20stroke-width%3D%22.55%22%20d%3D%22M7%2079%20Q9%2093%2024%2093%20C53%2093%2079%2090%20100%2096.2%20M8%2078%20Q11%2091.8%2024%2091.8%20C53%2091.8%2079%2089.8%20100%2095.5%22%2F%3E%3Cpath%20fill%3D%22url(%23paper)%22%20stroke%3D%22%23d7c19a%22%20stroke-width%3D%22.45%22%20stroke-linejoin%3D%22round%22%20d%3D%22M100%2014%20C77%206%2047%203.5%2024%205%20Q6%206%206%2023%20V73%20Q6%2089%2024%2090.5%20C52%2090.5%2080%2089%20100%2095%20Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");--reading-paper-right:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22cover%22%20x1%3D%220%22%20x2%3D%220%22%20y1%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%2387936a%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2352613d%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22paper%22%20x1%3D%220%22%20x2%3D%221%22%20y1%3D%220%22%20y2%3D%220%22%3E%3Cstop%20stop-color%3D%22%23f0ddba%22%2F%3E%3Cstop%20offset%3D%22.12%22%20stop-color%3D%22%23f9edcf%22%2F%3E%3Cstop%20offset%3D%22.67%22%20stop-color%3D%22%23fbf0d7%22%2F%3E%3Cstop%20offset%3D%22.92%22%20stop-color%3D%22%23f2e0bc%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e0cba3%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cg%20transform%3D%22translate(100%200)%20scale(-1%201)%22%3E%3Cpath%20fill%3D%22url(%23cover)%22%20stroke%3D%22%2352613d%22%20stroke-width%3D%22.6%22%20stroke-linejoin%3D%22round%22%20d%3D%22M100%2016%20C77%206%2046%202%2023%203%20Q1.5%204%201.5%2023%20V77%20Q1.5%2097%2023%2097%20C52%2097%2079%2092%20100%2099%20Z%22%2F%3E%3Cpath%20fill%3D%22%23d0b686%22%20d%3D%22M100%2016%20C77%207%2047%204%2024%206%20Q5%207%205%2024%20V75%20Q5%2093%2024%2094%20C52%2094%2079%2091%20100%2097%20Z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23f4e3bf%22%20stroke-width%3D%22.55%22%20d%3D%22M7%2079%20Q9%2093%2024%2093%20C53%2093%2079%2090%20100%2096.2%20M8%2078%20Q11%2091.8%2024%2091.8%20C53%2091.8%2079%2089.8%20100%2095.5%22%2F%3E%3Cpath%20fill%3D%22url(%23paper)%22%20stroke%3D%22%23d7c19a%22%20stroke-width%3D%22.45%22%20stroke-linejoin%3D%22round%22%20d%3D%22M100%2014%20C77%206%2047%203.5%2024%205%20Q6%206%206%2023%20V73%20Q6%2089%2024%2090.5%20C52%2090.5%2080%2089%20100%2095%20Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");--reading-turn-left:var(--reading-paper-left);--reading-turn-right:var(--reading-paper-right)}
-body[data-page="home"] .reading-book-page[data-book-kind="ministry"]{--reading-paper-left:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22cover%22%20x1%3D%220%22%20x2%3D%220%22%20y1%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23a47b51%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23674626%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22paper%22%20x1%3D%220%22%20x2%3D%221%22%20y1%3D%220%22%20y2%3D%220%22%3E%3Cstop%20stop-color%3D%22%23f0ddba%22%2F%3E%3Cstop%20offset%3D%22.12%22%20stop-color%3D%22%23f9edcf%22%2F%3E%3Cstop%20offset%3D%22.67%22%20stop-color%3D%22%23fbf0d7%22%2F%3E%3Cstop%20offset%3D%22.92%22%20stop-color%3D%22%23f2e0bc%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e0cba3%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cg%3E%3Cpath%20fill%3D%22url(%23cover)%22%20stroke%3D%22%23674626%22%20stroke-width%3D%22.6%22%20stroke-linejoin%3D%22round%22%20d%3D%22M100%2016%20C77%206%2046%202%2023%203%20Q1.5%204%201.5%2023%20V77%20Q1.5%2097%2023%2097%20C52%2097%2079%2092%20100%2099%20Z%22%2F%3E%3Cpath%20fill%3D%22%23d0b686%22%20d%3D%22M100%2016%20C77%207%2047%204%2024%206%20Q5%207%205%2024%20V75%20Q5%2093%2024%2094%20C52%2094%2079%2091%20100%2097%20Z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23f4e3bf%22%20stroke-width%3D%22.55%22%20d%3D%22M7%2079%20Q9%2093%2024%2093%20C53%2093%2079%2090%20100%2096.2%20M8%2078%20Q11%2091.8%2024%2091.8%20C53%2091.8%2079%2089.8%20100%2095.5%22%2F%3E%3Cpath%20fill%3D%22url(%23paper)%22%20stroke%3D%22%23d7c19a%22%20stroke-width%3D%22.45%22%20stroke-linejoin%3D%22round%22%20d%3D%22M100%2014%20C77%206%2047%203.5%2024%205%20Q6%206%206%2023%20V73%20Q6%2089%2024%2090.5%20C52%2090.5%2080%2089%20100%2095%20Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");--reading-paper-right:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22cover%22%20x1%3D%220%22%20x2%3D%220%22%20y1%3D%220%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23a47b51%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23674626%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22paper%22%20x1%3D%220%22%20x2%3D%221%22%20y1%3D%220%22%20y2%3D%220%22%3E%3Cstop%20stop-color%3D%22%23f0ddba%22%2F%3E%3Cstop%20offset%3D%22.12%22%20stop-color%3D%22%23f9edcf%22%2F%3E%3Cstop%20offset%3D%22.67%22%20stop-color%3D%22%23fbf0d7%22%2F%3E%3Cstop%20offset%3D%22.92%22%20stop-color%3D%22%23f2e0bc%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e0cba3%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cg%20transform%3D%22translate(100%200)%20scale(-1%201)%22%3E%3Cpath%20fill%3D%22url(%23cover)%22%20stroke%3D%22%23674626%22%20stroke-width%3D%22.6%22%20stroke-linejoin%3D%22round%22%20d%3D%22M100%2016%20C77%206%2046%202%2023%203%20Q1.5%204%201.5%2023%20V77%20Q1.5%2097%2023%2097%20C52%2097%2079%2092%20100%2099%20Z%22%2F%3E%3Cpath%20fill%3D%22%23d0b686%22%20d%3D%22M100%2016%20C77%207%2047%204%2024%206%20Q5%207%205%2024%20V75%20Q5%2093%2024%2094%20C52%2094%2079%2091%20100%2097%20Z%22%2F%3E%3Cpath%20fill%3D%22none%22%20stroke%3D%22%23f4e3bf%22%20stroke-width%3D%22.55%22%20d%3D%22M7%2079%20Q9%2093%2024%2093%20C53%2093%2079%2090%20100%2096.2%20M8%2078%20Q11%2091.8%2024%2091.8%20C53%2091.8%2079%2089.8%20100%2095.5%22%2F%3E%3Cpath%20fill%3D%22url(%23paper)%22%20stroke%3D%22%23d7c19a%22%20stroke-width%3D%22.45%22%20stroke-linejoin%3D%22round%22%20d%3D%22M100%2014%20C77%206%2047%203.5%2024%205%20Q6%206%206%2023%20V73%20Q6%2089%2024%2090.5%20C52%2090.5%2080%2089%20100%2095%20Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");--reading-turn-left:var(--reading-paper-left);--reading-turn-right:var(--reading-paper-right)}
 body[data-page="home"] .app>.top .brand h1{font-family:var(--body);font-weight:600;letter-spacing:-.025em}
 body[data-page="home"] .top #gemChip{font-weight:500}
 .app>.top .loginTop.user{border-color:#e8a65a}
@@ -357,29 +362,6 @@ body[data-page="home"] .reading-testament-head .reading-schedule-icon.ico{width:
 @media(max-width:360px){body[data-page="home"] .reading-testament-head .reading-schedule-icon.ico{width:19px;height:19px}}
 body[data-page="home"] #testaments.reading-schedule-grid>.reading-testament-card,body[data-page="home"] .reading-extra-shell>.reading-schedule-grid>.reading-testament-card{gap:4px}
 body[data-page="home"] .reading-actions button{font-weight:500;box-shadow:none}
-/* Curved paper occupies a safe central band: reserve proportional room
-   above and below, even when a long reference or date makes the book taller. */
-body[data-page="home"] .reading-book-spread{gap:0;filter:drop-shadow(0 2px 3px #26180329);perspective:clamp(850px,160vw,1500px);perspective-origin:50% 50%}
-body[data-page="home"] .reading-page-turn .reading-book-spread{overflow:visible;filter:none}
-body[data-page="home"] .reading-book-page:not(.scroll-page){--reading-sheet-left:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22paper%22%20x1%3D%220%22%20x2%3D%221%22%20y1%3D%220%22%20y2%3D%220%22%3E%3Cstop%20stop-color%3D%22%23f0ddba%22%2F%3E%3Cstop%20offset%3D%22.12%22%20stop-color%3D%22%23f9edcf%22%2F%3E%3Cstop%20offset%3D%22.67%22%20stop-color%3D%22%23fbf0d7%22%2F%3E%3Cstop%20offset%3D%22.92%22%20stop-color%3D%22%23f2e0bc%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e0cba3%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cg%3E%3Cpath%20fill%3D%22url(%23paper)%22%20stroke%3D%22%23d7c19a%22%20stroke-width%3D%22.45%22%20stroke-linejoin%3D%22round%22%20d%3D%22M100%2014%20C77%206%2047%203.5%2024%205%20Q6%206%206%2023%20V73%20Q6%2089%2024%2090.5%20C52%2090.5%2080%2089%20100%2095%20Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");--reading-sheet-right:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22paper%22%20x1%3D%220%22%20x2%3D%221%22%20y1%3D%220%22%20y2%3D%220%22%3E%3Cstop%20stop-color%3D%22%23f0ddba%22%2F%3E%3Cstop%20offset%3D%22.12%22%20stop-color%3D%22%23f9edcf%22%2F%3E%3Cstop%20offset%3D%22.67%22%20stop-color%3D%22%23fbf0d7%22%2F%3E%3Cstop%20offset%3D%22.92%22%20stop-color%3D%22%23f2e0bc%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23e0cba3%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cg%20transform%3D%22translate(100%200)%20scale(-1%201)%22%3E%3Cpath%20fill%3D%22url(%23paper)%22%20stroke%3D%22%23d7c19a%22%20stroke-width%3D%22.45%22%20stroke-linejoin%3D%22round%22%20d%3D%22M100%2014%20C77%206%2047%203.5%2024%205%20Q6%206%206%2023%20V73%20Q6%2089%2024%2090.5%20C52%2090.5%2080%2089%20100%2095%20Z%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
-/* Only the two moving faces are paper; the fixed spread retains its full rounded cover. */
-body[data-page="home"] .reading-page-turn:not(.reading-page-reverse) .reading-book-active,body[data-page="home"] .reading-page-turn.reading-page-reverse .reading-turn-old-left{background-image:var(--reading-sheet-left)}
-body[data-page="home"] .reading-page-turn:not(.reading-page-reverse) .reading-turn-old-right,body[data-page="home"] .reading-page-turn.reading-page-reverse .reading-book-preview{background-image:var(--reading-sheet-right)}
-body[data-page="home"] .reading-page-turn:not(.scroll-page) .reading-undo-btn{pointer-events:none}
-body[data-page="home"] .reading-book-spread>.reading-turn-overlay{width:50%}
-body[data-page="home"] .reading-book-page:not(.scroll-page)>.scroll-mark-actions{width:50%}
-body[data-page="home"] .reading-book-spread>.reading-book-leaf{display:grid;grid-template-rows:minmax(0,19fr) minmax(max-content,64fr) minmax(0,17fr);min-height:126px;padding:0 clamp(13px,4.2vw,20px);gap:0}
-body[data-page="home"] .reading-book-page:is([data-book-kind="life-study"],[data-book-kind="ministry"]) .reading-book-spread .reading-book-leaf .name{color:#47341d;text-decoration-color:#47341d}
-body[data-page="home"] .reading-book-page:is([data-book-kind="life-study"],[data-book-kind="ministry"]) .reading-book-spread .reading-book-leaf :is(.label,.sub,.mst){color:#665034}
-body[data-page="home"] .reading-book-content{grid-row:2;display:flex;flex-direction:column;justify-content:flex-start;gap:3px;position:relative;min-width:0}
-body[data-page="home"] .reading-book-content>*{flex-shrink:0;min-width:0}
-body[data-page="home"] .reading-book-content>.sub{margin-top:auto}
-body[data-page="home"] .reading-book-leaf.reading-two-line-label .reading-book-content>.label{min-height:2.5em}
-body[data-page="home"] .reading-book-leaf.reading-today-done .reading-book-content>.label{padding-right:22px}
-body[data-page="home"] .reading-book-spread .reading-book-leaf .name{font-family:var(--body);font-size:clamp(1.02rem,4.78vw,1.4rem);font-weight:600;line-height:1.2;text-decoration-thickness:1px;text-underline-offset:2px}
-body[data-page="home"] .reading-book-spread .reading-book-leaf .label{font-weight:500;font-size:.72rem;letter-spacing:.025em;line-height:1.25}
-body[data-page="home"] .reading-book-spread .reading-book-leaf .sub,body[data-page="home"] .reading-book-spread .reading-book-leaf .mst{font-weight:400;font-size:.79rem;line-height:1.3}
-body[data-page="home"] .reading-book-spread>.reading-book-leaf .reading-page-check{top:0;right:0;font-weight:600}
 body[data-page="home"] .reading-multi-leaf .reading-segment-link{font-weight:500}
 body[data-page="home"] .reading-book-page:not(.scroll-page) .scroll-mark-actions>.tbtn{font-weight:700;box-shadow:none;border-radius:12px}
 body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn:not(.done):not(.reading-done-mark):not(.armed):not(:disabled){background:#ff8a33;color:#fff;box-shadow:0 3px 0 #99531f}
@@ -390,22 +372,7 @@ body[data-page="home"] .reading-book-page .undolink,body[data-page="home"] .read
 body[data-page="home"] #groupCard .rgttl h2,body[data-page="home"] #groupCard .rgtitle h2,body[data-page="home"] #groupCard .rgfirebtn b{font-weight:700}
 body[data-page="home"] #groupCard .rgbookln,body[data-page="home"] #groupCard .rgkind,body[data-page="home"] #groupCard .rgp{font-weight:400}
 @media(max-width:480px){body[data-page="home"] .app{gap:10px}body[data-page="home"] .app>section.card.reading-hero-shell{padding:4px 2px;gap:4px}}
-@media(max-width:350px){body[data-page="home"] .reading-book-spread>.reading-book-leaf{padding-inline:11px}}
 
-/* The active outline follows the button: left before the first mark, right after it. */
-body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(.scroll-mark-actions>.tbtn.done)):not(.reading-next-active) .reading-book-spread>.reading-book-active::after,body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(.scroll-mark-actions>.tbtn.done)).reading-next-active .reading-book-spread>.reading-book-preview:not(.reading-book-end)::after{
-  content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
-  background:var(--active-leaf-outline) center/100% 100% no-repeat;
-  filter:drop-shadow(0 0 2px #52bfff) drop-shadow(0 0 5px #479aff99);
-}
-body[data-page="home"] .reading-book-page:not(.reading-page-turn) .reading-book-spread{overflow:visible}
-body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(.scroll-mark-actions>.tbtn.done)):not(.reading-next-active) .reading-book-spread>.reading-book-active{--active-leaf-outline:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cg%3E%3Cpath%20d%3D%22M99%2014.5%20C77%206.7%2047%204.2%2024%205.7%20Q7%206.7%207%2023%20V73%20Q7%2088%2024%2089.5%20C52%2089.5%2080%2088.5%2099%2094%20Z%22%20fill%3D%22none%22%20stroke%3D%22%2352b8ff%22%20stroke-opacity%3D%22.62%22%20stroke-width%3D%222.4%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M99%2014.5%20C77%206.7%2047%204.2%2024%205.7%20Q7%206.7%207%2023%20V73%20Q7%2088%2024%2089.5%20C52%2089.5%2080%2088.5%2099%2094%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23e1faff%22%20stroke-width%3D%22.95%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
-body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(.scroll-mark-actions>.tbtn.done)).reading-next-active .reading-book-spread>.reading-book-preview:not(.reading-book-end){--active-leaf-outline:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cg%20transform%3D%22translate(100%200)%20scale(-1%201)%22%3E%3Cpath%20d%3D%22M99%2014.5%20C77%206.7%2047%204.2%2024%205.7%20Q7%206.7%207%2023%20V73%20Q7%2088%2024%2089.5%20C52%2089.5%2080%2088.5%2099%2094%20Z%22%20fill%3D%22none%22%20stroke%3D%22%2352b8ff%22%20stroke-opacity%3D%22.62%22%20stroke-width%3D%222.4%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M99%2014.5%20C77%206.7%2047%204.2%2024%205.7%20Q7%206.7%207%2023%20V73%20Q7%2088%2024%2089.5%20C52%2089.5%2080%2088.5%2099%2094%20Z%22%20fill%3D%22none%22%20stroke%3D%22%23e1faff%22%20stroke-width%3D%22.95%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
-body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(.scroll-mark-actions>.tbtn.done)):not(.reading-next-active) .reading-book-spread>.reading-book-active:active::after,body[data-page="home"] .reading-book-page:not(.reading-page-turn):not(:has(.scroll-mark-actions>.tbtn.done)).reading-next-active .reading-book-spread>.reading-book-preview:not(.reading-book-end):active::after{filter:drop-shadow(0 0 5px #69a8ff)}
-body[data-page="home"] .reading-book-spread>.reading-book-leaf:focus-visible{outline:2px solid #6aaaff;outline-offset:-3px}
-
-
-/* Home text at 115% of the original responsive sizes. */
 body[data-page="home"] .app>.top .brand h1{font-size:clamp(1.38rem,6.67vw,1.84rem)}
 body[data-page="home"] .top #gemChip .home-gem-counts{font-size:0.828rem}
 body[data-page="home"] .top .loginTop{font-size:1.035rem}
@@ -420,9 +387,6 @@ body[data-page="home"] .scroll-pair .scroll-ink{font-size:14.6625px}
 body[data-page="home"] .scroll-pair .scroll-ink .scroll-pace{font-size:15.87px}
 body[data-page="home"] .scroll-pair :is(.single-testament-scrolls .scroll-ink,.scroll-ink) .scroll-ref :is(.name,.reading-segment-link){font-size:clamp(18.4px,4.8875vw,21.85px)}
 body[data-page="home"] .scroll-pair:not(.single-scroll) .scroll-next-caption{font-size:clamp(14.6625px,3.91vw,17.10625px)}
-body[data-page="home"] .reading-book-spread .reading-book-leaf .name{font-size:clamp(1.173rem,5.497vw,1.61rem)}
-body[data-page="home"] .reading-book-spread .reading-book-leaf .label{font-size:0.828rem}
-body[data-page="home"] .reading-book-spread .reading-book-leaf :is(.sub,.mst){font-size:0.9085rem}
 body[data-page="home"] .scroll-mark-actions>.tbtn{font-size:1.012rem}
 /* Keep today's count below the button and the undo control aligned. */
 body[data-page="home"] .reading-book-page .scroll-mark-actions:has(>.has-day-step){
@@ -493,21 +457,6 @@ body[data-page="home"] .scroll-pair:not(.single-scroll) .scroll-next-caption{
 }
 body[data-page="home"] .scroll-pair .scroll-next-label{font-size:14px;line-height:1.15}
 
-/* Larger numbered pages in ministry and Life-study books. */
-body[data-page="home"] .reading-book-page:is([data-book-kind="ministry"],[data-book-kind="life-study"]) .reading-book-spread>.reading-book-leaf{
- min-height:152px;grid-template-rows:minmax(22px,19fr) minmax(max-content,64fr) minmax(20px,17fr)
-}
-body[data-page="home"] .reading-book-leaf .mspage-strip{
- display:flex;align-items:center;width:100%;min-width:0;max-width:100%;
- gap:3px;height:36px;flex-shrink:0;margin-top:3px;overflow-x:auto;overflow-y:hidden;
- scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x pan-y
-}
-body[data-page="home"] .reading-book-leaf .mspage-box{
- box-sizing:border-box;flex:0 0 auto;width:auto;min-width:clamp(30px,calc(25% - 2.25px),36px);
- height:34px;padding:0 2px;border-radius:10px;font-size:14px;font-weight:700;
- font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap
-}
-
 /* Gem menu only, keeping quiz layouts independent. */
 .gem-menu-sheet .gem-menu-head h2{font-size:clamp(1.2rem,5.3vw,1.35rem)}
 .gem-menu-sheet .gem-section-copy h3{font-size:1.16rem}
@@ -531,6 +480,6 @@ body[data-page="home"]{--reading-gain:#56ff94}
   body[data-page="home"] .scroll-mark-actions>.tbtn.armed{animation:armpulse 1s ease-in-out infinite}
 }
 </style>
-<link rel="stylesheet" href="styles/home.css?v=20261228225200">
+<link rel="stylesheet" href="styles/home.css?v=20261228232500">
 </body>
 </html>
