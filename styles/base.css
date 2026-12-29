@@ -32,28 +32,22 @@ html.auth-starting,html.auth-starting body{overflow:hidden}
   position:fixed;inset:0;display:grid;place-items:center;background:var(--bg)
 }
 .auth-loading .loading-logo{width:clamp(104px,27vw,136px);border-radius:23%;background:#10183c}
-/* One turn: 840ms for the leaf, 280ms pause, 280ms with the new square filled. */
-.loading-logo{--turn:1400ms}
-.loading-leaf{opacity:0;transform-origin:256px 168px}
+.loading-leaf{visibility:hidden;transform-origin:256px 168px}
 .loading-logo g rect:last-child{fill-opacity:0}
+.loading-complete .loading-logo g rect:last-child{fill-opacity:1}
 @media(prefers-reduced-motion:no-preference){
-  .loading-leaf{animation:loading-turn var(--turn) linear infinite}
-  .loading-logo g rect{animation:loading-step calc(3 * var(--turn)) steps(1,end) infinite}
-  .loading-logo g rect:nth-child(2){animation-name:loading-step-two}
-  .loading-logo g rect:nth-child(3){animation-name:loading-step-three}
+  .loading-leaf{animation:loading-turn 1200ms linear infinite}
+  .loading-logo g rect:last-child{transition:fill-opacity 120ms ease-out}
 }
 @keyframes loading-turn{
-  0%{transform:scaleX(1) skewY(0deg);opacity:0}
-  9%{transform:scaleX(.93) skewY(-6deg);opacity:1}
-  19%{transform:scaleX(.61) skewY(-15deg)}
-  30%{transform:scaleX(0) skewY(-18deg)}
-  41%{transform:scaleX(-.61) skewY(-15deg)}
-  51%{transform:scaleX(-.93) skewY(-6deg);opacity:1}
-  60%,100%{transform:scaleX(-1) skewY(0deg);opacity:0}
+  0%{transform:scaleX(1) skewY(0deg);visibility:visible;stroke-opacity:0}
+  13%{transform:scaleX(.93) skewY(-6deg);stroke-opacity:1}
+  27%{transform:scaleX(.61) skewY(-15deg)}
+  40%{transform:scaleX(0) skewY(-18deg)}
+  53%{transform:scaleX(-.61) skewY(-15deg)}
+  67%{transform:scaleX(-.93) skewY(-6deg);stroke-opacity:1}
+  80%,100%{transform:scaleX(-1) skewY(0deg);visibility:hidden;stroke-opacity:0}
 }
-@keyframes loading-step{0%{fill-opacity:0}26.667%,100%{fill-opacity:1}}
-@keyframes loading-step-two{0%{fill-opacity:0}60%,100%{fill-opacity:1}}
-@keyframes loading-step-three{0%{fill-opacity:0}93.333%,100%{fill-opacity:1}}
 .app{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
 h1,h2{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
 h2{font-size:1.35rem}

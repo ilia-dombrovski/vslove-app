@@ -32,7 +32,7 @@ const ERRORS = {
   "auth/operation-not-allowed": "Вход через Google не включён в Firebase (Authentication → Sign-in method → Google)."
 };
 const errText = (e) => ERRORS[e && e.code] || ("Не получилось войти: " + ((e && (e.code || e.message)) || "неизвестная ошибка"));
-const finishAuthStartup = () => document.documentElement.classList.remove("auth-starting");
+const finishAuthStartup = () => window.finishLoading();
 
 async function main() {
   if (!O()) { finishAuthStartup(); return; }
