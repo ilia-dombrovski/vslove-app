@@ -1,9 +1,13 @@
 /* Reading home only. Keep the system and manual theme choices in sync. */
 :root:has(body[data-page="home"]){
   color-scheme:light;
-  --muted:light-dark(#455a74,#bacfe8);
-  --line:light-dark(#c6dced,#3b527a);
-  --sky:light-dark(#d7ebfa,#233e66);
+  --bg:light-dark(#e0effb,var(--navy));
+  --ink:light-dark(#10294d,#eef0fa);
+  --link:light-dark(#115989,#93d4ff);
+  --current-paper:light-dark(#f7fbff,var(--surface));
+  --muted:light-dark(#415d77,#bacfe8);
+  --line:light-dark(#aacde9,#3b527a);
+  --sky:light-dark(#c8e3f8,#233e66);
   --bronze:light-dark(#814b05,var(--gold));
   --s-nt:light-dark(var(--blue),#87cbf7);
   --s-ot:light-dark(#ac640b,var(--gold));
@@ -60,9 +64,9 @@ body[data-page="home"] #app .home-plan.reading-schedule-grid{
 #app .home-plan:has(.xmapbtn.on) .reading-schedule-title{flex-basis:10rem}
 #app .home-plan .xmapbtn:focus:not(:focus-visible){outline:none}
 #app .home-plan .xmapbtn:focus-visible{outline:2px dashed var(--bronze);outline-offset:1px}
-#app .home-plan .xmapbtn.today{--status-bg:var(--blue)}
+#app .home-plan .xmapbtn.today{--status-bg:light-dark(#b2d8f6,var(--blue))}
 #app .home-plan .xmapbtn.behind{color:light-dark(#8b3600,#ffbf81);--status-bg:light-dark(#ffdfbe,#583019)}
-#app .home-plan .xmapbtn.done{color:light-dark(#095839,#80efb5);--status-bg:light-dark(#c3f1d9,#123f37)}
+#app .home-plan .xmapbtn.done{color:light-dark(#16554e,#80efb5);--status-bg:light-dark(#c2e6df,#123f37)}
 #app .home-plan .xmapbtn.ahead{color:light-dark(#07554f,#7ce6da);--status-bg:light-dark(#b7ede7,#133c48)}
 #app .home-plan .scroll-page{
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px var(--home-gap);
@@ -72,7 +76,7 @@ body[data-page="home"] #app .home-plan.reading-schedule-grid{
   min-width:0;position:relative;overflow:hidden;border-radius:15px;
   background:var(--sky);border:1px solid transparent;display:flex
 }
-.home-plan .passage-tile.current{background:var(--surface);border-color:var(--line)}
+.home-plan .passage-tile.current{background:var(--current-paper);border-color:var(--line)}
 #app .passage-tile :is(.scroll-ink,.passage-preview){
   position:static;display:flex;align-items:stretch;min-width:0;width:100%;padding:0;
   text-align:left;color:var(--ink);font:500 1rem/1.2 var(--body)
@@ -101,10 +105,10 @@ body[data-page="home"] #app .home-plan.reading-schedule-grid{
 #app .home-plan .scroll-mark-actions>.passage-done{
   grid-area:1/1;display:flex;align-items:center;justify-content:center;position:relative;
   min-width:0;width:100%;padding:4px;overflow:visible;text-decoration:none;opacity:1;
-  background:#46d992;color:#082f24;--edge:#1a8255
+  background:light-dark(#c2e6df,#46d992);color:light-dark(#16554e,#082f24);--edge:light-dark(#83b9af,#1a8255)
 }
 #app .home-plan .reading-book-page .scroll-mark-actions>.tbtn:not(.armed):not(:disabled){
-  background:var(--gold);color:var(--navy);--edge:#ad6922
+  background:light-dark(#f6cb84,var(--gold));color:var(--navy);--edge:light-dark(#d49d50,#ad6922)
 }
 #app .home-plan .reading-book-page .scroll-mark-actions>.tbtn.armed{
   background:light-dark(var(--navy),#194e79);color:white;--edge:#082f50
@@ -123,17 +127,18 @@ body[data-reader-mode="classic"] #app .home-plan .scroll-mark-actions>button{
   transform:none;border-radius:9px
 }
 body[data-reader-mode="classic"] #app .home-plan .passage-tile{
-  background:transparent;border-color:var(--line);border-radius:10px
+  background:light-dark(var(--classic-paper,var(--sky)),transparent);border-color:var(--line);border-radius:10px
 }
-body[data-reader-mode="classic"] #app .home-plan .passage-tile.current{background:var(--surface)}
+body[data-reader-mode="classic"] #app .home-plan .passage-tile.current{background:var(--current-paper)}
 #app .home-plan .passage-tile.is-read{
-  background:light-dark(#e2e8ef,#18223e);border-color:light-dark(transparent,#273554)
+  --classic-paper:#d3e2ef;
+  background:light-dark(#d3e2ef,#18223e);border-color:light-dark(transparent,#273554)
 }
 #app .home-plan .passage-tile.is-read :is(.name,.reading-segment-link,.passage-range,.passage-date){
   color:light-dark(#53647a,#a0aec8);font-weight:500
 }
 #app .home-plan .passage-tile.is-read :is(.name,.reading-segment-link){font-weight:600}
-body[data-reader-mode="advanced"] #app .home-plan .xmapbtn.today{color:var(--navy)}
+body[data-reader-mode="advanced"] #app .home-plan .xmapbtn.today{color:light-dark(#0c4876,var(--navy))}
 body[data-reader-mode="classic"] #app .home-plan .xmapbtn::before{background:none}
 body[data-reader-mode="classic"] #app .home-plan .xmapbtn{padding-inline:4px}
 body[data-reader-mode="classic"] #app .home-plan .reading-schedule-icon{display:none}

@@ -1322,7 +1322,7 @@
     const button=()=>page().querySelector(".tbtn");
     const control=()=>page().querySelector(".reading-undo-btn");
     const original=button().textContent;
-    const gold="rgb(245, 184, 94)";
+    const gold="rgb(246, 203, 132)";
     equal(getComputedStyle(button()).backgroundColor,gold);
     equal(getComputedStyle(button()).color,"rgb(16, 24, 60)");
     const first=button().getBoundingClientRect();
@@ -1342,7 +1342,16 @@
     equal(control().getAttribute("aria-label").includes("Отменить последнюю отметку:"),true);
     equal(control().tagName,"BUTTON");
     equal(control().querySelector("svg.reading-check path").getAttribute("d"),"M4 13l5 5L20 6");
-    equal(getComputedStyle(control()).backgroundColor,"rgb(70, 217, 146)");
+    equal(getComputedStyle(control()).backgroundColor,"rgb(194, 230, 223)");
+    const root=document.documentElement,theme=root.dataset.theme;
+    try{
+      root.dataset.theme="dark";
+      equal(getComputedStyle(button()).backgroundColor,"rgb(245, 184, 94)");
+      equal(getComputedStyle(control()).backgroundColor,"rgb(70, 217, 146)");
+    }finally{
+      if(theme===undefined)delete root.dataset.theme;
+      else root.dataset.theme=theme;
+    }
     equal(control().offsetWidth,button().offsetWidth);equal(control().offsetHeight,44);
     equal(control().getBoundingClientRect().right<button().getBoundingClientRect().left,true);
     equal(element("#testaments .tcard:nth-of-type(2)").querySelector(".reading-undo-btn"),null);
