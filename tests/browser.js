@@ -1297,11 +1297,21 @@
       equal(left.getBoundingClientRect().right<=right.getBoundingClientRect().left,true);
       equal(!!left.querySelector("a[href]"),true);
       equal(!!right.querySelector("a[href]"),true);
+      equal(card.querySelector(".passage-label"),null);
+      equal(left.querySelector(".passage-date").textContent,"Сегодня");
+      equal(right.querySelector(".passage-date").textContent,"Завтра");
+      equal(card.querySelectorAll(".passage-arrow").length,2);
+      equal(getComputedStyle(left.querySelector(".name")).textDecorationLine,"none");
       equal(card.querySelector(".scroll-status").textContent,"Сегодня");
       equal(card.querySelector(".scroll-status").offsetHeight>=44,true);
     }
+    equal(cards[1].querySelector(".passage-book").textContent,"Бытие");
+    const original=cards[1].querySelector(".scroll-ref").href;
     const preview=cards[1].querySelector(".passage-ref .name").textContent;
     mark(2);equal(refs(),[before[0],preview]);
+    const read=element("#testaments .tcard:nth-of-type(2) .is-read");
+    equal(read.querySelector(".passage-arrow"),null);
+    equal(read.querySelector("a").href,original);
     equal(app.getState().nt.read,[]);equal(app.getState().ot.read,[0]);
     equal(element("#testaments .tcard:nth-of-type(2) .passage-ref .name").textContent,before[1]);
     element("#testaments .tcard:nth-of-type(2) .undolink").click();equal(refs(),before);
@@ -1450,7 +1460,7 @@
       equal(card().scrollWidth<=card().clientWidth+1,true);
       window.ogPlanMark(id);
       equal(card().querySelector(".passage-preview .page-count").textContent,"4 из 4");
-      equal(card().querySelector(".current .passage-label").textContent,"Следующий");
+      equal(card().querySelector(".current .passage-date").textContent,"Завтра");
       const undo=card().querySelector(".passage-done"),mark=card().querySelector(".tbtn");
       equal(undo.offsetWidth,mark.offsetWidth);equal(undo.offsetHeight,44);
       equal(undo.getBoundingClientRect().right<mark.getBoundingClientRect().left,true);
