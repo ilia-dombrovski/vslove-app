@@ -32,16 +32,28 @@ html.auth-starting,html.auth-starting body{overflow:hidden}
   position:fixed;inset:0;display:grid;place-items:center;background:var(--bg)
 }
 .auth-loading .loading-logo{width:clamp(104px,27vw,136px);border-radius:23%;background:#10183c}
-.loading-logo g rect{animation:loading-step 1.6s steps(1,end) infinite}
-.loading-logo g rect:nth-child(2){animation-name:loading-step-two}
-.loading-logo g rect:nth-child(3){animation-name:loading-step-three}
-@keyframes loading-step{0%{fill-opacity:0}25%{fill-opacity:1}}
-@keyframes loading-step-two{0%{fill-opacity:0}50%{fill-opacity:1}}
-@keyframes loading-step-three{0%{fill-opacity:0}75%{fill-opacity:1}}
-@media(prefers-reduced-motion:reduce){
-  .loading-logo g rect{animation:none}
-  .loading-logo g rect:last-child{fill-opacity:0}
+/* Each leaf settles at 75% of its turn. The three squares share one cycle. */
+.loading-logo{--turn:720ms}
+.loading-leaf{opacity:0;transform-origin:256px 168px}
+.loading-logo g rect:last-child{fill-opacity:0}
+@media(prefers-reduced-motion:no-preference){
+  .loading-leaf{animation:loading-turn var(--turn) linear infinite}
+  .loading-logo g rect{animation:loading-step calc(3 * var(--turn)) steps(1,end) infinite}
+  .loading-logo g rect:nth-child(2){animation-name:loading-step-two}
+  .loading-logo g rect:nth-child(3){animation-name:loading-step-three}
 }
+@keyframes loading-turn{
+  0%,5%{transform:scaleX(1) skewY(0deg);opacity:0}
+  15%{transform:scaleX(.93) skewY(-6deg);opacity:1}
+  27%{transform:scaleX(.61) skewY(-15deg)}
+  40%{transform:scaleX(0) skewY(-18deg)}
+  53%{transform:scaleX(-.61) skewY(-15deg)}
+  65%{transform:scaleX(-.93) skewY(-6deg);opacity:1}
+  75%,100%{transform:scaleX(-1) skewY(0deg);opacity:0}
+}
+@keyframes loading-step{0%{fill-opacity:0}25%,100%{fill-opacity:1}}
+@keyframes loading-step-two{0%{fill-opacity:0}58.333%,100%{fill-opacity:1}}
+@keyframes loading-step-three{0%{fill-opacity:0}91.667%,100%{fill-opacity:1}}
 .app{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
 h1,h2{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
 h2{font-size:1.35rem}
