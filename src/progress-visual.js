@@ -43,9 +43,9 @@ function animateMark(button){
   if(reduceMotion()||!button.animate)return;
   button.animate([{transform:"scale(.86)"},{transform:"scale(1.09)",offset:.55},{transform:"scale(1)"}],
     {duration:430,easing:feedbackEase});
-  const tile=button.closest(".scroll-page")?.querySelector(".passage-preview");
-  tile?.animate([{opacity:.25,transform:"translateX(12px)"},{opacity:1,transform:"none"}],
-    {duration:340,easing:feedbackEase});
+  const check=button.querySelector(".reading-check path");
+  check?.animate([{strokeDasharray:"24",strokeDashoffset:24},{strokeDasharray:"24",strokeDashoffset:0}],
+    {duration:280,easing:feedbackEase});
   const colors=["#f5b85e","#fe5175","#549aca","#3fcf8a"];
   for(let n=0;n<16;n++){
     const spark=document.createElement("i"),angle=n*2.4,distance=38+n*3;
@@ -54,7 +54,7 @@ function animateMark(button){
     const dx=Math.sin(angle)*distance,dy=Math.cos(angle)*distance+10;
     const animation=spark.animate([{transform:"scale(.4)"},{opacity:1,offset:.55},
       {transform:"translate("+dx+"px,"+dy+"px) rotate(195deg)",opacity:0}],
-      {duration:610,delay:n*9,easing:feedbackEase,fill:"backwards"});
+      {duration:360,delay:n*4,easing:feedbackEase,fill:"backwards"});
     animation.onfinish=animation.oncancel=()=>spark.remove();
   }
 }

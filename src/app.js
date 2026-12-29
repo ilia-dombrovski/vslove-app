@@ -142,7 +142,7 @@ $("guestTheme").onclick=()=>{
 systemDark.addEventListener("change",syncTheme);
 syncTheme();
 
-// Keep a visual snapshot while the selected scroll advances.
+// Remember which column was tapped before rendering the new pair.
 const readingPageTurns=new Map();
 function readingPageState(next,total,todays){
   const finished=next>=total;
@@ -154,8 +154,9 @@ function snapshotReadingPage(id,k,from,reverse){
   const key=id+"|"+k;
   const old=[...document.querySelectorAll(".reading-book-page")].find(p=>p.dataset.readingKey===key);
   if(!old||(!reverse&&Number(old.dataset.shown)!==from))return;
-  const ink=old.querySelector(".scroll-ink");
-  if(ink)readingPageTurns.set(key,{ink:ink.cloneNode(true),reverse});
+  const outgoing=!reverse&&old.classList.contains("has-previous")
+    ?[old.querySelector(".passage-tile"),old.querySelector(".passage-done")]:[];
+  readingPageTurns.set(key,{outgoing,reverse});
 }
 function markReadingPageTurn(id,k,from){snapshotReadingPage(id,k,from,false)}
 function markReadingPageReverse(id,k){snapshotReadingPage(id,k,null,true)}
@@ -285,7 +286,6 @@ function renderReadingSchedule(grid,S,primary){
       return box;
     };
     const paper=tile(view.shown,true);
-    const ink=paper.firstChild;
     if(hasRead){
       page.classList.add("has-previous");
       page.append(tile(preview,false));
@@ -302,14 +302,24 @@ function renderReadingSchedule(grid,S,primary){
       }
     }
     const snap=readingPageTurns.get(key);readingPageTurns.delete(key);
-    if(!snap?.ink||reduceMotion())continue;
-    const old=snap.ink;old.inert=true;old.setAttribute("aria-hidden","true");old.classList.add("scroll-old");
-    paper.append(old);
+    if(!snap||reduceMotion())continue;
     page.classList.add("reading-page-turn");
     if(snap.reverse)page.classList.add("reading-page-reverse");
+    else if(snap.outgoing.length){
+      page.classList.add("reading-from-right");
+      // Reuse the detached left column until the incoming pair covers it.
+      for(const node of snap.outgoing){
+        node.inert=true;node.setAttribute("aria-hidden","true");node.classList.add("reading-outgoing");
+        (node.matches(".passage-done")?page.querySelector(".scroll-mark-actions"):page).append(node);
+      }
+    }
     btn.setAttribute("aria-disabled","true");
-    const finish=()=>{old.remove();page.classList.remove("reading-page-turn","reading-page-reverse");btn.removeAttribute("aria-disabled")};
-    ink.addEventListener("animationend",e=>{if(e.target===ink)finish()});
+    const finish=()=>{
+      snap.outgoing.forEach(node=>node.remove());
+      page.classList.remove("reading-page-turn","reading-page-reverse","reading-from-right");
+      btn.removeAttribute("aria-disabled");
+    };
+    paper.addEventListener("animationend",e=>{if(e.target===paper)finish()});
     setTimeout(finish,1100);
   }
   if(open){
