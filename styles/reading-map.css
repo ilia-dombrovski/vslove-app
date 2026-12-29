@@ -38,6 +38,7 @@
 .xmdet{border-top:0!important;padding-top:4px!important}
 .cmap{gap:2px}.cmap .xmall{margin-left:8px}.cmlist{display:flex;flex-direction:column;gap:2px}
 .cmrow{display:grid;grid-template-columns:42px minmax(0,1fr) minmax(0,1fr);gap:4px;align-items:center;padding:6px 4px;border-radius:12px;border:1px solid transparent}
+.cmap-single .cmrow{grid-template-columns:42px minmax(0,1fr)}
 .cmrow.now{border-color:var(--flame);background:var(--flame-soft)}
 .cmrow.now .cmday span{font-size:.58rem}.cmday{display:flex;flex-direction:column;align-items:center;line-height:1.1;color:var(--muted);font-size:.7rem;font-weight:600}.cmday b{font-size:1.05rem;color:var(--ink)}
 .xmap.cmap{padding:8px 4px}.cmrow .sref{font-size:.8rem;padding:4px 0;overflow:hidden;letter-spacing:-.01em}.cmrow .sref span.cmref{white-space:normal}.cmref i{font-style:normal;white-space:nowrap}.cmrow .scheck{width:24px;height:24px}.cmrow .scheck svg{width:13px;height:13px}.cmrow .sitem{gap:4px}
