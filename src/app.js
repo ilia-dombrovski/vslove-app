@@ -4846,6 +4846,14 @@ function showInlineLibrary(){
   if(!$("libraryInline"))return;
   openBooks(null,null,null,true);
 }
+function navIcon(name){
+  const key=window.VSloveReaderMode?.isClassic()?"classic-"+name:name;
+  const svg=$("navIcons").content.querySelector('[data-icon="'+key+'"]');
+  const icon=el("span","bni ico");
+  icon.setAttribute("aria-hidden","true");
+  icon.append(svg.cloneNode(true));
+  return icon;
+}
 function applyPage(){
   pagesSetup();
   const list=window.VSloveReaderMode?.isClassic()?PAGES_SPB.filter(x=>x[0]!=="friends"):PAGES_SPB;
@@ -4864,14 +4872,14 @@ function applyPage(){
   try{renderConfFriendsCard()}catch(e){console.warn(e)}
   const nav=$("botNav");if(!nav)return;nav.textContent="";
   list.forEach(([p,icon,label,short])=>{const b=el("button","bn");b.type="button";b.dataset.navPage=p;b.setAttribute("aria-label",label);
-    const ii=icoEl(icon);ii.classList.add("bni");b.append(ii,el("span","bnl",short||label));
+    b.append(navIcon(icon),el("span","bnl",short||label));
     b.addEventListener("click",()=>{const G=window.OgonekGlobe;if(G&&G.isOpen&&G.isOpen())G.close();closeGem();setPage(p)});nav.append(b);
     // глобус читателей — в центре нижней панели, открывается поверх любой страницы
-    if(p==="friends"){const gb=el("button","bn bnglobe");gb.type="button";gb.setAttribute("aria-label","Глобус читателей");const gi=icoEl("globe");gi.classList.add("bni");gb.append(gi,el("span","bnl","Глобус"));
+    if(p==="friends"){const gb=el("button","bn bnglobe");gb.type="button";gb.setAttribute("aria-label","Глобус читателей");gb.append(navIcon("globe"),el("span","bnl","Глобус"));
       gb.addEventListener("click",()=>{const G=window.OgonekGlobe;if(G&&G.isOpen&&G.isOpen())return;closeGem();if(window.ogonekOpenGlobe)window.ogonekOpenGlobe();else toast("Глобус читателей откроется после входа через Google")});nav.append(gb)}
     if(p==="awards"&&!window.VSloveReaderMode?.isClassic()){
       const gb=el("button","bn bntreasures");gb.id="gemNav";gb.type="button";gb.setAttribute("aria-label","Сокровища");gb.setAttribute("aria-haspopup","dialog");
-      const icon=el("span","bni treasure-nav-icon");icon.setAttribute("aria-hidden","true");icon.append(el("span","gemicon"),knowledgeRewardIcon());gb.append(icon,el("span","bnl","Сокровища"));
+      gb.append(navIcon("gems"),el("span","bnl","Сокровища"));
       // Повторное нажатие на активный раздел не возвращает на предыдущую страницу и не прерывает тест.
       gb.addEventListener("click",()=>{if(document.querySelector(".fmodal.gmodal"))return;openGemMenu(gb)});nav.append(gb);
     }});

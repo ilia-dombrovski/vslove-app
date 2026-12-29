@@ -688,12 +688,35 @@
     }
   });
 
+  await run("Панель разделов меняет иконки вместе с режимом и темой", () => {
+    const root=document.documentElement,theme=root.dataset.theme,mode=window.VSloveReaderMode;
+    const icons=()=>[...document.querySelectorAll("#botNav svg[data-icon]")].map(svg=>svg.dataset.icon);
+    try{
+      window.ogSetPage("home");
+      equal(icons(),["home","friends","globe","lib","gems","plan"]);
+      for(const [name,bg] of [["light","rgb(225, 241, 255)"],["dark","rgb(25, 47, 84)"]]){
+        root.dataset.theme=name;
+        equal(getComputedStyle(element("#botNav")).backgroundColor,bg);
+      }
+      mode.apply("classic");
+      equal(icons(),["classic-home","classic-lib","classic-plan"]);
+      const current=element('#botNav [aria-current="page"]');
+      equal(current.dataset.navPage,"home");
+      equal(current.querySelector("svg").getAttribute("stroke"),"currentColor");
+      equal(getComputedStyle(current,"::after").backgroundColor,"rgb(42, 75, 112)");
+      equal(current.offsetHeight>=44,true);
+    }finally{
+      if(theme)root.dataset.theme=theme;else delete root.dataset.theme;
+      mode.apply("advanced");
+    }
+  });
+
   await run("Сокровища в нижней навигации открываются с любой страницы и не конфликтуют с глобусом", async () => {
     window.ogSetPage("awards");
     const nav=element("#gemNav");
     equal(nav.getAttribute("aria-label"),"Сокровища");
-    equal(!!nav.querySelector(".gemicon"),true);
-    equal(!!nav.querySelector(".knowledge-reward-icon"),true);
+    equal(!!nav.querySelector('[data-gem="diamond"]'),true);
+    equal(!!nav.querySelector('[data-gem="ruby"]'),true);
     nav.click();
     try{
       equal(!!document.querySelector(".gem-menu-modal"),true);
@@ -1981,7 +2004,9 @@
         equal(invisible(fixture.querySelector(".qopt.wrong")),false);
         equal(invisible(fixture.querySelector("input")),false);
         equal(invisible(fixture.querySelector(".reader-mode-choice")),false);
-        equal(invisible(element(".botnav .bn.on")),false);
+        const selected=getComputedStyle(element(".botnav .bn.on"),"::after");
+        equal(selected.backgroundColor,theme==="light"?"rgb(188, 223, 253)":"rgb(38, 76, 117)");
+        equal(selected.boxShadow!=="none",true);
         window.ogSetPage("plan");
         equal(invisible(element("#schedule")),true);
         equal(invisible(element("#schedList .slcompact")),true);

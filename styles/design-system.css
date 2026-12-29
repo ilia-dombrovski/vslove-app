@@ -152,9 +152,6 @@ body :is(.pnew,.ntadd,.slmkmain,.pact,.pedit,.pdel):where(:not(.on,.armed,.ptr,[
 body :is(.pdel,.sdel,.rg-delete) {color:#e5484d}
 body .chev {border-color:transparent;background-color:var(--bg)}
 #loginTop.user {border-width:1px;border-radius:999px}
-body .botnav {border-top:1px solid var(--ui-divider)}
-body .botnav .bn {border-width:1px;border-radius:var(--ui-control-radius)}
-body .botnav .bn.on {border-color:var(--link);background:var(--link-soft)}
 
 /* Groups, paths and progress: the existing color/type, badges and textual
    status remain; neutral containers no longer compete with them. */
