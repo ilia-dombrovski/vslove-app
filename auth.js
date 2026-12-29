@@ -341,7 +341,6 @@ async function main() {
   function audienceSelect(value) {
     const select=el("select");
     select.setAttribute("aria-label","Кто видит мой профиль");
-    select.style.cssText="width:100%;padding:12px;border-radius:14px;background:#1a293d;color:white;font:inherit;border:1px solid #7892ae";
     for(const [key,title] of Object.entries(audiences)) select.add(new Option(title,key));
     select.value=value;
     return select;
@@ -379,23 +378,26 @@ async function main() {
   }
   function openPrivacy(){
     if(!me||!profileReady)return O().toast("Дождитесь загрузки профиля");
-    const uid=me.uid,p=myProfile.privacy||{},modal=el("div","fmodal reader-mode-modal privacy-modal"),sheet=el("div","fsheet reader-mode-sheet");
+    const uid=me.uid,p=myProfile.privacy||{},modal=el("div","fmodal reader-mode-modal privacy-modal"),sheet=el("div","fsheet reader-mode-sheet menu-page");
+    sheet.setAttribute("role","dialog");
+    sheet.setAttribute("aria-modal","true");
+    sheet.setAttribute("aria-label","Конфиденциальность");
     const head=el("div","fhead"),x=el("button","fclose","×"),save=el("button","btn-main","Сохранить");
     x.setAttribute("aria-label","Закрыть");x.onclick=()=>modal.remove();
     head.append(el("h2",null,"Конфиденциальность"),x);
-    const audience=audienceSelect(p.audience||"public"),note=el("p","hint"),fields=el("div"),inputs={};
+    const audience=audienceSelect(p.audience||"public"),note=el("p","hint"),fields=el("div","privacy-fields"),inputs={};
     sheet.append(head,el("strong",null,"Кто видит мой профиль"),audience,note,fields,save);
     for(const [key,label] of Object.entries({streak:"Серия и рекорд",shelf:"Книжная полка",gems:"Драгоценные камни",activity:"Активность чтения и Путь",globe:"Показывать на Глобусе",city:"Мой город для друзей"})){
       const row=el("label"),box=inputs[key]=el("input");
-      row.style.cssText="display:flex;justify-content:space-between;align-items:center;padding:11px 0";
-      box.type="checkbox";box.checked=key==="globe"?!myProfile.globeHide:!p[key];box.style.cssText="width:21px;height:21px;accent-color:#69bdff";
-      row.append(label,box);fields.append(row);
+      const toggle=el("span","ntsw");
+      box.type="checkbox";box.checked=key==="globe"?!myProfile.globeHide:!p[key];
+      toggle.append(box,el("span"));
+      row.append(label,toggle);fields.append(row);
     }
     function refresh(){
       fields.hidden=audience.value==="private";
       note.textContent=fields.hidden?"Ваш профиль виден только вам. Заявки и воодушевления отключены. Участники ваших групп по-прежнему видят вас в группе.":audience.value==="friends"?"Другие читатели могут найти вас по коду или почте и увидеть имя и фото. На общем Глобусе вас не будет.":"Выберите, что показывать другим читателям. Без активности профиль не появится на Глобусе.";
-      inputs.globe.parentElement.hidden=audience.value!=="public"||!inputs.activity.checked;
-      inputs.globe.parentElement.style.display=inputs.globe.parentElement.hidden?"none":"flex";
+      inputs.globe.closest("label").hidden=audience.value!=="public"||!inputs.activity.checked;
     }
     audience.onchange=inputs.activity.onchange=refresh;refresh();
     save.onclick=async()=>{
@@ -406,27 +408,27 @@ async function main() {
         await savePrivacy(uid,settings);modal.remove();O().toast("Настройки сохранены");
       }catch(e){save.disabled=x.disabled=false;save.textContent="Повторить";note.textContent="Не удалось сохранить. Проверьте подключение и повторите попытку."}
     };
-    modal.append(sheet);document.body.append(modal);audience.focus();
+    modal.append(sheet);document.body.append(modal);x.focus();
   }
   function openReaderMode(first){
     if(!me||document.querySelector(".reader-mode-modal")||!readerMode())return;
     const uid=me.uid;modeChoiceUid=uid;
-    const modal=el("div","fmodal reader-mode-modal"),sheet=el("div","fsheet reader-mode-sheet");
+    const modal=el("div","fmodal reader-mode-modal"),sheet=el("div","fsheet reader-mode-sheet menu-page");
     sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");sheet.setAttribute("aria-label","Режим приложения");
     let selected=first?"":readerMode().get();
     const hd=el("div","fhead");hd.append(el("h2",null,"Режим приложения"));
     if(!first){const x=el("button","fclose","×");x.type="button";x.setAttribute("aria-label","Закрыть");x.onclick=()=>{if(!modeSaving)closeReaderMode()};hd.append(x)}
-    sheet.append(hd,el("p","hint","Выберите удобный для вас режим."));
+    sheet.append(hd,el("p","hint","Как вам удобнее читать?"));
     const choices=[];
-    const go=el("button","btn-main","Продолжить");go.type="button";go.disabled=!selected;
-    for(const [id,icon,title,desc] of [["classic","readerClassic","Классический","Чтение и расписания. Плоские кнопки без салюта."],["advanced","flame","Продвинутый","Объёмные кнопки и анимация отметок. Друзья, Глобус, Путь, группы и Алмазы."]]){
+    const go=el("button","btn-main",first?"Продолжить":"Сохранить");go.type="button";go.disabled=!selected;
+    for(const [id,icon,title,desc] of [["classic","readerClassic","Классический","Чтение и расписания без анимации."],["advanced","flame","Продвинутый","Анимация отметок, чтение с друзьями, группы, Глобус, Путь и Алмазы."]]){
       const b=el("button","reader-mode-choice");b.type="button";b.append(O().ico(icon));const tx=el("span","reader-mode-copy");tx.append(el("strong",null,title),el("small",null,desc));const check=el("span","reader-mode-check","✓");check.setAttribute("aria-hidden","true");b.append(tx,check);
       b.setAttribute("aria-pressed",String(selected===id));choices.push([id,b]);
       b.onclick=()=>{if(modeSaving)return;selected=id;choices.forEach(([v,c])=>c.setAttribute("aria-pressed",String(v===id)));go.disabled=false};sheet.append(b);
     }
     const visibility=first?audienceSelect(myProfile.privacy?.audience||"friends"):null;
     if(first)sheet.append(el("strong",null,"Кто видит мой профиль"),visibility);
-    const note=el("p","hint reader-mode-note","Режим можно изменить в профиле. Прогресс сохраняется.");
+    const note=el("p","hint reader-mode-note","При смене режима прогресс сохраняется.");
     go.onclick=async()=>{
       if(!selected||modeSaving||me?.uid!==uid)return;
       modeSaving=true;go.disabled=true;choices.forEach(([,b])=>b.disabled=true);go.textContent="Сохраняю…";
@@ -2156,6 +2158,7 @@ async function main() {
     const menu = document.querySelector(".usermenu");
     if (!menu) return;
     top.classList.toggle("pointer-menu", menu.classList.contains("pointer-menu"));
+    document.querySelector(".logout-dialog")?.close();
     menu.close();
     menu.remove();
     top.setAttribute("aria-expanded", "false");
@@ -2334,11 +2337,28 @@ async function main() {
     bell.addEventListener("click", () => { closeUserMenu(); openNotifySettings(); });
     const statistics = item("", "stats", "Статистика");
     statistics.addEventListener("click", () => { closeUserMenu(); O().openStatistics?.(); });
-    const out = item(" danger", "exit", "Выйти"), outT = out.querySelector(".umt");
+    const out = item(" danger", "exit", "Выйти");
     out.addEventListener("click", () => {
-      if (out.dataset.armed) { closeUserMenu(); O().setRemote(null); O().onSave = null; A.signOut(auth); return; }
-      out.dataset.armed = "1"; outT.textContent = "Нажмите ещё раз, чтобы выйти";
-      setTimeout(() => { delete out.dataset.armed; outT.textContent = "Выйти"; }, 3000);
+      const dialog = el("dialog", "logout-dialog menu-page");
+      dialog.setAttribute("aria-labelledby","logout-title");
+      const title = el("h2", null, "Хотите выйти?");
+      title.id = "logout-title";
+      const actions = el("div", "logout-actions");
+      const cancel = el("button", "btn", "Отмена");
+      const confirm = el("button", "btn-main", "Выйти");
+      cancel.autofocus = true;
+      cancel.onclick = () => dialog.close();
+      confirm.onclick = async () => {
+        dialog.close();
+        closeUserMenu();
+        try { await A.signOut(auth); }
+        catch { O().toast("Не удалось выйти. Попробуйте ещё раз."); }
+      };
+      dialog.onclose = () => dialog.remove();
+      actions.append(cancel, confirm);
+      dialog.append(out.querySelector(".umi").cloneNode(true), title, actions);
+      document.body.append(dialog);
+      dialog.showModal();
     });
     const mode=item(" reader-mode-menu","mode","Режим приложения");
     mode.querySelector(".umt").append(el("small","reader-mode-menu-sub",window.VSloveReaderMode?.isClassic()?"Классический":"Продвинутый"));
