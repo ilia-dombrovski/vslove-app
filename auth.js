@@ -155,11 +155,13 @@ async function main() {
       if (user) {
         lsSet(SKIP_KEY, null);
         showError("");
-        top.textContent = "Меню";
+        top.replaceChildren(menuBars());
+        top.setAttribute("aria-label", "Меню профиля");
         top.title = "";
         top.classList.add("user");
         $("auth").hidden = true;
       } else {
+        top.removeAttribute("aria-label");
         top.textContent = "Войти";
         top.title = "";
         top.classList.remove("user");
@@ -2141,10 +2143,59 @@ async function main() {
   window.addEventListener("online",()=>refreshPush());
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshPush(false)});
 
-  /* ---------- меню пользователя в шапке: «О себе» и «Выйти» ---------- */
-  function closeUserMenu() { const m = document.querySelector(".usermenu"); if (m) m.remove(); top.setAttribute("aria-expanded", "false"); document.removeEventListener("click", outsideMenu, true); document.removeEventListener("keydown", escMenu); }
-  function outsideMenu(e) { const m = document.querySelector(".usermenu"); if (m && !m.contains(e.target) && e.target !== top) closeUserMenu(); }
-  function escMenu(e) { if (e.key === "Escape") { closeUserMenu(); top.focus(); } }
+  function menuBars() {
+    const bars = el("span", "um-bars");
+    bars.setAttribute("aria-hidden", "true");
+    bars.append(el("i"), el("i"), el("i"));
+    return bars;
+  }
+  function closeUserMenu() {
+    const menu = document.querySelector(".usermenu");
+    if (!menu) return;
+    menu.close();
+    menu.remove();
+    top.setAttribute("aria-expanded", "false");
+  }
+  function showUserMenu(menu, panel) {
+    const close = el("button", "um-close");
+    close.type = "button";
+    close.setAttribute("aria-label", "Закрыть меню");
+    close.append(menuBars());
+    menu.append(close, panel);
+    document.body.append(menu);
+    top.setAttribute("aria-expanded", "true");
+    menu.showModal();
+    // Start the slide only after the closed panel has a layout.
+    panel.getBoundingClientRect();
+    menu.classList.add("is-open");
+
+    function dismiss() {
+      if (menu.inert) return;
+      menu.classList.remove("is-open");
+      menu.inert = true;
+      const finish = () => { if (menu.isConnected) closeUserMenu(); };
+      const slide = panel.getAnimations?.().find(a => a.transitionProperty === "transform");
+      if (slide) slide.finished.then(finish, finish);
+      else finish();
+    }
+    close.onclick = dismiss;
+    menu.addEventListener("cancel", e => { e.preventDefault(); dismiss(); });
+    menu.addEventListener("click", e => { if (e.target === menu) dismiss(); });
+    let start;
+    panel.addEventListener("touchstart", e => {
+      start = e.touches.length === 1 ? e.touches[0] : null;
+    }, {passive:true});
+    panel.addEventListener("touchend", e => {
+      if (!start) return;
+      const dx = e.changedTouches[0].clientX - start.clientX;
+      const dy = e.changedTouches[0].clientY - start.clientY;
+      start = null;
+      if (dx > 55 && dx > 1.5 * Math.abs(dy)) {
+        e.preventDefault();
+        dismiss();
+      }
+    }, {passive:false});
+  }
   // Read-only diagnostics, opened from the account menu. Never changes a
   // reading mark, profile or globe: compare what this phone displays with
   // actual Firestore documents to locate account-specific sync failures.
@@ -2236,15 +2287,32 @@ async function main() {
   }
   function toggleUserMenu() {
     if (document.querySelector(".usermenu")) { closeUserMenu(); return; }
-    const m = el("div", "usermenu"); m.setAttribute("role", "menu");
+    const m = el("dialog", "usermenu");
+    m.setAttribute("aria-label", "Меню профиля");
+    const panel = el("div", "um-panel");
     const name = myName();
-    const who = el("div", "umwho");
+    const who = el("button", "umwho");
+    who.type = "button";
     const initial = el("span", "um-initial", Array.from(name)[0].toUpperCase());
     initial.setAttribute("aria-hidden", "true");
-    who.append(initial, el("small", "", "Вы вошли как"), el("strong", "", name));
-    const item = (cls, icon, text) => { const b = el("button", "umitem umico" + cls); b.type = "button"; b.setAttribute("role", "menuitem"); const i = el("span", "umi"); try { i.append(O().ico(icon)); } catch (e) {} const t = el("span", "umt", text); b.append(i, t); return b; };
-    const about = item("", "user", "Профиль");
-    about.addEventListener("click", () => { closeUserMenu(); openProfile("me", true); });
+    who.append($("menuBook").content.cloneNode(true), initial, el("strong", "", name), el("small", "", "Открыть профиль"));
+    who.onclick = () => { closeUserMenu(); openProfile("me", true); };
+    const paths = {
+      stats: "M4 20v-7m8 7V4m8 16V9",
+      bell: "M18 9a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8M10 20q2 3 4 0",
+      mode: "M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 0-4 0 2 2 0 1 0 4 0m8 10a2 2 0 1 0-4 0 2 2 0 1 0 4 0",
+      moon: "M20.5 14A9 9 0 0 1 10 3a9 9 0 1 0 10.5 11Z",
+      privacy: "M12 2l8 3v6q0 7-8 11-8-4-8-11V5Z M8.5 11.5l2.5 2.5 4.5-5",
+      exit: "M10 3H4v18h6m-1-9h12m-5-5 5 5-5 5"
+    };
+    const item = (cls, icon, text) => {
+      const button = el("button", "umitem" + cls);
+      button.type = "button";
+      const i = el("span", "umi");
+      i.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[icon]}"/></svg>`;
+      button.append(i, el("span", "umt", text));
+      return button;
+    };
     const bell = item("", "bell", "Уведомления");
     try { if (O().ntNew && O().ntNew()) bell.append(el("span", "newbadge", "Новое")); } catch (e) {}
     bell.addEventListener("click", () => { closeUserMenu(); openNotifySettings(); });
@@ -2256,23 +2324,21 @@ async function main() {
       out.dataset.armed = "1"; outT.textContent = "Нажмите ещё раз, чтобы выйти";
       setTimeout(() => { delete out.dataset.armed; outT.textContent = "Выйти"; }, 3000);
     });
-    const mode=item(" reader-mode-menu",window.VSloveReaderMode?.isClassic()?"readerClassic":"flame","Режим приложения");
+    const mode=item(" reader-mode-menu","mode","Режим приложения");
     mode.querySelector(".umt").append(el("small","reader-mode-menu-sub",window.VSloveReaderMode?.isClassic()?"Классический":"Продвинутый"));
     mode.onclick=()=>{closeUserMenu();openReaderMode(false)};
-    if(!ownLocality&&!window.VSloveReaderMode?.isClassic())about.append(el("span","newbadge","Новое"));
-    const privacy=item(" reader-mode-menu","readerClassic","Конфиденциальность");
+    const privacy=item(" reader-mode-menu","privacy","Конфиденциальность");
     privacy.querySelector(".umt").append(el("small","reader-mode-menu-sub",audiences[myProfile.privacy?.audience||"public"]));
     privacy.onclick=()=>{closeUserMenu();openPrivacy()};
-    const theme=item(" theme-menu","sun","Тёмная тема");
-    theme.setAttribute("role","menuitemcheckbox");
+    const theme=item(" theme-menu","moon","Тёмная тема");
+    theme.setAttribute("role","switch");
     theme.setAttribute("aria-checked",$("guestTheme").getAttribute("aria-pressed"));
     theme.onclick=()=>$("guestTheme").click();
-    m.append(who,about,privacy,mode,theme,bell,statistics,out);
-    const r = top.getBoundingClientRect();
-    m.style.top = (r.bottom + window.scrollY + 6) + "px";
-    m.style.right = Math.max(8, document.documentElement.clientWidth - r.right) + "px";
-    document.body.append(m); top.setAttribute("aria-expanded", "true"); about.focus();
-    setTimeout(() => { document.addEventListener("click", outsideMenu, true); document.addEventListener("keydown", escMenu); }, 0);
+    const activity = el("div", "um-group"), settings = el("div", "um-group");
+    activity.append(statistics, bell);
+    settings.append(mode, theme, privacy);
+    panel.append(who, activity, settings, out);
+    showUserMenu(m, panel);
   }
 
   /* ---------- онлайн-команды конференции «Восхождение на Синай» ---------- */
@@ -2470,7 +2536,7 @@ async function main() {
     progressRecoveryBusy = false; profileRecoveryBusy = false;
     me = user; readerMode()?.apply(lsGet("vslove-reader-mode-"+user.uid)); O().setMyPhoto(user.photoURL);
     startLocalities();refreshLocalities();
-    top.setAttribute("aria-haspopup", "menu"); top.setAttribute("aria-expanded", "false");
+    top.setAttribute("aria-haspopup", "dialog"); top.setAttribute("aria-expanded", "false");
     openAccount = toggleUserMenu;
     $("storage").textContent = "Прогресс сохраняется в вашем аккаунте";
     const ref = F.doc(db, "users", user.uid);

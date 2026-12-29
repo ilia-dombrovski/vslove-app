@@ -41,7 +41,7 @@ body :is(.hint,.fline,.reader-plan,.rs-caption,.rs-legend,.sldraft-count,.daynum
 /* Quiet surfaces, not nested outlines. Keep layout borders transparent to
    preserve existing dimensions and prevent shifts on state changes. */
 body :is(.card,.auth-card,.guidebanner,.qcard,.badge,.pathbox,.libcard,.library-verses,
-  .lgroup,.pacetip,.pacebar,.frow,.frel,.freqs,.fsres,.usermenu,.gemtop,.gems,
+  .lgroup,.pacetip,.pacebar,.frow,.frel,.freqs,.fsres,.gemtop,.gems,
   .rs-metric,.rs-section,.rs-history,.rgbox,.rgbook,.cbar,.ctoday,.conf,.chcard,.chitem,
   .cprow,.tcard2,.tmem,.apptabs,.xmap,.undocard,.bkstats>div,.sldrafts,.sldraft-row) {
   border-color: transparent;

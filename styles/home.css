@@ -42,8 +42,7 @@ body[data-page="home"] #app #loginTop{
   grid-area:1/3;justify-self:end;min-height:44px;background:transparent;color:#e0f2ff;
   padding:0;border:0;box-shadow:none;font-size:1.06rem;line-height:1.15
 }
-body[data-page="home"] #app #loginTop.user{padding:0 43px 0 16px;background:#ffffff16;border-radius:30px;color:white;font:600 16px system-ui}
-body[data-page="home"] #loginTop.user::after{right:13px}
+body[data-page="home"] #app #loginTop.user{padding:0;background:#ffffff19;color:white}
 body[data-page="home"] #homeStreak{
   padding:0;background:transparent;text-align:left;color:inherit;min-width:min-content;display:flex;align-items:center;flex-wrap:nowrap;gap:7px;line-height:1.1;
   white-space:nowrap;min-height:44px
