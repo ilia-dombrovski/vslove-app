@@ -117,7 +117,7 @@ body[data-page="home"] #app .home-plan.reading-schedule-grid{
 #app .home-plan .xmapbtn.done{color:light-dark(#16554e,#80efb5);--status-bg:light-dark(#c2e6df,#123f37)}
 #app .home-plan .xmapbtn.ahead{color:light-dark(#07554f,#7ce6da);--status-bg:light-dark(#b7ede7,#133c48)}
 #app .home-plan .scroll-page{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px var(--home-gap);
+  position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px var(--home-gap);
   width:100%;align-items:stretch
 }
 .home-plan .passage-tile{
@@ -162,7 +162,7 @@ body[data-page="home"] #app .home-plan.reading-schedule-grid{
   background:light-dark(var(--navy),#194e79);color:white;--edge:#082f50
 }
 #app .home-plan .reading-book-page .scroll-mark-actions>:is(.tbtn,.passage-done){
-  min-height:44px;border:0;border-radius:12px;animation:none;box-shadow:none;
+  min-height:48px;border:0;border-radius:12px;animation:none;box-shadow:none;
   font:700 clamp(.9rem,4.4vw,1.02rem)/1.15 var(--body)
 }
 body[data-reader-mode="advanced"] #app .home-plan .reading-book-page .scroll-mark-actions>button:not(:disabled){
@@ -219,7 +219,7 @@ body[data-reader-mode="classic"] .mark-spark{display:none}
 #app .home-plan .reading-from-right,#app .home-plan .reading-from-right .scroll-mark-actions{position:relative}
 @keyframes readingLeave{to{opacity:0;transform:translateX(-18px) scale(.97)}}
 #app .home-plan .reading-page-reverse{--slide:340ms ease-out both}
-#app .home-plan .reading-page-reverse.has-previous :is(.passage-tile.current,.scroll-mark-actions>.tbtn){
+#app .home-plan .reading-page-reverse :is(.passage-tile.current,.scroll-mark-actions>.tbtn){
   animation:readingToRight var(--slide);z-index:1
 }
 @keyframes readingToLeft{from{translate:var(--step) 0}to{translate:0 0}}
@@ -258,7 +258,22 @@ body[data-reader-mode="classic"] .mark-spark{display:none}
 }
 /* The same line check as in «Ритм недели», independent of the text font. */
 .reading-check{display:inline-block;width:1.04em;height:1.04em;flex:none;vertical-align:-.17em}
-#app .passage-done .reading-check{margin-left:4px}
+#app .passage-done .reading-check{
+  width:1.32em;height:1.32em;margin-right:6px;stroke-width:3.4;box-sizing:border-box;
+  background:light-dark(#13765a,#09513b);color:white;border-radius:50%;padding:3px
+}
+#app .home-plan .passage-tile.is-read .passage-range{color:light-dark(#11634f,#80efb5);font-weight:700}
+#app .home-plan .reading-undo-btn{display:grid;place-items:center;position:absolute;grid-area:1/1/2/2;bottom:0;right:2px;z-index:2;width:44px;height:44px;border-radius:12px;padding:0;box-shadow:none;background:none;color:light-dark(#687480,#a0a9b5);-webkit-tap-highlight-color:transparent}
+.reading-undo-btn::before{content:"";position:absolute;inset:8px;border-radius:50%;background:light-dark(#ffffff30,#ffffff08);border:1px solid light-dark(#64738440,#c1cbd838);z-index:-1}
+.reading-undo-btn svg{width:17px;height:17px}
+.reading-undo-btn:focus-visible{outline:2px solid currentColor}
+.reading-undo-btn:active svg{transform:scale(.88)}
+#app .reading-page-turn .reading-undo-btn{visibility:hidden}
+#app .home-plan .reading-undo-btn:is(:hover,:focus-visible){color:var(--ink)}
+#app .scroll-page:has(>.reading-undo-btn) .is-read .passage-date{padding-right:33px}
+#app .home-plan .boundary{border:1.5px dashed var(--line);background:transparent;align-items:center;justify-content:center;text-align:center;padding:8px;color:var(--muted);font-size:17px}
+#app .home-plan .boundary.end{background:light-dark(#c2e6df,#123f37);color:light-dark(#16554e,#80efb5);border:none}
+
 #app .home-plan .xjump{grid-column:1/-1}
 #app .passage-tile .ministry-entry{
   display:flex;flex-direction:column;align-items:flex-start;min-width:0;width:100%;
