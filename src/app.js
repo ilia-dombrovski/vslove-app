@@ -164,7 +164,7 @@ function render(){
   $("heroFlame").classList.toggle("off",flameState.level===0);
   $("heroFlame").classList.toggle("half",flameState.level===1);
   $("heroSub").textContent=flameState.level===1&&flameState.missing.length
-    ?"Чтобы пламя разгорелось, прочитайте оставшиеся отрывки главного расписания: "+flameState.missing.join(", ")+".":"";
+    ?"Чтобы пламя разгорелось, прочитайте сегодня ещё один отрывок. Остался "+flameState.missing.join(", ")+".":"";
   const fz=freezesNow();$("freezeText").textContent="Дни: "+fz;$("freezeText").parentNode.title="Дни в запасе помогут сохранить серию, если вы пропустите чтение.";
 
   const tg=$("testaments");tg.textContent="";KEYS.forEach(k=>tg.append(renderTestament(k)));
@@ -3078,21 +3078,22 @@ function mainFlameStatus(){
   const S=row.primary?SCHED:xS(row.id);
   if(!S||S.ms)return off;
   const progress=row.primary?state:(state.plans||{})[row.id]||{};
-  let done=0,actual=false,required=0;const missing=[];
-  const p=Array.isArray(S.dates)?S.dates.indexOf(t):dayNo(t)-dayNo(S.start);
+  // The hero flame tracks today's actual readings, regardless of the passage date.
+  let done=0,total=0;const missing=[];
   for(const k of S.keys){
     const track=progress[k]||{},read=new Set(track.read||[]);
-    actual=actual||(track.log||[]).some(l=>l.d===t&&read.has(l.p)&&dayParts(S.plan[l.p],k).length);
-    if(p<0||p>=S.plan.length||!dayParts(S.plan[p],k).length)continue;
-    required++;
-    if(scheduledReadPosition(S,k,track,t)>=0)done++;
+    const todayRead=(track.log||[]).some(l=>l.d===t&&read.has(l.p)&&S.plan[l.p]&&dayParts(S.plan[l.p],k).length);
+    if(!todayRead&&!S.plan.some((day,i)=>!read.has(i)&&dayParts(day,k).length))continue;
+    total++;
+    if(todayRead)done++;
     else missing.push(S.labels[k]||S.short[k]||"Отрывок");
   }
-  return {level:required&&done===required?2:done||actual?1:0,missing};
+  const level=done===0?0:done===total?2:1;
+  return {level,missing};
 }
 function animateMainFlame(before){
   const level=mainFlameStatus().level;
-  if(!streakGap()?.ok&&level>before)ignite($("heroFlame"),level===2?2:0);
+  if(level>before)ignite($("heroFlame"),level===2?2:0);
 }
 function chooseMainSchedule(id){
   state.globeSchedule=id;
@@ -4915,7 +4916,7 @@ function renderRepair(){
   let box=$("streakRepair");const hero=$("heroFlame")&&$("heroFlame").closest(".card");if(!hero)return;
   if(!box){box=el("div","srepair");box.id="streakRepair";hero.append(box)}
   const g=streakGap(),hf=$("heroFlame");
-  if(hf){hf.classList.toggle("smolder",!!(g&&g.ok));if(g?.ok)hf.classList.remove("off","half")} // огонёк тлеет, пока пропуск можно наверстать
+  if(hf)hf.classList.toggle("smolder",!!g?.ok&&hf.classList.contains("off"));
   const fmt=d=>parse(d).toLocaleDateString("ru-RU",{day:"numeric",month:"long"});
   // наверстать уже нельзя: несколько дней после перерыва — спокойное «начнём снова» с рекордом
   if(g&&!g.ok){const end=g.gap[g.gap.length-1],best=Math.max(state.best||0,streak());
