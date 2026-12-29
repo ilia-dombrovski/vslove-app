@@ -82,29 +82,29 @@
   // The main suite runs with reduced motion. Exercise the real CSS animation
   // separately so a removed first-page turn cannot silently pass in CI.
   if (new URLSearchParams(location.search).has("motion")) {
-    await run("На заставке после каждого золотого листа есть пауза перед отметкой", () => {
-      const logo = element(".loading-logo"), leaf = element(".loading-leaf");
-      const squares = [...logo.querySelectorAll("g rect")];
-      const animations = logo.getAnimations({subtree:true});
-      const turn = leaf.getAnimations()[0].effect.getTiming().duration;
-      const sample = ms => {
-        for (const animation of animations) animation.currentTime = ms;
-        return squares.map(s=>getComputedStyle(s).fillOpacity).join("");
-      };
-      equal(getComputedStyle(leaf).fill, "rgb(248, 185, 87)");
-      equal(turn >= 1200, true);
-      for (const [i, square] of squares.entries()) {
-        equal(getComputedStyle(square).fill, getComputedStyle(leaf).fill);
-        equal(square.getAnimations()[0].effect.getTiming().duration, 3*turn);
-        const start = i*turn;
-        sample(start + turn*.2);
+    await run("Светлый лист завершает оборот перед последней отметкой", async () => {
+      const leaf = element(".loading-leaf");
+      const squares = [...document.querySelectorAll(".loading-logo g rect")];
+      const marks = () => squares.map(s=>getComputedStyle(s).fillOpacity).join("");
+      const turn = leaf.getAnimations()[0];
+      const duration = turn.effect.getTiming().duration;
+      turn.pause();
+      equal(getComputedStyle(element("#loading-sheet")).fill, "rgb(255, 229, 175)");
+      equal(leaf.getAttribute("href"), "#loading-sheet");
+      for (const n of [.2, .6, 1.9, 2.3]) {
+        turn.currentTime = n*duration;
+        equal(marks(), "110");
         equal(getComputedStyle(leaf).opacity, "1");
-        equal(sample(start + turn*.61), ["000","100","110"][i]);
-        equal(getComputedStyle(leaf).opacity, "0");
-        equal(sample(start + turn*.78), ["000","100","110"][i]);
-        equal(sample(start + turn*.82), ["100","110","111"][i]);
+        if(n!==1.9) equal(getComputedStyle(leaf).visibility,"visible");
       }
-      equal(sample(3*turn + 10), "000");
+      window.finishLoading();
+      equal(turn.effect.getTiming().iterations, 3);
+      equal(marks(), "110");
+      turn.finish();
+      await turn.finished;
+      squares[2].getAnimations().forEach(a=>a.finish());
+      equal(marks(), "111");
+      equal(getComputedStyle(leaf).visibility,"hidden");
     }, false);
 
     await run("Первая отметка прокручивает один свиток и сохраняет второй", async () => {
@@ -252,7 +252,7 @@
     equal(squares.length,3);
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       equal(getComputedStyle(leaf).animationName,"none");
-      equal(getComputedStyle(leaf).opacity,"0");
+      equal(getComputedStyle(leaf).visibility,"hidden");
       equal(squares.map(s=>getComputedStyle(s).fillOpacity).join(""),"110");
     }
     equal(getComputedStyle(element(".auth-loading"),"::before").content,"none");

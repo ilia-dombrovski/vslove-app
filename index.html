@@ -19,10 +19,29 @@
     if(theme==="light"||theme==="dark")root.dataset.theme=theme;
   }catch(e){}
   root.classList.add("auth-starting");
+  let finishing=false;
+  window.finishLoading=function(){
+    if(finishing||!root.classList.contains("auth-starting"))return;
+    finishing=true;
+    const reveal=()=>root.classList.remove("auth-starting","loading-complete");
+    const leaf=document.querySelector(".loading-leaf");
+    const turn=leaf?.getAnimations?.()[0];
+    if(!turn||document.hidden){reveal();return;}
+    // Stop at the end of this turn, even if startup took several turns.
+    const duration=turn.effect.getTiming().duration;
+    const fallback=setTimeout(reveal,duration+600);
+    turn.effect.updateTiming({iterations:Math.floor(turn.currentTime/duration)+1});
+    turn.finished.then(()=>{
+      clearTimeout(fallback);
+      root.classList.add("loading-complete");
+      setTimeout(reveal,300);
+    },()=>{clearTimeout(fallback);reveal();});
+  };
   function release(){
+    if(finishing)return;
     if(!root.classList.contains("auth-starting"))return;
     if(!window.Ogonek){setTimeout(release,1000);return;}
-    root.classList.remove("auth-starting");
+    window.finishLoading();
     var top=document.getElementById("loginTop");
     if(top&&top.hidden){
       top.hidden=false;
@@ -45,7 +64,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@400;500;600;700;800;900&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="styles/base.css?v=20261229080502">
+<link rel="stylesheet" href="styles/base.css?v=20261229130400">
 
 <link rel="stylesheet" href="styles/reading-map.css?v=20261218-full-map">
 </head>
@@ -53,15 +72,15 @@
 <div class="auth-loading" role="status" aria-label="Проверяем вход и загружаем прогресс">
   <svg class="loading-logo" fill="#f8b957" viewBox="0 0 512 512" aria-hidden="true">
     <defs>
-      <path id="loading-sheet" d="M267 168Q300 120 413 95Q430 93 430 112V283Q430 305 412 308Q308 315 267 354Z"/>
+      <path id="loading-sheet" fill="#ffe5af" d="M267 168Q300 120 413 95Q430 93 430 112V283Q430 305 412 308Q308 315 267 354Z"/>
       <g id="loading-half">
         <path d="M267 194L425 130Q448 130 448 154V311Q448 341 418 340Q318 336 267 368Z"/>
-        <use href="#loading-sheet" fill="#ffe5af"/>
+        <use href="#loading-sheet"/>
       </g>
     </defs>
     <use href="#loading-half"/>
     <use href="#loading-half" transform="translate(512 0) scale(-1 1)"/>
-    <use class="loading-leaf" href="#loading-sheet" stroke="#10183c" stroke-width="8" stroke-linejoin="round"/>
+    <use class="loading-leaf" href="#loading-sheet" stroke="#f8b957" stroke-width="6" stroke-linejoin="round"/>
     <g stroke="#f8b957" stroke-width="11">
       <rect x="166" y="400" width="37" height="37" rx="6"/>
       <rect x="239" y="400" width="37" height="37" rx="6"/>
@@ -343,10 +362,10 @@
 <script src="src/app.js?v=20261229074501"></script>
 <script src="src/reading-groups.js?v=20261222-instant-group-undo"></script>
 <script src="globe.js?v=20261222-shared-font"></script>
-<script type="module" src="auth.js?v=20261228225200" onerror="document.documentElement.classList.remove('auth-starting')"></script>
+<script type="module" src="auth.js?v=20261229130400" onerror="window.finishLoading()"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261229080502";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261229130400";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
