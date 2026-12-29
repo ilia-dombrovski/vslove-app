@@ -4655,15 +4655,15 @@ function ntText(c){const hs=ntHours(c);if(!hs.length)return "выключены"
 function openNotify(opts){
   try{ntSeen()}catch(e){}
   opts=opts||{};let c=ntLoad(),adding=false;
-  const modal=el("div","fmodal ntmodal"),sh=el("div","fsheet ntsheet");sh.setAttribute("role","dialog");sh.setAttribute("aria-modal","true");sh.setAttribute("aria-label","Уведомления");
+  const modal=el("div","fmodal ntmodal"),sh=el("div","fsheet ntsheet menu-page");sh.setAttribute("role","dialog");sh.setAttribute("aria-modal","true");sh.setAttribute("aria-label","Уведомления");
   const close=()=>{modal.remove();document.removeEventListener("keydown",esc)};const esc=e=>{if(e.key==="Escape")close()};document.addEventListener("keydown",esc);
   modal.addEventListener("click",e=>{if(e.target===modal)close()});
   const sw=(on,fn,label)=>{const l=el("label","ntsw");const i=document.createElement("input");i.type="checkbox";i.checked=!!on;i.setAttribute("aria-label",label);i.addEventListener("change",()=>fn(i.checked));l.append(i,el("span"));return l};
   let saveT=0;const save=()=>{try{localStorage.setItem("ogonek-notify",JSON.stringify(c))}catch(e){}clearTimeout(saveT);saveT=setTimeout(()=>{Promise.resolve(opts.save&&opts.save(c,ntHours(c))).then(()=>toast(ntHours(c).length?"Сохранено · напомню в "+ntText(c):"Напоминания выключены")).catch(()=>toast("Не удалось сохранить. Проверьте интернет."))},500)};
   function draw(){
     sh.textContent="";
-    const hd=el("div","fhead");const ic=el("span","ntbell");ic.append(icoEl("bell"));const tt=el("div");tt.append(el("h2",null,"Уведомления"),el("div","hint","«В Слове» напомнит, только если сегодня вы ещё не читали"));
-    const x=el("button","fclose","×");x.type="button";x.setAttribute("aria-label","Закрыть");x.addEventListener("click",close);hd.append(ic,tt,x);sh.append(hd);
+    const hd=el("div","fhead");const tt=el("h2",null,"Уведомления");
+    const x=el("button","fclose","×");x.type="button";x.setAttribute("aria-label","Закрыть");x.addEventListener("click",close);hd.append(tt,x);sh.append(hd);
     // разрешение на телефоне
     const st=opts.status?opts.status():"granted";
     if(st!=="granted"){const b=el("div","ntperm");
@@ -4674,7 +4674,7 @@ function openNotify(opts){
     const main=el("div","ntrow ntmain");const mt=el("div","nttx");mt.append(el("b",null,"Напоминать о чтении"),el("small",null,c.on?"Напомню в "+ntText(c):"Сейчас выключено"));
     main.append(mt,sw(c.on,v=>{c.on=v;save();draw()},"Напоминать о чтении"));sh.append(main);
     // времена
-    const box=el("div","ntgroup"+(c.on?"":" off"));box.append(el("div","label","Если пламя ещё не горит, напомнить"));
+    const box=el("div","ntgroup"+(c.on?"":" off"));box.append(el("div","label","Время напоминаний"));
     c.times.slice().sort((a,b)=>a.h-b.h).forEach(t=>{
       const r=el("div","ntrow");const tm=el("div","nttime");tm.append(el("b",null,String(t.h).padStart(2,"0")+":00"),el("small",null,ntPart(t.h)));
       const del=el("button","ntdel","Убрать");del.type="button";del.setAttribute("aria-label","Убрать "+t.h+":00");del.addEventListener("click",()=>{c.times=c.times.filter(z=>z!==t);save();draw()});
@@ -4691,7 +4691,7 @@ function openNotify(opts){
     fr.append(ft,sw(c.friends,v=>{c.friends=v;save()},"Уведомления от друзей"));sh.append(fr);
     // проверка
     if(opts.test){const tb=el("button","btn ntbtn","Прислать пробное уведомление");tb.type="button";tb.addEventListener("click",()=>opts.test(c));sh.append(tb)}
-    sh.append(el("p","hint ntfoot","Время — по часам вашего телефона. Если пламя уже горит, напоминание не придёт."));
+    sh.append(el("p","hint ntfoot","Время указано по часам телефона. Если вы уже читали сегодня, напоминание не придёт."));
   }
   draw();modal.append(sh);document.body.append(modal);
 }
@@ -4734,7 +4734,7 @@ document.addEventListener("click",e=>{
 function openStatistics(showAwards=false){
   if(document.querySelector(".reading-statistics"))return;
   const engine=window.VSloveReadingStatistics;if(!engine)return;
-  const modal=el("div","fmodal"),sheet=el("div","fsheet reading-statistics");
+  const modal=el("div","fmodal"),sheet=el("div","fsheet reading-statistics menu-page");
   sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");sheet.setAttribute("aria-label","Статистика чтения");
   const close=()=>{modal.remove();document.removeEventListener("keydown",esc)},esc=e=>{if(e.key==="Escape")close()};
   modal.addEventListener("click",e=>{if(e.target===modal)close()});document.addEventListener("keydown",esc);

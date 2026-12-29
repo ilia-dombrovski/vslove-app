@@ -552,6 +552,13 @@
       login.click();
       equal(child.document.querySelector(".umwho strong").textContent,"Анна Читатель");
       equal(child.document.querySelector(".usermenu .umitem.ptr"),null);
+      child.document.querySelector(".umitem.danger").click();
+      const logout=child.document.querySelector(".logout-dialog");
+      equal(logout.open,true);
+      equal(logout.querySelector("h2").textContent,"Хотите выйти?");
+      logout.querySelector(".btn").click();
+      equal(logout.open,false);
+      equal(child.document.querySelector(".usermenu").open,true);
       const themeItem=child.document.querySelector(".usermenu .theme-menu");
       const wasDark=themeItem.getAttribute("aria-checked")==="true";
       themeItem.click();
