@@ -686,7 +686,19 @@
       equal(nav.getAttribute("aria-current"),"page");
       equal(nav.getAttribute("aria-expanded"),"true");
       equal(element(".bnglobe").classList.contains("on"),false);
-      nav.click();
+      const menu=element(".gem-menu-modal");
+      const sheet=element(".gem-menu-sheet");
+      sheet.scrollTop=100;
+      const scroll=sheet.scrollTop;
+      for(let i=0;i<3;i++){
+        nav.click();await Promise.resolve();
+        equal(document.querySelector(".gem-menu-modal")===menu,true);
+        equal(sheet.scrollTop,scroll);
+        equal(nav.getAttribute("aria-current"),"page");
+        equal(nav.getAttribute("aria-expanded"),"true");
+      }
+      equal(document.body.dataset.page,"awards");
+      document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));
       equal(document.querySelector(".gem-menu-modal"),null);
       window.OgonekGlobe.open({people:[]});
       nav.click();
@@ -700,7 +712,7 @@
       equal(document.querySelector(".gem-menu-modal"),null);
       equal(document.activeElement.id,"gemNav");
     }finally{
-      if(document.querySelector(".gem-menu-modal"))element("#gemNav").click();
+      if(document.querySelector(".gem-menu-modal"))document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));
       if(window.OgonekGlobe.isOpen())window.OgonekGlobe.close();
       window.ogSetPage("home");
     }
@@ -718,6 +730,8 @@
       const random=Math.random;let seed=9;
       try{Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);element(".knowledge-stage-tile").click()}finally{Math.random=random}
       const sheet=element(".gem-knowledge-sheet");
+      element("#gemNav").click();
+      equal(document.querySelector(".gem-knowledge-sheet")===sheet,true);
       for(const layer of [sheet,sheet.closest(".gem-knowledge-modal")]){
         equal(getComputedStyle(layer).backgroundColor.startsWith("rgb("),true);
       }
