@@ -1553,7 +1553,7 @@ body.treasures-open .gmodal.gem-menu-modal{padding-bottom:0!important}
 .gem-knowledge-count small{grid-column:1/-1}
 .gem-knowledge-count .knowledge-reward-icon{width:26px;height:26px}
 .gmodal .gem-knowledge-sheet{border:0;box-shadow:none;padding:9px 10px 11px;gap:6px;width:calc(100% - 8px);max-width:520px;--knowledge-font:14px}
-.gem-knowledge-modal{place-items:center}
+.fmodal.gem-knowledge-modal{place-items:center;background:var(--bg);color:var(--ink)}
 .gmodal .gem-knowledge-sheet .fhead{min-height:34px}
 .gmodal .gem-knowledge-sheet .fhead h2{font-size:1.15rem}
 .gmodal .gem-knowledge-sheet .gem-match-board{grid-template-columns:minmax(62px,.82fr) minmax(0,3.15fr);column-gap:13px;row-gap:4px}
@@ -1781,7 +1781,7 @@ body.treasures-open .gmodal.gem-menu-modal{padding-bottom:0!important}
 @media(prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) #gemChip .home-gem-orbit-item{animation:none;transform:translateX(-8px) scale(.85)}:root:not([data-desktop-motion]) #gemChip .home-gem-ruby{transform:translateX(8px) scale(.85)}}
 
 /* Full-width borderless verse matching with a wider connection corridor. */
-.gmodal .gem-knowledge-sheet:has(.gem-match-board){background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;width:100%!important;max-width:560px;padding:8px 2px 10px!important}
+.gmodal .gem-knowledge-sheet:has(.gem-match-board){background:var(--bg);border:0!important;box-shadow:none!important;border-radius:0!important;width:100%!important;max-width:560px;padding:8px 2px 10px!important}
 .gmodal.gem-knowledge-modal:has(.gem-match-board){padding-inline:8px!important}
 .gmodal .gem-knowledge-sheet .gem-match-board{grid-template-columns:minmax(62px,.82fr) minmax(0,3.15fr);column-gap:30px!important}
 @media(max-width:350px){.gmodal .gem-knowledge-sheet .gem-match-board{column-gap:24px!important}}
