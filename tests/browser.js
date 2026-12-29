@@ -113,7 +113,7 @@
       equal(getComputedStyle(leaf).visibility,"hidden");
     }, false);
 
-    await run("Первая отметка прокручивает один свиток и сохраняет второй", async () => {
+    await run("Отметка остаётся под пальцем и переносит правую карточку в прочитанное", async () => {
       equal(window.OgonekProgressVisual.reduceMotion(), false);
       const page = () => element("#testaments .tcard:first-of-type .reading-book-page");
       const ref=()=>page().querySelector(".scroll-ref .name").textContent;
@@ -126,11 +126,9 @@
       initialButton.click();
       const turning = page();
       equal(turning.classList.contains("reading-page-turn"), true);
-      equal(getComputedStyle(turning.querySelector(".scroll-ink")).animationName,"rollIn");
-      const slide=turning.querySelector(".scroll-ink").getAnimations().find(a=>a.animationName==="rollIn");
-      equal(slide.effect.getKeyframes()[0].transform.includes("translateX"),true);
-      equal(getComputedStyle(turning.querySelector(".scroll-old")).animationName,"rollOut");
-      equal(turning.querySelector(".scroll-old .name").textContent,first);
+      equal(getComputedStyle(turning.querySelector(".current")).animationName,"readingReveal");
+      equal(getComputedStyle(turning.querySelector(".is-read")).animationName,"readingSettle");
+      equal(turning.querySelector(".is-read .name").textContent,first);
       equal(element("#testaments .tcard:nth-of-type(2) .scroll-ref .name").textContent,other);
       equal(document.querySelectorAll("#testaments .reading-page-turn").length,1);
 
@@ -138,22 +136,36 @@
       equal(locked.getAttribute("aria-disabled"), "true");
       locked.click(); locked.click();
       equal(app.getState().nt.read, [0]);
-      await new Promise(resolve => setTimeout(resolve, 1150));
+      await new Promise(resolve => setTimeout(resolve, 1550));
       equal(page().classList.contains("reading-page-turn"), false);
-      equal(page().querySelector(".scroll-old"),null);
+      equal(page().classList.contains("reading-from-right"),false);
       const next=ref();equal(next!==first,true);
       equal(page().querySelector(".tbtn").hasAttribute("aria-disabled"),false);
       equal(page().querySelector(".scroll-tick"),null);
       equal(page().closest(".tcard").querySelector(".scroll-status.done").textContent,"По плану");
       equal(page().closest(".tcard").querySelector(".scroll-status .reading-check"),null);
 
-      mark(1);
+      const right=page().querySelector(".tbtn").getBoundingClientRect();
+      const tap=page().querySelector(".tbtn");tap.click();tap.click();
       equal(page().classList.contains("reading-page-turn"), true);
+      const done=page().querySelector(".passage-done");
+      equal(page().querySelector(".reading-outgoing .name").textContent,first);
+      equal(done.querySelectorAll(".mark-spark").length,16);
+      for(const item of [done,page().querySelector(".is-read")]){
+        equal(getComputedStyle(item).animationName,"readingToLeft");
+        equal(getComputedStyle(item).animationDuration,"0.72s");
+        const box=item.getBoundingClientRect();
+        equal(Math.abs(box.left+box.width/2-right.left-right.width/2)<2,true);
+      }
+      equal(getComputedStyle(page().querySelector(".tbtn")).opacity,"0");
+      equal(getComputedStyle(page().querySelector(".current")).animationName,"readingEnter");
+      equal(getComputedStyle(page().querySelector(".current")).animationDelay,"0.755s");
       equal(ref()!==next,true);
-      await new Promise(resolve => setTimeout(resolve, 1150));
+      await new Promise(resolve => setTimeout(resolve, 1550));
+      equal(page().querySelector(".reading-outgoing"),null);
       page().querySelector(".undolink").click();
       equal(page().classList.contains("reading-page-reverse"), true);
-      await new Promise(resolve => setTimeout(resolve, 1150));
+      await new Promise(resolve => setTimeout(resolve, 1550));
       equal(ref(),next);
 
     });
@@ -163,10 +175,10 @@
       const page = () => element('[data-schedule-id="' + id + '"] .reading-book-page');
       window.ogPlanMark(id);
       equal(page().classList.contains("reading-page-turn"), true);
-      equal(getComputedStyle(page().querySelector(".scroll-old")).animationName,"rollOut");
-      await new Promise(resolve => setTimeout(resolve, 1150));
+      equal(getComputedStyle(page().querySelector(".is-read")).animationName,"readingSettle");
+      await new Promise(resolve => setTimeout(resolve, 1550));
       equal(page().classList.contains("reading-page-turn"), false);
-      equal(page().querySelector(".scroll-old"),null);
+      equal(page().classList.contains("reading-from-right"),false);
     });
     await run("Классический режим показывает плоские кнопки без вспышки и сдвига отрывков",()=>{
       const mode=window.VSloveReaderMode;
@@ -205,10 +217,10 @@
           equal(ref()!==before,true);
           equal(page().querySelector(".passage-preview .ministry-link").href,before);
           if(reader==="advanced"){
-            equal(getComputedStyle(page().querySelector(".scroll-ink")).animationName,"rollIn");
-            equal(page().querySelector(".scroll-old").inert,true);
-            await new Promise(resolve=>setTimeout(resolve,1150));
-            equal(page().querySelector(".scroll-old"),null);
+            equal(getComputedStyle(page().querySelector(".current")).animationName,"readingReveal");
+            equal(getComputedStyle(page().querySelector(".is-read")).animationName,"readingSettle");
+            await new Promise(resolve=>setTimeout(resolve,1550));
+            equal(page().classList.contains("reading-from-right"),false);
           }
           page().querySelector(".passage-done").click();
           equal(page().classList.contains("reading-page-reverse"),reader==="advanced");
@@ -1044,15 +1056,15 @@
       button.click();button.click();
       const page=element("#testaments .tcard .reading-book-page");
       equal(page.classList.contains("reading-page-turn"),true);
-      equal(getComputedStyle(page.querySelector(".scroll-ink")).animationName,"rollIn");
-      equal(getComputedStyle(page.querySelector(".scroll-old")).animationName,"rollOut");
+      equal(getComputedStyle(page.querySelector(".current")).animationName,"readingReveal");
+      equal(getComputedStyle(page.querySelector(".is-read")).animationName,"readingSettle");
 
       const done=page.querySelector(".passage-done");
       equal(done.querySelectorAll(".mark-spark").length,16);
       equal(done.getAnimations().some(a=>a.effect.getTiming().duration===430),true);
       equal(!!document.querySelector(".reading-spark-flight path"),true);
       equal(!!document.querySelector(".reading-spark-flight"),true);
-      await new Promise(resolve=>setTimeout(resolve,1150));
+      await new Promise(resolve=>setTimeout(resolve,1550));
       equal(page.classList.contains("reading-page-turn"),false);
     }finally{root.toggleAttribute("data-desktop-motion",previous);window.OgonekProgressVisual.cancelReadingSparks()}
   });
@@ -1382,6 +1394,8 @@
     const button=()=>page().querySelector(".tbtn");
     const control=()=>page().querySelector(".reading-undo-btn");
     const original=button().textContent;
+    const root=document.documentElement,theme=root.dataset.theme;
+    root.dataset.theme="light";
     const gold="rgb(246, 203, 132)";
     equal(getComputedStyle(button()).backgroundColor,gold);
     equal(getComputedStyle(button()).color,"rgb(16, 24, 60)");
@@ -1403,7 +1417,6 @@
     equal(control().tagName,"BUTTON");
     equal(control().querySelector("svg.reading-check path").getAttribute("d"),"M4 13l5 5L20 6");
     equal(getComputedStyle(control()).backgroundColor,"rgb(194, 230, 223)");
-    const root=document.documentElement,theme=root.dataset.theme;
     try{
       root.dataset.theme="dark";
       equal(getComputedStyle(button()).backgroundColor,"rgb(245, 184, 94)");
