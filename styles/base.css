@@ -1541,9 +1541,13 @@ body.globe-open .gmodal.gem-menu-modal{padding-bottom:0!important}
 /* Friends: direct tabs and flat contact rows. Keep profile dialogs unchanged. */
 #friendsCard.friends-page{display:flex;flex-direction:column;gap:12px;min-width:0}
 #friendsCard[hidden],#friendsCard.pg-off,#friendsCard [hidden]{display:none!important}
-#friendsCard .friends-tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);gap:0}
-#friendsCard .friends-tabs button{font:inherit;font-weight:600;color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:9px 2px 11px;cursor:pointer;min-width:0}
+#friendsCard .friends-tabs{display:grid;grid-template-columns:1fr 1.45fr 1.2fr;border-bottom:1px solid var(--line);gap:0}
+#friendsCard .friends-tabs button{font:inherit;font-size:clamp(.85rem,4vw,1rem);min-height:48px;font-weight:600;color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:9px 2px 11px;cursor:pointer;min-width:0}
 #friendsCard .friends-tabs button[aria-pressed="true"]{color:var(--link);border-bottom-color:var(--link)}
+#friendsCard #friendsGlobe{display:flex;align-items:center;justify-content:center;gap:4px;color:var(--link)}
+#friendsGlobe .continents{animation:earth-turn 9s linear infinite}
+@keyframes earth-turn{to{transform:translateX(-32px)}}
+@media (prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) #friendsGlobe .continents{animation:none}}
 #friendsCard #friendsAll{margin:0;color:var(--muted)}
 #friendsCard #friendsAll[aria-pressed="true"]{color:var(--link)}
 #friendsCard .fsearch{margin:0;gap:0}
