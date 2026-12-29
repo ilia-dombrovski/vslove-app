@@ -1,4 +1,7 @@
 window.OgonekSounds=(function(){
+// Временно отключаем звук в обоих режимах, включая подготовку при первом касании.
+const soundsEnabled=false;
+if(!soundsEnabled)return {iceSound(){},fireSound(){}};
 // level 1 = one testament lit, 2 = common flame lit
 /* звук огонька: синтезируем WAV прямо в браузере и играем через <audio>.
    Так звук слышен и на iPhone с выключенным звонком (Web Audio там молчит). */
