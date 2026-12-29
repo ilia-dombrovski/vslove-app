@@ -428,6 +428,48 @@
     window.ogPlanUndo(id);equal(window.ogPlanToday(id).refs,["Руфь 1–4","1 Цар. 1"]);
   });
 
+  await run("Где я: карта есть у любого личного расписания и показывает его собственный прогресс", () => {
+    const song="where-song",other="where-other",ms="where-ministry";
+    window.ogPlanAdd({id:song,name:"Песнь Песней",books:["Песн."],start:app.today(),by:"chapters",amount:1});
+    window.ogPlanAdd({id:other,name:"Руфь и Иоанн",books:["Руфь","Ин."],mode:"par",start:app.today(),by:"chapters",amount:1});
+    window.ogPlanAdd({id:ms,name:"Книга служения",ms:559,start:app.today(),by:"pages",amount:1});
+    const card=name=>[...document.querySelectorAll("#xCards .xcard")].find(c=>c.querySelector("h2").textContent===name);
+    const songCard=()=>card("Песнь Песней"),mapBtn=c=>c.querySelector(".xmapbtn");
+    equal(!!element("#primMapBtn"),true);
+    for(const c of [songCard(),card("Руфь и Иоанн"),card("Книга служения")]){
+      equal(mapBtn(c).textContent,"Где я?");
+      equal(mapBtn(c).getAttribute("aria-expanded"),"false");
+    }
+    mapBtn(songCard()).click();
+    try{
+      equal(mapBtn(songCard()).getAttribute("aria-expanded"),"true");
+      equal(!!songCard().querySelector(".cmap-single"),true);
+      equal(songCard().querySelector(".tgrid"),null);
+      equal(songCard().querySelector(".cmrow.now .cmref").textContent,"Песн. 1");
+      equal(!!card("Руфь и Иоанн").querySelector(".tgrid"),true);
+      const mark=()=>songCard().querySelector(".cmrow.now .scheck");
+      mark().click();mark().click();
+      equal(mark().getAttribute("aria-pressed"),"true");
+      equal(app.getState().plans[song].ot.read,[0]);
+      equal(app.getState().plans[other].ot.read,[]);
+      equal(app.getState().ot.read,[]);
+      mark().click();
+      equal(app.getState().plans[song].ot.read,[]);
+      equal(mark().getAttribute("aria-pressed"),"false");
+      const more=[...songCard().querySelectorAll(".xmall")].find(b=>b.textContent==="Показать дальше");
+      const count=songCard().querySelectorAll(".cmrow").length;more.click();
+      equal(songCard().querySelectorAll(".cmrow").length>count,true);
+    }finally{if(mapBtn(songCard()).getAttribute("aria-expanded")==="true")mapBtn(songCard()).click();}
+    equal(!!songCard().querySelector(".tgrid"),true);
+    mapBtn(card("Руфь и Иоанн")).click();
+    equal(card("Руфь и Иоанн").querySelectorAll(".cmrow.now .scheck").length,2);
+    mapBtn(card("Руфь и Иоанн")).click();
+    mapBtn(card("Книга служения")).click();
+    equal(!!card("Книга служения").querySelector(".xmgrid"),true);
+    mapBtn(card("Книга служения")).click();
+    element("#primMapBtn").click();equal(!!element("#primMap .cmlist"),true);element("#primMapBtn").click();
+  });
+
   await run("Своё расписание разбивает книгу на главы и хранит отдельный прогресс", () => {
     const id = "test-jude";
     window.ogPlanAdd({
