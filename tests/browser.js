@@ -499,17 +499,26 @@
       equal(loading(), true);
       equal(child.Ogonek.getState().nt.read, []);
       child.startupFirebase.finishProgress({
-        ...child.Ogonek.fresh(), planChosen: true, nt: { read: [0], log: [{ d: "2026-09-28", p: 0 }] }
+        ...child.Ogonek.fresh(), planChosen: true, ptrEdit:"on", nt: { read: [0], log: [{ d: "2026-09-28", p: 0 }] }
       });
       await waitFor(() => !loading());
       equal(child.Ogonek.getState().nt.read, [0]);
       const login=child.document.getElementById("loginTop");
       equal(child.getComputedStyle(login).borderTopWidth,"0px");
+      equal(child.getComputedStyle(login).boxShadow,"none");
+      equal(child.document.querySelector("#ptrDot,#ntDot,#ptrTip,#ntTip"),null);
+      equal(login.matches(".ptr,.locality-new"),false);
+      const menuIcon=child.getComputedStyle(login,"::after");
+      equal(menuIcon.width,"18px");
+      equal(menuIcon.transform,"none");
+      equal(login.getAttribute("aria-haspopup"),"menu");
       const gems=child.document.getElementById("gemChip").getBoundingClientRect();
       equal(gems.top>=login.getBoundingClientRect().bottom,true);
       equal(Math.abs(gems.right-login.getBoundingClientRect().right)<1,true);
       // Check the actual signed-in profile, not just an isolated input.
       login.click();
+      equal(login.getAttribute("aria-expanded"),"true");
+      equal(child.document.querySelector(".usermenu .umitem.ptr"),null);
       const themeItem=child.document.querySelector(".usermenu .theme-menu");
       const wasDark=themeItem.getAttribute("aria-checked")==="true";
       themeItem.click();

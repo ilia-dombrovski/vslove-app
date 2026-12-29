@@ -3440,8 +3440,7 @@ function chooseChallenge(){
   state.tracks={spb:false,conf:true};try{localStorage.setItem("ogonek-app-mode","conf")}catch(e){}
   confJoin();render();window.scrollTo({top:0,behavior:"smooth"});toast("Вы в челлендже «Божья гора»!");
 }
-/* указатели: без расписания — на вкладке «План»; после выбора — на имени (профиль → «Мои расписания» → «Изменить»),
-   без входа — на вкладке «План» («Сменить расписание»), пока окно расписаний не откроют */
+/* Подсказка на вкладке «Расписания» для гостей и читателей без плана. */
 function ptrStage(){if(noPlan()||noActive())return "noplan";return state.ptrEdit==="on"?"on":""}
 window.ogonekPtr=ptrStage;
 /* Новинка «Жизнеизучение и книги служения»: жёлтые подсказки, пока человек не открыл этот раздел (state.msSeen) */
@@ -3457,28 +3456,10 @@ function applyNew(){const nav=$("botNav");if(!nav)return;const pg=document.body.
   const lc=$("libCard");if(lc){lc.classList.toggle("newglow",libNew());let bd=lc.querySelector(".newbadge");if(libNew()&&!bd){bd=el("span","newbadge","Новое");lc.querySelector(".libtx b").after(bd)}else if(!libNew()&&bd)bd.remove()}}
 /* указатель «Новое: уведомления» — сегодня и завтра (26–27.10), пока человек не открыл настройки */
 function ntNew(){let seen=false;try{seen=!!localStorage.getItem("ogonek-nt-seen")}catch(e){}return !seen&&today()<="2026-10-27"&&isLogged()}
-function ntSeen(){try{localStorage.setItem("ogonek-nt-seen","1")}catch(e){}["ntTip","ntDot"].forEach(id=>{const n=$(id);if(n)n.remove()})}
-function applyNtTip(){const on=ntNew(),top=$("loginTop"),pg=document.body.dataset.page||"home";
-  let dot=$("ntDot");const pd=$("ptrDot");if(on&&!dot&&top&&!(pd&&!pd.hidden)){dot=el("span","ptrdot ntdot");dot.id="ntDot";dot.setAttribute("aria-hidden","true");top.after(dot)}if(dot&&!on)dot.remove();
-  let tip=$("ntTip");if(on&&pg==="home"&&!tip&&!$("ptrTip")&&top){tip=el("button","ptrtip nttip","🔔 Новое: настройте уведомления ›");tip.type="button";tip.id="ntTip";
-    tip.addEventListener("click",e=>{e.stopPropagation();ntSeen();if(window.ogonekOpenNotify)window.ogonekOpenNotify();else openNotify({})});
-    const hdr=document.querySelector(".app>.top");if(hdr)hdr.append(tip)}
-  if(tip&&(!on||pg!=="home"))tip.remove()}
+function ntSeen(){try{localStorage.setItem("ogonek-nt-seen","1")}catch(e){}}
 function applyPtr(){
-  try{applyNtTip()}catch(e){}
   try{applyNew()}catch(e){}
-  const st=ptrStage(),top=$("loginTop"),logged=isLogged(),pg=document.body.dataset.page||"home";
-  const onName=st==="on"&&logged;
-  let dot=$("ptrDot");
-  if(onName&&!dot&&top){dot=el("span","ptrdot");dot.id="ptrDot";dot.setAttribute("aria-hidden","true");top.after(dot)}
-  if(dot)dot.hidden=!onName;
-  if(top)top.classList.toggle("ptr",onName);
-  let tip=$("ptrTip"),seen=false;try{seen=!!localStorage.getItem("ogonek-ptr-tip")}catch(e){}
-  if(onName&&!seen&&!tip&&pg==="home"&&top&&!onbFirstDay()){tip=el("button","ptrtip","Изменить расписание — в профиле ›");tip.type="button";tip.id="ptrTip";
-    tip.addEventListener("click",e=>{e.stopPropagation();try{localStorage.setItem("ogonek-ptr-tip","1")}catch(e2){}tip.remove();top.click()});
-    const hdr=document.querySelector(".app>.top");if(hdr)hdr.append(tip)}
-  if(tip&&(!onName||pg!=="home"))tip.remove();
-  if(onName&&document.querySelector(".usermenu"))try{localStorage.setItem("ogonek-ptr-tip","1")}catch(e){}
+  const st=ptrStage(),logged=isLogged(),pg=document.body.dataset.page||"home";
   const nav=$("botNav");if(!nav)return;
   const pb=[...nav.querySelectorAll(".bn")].find(b=>b.getAttribute("aria-label")==="Расписания");
   const need=st==="noplan"||(st==="on"&&!logged);

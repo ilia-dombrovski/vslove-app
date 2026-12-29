@@ -1642,7 +1642,6 @@ async function main() {
   function localitySettings(){return {ownCity:ownLocality,ownCityPublic,settingsLoading:localityOwnLoading,settingsError:localityOwnError,draft:localityDraft};}
   function refreshLocalities(){
     if(!me)return;
-    top.classList.toggle("locality-new",!ownLocality&&!window.VSloveReaderMode?.isClassic());
     document.querySelectorAll(".locality-profile").forEach(host=>host.dispatchEvent(new Event("localitysettings")));
   }
   async function saveLocality(city){
@@ -1704,7 +1703,6 @@ async function main() {
   function resetOwnLocality(){
     if(localityOwnUnsub){localityOwnUnsub();localityOwnUnsub=null;}
     localityOwnerUid="";ownLocality="";ownCityPublic=false;localityDraft=false;localityOwnLoading=true;localityOwnError=false;
-    top.classList.remove("locality-new");
   }
   function refreshGlobeList() {
     const G = window.OgonekGlobe;
@@ -2242,7 +2240,7 @@ async function main() {
     const m = el("div", "usermenu"); m.setAttribute("role", "menu");
     const who = el("div", "umwho", me ? myName() : "");
     const item = (cls, icon, text) => { const b = el("button", "umitem umico" + cls); b.type = "button"; b.setAttribute("role", "menuitem"); const i = el("span", "umi"); try { i.append(O().ico(icon)); } catch (e) {} const t = el("span", "umt", text); b.append(i, t); return b; };
-    const about = item(window.ogonekPtr && window.ogonekPtr() === "on" ? " ptr" : "", "user", "Профиль");
+    const about = item("", "user", "Профиль");
     about.addEventListener("click", () => { closeUserMenu(); openProfile("me", true); });
     const bell = item("", "bell", "Уведомления");
     try { if (O().ntNew && O().ntNew()) bell.append(el("span", "newbadge", "Новое")); } catch (e) {}

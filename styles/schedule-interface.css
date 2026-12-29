@@ -225,12 +225,7 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 .npcard h2{font:800 1.15rem Georgia,serif;margin:0 0 4px}.npcard p{margin:0 0 12px;color:var(--muted);font-size:.9rem}
 .npcard .btn-main{width:100%}
 .app>.top{position:relative}
-.loginTop.ptr{margin-left:auto;border:2px solid var(--flame)!important}
-.ptrdot{position:relative;align-self:flex-start;flex:none;width:12px;height:12px;margin-left:-22px;margin-top:-3px;border-radius:50%;background:var(--flame);box-shadow:0 0 0 2px var(--surface);animation:ptrdot 1.4s ease-in-out infinite;pointer-events:none;z-index:2}
-.ptrtip{position:absolute;right:0;top:calc(100% + 8px);z-index:30;background:var(--flame);color:#fff;border:0;font:inherit;font-weight:800;font-size:.84rem;padding:8px 12px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.2);white-space:nowrap;animation:ptrbob 1.8s ease-in-out infinite;cursor:pointer}
-.ptrtip::before{content:"";position:absolute;right:26px;top:-7px;border:7px solid transparent;border-bottom-color:var(--flame);border-top:0}
-.umitem.ptr{position:relative;background:var(--flame-soft);color:var(--flame)}
-.umitem.ptr::after,.bsbtn.ptr::after{content:"";position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:var(--flame);box-shadow:0 0 0 2px var(--surface);animation:ptrdot 1.4s ease-in-out infinite}
+.bsbtn.ptr::after{content:"";position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:var(--flame);box-shadow:0 0 0 2px var(--surface);animation:ptrdot 1.4s ease-in-out infinite}
 .bn.need{color:var(--flame)}
 .bn.need::before{content:"";position:absolute;inset:-2px;border-radius:14px;border:2px solid var(--flame);animation:ptrring 1.6s ease-out infinite;pointer-events:none}
 .bnptr{position:absolute;top:0;right:14%;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--flame);color:#fff;font-size:.72rem;font-weight:900;display:grid;place-items:center;box-shadow:0 0 0 2px var(--surface)}
@@ -240,7 +235,7 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 @keyframes ptrbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @keyframes ptrring{0%{opacity:.9;transform:scale(.9)}100%{opacity:0;transform:scale(1.25)}}
 @keyframes ptrglow{0%,100%{box-shadow:0 0 0 0 rgba(255,122,26,0)}50%{box-shadow:0 0 0 6px rgba(255,122,26,.25)}}
-@media (prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) .ptrdot,:root:not([data-desktop-motion]) .ptrtip,:root:not([data-desktop-motion]) .bntip,:root:not([data-desktop-motion]) .bn.need::before,:root:not([data-desktop-motion]) .pact.ptr,:root:not([data-desktop-motion]) .bsbtn.ptr,:root:not([data-desktop-motion]) .umitem.ptr::after,:root:not([data-desktop-motion]) .bsbtn.ptr::after{animation:none!important}}
+@media (prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) .bntip,:root:not([data-desktop-motion]) .bn.need::before,:root:not([data-desktop-motion]) .pact.ptr,:root:not([data-desktop-motion]) .bsbtn.ptr,:root:not([data-desktop-motion]) .bsbtn.ptr::after{animation:none!important}}
 
 /* Ready-made church plan is always visible, including when already enabled. */
 .wopt.church-option{border-color:color-mix(in srgb,var(--ok) 55%,var(--line));align-items:center}
