@@ -126,8 +126,8 @@
       initialButton.click();
       const turning = page();
       equal(turning.classList.contains("reading-page-turn"), true);
-      equal(getComputedStyle(turning.querySelector(".current")).animationName,"readingReveal");
-      equal(getComputedStyle(turning.querySelector(".is-read")).animationName,"readingSettle");
+      equal(getComputedStyle(turning.querySelector(".current")).animationName,"readingEnter");
+      equal(getComputedStyle(turning.querySelector(".is-read")).animationName,"readingToLeft");
       equal(turning.querySelector(".is-read .name").textContent,first);
       equal(element("#testaments .tcard:nth-of-type(2) .scroll-ref .name").textContent,other);
       equal(document.querySelectorAll("#testaments .reading-page-turn").length,1);
@@ -175,7 +175,7 @@
       const page = () => element('[data-schedule-id="' + id + '"] .reading-book-page');
       window.ogPlanMark(id);
       equal(page().classList.contains("reading-page-turn"), true);
-      equal(getComputedStyle(page().querySelector(".is-read")).animationName,"readingSettle");
+      equal(getComputedStyle(page().querySelector(".is-read")).animationName,"readingToLeft");
       await new Promise(resolve => setTimeout(resolve, 1550));
       equal(page().classList.contains("reading-page-turn"), false);
       equal(page().classList.contains("reading-from-right"),false);
@@ -217,12 +217,12 @@
           equal(ref()!==before,true);
           equal(page().querySelector(".passage-preview .ministry-link").href,before);
           if(reader==="advanced"){
-            equal(getComputedStyle(page().querySelector(".current")).animationName,"readingReveal");
-            equal(getComputedStyle(page().querySelector(".is-read")).animationName,"readingSettle");
+            equal(getComputedStyle(page().querySelector(".current")).animationName,"readingEnter");
+            equal(getComputedStyle(page().querySelector(".is-read")).animationName,"readingToLeft");
             await new Promise(resolve=>setTimeout(resolve,1550));
             equal(page().classList.contains("reading-from-right"),false);
           }
-          page().querySelector(".passage-done").click();
+          page().querySelector(".reading-undo-btn").click();
           equal(page().classList.contains("reading-page-reverse"),reader==="advanced");
           equal(ref(),before);
           equal(app.getState().plans[id].nt.read,[]);
@@ -1068,8 +1068,8 @@
       button.click();button.click();
       const page=element("#testaments .tcard .reading-book-page");
       equal(page.classList.contains("reading-page-turn"),true);
-      equal(getComputedStyle(page.querySelector(".current")).animationName,"readingReveal");
-      equal(getComputedStyle(page.querySelector(".is-read")).animationName,"readingSettle");
+      equal(getComputedStyle(page.querySelector(".current")).animationName,"readingEnter");
+      equal(getComputedStyle(page.querySelector(".is-read")).animationName,"readingToLeft");
 
       const done=page.querySelector(".passage-done");
       equal(done.querySelectorAll(".mark-spark").length,16);
@@ -1371,7 +1371,7 @@
   function markBook(){
     const b=element("#xCards .single-bible-card .tbtn");b.click();b.click();
   }
-  await run("Главная показывает две ссылки в каждой строке и отдельный статус Завета",()=>{
+  await run("Главная показывает начало плана слева, сегодняшний отрывок справа и отдельный статус Завета",()=>{
     const refs=()=>[...document.querySelectorAll("#testaments .scroll-ink:not(.scroll-old) .name")].map(x=>x.textContent);
     const before=refs();equal(before.length,2);
     const cards=[...document.querySelectorAll("#testaments .tcard")];
@@ -1379,20 +1379,19 @@
     for(const card of cards){
       const [left,right]=[...card.querySelectorAll(".passage-tile")];
       equal(left.getBoundingClientRect().right<=right.getBoundingClientRect().left,true);
-      equal(!!left.querySelector("a[href]"),true);
+      equal(left.textContent,"Начало плана");
       equal(!!right.querySelector("a[href]"),true);
       equal(card.querySelector(".passage-label"),null);
-      equal(left.querySelector(".passage-date").textContent,"Сегодня");
-      equal(right.querySelector(".passage-date").textContent,"Завтра");
-      equal(card.querySelectorAll(".passage-arrow").length,2);
-      equal(getComputedStyle(left.querySelector(".name")).textDecorationLine,"none");
+      equal(right.querySelector(".passage-date").textContent,"Сегодня");
+      equal(card.querySelectorAll(".passage-arrow").length,1);
+      equal(getComputedStyle(right.querySelector(".name")).textDecorationLine,"none");
       equal(card.querySelector(".scroll-status").textContent,"Сегодня");
       equal(card.querySelector(".scroll-status").offsetHeight>=44,true);
     }
     equal(cards[1].querySelector(".passage-book").textContent,"Бытие");
     const original=cards[1].querySelector(".scroll-ref").href;
-    const preview=cards[1].querySelector(".passage-ref .name").textContent;
-    mark(2);equal(refs(),[before[0],preview]);
+    mark(2);equal(refs()[0],before[0]);equal(refs()[1]!==before[1],true);
+    equal(element("#testaments .tcard:nth-of-type(2) .current .passage-date").textContent,"Завтра");
     const read=element("#testaments .tcard:nth-of-type(2) .is-read");
     equal(read.querySelector(".passage-arrow"),null);
     equal(read.querySelector("a").href,original);
@@ -1401,6 +1400,28 @@
     element("#testaments .tcard:nth-of-type(2) .undolink").click();equal(refs(),before);
   });
 
+  await run("Вчерашняя отметка остаётся слева без отмены, сегодняшнее чтение справа",()=>{
+    const s={...app.fresh(),planChosen:true};
+    s.nt.read=[0];s.nt.log=[{p:0,d:"2026-09-27"}];
+    app.setState(s);
+    const page=element("#testaments .scroll-page");
+    equal(page.querySelector(".passage-tile:first-child").classList.contains("is-read"),true);
+    equal(page.querySelector(".passage-done").textContent,"Прочитано");
+    equal(page.querySelector(".reading-undo-btn"),null);
+    equal(page.querySelector(".current").getBoundingClientRect().left,page.querySelector(".tbtn").getBoundingClientRect().left);
+  });
+  await run("Последний отрывок переходит влево, завершение и отмена сохраняют две карточки",()=>{
+    const id="test-last-tile";
+    window.ogPlanAdd({id,name:"Иуды",books:["Иуд."],start:app.today(),by:"chapters",amount:1});
+    const page=()=>element('[data-schedule-id="'+id+'"] .scroll-page');
+    window.ogPlanMark(id);
+    equal(page().querySelectorAll(".passage-tile").length,2);
+    equal(page().querySelector(".boundary.end").textContent,"План завершён");
+    equal(page().querySelector(".tbtn"),null);
+    page().querySelector(".reading-undo-btn").click();
+    equal(page().querySelectorAll(".passage-tile").length,2);
+    equal(page().querySelector(".tbtn").textContent,"Отметить");
+  });
   await run("Подтверждение, следующий отрывок и отмена остаются под своими ссылками",async()=>{
     const page=()=>element("#testaments .tcard:first-of-type .scroll-page");
     const button=()=>page().querySelector(".tbtn");
@@ -1423,21 +1444,24 @@
     button().click();equal(app.getState().nt.read,[0]);
     equal(page().querySelector(".passage-done").textContent,"Прочитано");
     equal(button().classList.contains("nextmark"),true);
-    equal(button().getBoundingClientRect().left>first.right,true);
+    equal(button().getBoundingClientRect().left,first.left);
     equal(button().getBoundingClientRect().height>=44,true);
     equal(control().getAttribute("aria-label").includes("Отменить последнюю отметку:"),true);
     equal(control().tagName,"BUTTON");
-    equal(control().querySelector("svg.reading-check path").getAttribute("d"),"M4 13l5 5L20 6");
-    equal(getComputedStyle(control()).backgroundColor,"rgb(194, 230, 223)");
+    const status=page().querySelector(".passage-done");
+    equal(status.firstChild.matches("svg.reading-check"),true);
+    status.click();equal(app.getState().nt.read,[0]);
+    equal(status.querySelector("svg.reading-check path").getAttribute("d"),"M4 13l5 5L20 6");
+    equal(getComputedStyle(status).backgroundColor,"rgb(194, 230, 223)");
     try{
       root.dataset.theme="dark";
       equal(getComputedStyle(button()).backgroundColor,"rgb(245, 184, 94)");
-      equal(getComputedStyle(control()).backgroundColor,"rgb(70, 217, 146)");
+      equal(getComputedStyle(status).backgroundColor,"rgb(70, 217, 146)");
     }finally{
       if(theme===undefined)delete root.dataset.theme;
       else root.dataset.theme=theme;
     }
-    equal(control().offsetWidth,button().offsetWidth);equal(control().offsetHeight,44);
+    equal(control().offsetWidth,44);equal(control().offsetHeight,44);
     equal(control().getBoundingClientRect().right<button().getBoundingClientRect().left,true);
     equal(element("#testaments .tcard:nth-of-type(2)").querySelector(".reading-undo-btn"),null);
     mark(1);equal(app.getState().nt.read,[0,1]);
@@ -1463,8 +1487,8 @@
     equal(card().querySelector(".reading-undo-btn").title,"Отменить последнюю отметку");
     equal(card().querySelector(".reading-book-page").classList.contains("reading-page-turn"),!window.OgonekProgressVisual.reduceReadingMotion());
     const markBounds=card().querySelector(".tbtn").getBoundingClientRect(),undoBounds=card().querySelector(".reading-undo-btn").getBoundingClientRect();
-    equal(Math.abs(markBounds.top+markBounds.height/2-undoBounds.top-undoBounds.height/2)<1,true);
-    equal(Math.round(undoBounds.width),Math.round(markBounds.width));
+    equal(undoBounds.bottom<=markBounds.top,true);
+    equal(Math.round(undoBounds.width),44);
     equal(Math.round(undoBounds.height),44);
     card().querySelector(".undolink").click();
     equal(ref(),before);
@@ -1536,7 +1560,7 @@
     }
   });
 
-  await run("Жизнеизучения и книги служения показывают два задания, страницы и ссылку на чтение",()=>{
+  await run("Жизнеизучения и книги служения показывают две карточки, страницы и ссылку на чтение",()=>{
     for(const [ms,kind] of [[160,"life-study"],[559,"ministry"]]){
       const id="test-book-"+ms;
       window.ogPlanAdd({id,name:"Чтение "+ms,ms,start:app.today(),by:"pages",ppd:4});
@@ -1545,17 +1569,19 @@
       equal(left.getBoundingClientRect().right<=right.getBoundingClientRect().left,true);
       equal(card().querySelector(".reading-book-page").dataset.bookKind,kind);
       equal(card().querySelector(".reading-book-spread,.mspage-strip"),null);
-      equal(card().querySelectorAll(".page-picker").length,2);
+      equal(card().querySelectorAll(".page-picker").length,1);
       equal(card().querySelector(".page-picker").textContent,ms===160?"Сообщение 1":"Глава 1");
-      equal(card().querySelectorAll(".passage-date").length,2);
-      equal(left.querySelector(".ministry-link").href.includes("part=2"),true);
-      equal(right.querySelector(".ministry-link").href.includes("part=6"),true);
+      equal(left.textContent,"Начало плана");
+      equal(right.querySelector(".ministry-link").href.includes("part=2"),true);
       equal(card().scrollWidth<=card().clientWidth+1,true);
       window.ogPlanMark(id);
       equal(card().querySelector(".passage-preview .page-count").textContent,"4 из 4");
       equal(card().querySelector(".current .passage-date").textContent,"Завтра");
-      const undo=card().querySelector(".passage-done"),mark=card().querySelector(".tbtn");
-      equal(undo.offsetWidth,mark.offsetWidth);equal(undo.offsetHeight,44);
+      equal(card().querySelectorAll(".page-picker").length,2);
+      equal(card().querySelectorAll(".passage-date").length,2);
+      equal(card().querySelector(".current .ministry-link").href.includes("part=6"),true);
+      const undo=card().querySelector(".reading-undo-btn"),mark=card().querySelector(".tbtn");
+      equal(undo.offsetWidth,44);equal(undo.offsetHeight,44);
       equal(undo.getBoundingClientRect().right<mark.getBoundingClientRect().left,true);
       undo.click();
       equal(card().querySelector(".passage-done"),null);

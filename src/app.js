@@ -43,7 +43,7 @@ function passageRefs(x){return passageSegments(x).filter(y=>y.book&&y.ref).map(y
 function readingLeaf(x,cls){const a=el(x.segments?"div":"a",cls);if(!x.segments){a.href=chapterUrl(x);a.target="_blank";a.rel="noopener"}else a.classList.add("reading-multi-leaf");return a}
 function passageDate(date){
   const now=today();
-  return date===now?"Сегодня":date===add(now,1)?"Завтра":ruFmt(date,1);
+  return date===now?"Сегодня":date===add(now,1)?"Завтра":date===add(now,-1)?"Вчера":ruFmt(date,1);
 }
 function passageArrow(){
   const icon=sv("svg",{viewBox:"0 0 24 24",class:"passage-arrow","aria-hidden":"true",fill:"none",stroke:"currentColor","stroke-width":2.4,"stroke-linecap":"round","stroke-linejoin":"round"});
@@ -154,8 +154,8 @@ function snapshotReadingPage(id,k,from,reverse){
   const key=id+"|"+k;
   const old=[...document.querySelectorAll(".reading-book-page")].find(p=>p.dataset.readingKey===key);
   if(!old||(!reverse&&Number(old.dataset.shown)!==from))return;
-  const outgoing=!reverse&&old.classList.contains("has-previous")
-    ?[old.querySelector(".passage-tile"),old.querySelector(".passage-done")]:[];
+  const outgoing=!reverse
+    ?[old.querySelector(".passage-tile"),old.querySelector(".passage-done")].filter(Boolean):[];
   readingPageTurns.set(key,{outgoing,reverse});
 }
 function markReadingPageTurn(id,k,from){snapshotReadingPage(id,k,from,false)}
@@ -172,29 +172,35 @@ function readingCheck(){
   icon.append(sv("path",{d:"M4 13l5 5L20 6"}));
   return icon;
 }
-function mountReadingActions(page,view,btn,lastRef,onUndo){
-  const marks=el("div","scroll-mark-actions");
-  const completed=view.doneToday||view.finished||page.classList.contains("has-previous");
-  if(completed){
-    const done=el("button","passage-done","Прочитано");done.append(readingCheck());
-    done.type="button";done.disabled=!view.doneToday;
-    if(view.doneToday){
-      done.classList.add("undolink","reading-undo-btn");
-      done.setAttribute("aria-label","Прочитано. Отменить последнюю отметку: "+lastRef);
-      done.title="Отменить последнюю отметку";
-      done.addEventListener("click",onUndo);
-    }
+function mountReadingActions(page,view,btn,previousRef,onUndo){
+  const marks=el("div","scroll-mark-actions paired-actions");
+  if(previousRef){
+    const done=el("div","passage-done");
+    done.append(readingCheck(),"Прочитано");
     marks.append(done);
+    if(view.doneToday){
+      const undo=el("button","undolink reading-undo-btn");
+      undo.type="button";
+      undo.title="Отменить последнюю отметку";
+      undo.setAttribute("aria-label",undo.title+": "+previousRef);
+      const icon=sv("svg",{viewBox:"0 0 24 24","aria-hidden":"true",fill:"none",stroke:"currentColor","stroke-width":2.1,"stroke-linecap":"round","stroke-linejoin":"round"});
+      icon.append(sv("path",{d:"M9 4 3 10l6 6M3 10h11a7 7 0 0 1 7 7v2"}));
+      undo.append(icon);
+      undo.addEventListener("click",onUndo);
+      page.append(undo);
+    }
   }
   if(!view.finished)marks.append(btn);
-  if(completed&&!view.finished)marks.classList.add("paired-actions");
   page.append(marks);
 }
-function nextReadingPreview(shown,total,available){
-  for(let n=shown+1;n<total;n++)if(available(n))return n;
-  return -1;
-}
 
+// Keep undo tied to the last tap even when reading out of order.
+function previousReading(view,st,next,passage){
+  if(view.doneToday)return view.last;
+  const read=new Set(st.read);
+  for(let p=next-1;p>=0;p--)if(read.has(p)&&passage(p).book)return p;
+  return null;
+}
 
 function readingMapKey(id,k){return id+"|"+k}
 function readingScheduleIcon(id,def){
@@ -264,10 +270,7 @@ function renderReadingSchedule(grid,S,primary){
       });
     }
     page.classList.add("scroll-page");
-    const previous=view.last??(position.covered!==null&&np>position.covered?position.covered:null);
-    const hasRead=previous!==null&&!view.finished;
-    const skipped=new Set([...st.read,...(st.skip||[])]);
-    const preview=hasRead?previous:view.finished?-1:nextReadingPreview(np,S.plan.length,n=>!skipped.has(n)&&!!passage(n).book);
+    const previous=previousReading(view,st,np,passage);
     const tile=(p,active)=>{
       const item=passage(p),box=el("div","passage-tile"+(active?" current":""));
       const read=st.read.includes(p);
@@ -285,15 +288,14 @@ function renderReadingSchedule(grid,S,primary){
       box.append(content);
       return box;
     };
-    const paper=tile(view.shown,true);
-    if(hasRead){
+    const paper=view.finished?el("div","passage-tile current boundary end","План завершён"):tile(view.shown,true);
+    const left=previous===null?el("div","passage-tile boundary","Начало плана"):tile(previous,false);
+    page.append(left,paper);
+    if(previous!==null){
       page.classList.add("has-previous");
-      page.append(tile(preview,false));
       btn.classList.add("nextmark");
     }
-    page.append(paper);
-    if(!hasRead&&preview>=0)page.append(tile(preview,false));
-    mountReadingActions(page,view,btn,view.doneToday?refStr(passage(view.last)):"",()=>primary?undoMark(k,view.last):xUndo(id,k));
+    mountReadingActions(page,view,btn,previous===null?"":refStr(passage(previous)),()=>primary?undoMark(k,view.last):xUndo(id,k));
     if(S.ms&&!primary&&!done&&np<xCut(id,S)){
       const n=xLateUnits(id,k);
       if(n>1){
