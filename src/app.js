@@ -163,6 +163,8 @@ function render(){
   const flameState=mainFlameStatus();
   $("heroFlame").classList.toggle("off",flameState.level===0);
   $("heroFlame").classList.toggle("half",flameState.level===1);
+  $("heroFlame").classList.toggle("full",flameState.level===2);
+  if(flameState.level>0)$("heroFlame").classList.remove("smolder");
   $("heroSub").textContent=flameState.level===1&&flameState.missing.length
     ?"Чтобы пламя разгорелось, прочитайте сегодня ещё один отрывок. Остался "+flameState.missing.join(", ")+".":"";
   const fz=freezesNow();$("freezeText").textContent="Дни: "+fz;$("freezeText").parentNode.title="Дни в запасе помогут сохранить серию, если вы пропустите чтение.";
@@ -3082,7 +3084,7 @@ function mainFlameStatus(){
   let done=0,total=0;const missing=[];
   for(const k of S.keys){
     const track=progress[k]||{},read=new Set(track.read||[]);
-    const todayRead=(track.log||[]).some(l=>l.d===t&&read.has(l.p)&&S.plan[l.p]&&dayParts(S.plan[l.p],k).length);
+    const todayRead=(track.log||[]).some(l=>l.d===t&&l.p!=null);
     if(!todayRead&&!S.plan.some((day,i)=>!read.has(i)&&dayParts(day,k).length))continue;
     total++;
     if(todayRead)done++;
