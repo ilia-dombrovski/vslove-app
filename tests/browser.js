@@ -664,6 +664,18 @@
     }
   });
 
+  await run("Задание со стихами полностью закрывает книжную полку",()=>{
+      window.ogSetPage("awards");
+      element("#gemNav").click();
+      element(".knowledge-stage-tile").click();
+      const sheet=element(".gem-knowledge-sheet");
+      element(".gem-knowledge-sheet .gem-match-board");
+      for(const layer of [sheet,sheet.closest(".gem-knowledge-modal")]){
+        equal(getComputedStyle(layer).backgroundColor.startsWith("rgb("),true);
+      }
+      element("#botNav [data-nav-page=home]").click();
+  });
+
   await run("Рубин: эффект за каждое новое начисление, даже при частичном ответе", () => {
     const vk=window.OgonekVerseKnowledge;
     const verses=vk.bank(window.OgonekImportantVerses).filter(v=>vk.wordsMatch(v.text,v.text)).slice(0,2);
