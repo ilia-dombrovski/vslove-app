@@ -155,8 +155,8 @@ async function main() {
       if (user) {
         lsSet(SKIP_KEY, null);
         showError("");
-        top.textContent = (user.displayName || user.email || "Аккаунт").split(" ")[0];
-        top.title = "Вы вошли как " + (user.displayName || user.email || "");
+        top.textContent = "Меню";
+        top.title = "";
         top.classList.add("user");
         $("auth").hidden = true;
       } else {
@@ -483,7 +483,6 @@ async function main() {
   }
   // имя, которое видят друзья: своё (если задано) или из Google
   const myName = () => (myNick || (me && me.displayName) || "Читатель").slice(0, 40);
-  function setTopName() { if (me) top.textContent = myName().split(" ")[0]; }
   // Publish the friend profile and the public globe as ONE Firestore commit.
   // Otherwise the flame can show today while the friend still sees Genesis.
   async function commitReadingPresence(s, profileUpdate, progressState) {
@@ -2046,7 +2045,7 @@ async function main() {
           O().toast("Не удалось сохранить имя. Проверьте интернет.");
           return;
         }
-        setTopName(); modal.remove(); resolve();
+        modal.remove(); resolve();
       };
       go.addEventListener("click", save);
       inp.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); });
@@ -2238,7 +2237,11 @@ async function main() {
   function toggleUserMenu() {
     if (document.querySelector(".usermenu")) { closeUserMenu(); return; }
     const m = el("div", "usermenu"); m.setAttribute("role", "menu");
-    const who = el("div", "umwho", me ? myName() : "");
+    const name = myName();
+    const who = el("div", "umwho");
+    const initial = el("span", "um-initial", Array.from(name)[0].toUpperCase());
+    initial.setAttribute("aria-hidden", "true");
+    who.append(initial, el("small", "", "Вы вошли как"), el("strong", "", name));
     const item = (cls, icon, text) => { const b = el("button", "umitem umico" + cls); b.type = "button"; b.setAttribute("role", "menuitem"); const i = el("span", "umi"); try { i.append(O().ico(icon)); } catch (e) {} const t = el("span", "umt", text); b.append(i, t); return b; };
     const about = item("", "user", "Профиль");
     about.addEventListener("click", () => { closeUserMenu(); openProfile("me", true); });
@@ -2411,7 +2414,7 @@ async function main() {
     const uid = me.uid;
     await F.setDoc(F.doc(db, "profiles", uid), { nick, name: nick, nameSet: true }, { merge: true });
     if (!me || me.uid !== uid) throw new Error("Account changed");
-    myNick = nick; myNameSet = true; setTopName();
+    myNick = nick; myNameSet = true;
     myProfile = Object.assign({}, myProfile, { nick, name: nick, nameSet: true });
     F.setDoc(F.doc(db, "cards", uid), { name: nick, photo: myPhoto() }).catch((e) => console.warn(e));
     try { publishSummary(); } catch (e) {}
@@ -2533,7 +2536,7 @@ async function main() {
           else if (lg) window.ogSetGender(lg);
           else if (snap.exists() && !genderAsked) { genderAsked = true; const ask = () => { if (document.body.classList.contains("onbon") || window.__onbActive) return setTimeout(ask, 2000); if (!myG() && window.ogAskGender) window.ogAskGender(); }; setTimeout(ask, 1500); } }
         myFollowers = myProfile.followers || []; myDeclined = myProfile.declined || [];
-        if ((myProfile.nick || "") !== myNick) { myNick = myProfile.nick || ""; setTopName(); }
+        myNick = myProfile.nick || "";
         const hideChanged = hideGlobe(myProfile) !== globeHide;
         if (hideChanged) { globeHide = hideGlobe(myProfile); if (window.OgonekGlobe) window.OgonekGlobe.setVisible(!globeHide); }
         // A server-confirmed profile snapshot also recovers the privacy choice.
