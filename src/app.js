@@ -109,7 +109,9 @@ function syncTheme(){
   const dark=(document.documentElement.dataset.theme|| (systemDark.matches?"dark":"light"))==="dark";
   $("guestTheme").setAttribute("aria-pressed",String(dark));
   $("guestTheme").title=dark?"Включить светлую тему":"Включить тёмную тему";
-  document.querySelector('meta[name="theme-color"]').content=dark?"#0c2036":"#f5f9fc";
+  if(!document.documentElement.classList.contains("auth-starting")){
+    document.querySelector('meta[name="theme-color"]').content=getComputedStyle(document.documentElement).backgroundColor;
+  }
   document.querySelector(".theme-menu")?.setAttribute("aria-checked",String(dark));
 }
 $("guestTheme").onclick=()=>{
