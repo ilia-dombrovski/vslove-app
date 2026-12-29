@@ -735,6 +735,14 @@
     const next=app.getState();next.gems.n=24;next.verseKnowledge={mastered:[],levels:{[vk.key(verse)]:2}};app.setState(next);
     element("#gemChip").click();
     element('.knowledge-stage-tile[aria-label^="Этап 2."]').click();
+    function checkAnswerContrast(){
+      const field=element(".knowledge-answer-input"),style=getComputedStyle(field);
+      equal(style.borderTopWidth,"2px");
+      equal(style.color===style.backgroundColor,false);
+      equal(style.color,getComputedStyle(element(".knowledge-answer-prompt")).color);
+      equal(style.webkitTextFillColor,style.color);
+    }
+    checkAnswerContrast();
     const ref=element(".knowledge-answer-input");ref.value="mf "+verse.cv.replace(":"," ");
     element(".knowledge-single-check").click();
     equal(ref.disabled,true);equal(app.getState().verseKnowledge.levels[vk.key(verse)],3);
@@ -749,6 +757,7 @@
     try{
       [...document.querySelectorAll(".gmodal .btn-main")].find(b=>b.textContent==="Перейти к этапу 3").click();
       const mic=element(".knowledge-mic"),input=element(".knowledge-answer-input");
+      checkAnswerContrast();
       equal(input.tagName,"TEXTAREA");equal(!!mic.querySelector("svg"),true);
       const initialHeight=input.clientHeight;
       mic.click();equal(recognition.started,true);equal(recognition.lang,"ru-RU");
