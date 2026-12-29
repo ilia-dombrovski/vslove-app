@@ -1415,7 +1415,9 @@ function renderGems(){
   const read=gemReadCoverage(),ch=chaptersDone(read),pool=gemPool(read),groups=gemComposition(pool),ready=gemReady(groups),sum=$("gemSum"),pending=gemPending();
   if(sum)sum.textContent=g.active?"тест начат":ch<GEM_UNLOCK?ch+" из "+GEM_UNLOCK+" глав":ready?"тест готов":"";
   const diamondSection=el("section","gem-reward-section gem-diamond-section gem-unified-section");
-  const diamondHeading=el("div","gem-section-heading");const diamondCopy=el("div","gem-section-copy");diamondCopy.append(el("h3",null,"Алмазы"),el("p",null,"Проверь знание прочитанного"));diamondHeading.append(el("span","gemicon big"),diamondCopy);
+  const diamondHeading=el("div","gem-section-heading");const diamondCopy=el("div","gem-section-copy");
+  const diamondTitle=el("h3",null,"Алмазы"),diamondTotal=el("span","gem-section-total",String(g.n));
+  diamondTotal.title="Всего алмазов";diamondTitle.append(diamondTotal);diamondCopy.append(diamondTitle,el("p",null,"Проверь знание прочитанного"));diamondHeading.append(el("span","gemicon big"),diamondCopy);
   diamondSection.append(diamondHeading);
   const tiles=el("div","ladder gem-four");
   const activeRun=g.active&&!gemFailed(g.active)?g.active:null;
@@ -1452,7 +1454,8 @@ function renderGems(){
   box.append(diamondSection);
   const rubySection=el("section","gem-reward-section gem-ruby-section gem-unified-section");
   const rubyHeading=el("div","gem-section-heading");const rubyCopy=el("div","gem-section-copy");
-  rubyCopy.append(el("h3",null,"Рубины"));
+  const rubyTitle=el("h3",null,"Рубины"),rubyTotal=el("span","gem-section-total",String(rubies));
+  rubyTotal.title="Всего рубинов";rubyTitle.append(rubyTotal);rubyCopy.append(rubyTitle);
   const hint=el("p","ruby-stage-hint","Выучи стих: ");
   const sequence=el("span","ruby-stage-sequence");
   sequence.setAttribute("aria-label","Первый этап, затем второй, затем третий");

@@ -722,7 +722,31 @@
     equal(app.getState().verseKnowledge.mastered.length,2);
     element(".ruby-earned-overlay").remove();
     [...document.querySelectorAll(".gmodal .linkbtn")].find(b=>b.textContent==="Все этапы").click();
+    equal(element(".gem-ruby-section .gem-section-total").textContent,"2");
     element(".gem-menu-modal .fclose").click();
+  });
+
+  await run("Сокровища: личные суммы в строках заголовков без увеличения высоты", () => {
+    const vk=window.OgonekVerseKnowledge;
+    const totals=()=>[...document.querySelectorAll(".gem-section-total")].map(x=>x.textContent);
+    element("#gemNav").click();
+    try{
+      equal(totals(),["0","0"]);
+      const sheet=element(".gem-menu-sheet");
+      sheet.style.maxWidth="320px";
+      const heights=()=>[...sheet.querySelectorAll(".gem-section-heading")].map(x=>x.getBoundingClientRect().height);
+      const before=heights();
+      const next=app.getState();next.gems.n=12345;
+      next.verseKnowledge={mastered:vk.bank(window.OgonekImportantVerses).slice(0,42).map(v=>vk.key(v)),levels:{}};
+      app.setState(next);
+      equal(totals(),["12345","42"]);
+      equal(totals(),[element("#gemChipText").textContent,element("#rubyChipText").textContent]);
+      equal(heights(),before);
+      for(const total of sheet.querySelectorAll(".gem-section-total")){
+        const r=total.getBoundingClientRect(),h=total.parentElement.getBoundingClientRect();
+        equal(r.left>=h.left&&r.right<=h.right+1&&r.top>=h.top-1&&r.bottom<=h.bottom+1,true);
+      }
+    }finally{element(".gem-menu-modal .fclose").click();}
   });
 
   await run("Алмазы: отдельная кнопка начала и продолжения теста", () => {
