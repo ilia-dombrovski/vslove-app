@@ -46,7 +46,7 @@ function animateMark(button){
   const tile=button.closest(".scroll-page")?.querySelector(".passage-preview");
   tile?.animate([{opacity:.25,transform:"translateX(12px)"},{opacity:1,transform:"none"}],
     {duration:340,easing:feedbackEase});
-  const colors=["#eac16e","#fe5175","#85caf4","#3fcf8a"];
+  const colors=["#f5b85e","#fe5175","#549aca","#3fcf8a"];
   for(let n=0;n<16;n++){
     const spark=document.createElement("i"),angle=n*2.4,distance=38+n*3;
     spark.className="mark-spark";spark.setAttribute("aria-hidden","true");

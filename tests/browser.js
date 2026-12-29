@@ -247,6 +247,9 @@
     equal(getComputedStyle(element("#app")).visibility, "hidden");
     equal(element("#loginTop").hidden, true);
     equal(getComputedStyle(element(".auth-loading")).display,"grid");
+    equal(getComputedStyle(element(".auth-loading")).backgroundColor,"rgb(16, 24, 60)");
+    equal(getComputedStyle(element(".loading-logo")).backgroundColor,"rgba(0, 0, 0, 0)");
+    equal(getComputedStyle(element(".loading-logo")).fill,"rgb(245, 184, 94)");
     const leaf = element(".loading-logo .loading-leaf");
     const squares = [...document.querySelectorAll(".loading-logo g rect")];
     equal(squares.length,3);
@@ -1308,14 +1311,14 @@
     const button=()=>page().querySelector(".tbtn");
     const control=()=>page().querySelector(".reading-undo-btn");
     const original=button().textContent;
-    const gold="rgb(234, 193, 110)";
+    const gold="rgb(245, 184, 94)";
     equal(getComputedStyle(button()).backgroundColor,gold);
-    equal(getComputedStyle(button()).color,"rgb(16, 47, 73)");
+    equal(getComputedStyle(button()).color,"rgb(16, 24, 60)");
     const first=button().getBoundingClientRect();
     equal(control(),null);
     button().click();
     equal(button().textContent,"Нажмите ещё раз");
-    equal(getComputedStyle(button()).backgroundColor,"rgb(16, 76, 120)");
+    equal(getComputedStyle(button()).backgroundColor,"rgb(16, 24, 60)");
     await new Promise(resolve=>setTimeout(resolve,4100));
     equal(button().textContent,original);
     equal(getComputedStyle(button()).backgroundColor,gold);
