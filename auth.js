@@ -1849,10 +1849,7 @@ async function main() {
   }
   window.addEventListener("online", republishPresence);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) republishPresence(); });
-  {
-    // глобус открывается кнопкой в центре нижней панели; в «Друзьях» отдельной кнопки больше нет
-    window.ogonekOpenGlobe = () => openGlobe();
-  }
+  window.ogonekOpenGlobe = openGlobe;
 
   /* ---------- поиск друзей: по имени среди друзей, подписчиков и всех читателей «В Слове»; код или почта — сразу профиль ---------- */
   let fsReaders = null, fsReadersAt = 0, fsTimer = 0;
