@@ -506,6 +506,14 @@
       equal(document.body.classList.contains("globe-open"),false);
       equal(element("#botNav .on").id,"gemNav");
       element(".gem-menu-modal .gem-diamond-section");
+      const menu=element(".gem-menu-modal"),sheet=element(".gem-menu-sheet");
+      sheet.scrollTop=100;const scroll=sheet.scrollTop;
+      for(let i=0;i<3;i++){
+        element("#gemNav").click();await Promise.resolve();
+        equal(document.querySelector(".gem-menu-modal")===menu,true);
+        equal(sheet.scrollTop,scroll);
+        equal(element("#botNav .on").id,"gemNav");
+      }
       element("#botNav [data-nav-page=home]").click();await Promise.resolve();
       equal(document.querySelector(".gem-menu-modal"),null);
       equal(element("#botNav .on").dataset.navPage,"home");
@@ -670,8 +678,13 @@
       app.setState({...app.fresh(),planChosen:true,nt:progress,ot:progress});
       window.ogSetPage("awards");
       element("#gemNav").click();
+      const menu=element(".gem-menu-modal");
+      element("#gemNav").click();
+      equal(document.querySelector(".gem-menu-modal")===menu,true);
       element(".knowledge-stage-tile").click();
       const sheet=element(".gem-knowledge-sheet");
+      element("#gemNav").click();
+      equal(document.querySelector(".gem-knowledge-sheet")===sheet,true);
       element(".gem-knowledge-sheet .gem-match-board");
       for(const layer of [sheet,sheet.closest(".gem-knowledge-modal")]){
         equal(getComputedStyle(layer).backgroundColor.startsWith("rgb("),true);
