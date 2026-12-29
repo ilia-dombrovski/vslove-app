@@ -39,8 +39,8 @@ body[data-page="home"] #app #loginTop{
   grid-area:1/3;justify-self:end;min-height:44px;background:transparent;color:#e0f2ff;
   padding:0;border:0;box-shadow:none;font-size:1.06rem;line-height:1.15
 }
-body[data-page="home"] #app #loginTop.user{padding-right:28px;max-width:min(12em,45vw)}
-body[data-page="home"] #loginTop.user::after{position:absolute;right:0}
+body[data-page="home"] #app #loginTop.user{padding:0 43px 0 16px;background:#ffffff16;border-radius:30px;color:white;font:600 16px system-ui}
+body[data-page="home"] #loginTop.user::after{right:13px}
 body[data-page="home"] #homeStreak{
   flex:1 1 0;min-width:min-content;display:flex;align-items:center;flex-wrap:nowrap;gap:7px;line-height:1.1;
   white-space:nowrap;min-height:44px
@@ -48,7 +48,7 @@ body[data-page="home"] #homeStreak{
 #homeStreak .streak-num{font:700 1.8rem/1 var(--body);font-variant-numeric:lining-nums;color:#ffda8c}
 #homeStreak .streak-word,#homeStreak.streak-recovering .streak-num{color:#e3efff}
 #homeStreak .streak-word{white-space:normal;font:500 1.17rem/1.1 var(--body)}
-#homeStreak #heroFlame{width:18px;height:23px;flex:none;scale:none}
+#homeStreak #heroFlame{width:22px;height:28px;flex:none;scale:none}
 body[data-page="home"] #app #gemChip{
   gap:12px;padding:0;font:600 1.04rem/1 var(--body);
   font-variant-numeric:lining-nums tabular-nums

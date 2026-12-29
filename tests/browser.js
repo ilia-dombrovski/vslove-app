@@ -518,6 +518,8 @@
       // Check the actual signed-in profile, not just an isolated input.
       login.click();
       equal(login.getAttribute("aria-expanded"),"true");
+      equal(child.document.querySelector(".umwho small").textContent,"Вы вошли как");
+      equal(child.document.querySelector(".umwho strong").textContent,"Анна Читатель");
       equal(child.document.querySelector(".usermenu .umitem.ptr"),null);
       const themeItem=child.document.querySelector(".usermenu .theme-menu");
       const wasDark=themeItem.getAttribute("aria-checked")==="true";
@@ -546,7 +548,7 @@
       input.value = "  Анна   Новая  "; save.click();
       await waitFor(() => editor.hidden);
       equal(name.textContent, "Анна Новая");
-      equal(child.document.getElementById("loginTop").textContent, "Анна");
+      equal(child.document.getElementById("loginTop").textContent, "Меню");
       const written = child.startupFirebase.writes.find(w => w.ref === "profiles/startup-reader" && w.data.nick);
       equal(written?.data, {nick:"Анна Новая", name:"Анна Новая", nameSet:true});
       name.click(); input.value = "Не сохранять"; cancel.click();
@@ -1462,8 +1464,8 @@
     equal(head.left<=0&&head.right>=document.documentElement.clientWidth,true);
     equal(Math.abs(head.top)<1,true);
     equal(Math.abs(head.width-innerWidth)<1,true);
-    equal(flame.clientWidth,18);
-    equal(flame.clientHeight,23);
+    equal(flame.clientWidth,22);
+    equal(flame.clientHeight,28);
     equal(streak.getBoundingClientRect().top>=element(".brand h1").getBoundingClientRect().bottom,true);
     equal(element("#streakWord").getBoundingClientRect().right<=flame.getBoundingClientRect().left,true);
     equal(hero.querySelector("summary").offsetHeight>=44,true);
