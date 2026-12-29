@@ -67,7 +67,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@400;500;600;700;800;900&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="styles/base.css?v=20261230003100">
+<link rel="stylesheet" href="styles/base.css?v=20261230004200">
 
 <link rel="stylesheet" href="styles/reading-map.css?v=20261218-full-map">
 </head>
@@ -91,7 +91,7 @@
     </g>
   </svg>
 </div>
-<link rel="stylesheet" href="styles/conference.css?v=20261229235100">
+<link rel="stylesheet" href="styles/conference.css?v=20261230004200">
 
 <link rel="stylesheet" href="styles/flame-animation.css?v=20261217-desktop-all-motion">
 <link rel="stylesheet" href="styles/schedule-interface.css?v=20261229203200">
@@ -183,9 +183,23 @@
   </section>
 
   <section id="friendsCard" class="friends-page" hidden>
-    <div class="friends-tabs" role="group" aria-label="Список пользователей">
+    <div class="friends-tabs" role="group" aria-label="Вместе">
       <button id="friendsTab" type="button" aria-pressed="true">Друзья</button>
-      <button id="friendsAll" type="button" aria-pressed="false">Все пользователи</button>
+      <button id="friendsAll" type="button" aria-pressed="false">Все читатели</button>
+      <button id="friendsGlobe" type="button" aria-haspopup="dialog" aria-label="Глобус читателей">
+        <svg aria-hidden="true" viewBox="0 0 32 32" width="26" height="26">
+          <clipPath id="earthClip"><circle cx="16" cy="16" r="15"/></clipPath>
+          <circle cx="16" cy="16" r="15" fill="#3289d2"/>
+          <g clip-path="url(#earthClip)">
+            <g class="continents" fill="#68d5ac">
+              <path id="earthLand" d="M1 7l9-5 5 4-2 5-6 2 2 4-5-3ZM9 17l8 3-5 9-3-7ZM19 10l5-7 6 3-1 6-4 1 4 5-6 9-2-7-4-3 3-5 4 1-1-3Z"/>
+              <use href="#earthLand" x="32"/>
+            </g>
+          </g>
+          <path fill="none" stroke="#ffffff99" stroke-width="2" stroke-linecap="round" d="M6 13Q7 7 14 5"/>
+        </svg>
+        Глобус
+      </button>
     </div>
     <div class="friends" id="friendsList"></div>
     <div id="friendsDirectory" hidden></div>
@@ -331,11 +345,6 @@
     <circle cx="11" cy="9" r="6" fill="#61b6f2"/>
     <path fill="#2b82c9" d="M1 26a10 10 0 0 1 20 0q0 2-2 2H3q-2 0-2-2"/>
   </svg>
-  <svg data-icon="globe" viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="16" cy="16" r="14" fill="#3289d2"/>
-    <path fill="#61c9b0" d="M3 11Q7 1 18 2l-1 5-5 1-2 4 4 4-2 5-5-3-2-6ZM19 15l4-4 5-1 2 6-4 4-3 7-4-3 1-4-3-2Z"/>
-    <path fill="none" stroke="#ffffff99" stroke-width="2" d="M6 13Q7 7 14 5"/>
-  </svg>
   <svg data-icon="lib" viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round">
     <rect x="3" y="6" width="7" height="22" rx="2" fill="#479fe4"/>
     <rect x="11" y="3" width="7" height="25" rx="2" fill="#f3b551"/>
@@ -428,7 +437,7 @@
 <script src="src/classic-plan.js?v=20261205-ministry-auto-icon"></script>
 <script src="src/dates.js?v=refactor4"></script>
 <script src="src/state-schema.js?v=20261221-book-celebration-cycles"></script>
-<link rel="stylesheet" href="styles/reader-mode.css?v=20261230003100">
+<link rel="stylesheet" href="styles/reader-mode.css?v=20261230004200">
 <script src="src/reader-mode.js?v=20261205-modes2"></script>
 <script src="src/sounds.js?v=20261229131000"></script>
 <script src="src/progress-visual.js?v=20261230001000"></script>
@@ -440,13 +449,13 @@
 <link rel="stylesheet" href="styles/design-system.css?v=20261230003100">
 <script src="src/reading-statistics.js?v=20261205-statistics"></script>
 <script src="src/verse-knowledge.js?v=20261216-compact-verse-knowledge"></script>
-<script src="src/app.js?v=20261230001000"></script>
+<script src="src/app.js?v=20261230004200"></script>
 <script src="src/reading-groups.js?v=20261222-instant-group-undo"></script>
 <script src="globe.js?v=20261229203200"></script>
-<script type="module" src="auth.js?v=20261230003100" onerror="window.finishLoading()"></script>
+<script type="module" src="auth.js?v=20261230004200" onerror="window.finishLoading()"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261230003100";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261230004200";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">

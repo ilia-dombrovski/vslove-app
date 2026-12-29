@@ -264,9 +264,6 @@ body[data-reader-mode="classic"] .botnav .bn.on::after{
 body.globe-open .gmodal{bottom:var(--navh,62px)!important;padding-bottom:10px!important}
 body.globe-open .gmodal .gcard{bottom:10px!important}
 body.globe-open .botnav{z-index:40}
-.bn.bnglobe .bni{animation:bnspin 9s linear infinite}
-@keyframes bnspin{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
-@media (prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) .bn.bnglobe .bni{animation:none}}
 .bnb{position:absolute;top:2px;right:14%;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--flame);color:#fff;font-style:normal;font-size:.68rem;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px var(--surface)}
 .toast{bottom:calc(72px + env(safe-area-inset-bottom,0px))!important}
 .fempty p{margin:0}

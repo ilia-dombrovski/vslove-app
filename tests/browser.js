@@ -388,11 +388,17 @@
 
   await run("Только глобус читателей и город в профиле друга", async () => {
     const globe=window.OgonekGlobe;
-    globe.open({people:[]});
+    const original=window.ogonekOpenGlobe;
+    window.ogonekOpenGlobe=()=>globe.open({people:[]});
     try{
+      element('[data-nav-page="friends"]').click();
+      equal(element(".app>.top .brand h1").textContent,"Вместе");
+      element("#friendsCard #friendsGlobe").click();
+      await Promise.resolve();
+      equal(element('#botNav [aria-current="page"]').dataset.navPage,"friends");
       equal(element('.gmodal[aria-label="Глобус читателей"]').querySelector(".gmodes"),null);
       equal(!!document.querySelector(".gmodal .gchips"),true);
-    }finally{globe.close();}
+    }finally{globe.close();window.ogonekOpenGlobe=original;window.ogSetPage("home");}
     const city=globe.createFriendLocalityLabel();
     document.body.append(city.element);
     try{
@@ -711,7 +717,7 @@
     const icons=()=>[...document.querySelectorAll("#botNav svg[data-icon]")].map(svg=>svg.dataset.icon);
     try{
       window.ogSetPage("home");
-      equal(icons(),["home","friends","globe","lib","gems","plan"]);
+      equal(icons(),["home","friends","lib","gems","plan"]);
       for(const [name,bg] of [["light","rgb(225, 241, 255)"],["dark","rgb(25, 47, 84)"]]){
         root.dataset.theme=name;
         equal(getComputedStyle(element("#botNav")).backgroundColor,bg);
@@ -741,7 +747,7 @@
       await Promise.resolve();
       equal(nav.getAttribute("aria-current"),"page");
       equal(nav.getAttribute("aria-expanded"),"true");
-      equal(element(".bnglobe").classList.contains("on"),false);
+      equal(element('[data-nav-page="friends"]').classList.contains("on"),false);
       const menu=element(".gem-menu-modal");
       const sheet=element(".gem-menu-sheet");
       sheet.scrollTop=100;
@@ -1039,7 +1045,7 @@
       equal(window.OgonekProgressVisual.reduceMotion(),false);
       equal(element("#heroFlame").classList.contains("off"),false);
       equal(getComputedStyle(element("#heroFlame .f2")).animationName,"fl2");
-      equal(getComputedStyle(element(".bnglobe .bni")).animationName,"bnspin");
+      equal(getComputedStyle(element("#friendsGlobe .continents")).animationName,"earth-turn");
       element("#gemNav").click();
       for(const item of document.querySelectorAll("#gemMenuTitle .home-gem-orbit-item"))equal(getComputedStyle(item).animationName,"home-gem-orbit");
       document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));
