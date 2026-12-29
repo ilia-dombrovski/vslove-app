@@ -47,19 +47,23 @@ body[data-page="home"] #app .home-plan.reading-schedule-grid{
 #app .home-plan .passage-heading h3{margin:0;font:700 1.06rem/1.2 var(--body);color:var(--ink)}
 #app .home-plan .xmapbtn{
   flex:0 0 auto;position:relative;display:flex;align-items:center;justify-content:center;
-  gap:3px;min-height:44px;min-width:44px;padding:0 13px;border:0;background:transparent;
-  font:600 .88rem/1.2 var(--body);color:var(--link);box-shadow:none;isolation:isolate
+  gap:7px;min-height:44px;min-width:44px;padding:0 13px;border:0;background:transparent;
+  font:600 .88rem/1.2 var(--body);color:var(--link);box-shadow:none;isolation:isolate;-webkit-tap-highlight-color:transparent
 }
 #app .home-plan .xmapbtn::before{
-  content:"";position:absolute;inset:7px 0;z-index:-1;background:var(--blue);border-radius:9px
+  content:"";position:absolute;inset:7px 0;z-index:-1;background:var(--status-bg,var(--sky));border-radius:9px
 }
 #app .home-plan .xmapbtn i{transform:rotate(-45deg);margin:0 2px 0 3px}
 #app .home-plan .xmapbtn.on{flex-direction:row-reverse;gap:6px}
 #app .home-plan .xmapbtn.on i{transform:rotate(135deg)}
 #app .home-plan:has(.xmapbtn.on) .reading-testament-head{flex-wrap:wrap}
 #app .home-plan:has(.xmapbtn.on) .reading-schedule-title{flex-basis:10rem}
-#app .home-plan .xmapbtn.behind{color:var(--bronze)}
-#app .home-plan .xmapbtn.behind::before{background:light-dark(#ffe5af,#503824)}
+#app .home-plan .xmapbtn:focus:not(:focus-visible){outline:none}
+#app .home-plan .xmapbtn:focus-visible{outline:2px dashed var(--bronze);outline-offset:1px}
+#app .home-plan .xmapbtn.today{--status-bg:var(--blue)}
+#app .home-plan .xmapbtn.behind{color:light-dark(#8b3600,#ffbf81);--status-bg:light-dark(#ffdfbe,#583019)}
+#app .home-plan .xmapbtn.done{color:light-dark(#095839,#80efb5);--status-bg:light-dark(#c3f1d9,#123f37)}
+#app .home-plan .xmapbtn.ahead{color:light-dark(#07554f,#7ce6da);--status-bg:light-dark(#b7ede7,#133c48)}
 #app .home-plan .scroll-page{
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px var(--home-gap);
   width:100%;align-items:stretch
@@ -119,7 +123,7 @@ body[data-reader-mode="classic"] #app .home-plan .passage-tile{
   background:transparent;border-color:var(--line);border-radius:10px
 }
 body[data-reader-mode="classic"] #app .home-plan .passage-tile.current{background:var(--surface)}
-body[data-reader-mode="advanced"] #app .home-plan .xmapbtn:not(.behind){color:var(--navy)}
+body[data-reader-mode="advanced"] #app .home-plan .xmapbtn.today{color:var(--navy)}
 body[data-reader-mode="classic"] #app .home-plan .xmapbtn::before{background:none}
 body[data-reader-mode="classic"] #app .home-plan .xmapbtn{padding-inline:4px}
 body[data-reader-mode="classic"] #app .home-plan .reading-schedule-icon{display:none}
@@ -169,7 +173,7 @@ body[data-page="home"] #loginTop:not(.user){background:var(--blue);color:var(--n
 
 /* The same line check as in «Ритм недели», independent of the text font. */
 .reading-check{display:inline-block;width:1.04em;height:1.04em;flex:none;vertical-align:-.17em}
-#app .passage-done .reading-check,#app .scroll-status .reading-check{margin-left:4px}
+#app .passage-done .reading-check{margin-left:4px}
 #app .home-plan .xjump{grid-column:1/-1}
 #app .passage-tile .ministry-entry{
   display:flex;flex-direction:column;align-items:flex-start;min-width:0;width:100%;

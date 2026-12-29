@@ -138,7 +138,8 @@
       const next=ref();equal(next!==first,true);
       equal(page().querySelector(".tbtn").hasAttribute("aria-disabled"),false);
       equal(page().querySelector(".scroll-tick"),null);
-      equal(!!page().closest(".tcard").querySelector(".scroll-status .reading-check"),true);
+      equal(page().closest(".tcard").querySelector(".scroll-status.done").textContent,"По плану");
+      equal(page().closest(".tcard").querySelector(".scroll-status .reading-check"),null);
 
       mark(1);
       equal(page().classList.contains("reading-page-turn"), true);
@@ -1336,9 +1337,11 @@
     equal(control().getBoundingClientRect().right<button().getBoundingClientRect().left,true);
     equal(element("#testaments .tcard:nth-of-type(2)").querySelector(".reading-undo-btn"),null);
     mark(1);equal(app.getState().nt.read,[0,1]);
-    equal(element("#testaments .scroll-status").textContent,"В запасе 1 день");
+    equal(element("#testaments .scroll-status.ahead").textContent,"Заранее · 1");
     control().click();equal(app.getState().nt.read,[0]);
+    equal(element("#testaments .scroll-status").textContent,"По плану");
     control().click();equal(app.getState().nt.read,[]);
+    equal(element("#testaments .scroll-status").textContent,"Сегодня");
     equal(control(),null);
     equal(button().getBoundingClientRect().left,first.left);
   });
@@ -1376,6 +1379,17 @@
       window.ogRefresh();element("#testaments .xmapbtn").click();
       equal(document.activeElement===document.querySelectorAll("#testaments .scroll-status")[index],true);
       equal(document.querySelector("#testaments .vbtn"),null);
+    }
+  });
+
+  await run("Касание статуса и возврата не переносит рамку фокуса",()=>{
+    const toggle=()=>element("#testaments .xmapbtn");
+    for(const text of ["Вернуться к чтению","Сегодня"]){
+      toggle().dispatchEvent(new PointerEvent("pointerdown",{pointerType:"touch"}));
+      toggle().click();
+      equal(toggle().textContent,text);
+      equal(getComputedStyle(toggle()).outlineStyle,"none");
+      equal(getComputedStyle(toggle()).borderWidth,"0px");
     }
   });
 
@@ -1940,8 +1954,8 @@
     const statuses=()=>[...document.querySelectorAll("#xCards .scroll-status")].map(s=>s.textContent);
     equal(statuses(),["Сегодня","Сегодня"]);
     window.ogPlanMark("test-shared-frame");
-    equal(statuses(),["Сегодня","Сегодня"]);
-    equal(document.querySelectorAll("#xCards .scroll-status .reading-check").length,2);
+    equal(statuses(),["По плану","По плану"]);
+    equal(document.querySelectorAll("#xCards .scroll-status .reading-check").length,0);
     equal(document.querySelector("#xCards .scroll-tick"),null);
     window.ogPlanUndo("test-shared-frame");
     equal(statuses(),["Сегодня","Сегодня"]);
@@ -1955,9 +1969,9 @@
     equal(element("#xCards .scroll-ref .passage-date").textContent.includes("26"),true);
     window.ogPlanMark(id);equal(status(),"Догнать · 1");
     window.ogPlanMarkNext(id);equal(status(),"Сегодня");
-    window.ogPlanMarkNext(id);equal(status(),"Сегодня");equal(!!element("#xCards .scroll-status .reading-check"),true);
-    window.ogPlanMarkNext(id);equal(status(),"В запасе 1 день");
-    window.ogPlanUndo(id);equal(status(),"Сегодня");equal(!!element("#xCards .scroll-status .reading-check"),true);
+    window.ogPlanMarkNext(id);equal(status(),"По плану");
+    window.ogPlanMarkNext(id);equal(status(),"Заранее · 1");
+    window.ogPlanUndo(id);equal(status(),"По плану");
     window.ogPlanUndo(id);equal(status(),"Сегодня");
   });
 

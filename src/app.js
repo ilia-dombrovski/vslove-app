@@ -199,14 +199,12 @@ function readingPosition(S,st,primary,passage){
 }
 function readingStatus(key,position,view,label){
   const {late,ahead,covered}=position;
-  const text=view.finished?"Завершено":late?"Догнать · "+late:
-    ahead?"В запасе "+ahead+" "+daysWord(ahead):"Сегодня";
+  const [text,status]=view.finished?["Завершено","done"]:
+    late?["Догнать · "+late,"behind"]:
+    ahead?["Заранее · "+ahead,"ahead"]:
+    covered!==null?["По плану","done"]:["Сегодня","today"];
   const button=xmapBtn(key,text,label);
-  if(covered!==null&&!view.finished&&!late&&!ahead){
-    button.firstChild.append(readingCheck());
-    button.setAttribute("aria-label","Сегодня прочитано — "+label+". Открыть расписание");
-  }
-  button.classList.add("scroll-status",late?"behind":ahead?"ahead":"today");
+  button.classList.add("scroll-status",status);
   return button;
 }
 function renderReadingSchedule(grid,S,primary){
@@ -2934,13 +2932,18 @@ function xmapBtn(id,text,label){
   b.type="button";b.setAttribute("aria-expanded",String(open));
   b.setAttribute("aria-label",text+" — "+label+(open?"":". Открыть расписание"));
   b.append(el("span",null,text),el("i"));
-  b.addEventListener("click",()=>{
+  // Touch handlers can dispatch a synthetic click with detail=0, just like Enter.
+  let pointer=false;
+  b.addEventListener("pointerdown",()=>{pointer=true});
+  b.addEventListener("keydown",()=>{pointer=false});
+  b.addEventListener("click",event=>{
     const grid=b.closest(".home-plan");
     const previous=xmapOpen.get(id)??0;
     xmapToggle(id,[...grid.querySelectorAll(".xmapbtn")].indexOf(b));
     const updated=[...document.querySelectorAll(".home-plan")].find(g=>g.dataset.mapKey===id);
     const target=updated?.querySelectorAll(".xmapbtn")[previous];
-    target?.focus({preventScroll:true});
+    // Only keyboard and assistive activation need focus on the replacement button.
+    if(!pointer&&event.detail===0)target?.focus({preventScroll:true});
     target?.scrollIntoView({block:"nearest"});
   });
   return b;
