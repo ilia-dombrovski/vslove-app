@@ -238,7 +238,7 @@
 .usermenu .umitem.locality-menu-new{background:rgba(232,166,90,.12);color:var(--text,#eef0fa);border:1px solid rgba(232,166,90,.6);border-radius:10px}
 
 .gmodal .gsearch{display:flex;gap:8px}
-.gmodal input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#eef0fa;font:inherit}
+.reader-globe input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#eef0fa;font:inherit}
 .gmodal .gbtn{padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#eef0fa;font:inherit;font-size:.9rem;font-weight:600;cursor:pointer;white-space:nowrap}
 .gmodal .gbtn.main{background:#ff8a1f;border-color:#ff8a1f;color:#1c0d00}
 .gmodal .gbtn[disabled]{opacity:.6;cursor:default}

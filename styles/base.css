@@ -1578,7 +1578,17 @@ body.treasures-open .gmodal.gem-menu-modal{padding-bottom:0!important}
 .knowledge-answer-number{font-size:.75rem;font-weight:700;opacity:.7;margin-bottom:6px}
 .knowledge-answer-prompt{font-size:.94rem;line-height:1.55;margin-bottom:10px;white-space:normal;overflow-wrap:anywhere}
 .knowledge-answer-input{box-sizing:border-box;width:100%;min-height:44px;border:1px solid var(--ice);border-radius:10px;padding:10px 12px;font:inherit;background:var(--bg);color:var(--ink)}
-.knowledge-answer-input:focus{outline:2px solid var(--ice);outline-offset:1px}
+.knowledge-answer-card .knowledge-answer-input{
+  color:var(--ink);-webkit-text-fill-color:currentColor;caret-color:var(--link);
+  background:var(--surface);font-size:max(16px,1rem);font-weight:600;
+}
+.knowledge-answer-card .knowledge-answer-input:not(.knowledge-answer-right,.knowledge-answer-wrong):enabled{
+  border:2px solid color-mix(in srgb,var(--link) 72%,var(--ink));
+}
+.knowledge-answer-card .knowledge-answer-input::placeholder{
+  color:var(--muted);-webkit-text-fill-color:currentColor;opacity:1;font-weight:400;
+}
+.knowledge-answer-card .knowledge-answer-input:focus{outline:2px solid var(--link);outline-offset:2px}
 .knowledge-answer-input.knowledge-answer-wrong{border-color:#d64545}
 .knowledge-answer-input.knowledge-answer-right{border-color:var(--ok)}
 .knowledge-answer-result{font-size:.85rem;margin:0}
