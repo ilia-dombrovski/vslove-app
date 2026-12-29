@@ -3144,28 +3144,29 @@ function mainFlameProgress(){
   const S=row.primary?SCHED:xS(row.id);
   if(!S||S.ms)return empty;
   const progress=row.primary?state:(state.plans||{})[row.id]||{};
-  let done=0,actual=false,total=0;const missing=[];
-  const p=Array.isArray(S.dates)?S.dates.indexOf(t):dayNo(t)-dayNo(S.start);
+  // The hero flame tracks today's actual readings, regardless of the passage date.
+  let done=0,total=0;const missing=[];
   for(const k of S.keys){
     const track=progress[k]||{},read=new Set(track.read||[]);
-    actual=actual||(track.log||[]).some(l=>l.d===t&&read.has(l.p)&&dayParts(S.plan[l.p],k).length);
-    if(p<0||p>=S.plan.length||!dayParts(S.plan[p],k).length)continue;
+    const todayRead=(track.log||[]).some(l=>l.d===t&&read.has(l.p)&&S.plan[l.p]&&dayParts(S.plan[l.p],k).length);
+    if(!todayRead&&!S.plan.some((day,i)=>!read.has(i)&&dayParts(day,k).length))continue;
     total++;
-    if(read.has(p))done++;
+    if(todayRead)done++;
     else missing.push(S.labels[k]||S.short[k]||"Отрывок");
   }
-  return {id:row.id,level:total&&done===total?2:done||actual?1:0,done,total,missing,name:S.name};
+  const level=done===0?0:done===total?2:1;
+  return {id:row.id,level,done,total,missing,name:S.name};
 }
 function renderMainFlame(){
   const p=mainFlameProgress(),flame=$("heroFlame"),sub=$("heroSub");
   flame.classList.toggle("off",p.level===0);
   flame.classList.toggle("half",p.level===1);
   sub.textContent=p.level===1&&p.missing.length
-    ?"Чтобы пламя разгорелось, прочитайте оставшиеся отрывки главного расписания: "+p.missing.join(", ")+"."
+    ?"Чтобы пламя разгорелось, прочитайте сегодня ещё один отрывок. Остался "+p.missing.join(", ")+"."
     :"";
 }
 function isMainFlamePlan(id){return mainFlameProgress().id===id}
-function mainFlameLevel(){return !streakGap()?.ok&&mainFlameProgress().level===2?2:0}
+function mainFlameLevel(){return mainFlameProgress().level===2?2:0}
 function chooseMainSchedule(id){
   if(isGroupSchedule(id))return;
   cancelReadingSparks();
@@ -4977,7 +4978,7 @@ function renderRepair(){
   if(!box){box=el("div","srepair");box.id="streakRepair";hero.append(box)}
   const g=streakGap(),hf=$("heroFlame");
   const recovering=!!(g&&g.ok),num=$("streak"),word=$("streakWord");
-  if(hf){hf.classList.toggle("smolder",recovering);if(recovering)hf.classList.remove("off","half")} // огонёк тлеет, пока пропуск можно наверстать
+  if(hf)hf.classList.toggle("smolder",!!g?.ok&&hf.classList.contains("off"));
   num.closest(".streakline").classList.toggle("streak-recovering",recovering);
   const current=streak();num.textContent=current;word.textContent=plural(current,"день подряд","дня подряд","дней подряд");
   const fmt=d=>parse(d).toLocaleDateString("ru-RU",{day:"numeric",month:"long"});
