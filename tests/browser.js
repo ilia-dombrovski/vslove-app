@@ -740,6 +740,14 @@
       const stageTiles=()=>[...document.querySelectorAll(".knowledge-stage-tile")];
       equal(stageTiles()[1].querySelector(".knowledge-stage-amount").textContent,"5");
       stageTiles()[1].click();
+    function checkAnswerContrast(){
+      const field=element(".knowledge-answer-input"),style=getComputedStyle(field);
+      equal(style.borderTopWidth,"2px");
+      equal(style.color===style.backgroundColor,false);
+      equal(style.color,getComputedStyle(element(".knowledge-answer-prompt")).color);
+      equal(style.webkitTextFillColor,style.color);
+    }
+    checkAnswerContrast();
       const stage2=app.getState().verseKnowledge.progress.verses;
       equal(stage2.length,5);
       const cards=[...document.querySelectorAll(".knowledge-answer-card")];
@@ -750,6 +758,7 @@
       equal(app.getState().verseKnowledge.mastered.length,0);
       element(".gem-knowledge-sheet .btn-main").click();
       const stage3=app.getState().verseKnowledge.progress.verses;
+      checkAnswerContrast();
       equal(stage3.length,5);
       [...document.querySelectorAll(".knowledge-answer-input")].forEach((input,i)=>{input.value=stage3[i].text});
       element(".knowledge-answer-form .btn-main").click();
