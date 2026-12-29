@@ -522,6 +522,8 @@
       equal(child.getComputedStyle(login).boxShadow,"none");
       equal(child.document.querySelector("#ptrDot,#ntDot,#ptrTip,#ntTip"),null);
       equal(login.matches(".ptr,.locality-new"),false);
+      equal(child.getComputedStyle(login).backgroundColor,"rgba(0, 0, 0, 0)");
+      equal(child.getComputedStyle(login).width,"44px");
       equal(login.textContent,"");
       equal(login.getAttribute("aria-label"),"Меню профиля");
       equal(login.querySelectorAll(".um-bars i").length,3);
@@ -533,12 +535,14 @@
       login.click();
       equal(login.getAttribute("aria-expanded"),"true");
       equal(child.document.querySelector(".usermenu").open,true);
+      equal(child.getComputedStyle(login).opacity,"0");
       equal(child.document.querySelectorAll(".um-book text").length,0);
       equal(!!child.document.querySelector(".umwho .um-book path"),true);
       equal(child.document.querySelector(".umwho small").textContent,"Открыть профиль");
       child.document.querySelector(".um-close").click();
       await waitFor(()=>!child.document.querySelector(".usermenu"));
       equal(login.getAttribute("aria-expanded"),"false");
+      equal(child.getComputedStyle(login).opacity,"1");
       login.click();
       equal(child.document.querySelector(".umwho strong").textContent,"Анна Читатель");
       equal(child.document.querySelector(".usermenu .umitem.ptr"),null);

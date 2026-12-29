@@ -360,7 +360,7 @@ textarea{width:100%;min-height:90px;font:inherit;padding:12px;border:1px solid v
 .myids b{font-size:.8rem;letter-spacing:0}
 .myids code{font-size:.72rem;user-select:all}
 .loginTop{flex:none;padding:7px 14px;border-radius:999px;font-weight:700;font-size:.9rem;background:var(--xp);color:#fff}
-.loginTop.user{background:var(--bg);color:var(--ink);border:1px solid var(--line);max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.loginTop.user{background:transparent;color:var(--ink);border:0}
 .top{flex-wrap:wrap}
 @media (max-width:440px){.top .xptext{display:none}.top .xpbar{width:56px}.top{gap:8px}.gemtop{padding:4px 8px}}
 @media (max-width:400px){.top .xpbar{display:none}}
@@ -752,7 +752,10 @@ textarea{width:100%;min-height:90px;font:inherit;padding:12px;border:1px solid v
 textarea.aboutok{animation:aboutglow 1s ease}
 @keyframes aboutglow{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 60%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
 @media (prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) .aboutsave.saved,:root:not([data-desktop-motion]) textarea.aboutok{animation:none}}
-.loginTop.user,.um-close{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%}
+.loginTop.user,.um-close{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;-webkit-tap-highlight-color:transparent}
+/* The dialog draws the only visible set of bars until the return animation ends. */
+#loginTop.user[aria-expanded="true"]{opacity:0}
+#loginTop.user.pointer-menu:focus,.usermenu.pointer-menu .um-close:focus{outline:none}
 .um-bars{display:grid;place-items:center;width:22px;height:22px}
 .um-bars i{grid-area:1/1;width:100%;height:2px;border-radius:2px;background:currentColor}
 .um-bars i:first-child{transform:translateY(-6px)}
@@ -776,9 +779,10 @@ dialog.usermenu{
 .is-open .um-panel{transform:none;box-shadow:0 10px 36px #00102c33}
 .um-close{
   position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:max(24px,env(safe-area-inset-right,0px));
-  z-index:1;background:#ffffff19;color:white
+  z-index:1;background:transparent;color:var(--trigger-color,white);
+  transform:translate(var(--trigger-x,0px),var(--trigger-y,0px))
 }
-.is-open .um-close{background:#fbd48a;color:#153761}
+.is-open .um-close{transform:none;background:#fbd48a;color:#153761}
 .is-open .um-bars i:first-child{transform:rotate(45deg)}
 .is-open .um-bars i:nth-child(2){transform:scaleX(0);opacity:0}
 .is-open .um-bars i:last-child{transform:rotate(-45deg)}
@@ -815,7 +819,8 @@ dialog.usermenu{
   .umwho small{font-size:.76rem}
 }
 @media(prefers-reduced-motion:no-preference){
-  .usermenu,.um-close{transition:background-color .32s,color .3s}
+  .usermenu{transition:background-color .32s}
+  .um-ready .um-close{transition:background-color .32s,color .3s,transform .4s cubic-bezier(.23,.94,.24,1)}
   .um-close i{transition:transform .35s cubic-bezier(.5,0,.2,1),opacity .2s}
   .um-panel{transition:transform .4s cubic-bezier(.23,.94,.24,1)}
   .um-group{opacity:0;transform:translateX(20px);transition:transform .28s,opacity .28s}

@@ -151,7 +151,6 @@ body :is(.cheerbtn,.friend .friend-cheer-small):disabled {border-color:transpare
 body :is(.pnew,.ntadd,.slmkmain,.pact,.pedit,.pdel):where(:not(.on,.armed,.ptr,[data-armed])) {border-width:1px;border-color:transparent;background-color:var(--ui-accent-fill)}
 body :is(.pdel,.sdel,.rg-delete) {color:#e5484d}
 body .chev {border-color:transparent;background-color:var(--bg)}
-#loginTop.user {border-width:1px;border-radius:999px}
 
 /* Groups, paths and progress: the existing color/type, badges and textual
    status remain; neutral containers no longer compete with them. */

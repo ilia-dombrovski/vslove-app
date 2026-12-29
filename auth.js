@@ -140,6 +140,12 @@ async function main() {
     finishAuthStartup();
     if (auth.currentUser) O().toast("Не удалось загрузить прогресс. Проверьте интернет.");
   };
+  // A modal can restore :focus-visible to the trigger even after a tap.
+  const pointerMenu = () => top.classList.add("pointer-menu");
+  const keyboardMenu = () => top.classList.remove("pointer-menu");
+  top.addEventListener("pointerdown", pointerMenu);
+  top.addEventListener("keydown", keyboardMenu);
+  top.addEventListener("blur", keyboardMenu);
   top.addEventListener("click", () => {
     if (!sessionResolved) { location.reload(); return; }
     if (auth.currentUser) openAccount();
@@ -2152,6 +2158,7 @@ async function main() {
   function closeUserMenu() {
     const menu = document.querySelector(".usermenu");
     if (!menu) return;
+    top.classList.toggle("pointer-menu", menu.classList.contains("pointer-menu"));
     menu.close();
     menu.remove();
     top.setAttribute("aria-expanded", "false");
@@ -2164,13 +2171,25 @@ async function main() {
     menu.append(close, panel);
     document.body.append(menu);
     top.setAttribute("aria-expanded", "true");
+    menu.classList.toggle("pointer-menu", top.classList.contains("pointer-menu"));
+    menu.addEventListener("pointerdown", () => menu.classList.add("pointer-menu"));
+    menu.addEventListener("keydown", () => menu.classList.remove("pointer-menu"));
     menu.showModal();
-    // Start the slide only after the closed panel has a layout.
-    panel.getBoundingClientRect();
-    menu.classList.add("is-open");
+
+    // On wide screens the opener sits in the reading column, not at the viewport edge.
+    function alignTrigger() {
+      const r = top.getBoundingClientRect();
+      close.style.setProperty("--trigger-x", (r.left - close.offsetLeft) + "px");
+      close.style.setProperty("--trigger-y", (r.top - close.offsetTop) + "px");
+      close.style.setProperty("--trigger-color", getComputedStyle(top).color);
+    }
+    alignTrigger();
+    close.getBoundingClientRect();
+    menu.classList.add("is-open", "um-ready");
 
     function dismiss() {
       if (menu.inert) return;
+      alignTrigger();
       menu.classList.remove("is-open");
       menu.inert = true;
       const finish = () => { if (menu.isConnected) closeUserMenu(); };
