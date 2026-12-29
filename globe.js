@@ -243,7 +243,7 @@
 
 .gmodal .gline[hidden]{display:none}
 .gmodal .gsearch{display:flex;gap:8px}
-.gmodal input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#eef0fa;font:inherit}
+.reader-globe input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#eef0fa;font:inherit}
 .gmodal .gbtn{padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#eef0fa;font:inherit;font-size:.9rem;font-weight:600;cursor:pointer;white-space:nowrap}
 .gmodal .gbtn.main{background:#ff8a1f;border-color:#ff8a1f;color:#1c0d00}
 .gmodal .gbtn[disabled]{opacity:.6;cursor:default}
@@ -825,7 +825,7 @@ body.globe-open .toast{z-index:45}
     addCss(); build(); close();
     opts = o || {}; people = expand(opts.people); filt = "all"; newIdx = -1;
     globeMode="readers"; localityState={loading:true}; selectedCity=null; localityHits=[]; savedReaderView=null;
-    root = el("div", "gmodal"); root.setAttribute("role", "dialog"); root.setAttribute("aria-label", "Глобус читателей");
+    root = el("div", "gmodal reader-globe"); root.setAttribute("role", "dialog"); root.setAttribute("aria-label", "Глобус читателей");
     const topb = el("div", "gtop"); topb.append(el("h2", null, "Глобус"));
 
     const chips = el("div", "gchips");
