@@ -82,6 +82,31 @@
   // The main suite runs with reduced motion. Exercise the real CSS animation
   // separately so a removed first-page turn cannot silently pass in CI.
   if (new URLSearchParams(location.search).has("motion")) {
+    await run("На заставке после каждого золотого листа есть пауза перед отметкой", () => {
+      const logo = element(".loading-logo"), leaf = element(".loading-leaf");
+      const squares = [...logo.querySelectorAll("g rect")];
+      const animations = logo.getAnimations({subtree:true});
+      const turn = leaf.getAnimations()[0].effect.getTiming().duration;
+      const sample = ms => {
+        for (const animation of animations) animation.currentTime = ms;
+        return squares.map(s=>getComputedStyle(s).fillOpacity).join("");
+      };
+      equal(getComputedStyle(leaf).fill, "rgb(248, 185, 87)");
+      equal(turn >= 1200, true);
+      for (const [i, square] of squares.entries()) {
+        equal(getComputedStyle(square).fill, getComputedStyle(leaf).fill);
+        equal(square.getAnimations()[0].effect.getTiming().duration, 3*turn);
+        const start = i*turn;
+        sample(start + turn*.2);
+        equal(getComputedStyle(leaf).opacity, "1");
+        equal(sample(start + turn*.61), ["000","100","110"][i]);
+        equal(getComputedStyle(leaf).opacity, "0");
+        equal(sample(start + turn*.78), ["000","100","110"][i]);
+        equal(sample(start + turn*.82), ["100","110","111"][i]);
+      }
+      equal(sample(3*turn + 10), "000");
+    }, false);
+
     await run("Первая отметка прокручивает один свиток и сохраняет второй", async () => {
       equal(window.OgonekProgressVisual.reduceMotion(), false);
       const page = () => element("#testaments .tcard:first-of-type .reading-book-page");
@@ -229,11 +254,6 @@
       equal(getComputedStyle(leaf).animationName,"none");
       equal(getComputedStyle(leaf).opacity,"0");
       equal(squares.map(s=>getComputedStyle(s).fillOpacity).join(""),"110");
-    } else {
-      const turn = leaf.getAnimations()[0].effect.getTiming().duration;
-      for (const square of squares) {
-        equal(square.getAnimations()[0].effect.getTiming().duration,3*turn);
-      }
     }
     equal(getComputedStyle(element(".auth-loading"),"::before").content,"none");
   });
