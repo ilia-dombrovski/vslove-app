@@ -2085,11 +2085,8 @@
     const extraMark=(id,index)=>{const b=element('[data-schedule-id="'+id+'"] .tcard:nth-of-type('+index+') .tbtn');b.click();b.click()};
     equal(flame(),"off");
     equal(glow().includes("drop-shadow"),true);
-    const neutralCore=document.createElement("span");
-    neutralCore.style.color="var(--line)";
-    document.body.append(neutralCore);
-    equal(core(),getComputedStyle(neutralCore).color);
-    neutralCore.remove();
+    equal(core(),"rgb(225, 244, 255)");
+    equal(getComputedStyle(element("#heroFlame .f1")).fill,"rgb(137, 189, 255)");
     window.ogPlanMark(single);
     equal(flame(),"off");
     equal(app.summary().heroFlameDay,app.today());
