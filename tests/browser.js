@@ -1450,24 +1450,27 @@
     equal(app.summary().streak, 2);
   });
 
-  await run("Главное пламя учитывает прочитанные заранее отрывки за точную дату",()=>{
+  await run("Пламя учитывает отставание и чтение вперёд по дате отметки",()=>{
     window.testDay=29;
-    const yesterday="2026-09-28",ahead={read:[0,1],log:[{p:0,d:yesterday},{p:1,d:yesterday}]},normal={read:[0],log:[{p:0,d:yesterday}]};
-    const flame=()=>{const f=element("#heroFlame");return f.classList.contains("off")?0:f.classList.contains("half")?1:2};
-    const initial={...app.fresh(),planChosen:true,nt:ahead,ot:normal};
-    app.setState(initial);equal(flame(),1);
-    app.setState({...initial,nt:ahead,ot:ahead});equal(flame(),2);equal(app.summary().heroFlameDay,"");
-    window.testDay=30;app.setState({...initial,nt:ahead,ot:ahead});equal(flame(),0);
-    window.testDay=29;const wrong={read:[0,2],log:[{p:0,d:yesterday},{p:2,d:yesterday}]};
-    app.setState({...initial,nt:wrong,ot:ahead});equal(flame(),1);
+    const t=app.today(),y="2026-09-28",nt={read:[0,1,2],log:[{p:0,d:y},{p:1,d:y},{p:2,d:t}]};
+    const initial={...app.fresh(),planChosen:true,nt,ot:{read:[],log:[]}};
+    app.setState(initial);
+    equal(element("#heroFlame").classList.contains("half"),true);
+    equal(element("#heroSub").textContent.includes("Ветхий Завет"),true);
+    const streak=app.summary().streak;
+    app.setState({...initial,ot:{read:[0],log:[{p:0,d:t}]}});
+    for(const c of ["off","half","smolder"])equal(element("#heroFlame").classList.contains(c),false);
+    equal(element("#heroSub").textContent,"");
+    equal(app.summary().streak,streak);
+    app.setState({...initial,nt:{read:[0,1],log:nt.log.slice(0,2)}});
+    equal(element("#heroFlame").classList.contains("off"),true);
   });
-
   await run("Восстановление по одному Завету за пропущенный день",()=>{
     window.testDay=30;
     const t=app.today(),old="2026-09-28",base={read:[0,2],log:[{p:0,d:old},{p:2,d:t}]};
     app.setState({...app.fresh(),planChosen:true,nt:base,ot:base});
     equal(app.summary().streak,1);
-    equal(element("#heroFlame").classList.contains("smolder"),true);
+    equal(element("#heroFlame").classList.contains("smolder"),false);
     equal(element("#streakRepair").textContent.includes("0 из 1"),true);
     const st=app.getState();st.nt.read.push(1);st.nt.log.push({p:1,d:t});app.setState(st);
     equal(app.summary().streak,3);
