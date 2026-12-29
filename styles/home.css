@@ -1,13 +1,13 @@
 /* Reading home only. Keep the system and manual theme choices in sync. */
 :root:has(body[data-page="home"]){
   color-scheme:light;
-  --bg:light-dark(#e0effb,var(--navy));
+  --bg:light-dark(#d6eafa,var(--navy));
   --ink:light-dark(#10294d,#eef0fa);
   --link:light-dark(#115989,#93d4ff);
-  --current-paper:light-dark(#f7fbff,var(--surface));
+  --current-paper:light-dark(#e4f3ff,var(--surface));
   --muted:light-dark(#415d77,#bacfe8);
-  --line:light-dark(#aacde9,#3b527a);
-  --sky:light-dark(#c8e3f8,#233e66);
+  --line:light-dark(#8cbce2,#3b527a);
+  --sky:light-dark(#bcdef8,#233e66);
   --bronze:light-dark(#814b05,var(--gold));
   --s-nt:light-dark(var(--blue),#87cbf7);
   --s-ot:light-dark(#ac640b,var(--gold));
