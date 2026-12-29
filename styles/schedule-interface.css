@@ -490,3 +490,12 @@ body[data-page="home"] .app>.top .loginTop{min-width:0;max-width:min(9em,33vw)}
 .bkcel.bk-static .bkrays{opacity:.6}
 .bkcel.bk-static .bklight{opacity:1}
 body:has(.bkcel) .sparks{z-index:9100}
+
+/* Keep both schedule choices visibly tappable before selection. */
+.plans .psheet > button.wopt:is(.bib,.msb){
+  border:1px solid var(--link);
+  background:color-mix(in srgb,var(--link) 6%,var(--surface));
+}
+.plans .psheet > button.wopt:is(.bib,.msb):is(:active,:focus-visible){
+  background:color-mix(in srgb,var(--link) 16%,var(--surface));
+}

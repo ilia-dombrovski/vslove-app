@@ -1462,6 +1462,19 @@
     equal(app.summary().streak, 2);
   });
 
+  await run("Оба варианта добавления расписания имеют видимую рамку",()=>{
+    window.ogSetPage("plan");
+    element("#schedList .sladd-action").click();
+    for(const cls of ["bib","msb"]){
+      const style=getComputedStyle(element(".plans .wopt."+cls));
+      equal(style.borderTopStyle,"solid");
+      equal(parseFloat(style.borderTopWidth)>=1,true);
+      equal(style.borderTopColor!=="rgba(0, 0, 0, 0)",true);
+    }
+    element(".plans .fclose").click();
+    window.ogSetPage("home");
+  });
+
   await run("Пламя учитывает отставание и чтение вперёд по дате отметки",()=>{
     window.testDay=29;
     const t=app.today(),y="2026-09-28",nt={read:[0,1,2],log:[{p:0,d:y},{p:1,d:y},{p:2,d:t}]};
