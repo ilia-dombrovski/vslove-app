@@ -522,17 +522,24 @@
       equal(child.getComputedStyle(login).boxShadow,"none");
       equal(child.document.querySelector("#ptrDot,#ntDot,#ptrTip,#ntTip"),null);
       equal(login.matches(".ptr,.locality-new"),false);
-      const menuIcon=child.getComputedStyle(login,"::after");
-      equal(menuIcon.width,"18px");
-      equal(menuIcon.transform,"none");
-      equal(login.getAttribute("aria-haspopup"),"menu");
+      equal(login.textContent,"");
+      equal(login.getAttribute("aria-label"),"Меню профиля");
+      equal(login.querySelectorAll(".um-bars i").length,3);
+      equal(login.getAttribute("aria-haspopup"),"dialog");
       const gems=child.document.getElementById("gemChip").getBoundingClientRect();
       equal(gems.top>=login.getBoundingClientRect().bottom,true);
       equal(Math.abs(gems.right-login.getBoundingClientRect().right)<1,true);
       // Check the actual signed-in profile, not just an isolated input.
       login.click();
       equal(login.getAttribute("aria-expanded"),"true");
-      equal(child.document.querySelector(".umwho small").textContent,"Вы вошли как");
+      equal(child.document.querySelector(".usermenu").open,true);
+      equal(child.document.querySelectorAll(".um-book text").length,0);
+      equal(!!child.document.querySelector(".umwho .um-book path"),true);
+      equal(child.document.querySelector(".umwho small").textContent,"Открыть профиль");
+      child.document.querySelector(".um-close").click();
+      await waitFor(()=>!child.document.querySelector(".usermenu"));
+      equal(login.getAttribute("aria-expanded"),"false");
+      login.click();
       equal(child.document.querySelector(".umwho strong").textContent,"Анна Читатель");
       equal(child.document.querySelector(".usermenu .umitem.ptr"),null);
       const themeItem=child.document.querySelector(".usermenu .theme-menu");
@@ -541,8 +548,7 @@
       equal(themeItem.getAttribute("aria-checked"),String(!wasDark));
       equal(child.document.documentElement.dataset.theme,wasDark?"light":"dark");
       themeItem.click();
-      const profileItem = [...child.document.querySelectorAll(".usermenu .umitem")].find(b => b.querySelector(".umt")?.textContent === "Профиль");
-      if (!profileItem) throw Error("Нет пункта Профиль");
+      const profileItem=child.document.querySelector(".usermenu button.umwho");
       profileItem.click();
       await waitFor(() => child.document.querySelector(".profile-view"));
       const profile = child.document.querySelector(".profile-view");
@@ -562,7 +568,7 @@
       input.value = "  Анна   Новая  "; save.click();
       await waitFor(() => editor.hidden);
       equal(name.textContent, "Анна Новая");
-      equal(child.document.getElementById("loginTop").textContent, "Меню");
+      equal(child.document.getElementById("loginTop").getAttribute("aria-label"), "Меню профиля");
       const written = child.startupFirebase.writes.find(w => w.ref === "profiles/startup-reader" && w.data.nick);
       equal(written?.data, {nick:"Анна Новая", name:"Анна Новая", nameSet:true});
       name.click(); input.value = "Не сохранять"; cancel.click();

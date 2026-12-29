@@ -67,7 +67,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@400;500;600;700;800;900&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="styles/base.css?v=20261229235100">
+<link rel="stylesheet" href="styles/base.css?v=20261230003100">
 
 <link rel="stylesheet" href="styles/reading-map.css?v=20261218-full-map">
 </head>
@@ -297,6 +297,25 @@
   </div>
 </div>
 
+<template id="menuBook">
+<svg class="um-book" viewBox="0 0 180 150" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<g transform="translate(10 5) rotate(-12 105 85) scale(.86)">
+  <path fill="#10131b" d="M1 34Q1 27 9 26Q103 15 180 56Q227 28 270 26V199H0Z"/>
+  <path fill="#c59e63" d="M15 31L34 9L179 43L238 19V188H15Z"/>
+  <path fill="#e1c798" d="M21 25L34 9L179 43L238 19V188H21Z"/>
+  <path fill="#f3deb1" d="M27 18L34 9L179 43L238 19V188H27Z"/>
+  <path fill="#fff1d2" d="M34 9C78 8 147 3 179 37V188C147 159 78 157 34 163Z"/>
+  <path fill="#e5cfa5" d="M181 37Q211 7 278 9V163Q211 157 181 188Z"/>
+  <g stroke-linecap="round" fill="none">
+    <path stroke="#93856c" stroke-width="4" d="M81 24Q105 23 126 27"/>
+    <path stroke="#c8b38f" stroke-width="1.7" d="M47 34Q129 29 166 53M47 116Q129 111 166 135"/>
+    <path stroke="#b09e7d" stroke-width="3.1" d="M47 47h13M47 54h9M47 76h13M47 83h7M47 96h11"/>
+    <path stroke="#918675" stroke-width="4.3" d="M74 46Q132 45 165 65M74 56Q132 55 165 75M74 66Q109 65 130 72M74 81Q132 80 165 100M74 91Q132 90 165 110M74 101Q112 100 142 110"/>
+    <path stroke="#ac9d83" stroke-width="3.2" d="M47 128Q129 123 166 147M47 136Q129 131 166 155M47 144Q86 141 116 146"/>
+    <path stroke="#b29b74" stroke-width="4" d="M193 65q28-17 63-17M193 75q28-17 63-17M193 85q28-17 63-17M193 100q28-17 63-17M193 110q28-17 63-17"/>
+  </g>
+</g></svg>
+</template>
 <template id="navIcons">
   <svg data-icon="home" viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round">
     <path fill="#3286cc" d="M5 14 16 4l11 10v12q0 3-3 3H8q-3 0-3-3Z"/>
@@ -409,7 +428,7 @@
 <script src="src/classic-plan.js?v=20261205-ministry-auto-icon"></script>
 <script src="src/dates.js?v=refactor4"></script>
 <script src="src/state-schema.js?v=20261221-book-celebration-cycles"></script>
-<link rel="stylesheet" href="styles/reader-mode.css?v=20261229074839">
+<link rel="stylesheet" href="styles/reader-mode.css?v=20261230003100">
 <script src="src/reader-mode.js?v=20261205-modes2"></script>
 <script src="src/sounds.js?v=20261229131000"></script>
 <script src="src/progress-visual.js?v=20261230001000"></script>
@@ -418,16 +437,16 @@
 <script src="src/reading-progress.js?v=20261228231500"></script>
 <script src="src/important-verses.js?v=20261214-complete-1185"></script>
 <link rel="stylesheet" href="styles/reading-statistics.css?v=20261222-bible-cycle">
-<link rel="stylesheet" href="styles/design-system.css?v=20261229235100">
+<link rel="stylesheet" href="styles/design-system.css?v=20261230003100">
 <script src="src/reading-statistics.js?v=20261205-statistics"></script>
 <script src="src/verse-knowledge.js?v=20261216-compact-verse-knowledge"></script>
 <script src="src/app.js?v=20261230001000"></script>
 <script src="src/reading-groups.js?v=20261222-instant-group-undo"></script>
 <script src="globe.js?v=20261229203200"></script>
-<script type="module" src="auth.js?v=20261229210800" onerror="window.finishLoading()"></script>
+<script type="module" src="auth.js?v=20261230003100" onerror="window.finishLoading()"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261230001000";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261230003100";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
@@ -552,6 +571,6 @@ body[data-page="home"]{--reading-gain:#56ff94}
   body[data-page="home"] .scroll-mark-actions>.tbtn.armed{animation:armpulse 1s ease-in-out infinite}
 }
 </style>
-<link rel="stylesheet" href="styles/home.css?v=20261230001000">
+<link rel="stylesheet" href="styles/home.css?v=20261230003100">
 </body>
 </html>
