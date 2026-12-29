@@ -41,7 +41,26 @@ function passageSegments(x){return x.segments||[x]}
 function refStr(x){return passageSegments(x).filter(y=>y.book&&y.ref).map(y=>y.book+" "+y.ref).join("; ")}
 function passageRefs(x){return passageSegments(x).filter(y=>y.book&&y.ref).map(y=>el("a","reading-segment-link",refStr(y))).map((a,i)=>{a.href=chapterUrl(passageSegments(x)[i]);a.target="_blank";a.rel="noopener";return a})}
 function readingLeaf(x,cls){const a=el(x.segments?"div":"a",cls);if(!x.segments){a.href=chapterUrl(x);a.target="_blank";a.rel="noopener"}else a.classList.add("reading-multi-leaf");return a}
-function leafRefs(x){return x.segments?passageRefs(x):[el("span","name",refStr(x))]}
+function passageDate(date){
+  const now=today();
+  return date===now?"Сегодня":date===add(now,1)?"Завтра":ruFmt(date,1);
+}
+function passageArrow(){
+  const icon=sv("svg",{viewBox:"0 0 24 24",class:"passage-arrow","aria-hidden":"true",fill:"none",stroke:"currentColor","stroke-width":2.4,"stroke-linecap":"round","stroke-linejoin":"round"});
+  icon.append(sv("path",{d:"M5 19 19 5M6 5h13v13"}));
+  return icon;
+}
+function leafRefs(item,read){
+  return passageSegments(item).map(x=>{
+    const ref=item.segments?readingLeaf(x,"reading-segment-link"):el("span","name");
+    const gospel={"Мф.":"Матфея","Мк.":"Марка","Лк.":"Луки","Ин.":"Иоанна"};
+    const full=gospel[x.book]||FULL[x.book]||x.book;
+    const book=el("span","passage-book",full.length>10?x.book:full);
+    if(!read)book.append(passageArrow());
+    ref.append(book," ",el("span","passage-range",x.ref.replaceAll("—","–")));
+    return ref;
+  });
+}
 function chapterUrl(x){ // открывает с первого стиха отрывка: /matt/1/3
   if(x.url)return x.url; // книга служения — страница на ministrybooks.online
   const m=/^(\d+)(?::(\d+))?/.exec(x.ref)||[], ch=m[1]||1, v=m[2]||1;
@@ -248,33 +267,32 @@ function renderReadingSchedule(grid,S,primary){
     const hasRead=previous!==null&&!view.finished;
     const skipped=new Set([...st.read,...(st.skip||[])]);
     const preview=hasRead?previous:view.finished?-1:nextReadingPreview(np,S.plan.length,n=>!skipped.has(n)&&!!passage(n).book);
-    const tile=(p,title,active)=>{
+    const tile=(p,active)=>{
       const item=passage(p),box=el("div","passage-tile"+(active?" current":""));
+      const read=st.read.includes(p);
+      box.classList.toggle("is-read",read);
+      const date=passageDate(primary?planDate(p):add(S.start,p));
       const content=el("div",active?"scroll-ink":"passage-preview");
-      if(S.ms){
-        const pages=ministryPages(item.ref);
-        if(pages.length){
-          content.append(ministryCard(S,k,p,item,title,pages,st,primary));
-          box.append(content);return box;
-        }
+      const pages=S.ms?ministryPages(item.ref):[];
+      if(pages.length){
+        content.append(ministryCard(S,k,p,item,date,pages,st,primary));
+      }else{
+        const link=readingLeaf(item,active?"tlink scroll-ref":"passage-ref");
+        link.append(...leafRefs(item,read),el("span","passage-date",date));
+        content.append(link);
       }
-      const link=readingLeaf(item,active?"tlink scroll-ref":"passage-ref");
-      link.append(el("span","passage-label",title),...leafRefs(item),el("span","passage-date",primary?dayLabel(p):xDate(S,p)));
-      content.append(link);box.append(content);return box;
+      box.append(content);
+      return box;
     };
-    const date=primary?planDate(view.shown):add(S.start,view.shown);
-    const title=view.finished?"Прочитано":hasRead?"Следующий":
-      position.late?"К прочтению":date>today()?"Заранее":"На сегодня";
-    const paper=tile(view.shown,title,true);
+    const paper=tile(view.shown,true);
     const ink=paper.firstChild;
     if(hasRead){
       page.classList.add("has-previous");
-      const readDate=primary?planDate(preview):add(S.start,preview);
-      page.append(tile(preview,readDate===today()?"На сегодня":readDate>today()?"Заранее":"За прошлые дни",false));
+      page.append(tile(preview,false));
       btn.classList.add("nextmark");
     }
     page.append(paper);
-    if(!hasRead&&preview>=0)page.append(tile(preview,"Следующий",false));
+    if(!hasRead&&preview>=0)page.append(tile(preview,false));
     mountReadingActions(page,view,btn,view.doneToday?refStr(passage(view.last)):"",()=>primary?undoMark(k,view.last):xUndo(id,k));
     if(S.ms&&!primary&&!done&&np<xCut(id,S)){
       const n=xLateUnits(id,k);
@@ -2816,7 +2834,7 @@ function ministryPages(ref){
 function markedPages(st,p,pages){
   return st.read.includes(p)?pages:pages.filter(n=>st.pg?.[p]?.includes(n));
 }
-function ministryCard(S,k,p,item,title,pages,st,primary){
+function ministryCard(S,k,p,item,date,pages,st,primary){
   const card=el("div","ministry-entry");
   const section=item.book.replace(/,\s*$/,"").replace(/^Сообщ\./,"Сообщение").replace(/^Гл\./,"Глава");
   const marked=markedPages(st,p,pages);
@@ -2825,7 +2843,9 @@ function ministryCard(S,k,p,item,title,pages,st,primary){
   link.href=chapterUrl(item).replace(/part=\d+/,"part="+next);
   link.target="_blank";link.rel="noopener";
   link.setAttribute("aria-label","Читать с "+next+"-й страницы. "+section);
-  link.append(el("span","passage-label",title),el("span","name",item.ref.replace(/\s*\(целиком\)/,"")));
+  const range=el("span","name passage-book",item.ref.replace(/\s*\(целиком\)/,""));
+  if(!st.read.includes(p))range.append(passageArrow());
+  link.append(range);
   const picker=el("button","page-picker",section);
   picker.type="button";picker.dataset.part=String(p);
   picker.setAttribute("aria-haspopup","dialog");
@@ -2833,7 +2853,7 @@ function ministryCard(S,k,p,item,title,pages,st,primary){
   picker.append(el("i"));
   if(marked.length)picker.append(el("b","page-count",marked.length+" из "+pages.length));
   picker.addEventListener("click",()=>openPagePicker(S,k,p,section,item,pages,primary));
-  card.append(link,picker,el("span","passage-date",primary?dayLabel(p):xDate(S,p)));
+  card.append(link,picker,el("span","passage-date",date));
   return card;
 }
 function openPagePicker(S,k,p,section,item,pages,primary){

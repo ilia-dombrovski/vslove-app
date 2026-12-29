@@ -83,13 +83,16 @@ body[data-page="home"] #app .home-plan.reading-schedule-grid{
   border:0;background:none;text-decoration:none;box-shadow:none
 }
 #app .passage-tile :is(.name,.reading-segment-link){
-  font:700 clamp(1rem,4.7vw,1.22rem)/1.18 var(--body);color:var(--link);
-  text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;
-  text-decoration-color:color-mix(in srgb,currentColor 48%,transparent);padding:0
+  display:block;width:100%;padding:0;text-decoration:none;color:var(--ink);text-align:left;
+  font:700 clamp(1.2rem,5.7vw,1.5rem)/1.14 var(--body);letter-spacing:-.025em
 }
 #app .passage-tile .name::after,#app .passage-tile .reading-segment-link::after{display:none}
-.home-plan .passage-label,.home-plan .passage-date{font:500 .84rem/1.25 var(--body);color:var(--muted)}
-.home-plan .passage-label{font-weight:600}
+.passage-book{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.passage-arrow{width:1.2rem;height:1.2rem;flex:none;color:var(--link)}
+.passage-range{display:block;color:var(--link);margin-top:3px;font-size:clamp(1rem,4.6vw,1.18rem);letter-spacing:-.01em}
+.home-plan .passage-date{margin-top:auto;padding-top:5px;font:500 .875rem/1.25 var(--body);color:var(--muted)}
+#app .passage-tile .ministry-link .name{display:flex;font-size:clamp(1rem,4.7vw,1.22rem);color:var(--link)}
+#app .passage-tile .reading-segment-link+.reading-segment-link{margin-top:6px}
 #app .home-plan .scroll-page .scroll-mark-actions{grid-row:2;grid-column:1;width:100%}
 #app .home-plan .reading-book-page .scroll-mark-actions.paired-actions{
   width:100%;grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--home-gap)
@@ -123,6 +126,13 @@ body[data-reader-mode="classic"] #app .home-plan .passage-tile{
   background:transparent;border-color:var(--line);border-radius:10px
 }
 body[data-reader-mode="classic"] #app .home-plan .passage-tile.current{background:var(--surface)}
+#app .home-plan .passage-tile.is-read{
+  background:light-dark(#e2e8ef,#18223e);border-color:light-dark(transparent,#273554)
+}
+#app .home-plan .passage-tile.is-read :is(.name,.reading-segment-link,.passage-range,.passage-date){
+  color:light-dark(#53647a,#a0aec8);font-weight:500
+}
+#app .home-plan .passage-tile.is-read :is(.name,.reading-segment-link){font-weight:600}
 body[data-reader-mode="advanced"] #app .home-plan .xmapbtn.today{color:var(--navy)}
 body[data-reader-mode="classic"] #app .home-plan .xmapbtn::before{background:none}
 body[data-reader-mode="classic"] #app .home-plan .xmapbtn{padding-inline:4px}
