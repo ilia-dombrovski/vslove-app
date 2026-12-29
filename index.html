@@ -67,7 +67,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@400;500;600;700;800;900&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="styles/base.css?v=20261229210800">
+<link rel="stylesheet" href="styles/base.css?v=20261229211400">
 
 <link rel="stylesheet" href="styles/reading-map.css?v=20261218-full-map">
 </head>
@@ -108,13 +108,13 @@
     </button>
     <button class="loginTop" id="loginTop" type="button" hidden>Войти</button>
     <div class="home-progress">
-      <div class="streakline" id="homeStreak">
+      <button type="button" class="streakline" id="homeStreak" aria-haspopup="dialog" aria-controls="seriesHelp" aria-labelledby="streak streakWord seriesLabel">
         <span class="streak-num" id="streak">0</span><span class="streak-word" id="streakWord">дней подряд</span>
         <svg class="flame" id="heroFlame" viewBox="0 0 20 24" aria-hidden="true">
           <path class="f1" d="M9 0C11 6 19 10 18 16A8 8 0 1 1 2 15Q2 12 5 8L6 12Q10 7 9 0"/>
           <path class="f2" d="M10 12Q18 22 10 23Q3 22 10 12"/>
         </svg>
-      </div>
+      </button>
       <button class="chip gem-home-chip gem-header-chip" id="gemChip" type="button" aria-haspopup="dialog" aria-label="Драгоценные камни. Алмазы: 0. Рубины: 0. Открыть меню">
         <span class="balance"><span class="gemicon" aria-hidden="true"></span><span id="gemChipText">0</span></span>
         <span class="balance"><span class="knowledge-reward-icon" aria-hidden="true"></span><span id="rubyChipText">0</span></span>
@@ -130,18 +130,19 @@
     <button class="instx" id="installHide" type="button" aria-label="Скрыть">×</button>
   </section>
 
-  <section class="card reading-hero-shell" id="seriesHelp">
-    <details>
-      <summary><span id="seriesLabel">О серии</span></summary>
-      <div class="series-info">
-        <div id="streakRepair" hidden></div>
-        <div class="hero-sub" id="heroSub"></div>
-        <p><b>Как идёт серия</b>Чтобы день засчитался, отметьте хотя бы один прочитанный отрывок Библии. Огонёк разгорится полностью, когда вы выполните задание основного расписания.</p>
-        <p><b>Как восстановить серию</b><span id="seriesRules"></span></p>
-        <p>Например, прочитайте и отметьте за день два отрывка Нового Завета в одном расписании. Второй закроет один пропуск. По одному отрывку из каждого Завета — обычное чтение за день.</p>
-      </div>
-    </details>
-  </section>
+  <dialog id="seriesHelp" aria-labelledby="seriesLabel" closedby="any">
+    <form method="dialog">
+      <h2 id="seriesLabel">О серии</h2>
+      <button type="submit" aria-label="Закрыть">×</button>
+    </form>
+    <div class="series-info">
+      <div id="streakRepair" hidden></div>
+      <div class="hero-sub" id="heroSub"></div>
+      <p><b>Как идёт серия</b>Чтобы день засчитался, отметьте хотя бы один прочитанный отрывок Библии. Огонёк разгорится полностью, когда вы выполните задание основного расписания.</p>
+      <p><b>Как восстановить серию</b><span id="seriesRules"></span></p>
+      <p>Например, прочитайте и отметьте за день два отрывка Нового Завета в одном расписании. Второй закроет один пропуск. По одному отрывку из каждого Завета — обычное чтение за день.</p>
+    </div>
+  </dialog>
 
   <section class="card reading-main-shell">
     <div class="reading-head">
@@ -359,13 +360,13 @@
 <link rel="stylesheet" href="styles/design-system.css?v=20261222-larger-flame">
 <script src="src/reading-statistics.js?v=20261205-statistics"></script>
 <script src="src/verse-knowledge.js?v=20261216-compact-verse-knowledge"></script>
-<script src="src/app.js?v=20261229203200"></script>
+<script src="src/app.js?v=20261229211400"></script>
 <script src="src/reading-groups.js?v=20261222-instant-group-undo"></script>
 <script src="globe.js?v=20261229203200"></script>
 <script type="module" src="auth.js?v=20261229210800" onerror="window.finishLoading()"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261229210800";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261229211400";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
@@ -490,6 +491,6 @@ body[data-page="home"]{--reading-gain:#56ff94}
   body[data-page="home"] .scroll-mark-actions>.tbtn.armed{animation:armpulse 1s ease-in-out infinite}
 }
 </style>
-<link rel="stylesheet" href="styles/home.css?v=20261229210800">
+<link rel="stylesheet" href="styles/home.css?v=20261229211400">
 </body>
 </html>

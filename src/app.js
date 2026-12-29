@@ -4593,9 +4593,9 @@ let curPage=(()=>{try{return sessionStorage.getItem("ogonek-page")||"home"}catch
 function pagesSetup(){
   if(pagesSetup.done)return;pagesSetup.done=true;
   const tag=(node,p)=>{if(node)node.dataset.page=p};
-  tag($("seriesHelp"),"home");tag($("testaments")&&$("testaments").closest(".card"),"home");tag($("appTabs"),"home");
-  [$("seriesHelp"),$("testaments")&&$("testaments").closest(".card"),$("quizCard")].forEach(n=>{if(n)n.dataset.ch="1"});
-  [$("seriesHelp"),$("testaments")&&$("testaments").closest(".card"),$("quizCard"),$("calendarCard"),$("progCard"),$("awardsCard"),$("guideOpen")].forEach(n=>{if(n)n.dataset.spb="1"});
+  tag($("testaments")&&$("testaments").closest(".card"),"home");tag($("appTabs"),"home");
+  [$("testaments")&&$("testaments").closest(".card"),$("quizCard")].forEach(n=>{if(n)n.dataset.ch="1"});
+  [$("testaments")&&$("testaments").closest(".card"),$("quizCard"),$("calendarCard"),$("progCard"),$("awardsCard"),$("guideOpen")].forEach(n=>{if(n)n.dataset.spb="1"});
   ["quizCard","pathCard","confCard","installCard"].forEach(id=>tag($(id),"home"));
   ["friendsCard","inviteCard"].forEach(id=>tag($(id),"friends"));
   tag($("libraryInline"),"awards");
@@ -4852,7 +4852,10 @@ function applyPage(){
   if(!list.some(x=>x[0]===curPage)||curPage==="quiz"||curPage==="games")curPage="home";
 
   document.querySelectorAll(".app>[data-page]").forEach(n=>n.classList.toggle("pg-off",n.dataset.page!==curPage));
-  document.body.dataset.page=curPage;
+  if(document.body.dataset.page!==curPage){
+    document.body.dataset.page=curPage;
+    syncTheme();
+  }
   if(curPage==="awards")try{showInlineLibrary()}catch(e){console.warn("Could not render inline library",e)}
   const ph=$("pageHead");const it=list.find(x=>x[0]===curPage);ph.hidden=true;const h1=document.querySelector(".app>.top .brand h1");if(h1)h1.textContent=curPage==="home"?"В Слове":it[2];
   // друзья: если вход не выполнен — подсказка вместо пустоты
@@ -4911,6 +4914,11 @@ function autoRepair(){
     /* The restored streak is visible in the hero without a popup. */}
   save();return false;
 }
+$("homeStreak").onclick=()=>{
+  const dialog=$("seriesHelp");
+  dialog.showModal();
+  dialog.scrollTop=0;
+};
 function renderRepair(){
   const box=$("streakRepair"),label=$("seriesLabel");
   $("seriesRules").textContent="Можно восстановить до "+REPAIR_MAX+" пропущенных дней подряд. Срок восстановления каждого дня — "+REPAIR_WIN+" дней с даты пропуска.";
