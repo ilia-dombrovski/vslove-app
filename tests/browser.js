@@ -718,6 +718,9 @@
       const random=Math.random;let seed=9;
       try{Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);element(".knowledge-stage-tile").click()}finally{Math.random=random}
       const sheet=element(".gem-knowledge-sheet");
+      for(const layer of [sheet,sheet.closest(".gem-knowledge-modal")]){
+        equal(getComputedStyle(layer).backgroundColor.startsWith("rgb("),true);
+      }
       sheet.style.maxWidth="390px";sheet.style.maxHeight="650px";
       window.dispatchEvent(new Event("resize"));
       equal(getComputedStyle(sheet).borderTopWidth,"0px");
