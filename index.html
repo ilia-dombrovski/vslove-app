@@ -106,10 +106,20 @@
         <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
       </svg>
     </button>
-    <button class="chip gem-home-chip gem-header-chip" id="gemChip" type="button" aria-haspopup="dialog" aria-label="Драгоценные камни. Алмазы: 0. Рубины: 0. Открыть меню">
-      <span class="home-gem-orbit" aria-hidden="true"><span class="home-gem-orbit-item home-gem-diamond"><span class="gemicon"></span></span><span class="home-gem-orbit-item home-gem-ruby"><span class="knowledge-reward-icon"></span></span></span><span class="home-gem-counts"><span id="gemChipText">0</span><span id="rubyChipText">0</span></span>
-    </button>
     <button class="loginTop" id="loginTop" type="button" hidden>Войти</button>
+    <div class="home-progress">
+      <div class="streakline" id="homeStreak">
+        <span class="streak-num" id="streak">0</span><span class="streak-word" id="streakWord">дней подряд</span>
+        <svg class="flame" id="heroFlame" viewBox="0 0 20 24" aria-hidden="true">
+          <path class="f1" d="M9 0C11 6 19 10 18 16A8 8 0 1 1 2 15Q2 12 5 8L6 12Q10 7 9 0"/>
+          <path class="f2" d="M10 12Q18 22 10 23Q3 22 10 12"/>
+        </svg>
+      </div>
+      <button class="chip gem-home-chip gem-header-chip" id="gemChip" type="button" aria-haspopup="dialog" aria-label="Драгоценные камни. Алмазы: 0. Рубины: 0. Открыть меню">
+        <span class="balance"><span class="gemicon" aria-hidden="true"></span><span id="gemChipText">0</span></span>
+        <span class="balance"><span class="knowledge-reward-icon" aria-hidden="true"></span><span id="rubyChipText">0</span></span>
+      </button>
+    </div>
   </header>
   <nav class="apptabs" id="appTabs" role="tablist" aria-label="Что показывать" hidden></nav>
 
@@ -120,30 +130,17 @@
     <button class="instx" id="installHide" type="button" aria-label="Скрыть">×</button>
   </section>
 
-  <section class="card reading-hero-shell">
-    <div class="hero withpace">
-      <svg class="flame" id="heroFlame" viewBox="0 0 64 80" aria-hidden="true" data-progress-visual=""></svg>
-      <div>
-        <div class="streakline"><span class="streak-num" id="streak">0</span><span class="streak-word" id="streakWord">дней подряд</span></div>
+  <section class="card reading-hero-shell" id="seriesHelp">
+    <details>
+      <summary><span id="seriesLabel">О серии</span></summary>
+      <div class="series-info">
+        <div id="streakRepair" hidden></div>
+        <div class="hero-sub" id="heroSub"></div>
+        <p><b>Как идёт серия</b>Чтобы день засчитался, отметьте хотя бы один прочитанный отрывок Библии. Огонёк разгорится полностью, когда вы выполните задание основного расписания.</p>
+        <p><b>Как восстановить серию</b><span id="seriesRules"></span></p>
+        <p>Например, прочитайте и отметьте за день два отрывка Нового Завета в одном расписании. Второй закроет один пропуск. По одному отрывку из каждого Завета — обычное чтение за день.</p>
       </div>
-      <div class="herort">
-      <details class="pacebar inhero" id="paceCard">
-        <summary>
-          <span class="pacetitle">График чтения</span>
-          <span class="pacepills" id="paceTiles"></span>
-        </summary>
-      </details>
-      </div>
-    </div>
-    <div class="pacebody inherobody" id="paceBody" hidden>
-      <div class="chartbox" id="paceChart" role="img" aria-label="График: на сколько дней вы впереди или позади плана"></div>
-      <div class="legend" id="paceLegend"></div>
-      <div class="row" style="justify-content:space-between;align-items:center">
-        <span class="startlbl" id="planStartLbl"></span>
-      </div>
-      <details class="pacetable"><summary>Показать таблицей</summary><div id="paceTable"></div></details>
-    </div>
-    <div class="hero-sub" id="heroSub"></div>
+    </details>
   </section>
 
   <section class="card reading-main-shell">
@@ -362,26 +359,19 @@
 <link rel="stylesheet" href="styles/design-system.css?v=20261222-larger-flame">
 <script src="src/reading-statistics.js?v=20261205-statistics"></script>
 <script src="src/verse-knowledge.js?v=20261216-compact-verse-knowledge"></script>
-<script src="src/app.js?v=20261229160000"></script>
+<script src="src/app.js?v=20261229202200"></script>
 <script src="src/reading-groups.js?v=20261222-instant-group-undo"></script>
 <script src="globe.js?v=20261229152501"></script>
 <script type="module" src="auth.js?v=20261229130400" onerror="window.finishLoading()"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261229201930";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261229202200";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
 body[data-page="home"] .app>.top .brand h1{font-family:var(--body);font-weight:600;letter-spacing:-.025em}
 body[data-page="home"] .top #gemChip{font-weight:500}
-.app>.top .loginTop.user{border-color:#e8a65a}
 body[data-page="home"] .top .loginTop.user{font-weight:500;background:transparent;padding-inline:10px}
-body[data-page="home"] .reading-hero-shell .streak-num{font-family:var(--body);font-weight:600}
-body[data-page="home"] .reading-hero-shell .streak-recovering .streak-num{color:var(--muted)}
-body[data-page="home"] .reading-hero-shell .streak-word,body[data-page="home"] .reading-hero-shell .hero-sub{font-weight:400;color:var(--muted)}
-body[data-page="home"] .reading-hero-shell .pacebar.inhero .pacetitle{font-weight:400;font-size:.78rem;letter-spacing:0;text-transform:none;text-align:left}
-body[data-page="home"] .reading-hero-shell .pacebar.inhero .pacepill{border:0;background:transparent;padding:1px 0;font-size:.88rem;justify-content:flex-start;gap:4px}
-body[data-page="home"] .reading-hero-shell .pacepill .pk,body[data-page="home"] .reading-hero-shell .pacepill b{font-weight:500}
 body[data-page="home"] #testaments.reading-schedule-grid,body[data-page="home"] .reading-extra-shell>.reading-schedule-grid{background:transparent;border-color:transparent;padding:4px 2px 8px;gap:9px}
 body[data-page="home"] .reading-schedule-title{font-size:1.13rem;font-weight:700;line-height:1.3}
 body[data-page="home"] #testaments .thead .tht b,body[data-page="home"] .reading-extra-shell .thead .tht b{font-weight:400;color:var(--muted);font-size:.92rem}
@@ -401,17 +391,11 @@ body[data-page="home"] .reading-book-page .scroll-mark-actions>.tbtn.armed{backg
 body[data-page="home"] .reading-book-page .undolink,body[data-page="home"] .reading-ahead-hint{font-weight:400}
 body[data-page="home"] #groupCard .rgttl h2,body[data-page="home"] #groupCard .rgtitle h2,body[data-page="home"] #groupCard .rgfirebtn b{font-weight:700}
 body[data-page="home"] #groupCard .rgbookln,body[data-page="home"] #groupCard .rgkind,body[data-page="home"] #groupCard .rgp{font-weight:400}
-@media(max-width:480px){body[data-page="home"] .app{gap:10px}body[data-page="home"] .app>section.card.reading-hero-shell{padding:4px 2px;gap:4px}}
+@media(max-width:480px){body[data-page="home"] .app{gap:10px}}
 
 body[data-page="home"] .app>.top .brand h1{font-size:clamp(1.38rem,6.67vw,1.84rem)}
-body[data-page="home"] .top #gemChip .home-gem-counts{font-size:0.828rem}
 body[data-page="home"] .top .loginTop{font-size:1.035rem}
 body[data-page="home"] .top .chip:not(#gemChip){font-size:0.943rem}
-body[data-page="home"] .reading-hero-shell .hero.withpace .streak-num{font-size:2.53rem}
-body[data-page="home"] .reading-hero-shell .hero.withpace .streak-word{font-size:1.012rem}
-body[data-page="home"] .reading-hero-shell .hero-sub{font-size:0.9775rem}
-body[data-page="home"] .reading-hero-shell .pacebar.inhero .pacetitle{font-size:0.897rem}
-body[data-page="home"] .reading-hero-shell .pacebar.inhero .pacepill{font-size:1.012rem}
 body[data-page="home"] .reading-actions :is(.vbtn,.xmapbtn){font-size:0.8395rem}
 body[data-page="home"] .scroll-pair .scroll-ink{font-size:14.6625px}
 body[data-page="home"] .scroll-pair .scroll-ink .scroll-pace{font-size:15.87px}
@@ -462,10 +446,6 @@ body[data-page="home"] #app .scroll-pair .scroll-ink>.scroll-progress-line{
  white-space:nowrap;line-height:1.15;transform:none;margin:6px 0 0;
  font-size:13px;font-size:min(15px,10.3cqi);letter-spacing:-.02em
 }
-body[data-page="home"] .reading-hero-shell .hero .streakline{
- display:flex;flex-flow:column nowrap;align-items:flex-start;gap:2px
-}
-body[data-page="home"] .reading-hero-shell .hero .streak-word{line-height:1.15}
 body[data-page="home"] .single-testament-scrolls .next-bible-roll .scroll-ink:has(.scroll-progress-line){
  padding-block:8px;gap:5px
 }
@@ -510,6 +490,6 @@ body[data-page="home"]{--reading-gain:#56ff94}
   body[data-page="home"] .scroll-mark-actions>.tbtn.armed{animation:armpulse 1s ease-in-out infinite}
 }
 </style>
-<link rel="stylesheet" href="styles/home.css?v=20261229201930">
+<link rel="stylesheet" href="styles/home.css?v=20261229202200">
 </body>
 </html>
