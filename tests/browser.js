@@ -222,7 +222,19 @@
     equal(getComputedStyle(element("#app")).visibility, "hidden");
     equal(element("#loginTop").hidden, true);
     equal(getComputedStyle(element(".auth-loading")).display,"grid");
-    equal(document.querySelectorAll(".loading-logo g rect").length,3);
+    const leaf = element(".loading-logo .loading-leaf");
+    const squares = [...document.querySelectorAll(".loading-logo g rect")];
+    equal(squares.length,3);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      equal(getComputedStyle(leaf).animationName,"none");
+      equal(getComputedStyle(leaf).opacity,"0");
+      equal(squares.map(s=>getComputedStyle(s).fillOpacity).join(""),"110");
+    } else {
+      const turn = leaf.getAnimations()[0].effect.getTiming().duration;
+      for (const square of squares) {
+        equal(square.getAnimations()[0].effect.getTiming().duration,3*turn);
+      }
+    }
     equal(getComputedStyle(element(".auth-loading"),"::before").content,"none");
   });
 

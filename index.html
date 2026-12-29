@@ -45,15 +45,23 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@400;500;600;700;800;900&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="styles/base.css?v=20261228232500">
+<link rel="stylesheet" href="styles/base.css?v=20261229074839">
 
 <link rel="stylesheet" href="styles/reading-map.css?v=20261218-full-map">
 </head>
 <body>
 <div class="auth-loading" role="status" aria-label="Проверяем вход и загружаем прогресс">
   <svg class="loading-logo" viewBox="0 0 512 512" aria-hidden="true">
-    <image href="icon-512.png?v=20261203131502" width="512" height="512"/>
-    <rect y="380" width="512" height="132" fill="#10183c"/>
+    <defs>
+      <path id="loading-sheet" d="M267 168Q300 120 413 95Q430 93 430 112V283Q430 305 412 308Q308 315 267 354Z"/>
+      <g id="loading-half">
+        <path fill="#f8b957" d="M267 194L425 130Q448 130 448 154V311Q448 341 418 340Q318 336 267 368Z"/>
+        <use href="#loading-sheet" fill="#ffe5af"/>
+      </g>
+    </defs>
+    <use href="#loading-half"/>
+    <use href="#loading-half" transform="translate(512 0) scale(-1 1)"/>
+    <use class="loading-leaf" href="#loading-sheet" fill="#fff5d8" stroke="#10183c" stroke-width="8" stroke-linejoin="round"/>
     <g stroke="#f8b957" stroke-width="11" fill="#f8b957">
       <rect x="166" y="400" width="37" height="37" rx="6"/>
       <rect x="239" y="400" width="37" height="37" rx="6"/>
@@ -320,7 +328,7 @@
 <script src="src/classic-plan.js?v=20261205-ministry-auto-icon"></script>
 <script src="src/dates.js?v=refactor4"></script>
 <script src="src/state-schema.js?v=20261221-book-celebration-cycles"></script>
-<link rel="stylesheet" href="styles/reader-mode.css?v=20261217-classic-page-turn">
+<link rel="stylesheet" href="styles/reader-mode.css?v=20261229074839">
 <script src="src/reader-mode.js?v=20261205-modes2"></script>
 <script src="src/sounds.js?v=20261205-modes2"></script>
 <script src="src/progress-visual.js?v=20261229074501"></script>
@@ -338,7 +346,7 @@
 <script type="module" src="auth.js?v=20261228225200" onerror="document.documentElement.classList.remove('auth-starting')"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261229074501";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261229074839";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
