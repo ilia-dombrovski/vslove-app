@@ -1,5 +1,6 @@
 /* Reading home only. Keep the system and manual theme choices in sync. */
 :root:has(body[data-page="home"]){
+  --home-header:#153761;
   color-scheme:light;
   --bg:light-dark(#d6eafa,var(--navy));
   --ink:light-dark(#10294d,#eef0fa);
@@ -25,12 +26,14 @@ body[data-page="home"] #app{
 body[data-page="home"] .top .home-progress{
   grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap
 }
-body[data-page="home"]{margin:0;padding:0 24px 48px}
+/* Match the exposed canvas above the header during elastic scrolling. */
+:root:not(.auth-starting):has(body[data-page="home"]){background-color:var(--home-header)}
+body[data-page="home"]{min-height:100dvh;margin:0;padding:0 24px 48px}
 body[data-page="home"] #app>.top{
   display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto auto;
   align-items:center;gap:0;align-self:center;width:100vw;
   padding:calc(10px + env(safe-area-inset-top,0px)) max(24px,calc(50vw - 260px)) 12px;
-  background:#153761;color:white;border-radius:0 0 28px 28px
+  background:var(--home-header);color:white;border-radius:0 0 28px 28px
 }
 body[data-page="home"] #app .brand h1{color:white;font-size:1.7rem;line-height:1.1}
 #app .top .brand{grid-area:1/1}
@@ -42,7 +45,7 @@ body[data-page="home"] #app #loginTop{
 body[data-page="home"] #app #loginTop.user{padding:0 43px 0 16px;background:#ffffff16;border-radius:30px;color:white;font:600 16px system-ui}
 body[data-page="home"] #loginTop.user::after{right:13px}
 body[data-page="home"] #homeStreak{
-  flex:1 1 0;min-width:min-content;display:flex;align-items:center;flex-wrap:nowrap;gap:7px;line-height:1.1;
+  padding:0;background:transparent;text-align:left;color:inherit;min-width:min-content;display:flex;align-items:center;flex-wrap:nowrap;gap:7px;line-height:1.1;
   white-space:nowrap;min-height:44px
 }
 #homeStreak .streak-num{font:700 1.8rem/1 var(--body);font-variant-numeric:lining-nums;color:#ffda8c}
@@ -64,17 +67,18 @@ body[data-page="home"] #app #gemChip{
   body[data-page="home"] #homeStreak{gap:4px}
   #homeStreak .streak-num{font-size:1.5rem}
 }
-#app #seriesHelp{padding:0;border:0;margin-block:-7px}
-#seriesHelp summary{
-  display:flex;align-items:center;gap:7px;min-height:44px;cursor:pointer;width:fit-content;
-  font:600 .92rem/1.3 var(--body);color:var(--link);list-style:none
+#seriesHelp{
+  width:min(420px,calc(100vw - 32px));max-height:85dvh;overflow:auto;overscroll-behavior:contain;
+  margin:auto;padding:0 20px 6px;border:0;border-radius:22px;background:var(--surface);color:var(--ink)
 }
-#seriesHelp summary::-webkit-details-marker{display:none}
-#seriesHelp summary::after,.home-plan .xmapbtn i{
+#seriesHelp::backdrop{background:rgba(6,23,52,.52)}
+#seriesHelp form{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:0;background:inherit;padding:12px 0}
+#seriesHelp h2{margin:0;font:700 1.35rem/1.15 var(--body)}
+#seriesHelp button{flex:none;width:44px;height:44px;border-radius:50%;background:var(--bg);color:var(--ink);font:24px/1 system-ui}
+.home-plan .xmapbtn i{
   content:"";display:inline-block;width:6px;height:6px;border:solid currentColor;
   border-width:0 1.8px 1.8px 0;transform:translateY(-2px) rotate(45deg);margin-left:6px
 }
-#seriesHelp details[open] summary::after{transform:translateY(2px) rotate(-135deg)}
 #seriesHelp .series-info{display:grid;gap:12px;padding:0 0 16px;font-size:1rem;line-height:1.4;color:var(--muted)}
 #seriesHelp .srtx span{font-size:1rem;color:var(--ink)}
 #seriesHelp b{display:block;color:var(--ink)}

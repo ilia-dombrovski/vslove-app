@@ -32,7 +32,7 @@ html.auth-starting,html.auth-starting body{overflow:hidden;background:var(--navy
 .auth-starting .auth-loading{
   position:fixed;inset:0;display:grid;place-items:center;background:var(--navy)
 }
-.auth-loading .loading-logo{width:clamp(104px,27vw,136px)}
+.auth-loading .loading-logo{width:clamp(104px,27vw,136px);translate:0 -4svh}
 .loading-leaf{visibility:hidden;transform-origin:256px 168px}
 .loading-logo g rect:last-child{fill-opacity:0}
 .loading-complete .loading-logo g rect:last-child{fill-opacity:1}

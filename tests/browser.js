@@ -59,10 +59,10 @@
     equal(getComputedStyle(num).color,getComputedStyle(element("#streakWord")).color);
     equal(hint.hidden,false);
     equal(hint.textContent.includes("0 из 1"),true);
-    const info=element("#seriesHelp details");
+    const info=element("#seriesHelp");
     equal(info.open,false);
     equal(element("#seriesLabel").textContent,"Восстановить серию · 0 из 1");
-    info.querySelector("summary").click();
+    element("#heroFlame").dispatchEvent(new MouseEvent("click",{bubbles:true}));
     equal(info.open,true);
     equal(hint.getBoundingClientRect().height>0,true);
     equal(element("#seriesRules").textContent.includes("7 дней"),true);
@@ -80,7 +80,7 @@
     equal(line.classList.contains("streak-recovering"),false);
     equal(hint.hidden,true);
     equal(element("#seriesLabel").textContent,"О серии");
-    info.querySelector("summary").click();
+    info.querySelector("button").click();
     equal(info.open,false);
     equal(getComputedStyle(num).color===getComputedStyle(element("#streakWord")).color,false);
   },false);
@@ -257,6 +257,8 @@
     equal(getComputedStyle(element(".auth-loading")).backgroundColor,"rgb(16, 24, 60)");
     equal(getComputedStyle(element(".loading-logo")).backgroundColor,"rgba(0, 0, 0, 0)");
     equal(getComputedStyle(element(".loading-logo")).fill,"rgb(245, 184, 94)");
+    const logo=element(".loading-logo").getBoundingClientRect();
+    equal(logo.top+logo.height/2<innerHeight/2,true);
     const leaf = element(".loading-logo .loading-leaf");
     const squares = [...document.querySelectorAll(".loading-logo g rect")];
     equal(squares.length,3);
@@ -1458,7 +1460,7 @@
   });
 
   await run("Компактная главная сохраняет размер книги и доступные кнопки", () => {
-    const hero=element(".reading-hero-shell"),appBox=element(".app");
+    const hero=element("#homeStreak"),appBox=element(".app");
     const flame=element("#heroFlame"),streak=element("#streak");
     const head=element(".top").getBoundingClientRect();
     equal(head.left<=0&&head.right>=document.documentElement.clientWidth,true);
@@ -1468,7 +1470,11 @@
     equal(flame.clientHeight,28);
     equal(streak.getBoundingClientRect().top>=element(".brand h1").getBoundingClientRect().bottom,true);
     equal(element("#streakWord").getBoundingClientRect().right<=flame.getBoundingClientRect().left,true);
-    equal(hero.querySelector("summary").offsetHeight>=44,true);
+    equal(hero.offsetHeight>=44,true);
+    equal(getComputedStyle(document.documentElement).backgroundColor,getComputedStyle(element(".top")).backgroundColor);
+    hero.click();
+    equal(element("#seriesHelp").open,true);
+    element("#seriesHelp").close();
     equal(document.querySelector("#paceChart"),null);
     const page=element("#testaments .scroll-page");
     equal(page.querySelector(".passage-tile").offsetHeight>=70,true);
@@ -1810,7 +1816,7 @@
     window.ogPlanAdd({id,name:"Новый Завет",books:["Мф."],start:app.today(),by:"chapters",amount:1});
     const selector="#xCards .single-bible-card .thead .flame";
     const head=element("#xCards .single-bible-card .thead");
-    for(const selector of [".reading-hero-shell",".reading-main-shell","#xCards .single-bible-card"]){
+    for(const selector of ["#homeStreak",".reading-main-shell","#xCards .single-bible-card"]){
       const style=getComputedStyle(element(selector));
       equal(style.borderTopWidth==="0px"||style.borderTopColor==="rgba(0, 0, 0, 0)",true);
       equal(style.backgroundColor,"rgba(0, 0, 0, 0)");
