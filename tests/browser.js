@@ -665,6 +665,9 @@
   });
 
   await run("Задание со стихами полностью закрывает книжную полку",()=>{
+      const plan=window.OgonekBibleSchedule.buildSched({id:"spb"});
+      const progress={read:plan.plan.map((_,i)=>i),log:[]};
+      app.setState({...app.fresh(),planChosen:true,nt:progress,ot:progress});
       window.ogSetPage("awards");
       element("#gemNav").click();
       element(".knowledge-stage-tile").click();
