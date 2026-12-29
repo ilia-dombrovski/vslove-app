@@ -20,21 +20,66 @@ body[data-page="home"] #app{
   --schedule-heading-size:1.22rem;
   --home-gap:clamp(8px,2.7vw,14px);
 }
-#app .reading-hero-shell .herort{margin-inline-start:auto}
-#app .reading-hero-shell .pacebar summary{gap:4px;min-height:44px}
-#app .reading-hero-shell .pacetitle{color:var(--link);font-weight:600}
-#app .reading-hero-shell .pacetitle::after,.home-plan .xmapbtn i{
+/* Full-width home header. Keep the two rows aligned with the reading column. */
+.top .home-progress{display:none}
+body[data-page="home"] .top .home-progress{
+  grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap
+}
+body[data-page="home"]{margin:0;padding:0 24px 48px}
+body[data-page="home"] #app>.top{
+  display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto auto;
+  align-items:center;gap:0;align-self:center;width:100vw;
+  padding:calc(10px + env(safe-area-inset-top,0px)) max(24px,calc(50vw - 260px)) 12px;
+  background:#153761;color:white;border-radius:0 0 28px 28px
+}
+body[data-page="home"] #app .brand h1{color:white;font-size:1.7rem;line-height:1.1}
+#app .top .brand{grid-area:1/1}
+body[data-page="home"] #guestTheme{grid-area:1/2;color:#deefff}
+body[data-page="home"] #app #loginTop{
+  grid-area:1/3;justify-self:end;min-height:44px;background:transparent;color:#e0f2ff;
+  padding:0;border:0;box-shadow:none;font-size:1.06rem;line-height:1.15
+}
+body[data-page="home"] #app #loginTop.user{position:relative;padding-right:17px}
+body[data-page="home"] #loginTop.user::after{position:absolute;right:2px;top:calc(50% - 5px)}
+body[data-page="home"] #homeStreak{
+  flex:1 1 0;min-width:min-content;display:flex;align-items:center;flex-wrap:nowrap;gap:7px;line-height:1.1;
+  white-space:nowrap;min-height:44px
+}
+#homeStreak .streak-num{font:700 1.8rem/1 var(--body);font-variant-numeric:lining-nums;color:#ffda8c}
+#homeStreak .streak-word,#homeStreak.streak-recovering .streak-num{color:#e3efff}
+#homeStreak .streak-word{white-space:normal;font:500 1.17rem/1.1 var(--body)}
+#homeStreak #heroFlame{width:18px;height:23px;flex:none;scale:none}
+body[data-page="home"] #app #gemChip{
+  gap:12px;padding:0;font:600 1.04rem/1 var(--body);
+  font-variant-numeric:lining-nums tabular-nums
+}
+#gemChip .balance{display:flex;align-items:center;gap:3px}
+#gemChip .balance .knowledge-reward-icon{width:26px;height:26px}
+#gemChip .balance #gemChipText{color:#a1e2ff}
+#gemChip .balance #rubyChipText{color:#ffb5cc}
+@media(max-width:365px){
+  body[data-page="home"] #app>.top{padding-inline:16px}
+  body[data-page="home"] #app #gemChip{gap:6px;font-size:.94rem}
+  #homeStreak .streak-word{font-size:1rem}
+  body[data-page="home"] #homeStreak{gap:4px}
+  #homeStreak .streak-num{font-size:1.5rem}
+}
+#app #seriesHelp{padding:0;border:0;margin-block:-7px}
+#seriesHelp summary{
+  display:flex;align-items:center;gap:7px;min-height:44px;cursor:pointer;width:fit-content;
+  font:600 .92rem/1.3 var(--body);color:var(--link);list-style:none
+}
+#seriesHelp summary::-webkit-details-marker{display:none}
+#seriesHelp summary::after,.home-plan .xmapbtn i{
   content:"";display:inline-block;width:6px;height:6px;border:solid currentColor;
   border-width:0 1.8px 1.8px 0;transform:translateY(-2px) rotate(45deg);margin-left:6px
 }
-#app .reading-hero-shell details[open] .pacetitle::after{transform:translateY(2px) rotate(-135deg)}
-#app .reading-hero-shell .pacekey{display:inline-block;width:8px;height:8px;border-radius:50%}
-#app .reading-hero-shell .pacepill{color:var(--ink);gap:6px}
-#app .reading-hero-shell .pacepill .pk{color:var(--muted)}
-#app .reading-hero-shell .pacepill b{font-weight:600}
-#app .reading-hero-shell .pacepills{gap:3px}
-#app .reading-hero-shell .pacebody{padding:0 4px}
-#app .reading-hero-shell .streak-num{font-variant-numeric:lining-nums}
+#seriesHelp details[open] summary::after{transform:translateY(2px) rotate(-135deg)}
+#seriesHelp .series-info{display:grid;gap:12px;padding:0 0 16px;font-size:1rem;line-height:1.4;color:var(--muted)}
+#seriesHelp .srtx span{font-size:1rem;color:var(--ink)}
+#seriesHelp b{display:block;color:var(--ink)}
+#seriesHelp p,#seriesHelp #heroSub{margin:0;text-align:left;font:inherit;color:inherit}
+#seriesHelp #streakRepair{border-left:3px solid var(--gold);padding-left:12px}
 body[data-page="home"] #app .home-plan.reading-schedule-grid{
   display:grid;grid-template-columns:minmax(0,1fr);gap:9px;padding:0;
   background:transparent;border:0;box-shadow:none
@@ -178,14 +223,6 @@ body[data-reader-mode="classic"] .mark-spark{display:none}
   #app .top:has(#loginTop:not(.user)){gap:3px}
   #app .top #loginTop:not(.user){padding-inline:7px;overflow-wrap:anywhere}
 }
-body[data-page="home"] #loginTop:not(.user){background:var(--blue);color:var(--navy);min-height:44px}
-#app .reading-hero-shell .pacepill.behind b{color:var(--bronze)}
-#app .reading-hero-shell .pacepill.ahead b{color:var(--link)}
-#app #streakRepair{
-  background:transparent;border:0;border-left:3px solid var(--gold);border-radius:0;
-  margin-top:12px;padding:2px 0 2px 12px
-}
-
 /* The same line check as in «Ритм недели», independent of the text font. */
 .reading-check{display:inline-block;width:1.04em;height:1.04em;flex:none;vertical-align:-.17em}
 #app .passage-done .reading-check{margin-left:4px}

@@ -335,7 +335,6 @@ function render(){
   renderPath();
   renderGems();
   renderQuiz();
-  renderPace();
 
   // calendar: 5 weeks ending this week (Mon first)
   const cal=$("cal");cal.textContent="";
@@ -376,8 +375,6 @@ function render(){
 /* ---------- pace: days ahead of / behind the plan ---------- */
 const SVGNS="http://www.w3.org/2000/svg";
 function sv(tag,attrs,text){const e=document.createElementNS(SVGNS,tag);for(const a in attrs)e.setAttribute(a,attrs[a]);if(text!=null)e.textContent=text;return e}
-function fmtAhead(n){return n>0?"+"+n:n<0?"−"+Math.abs(n):"0"}
-function paceWords(n){return n>0?n+" "+daysWord(n)+" впереди":n<0?"отставание "+Math.abs(n)+" "+daysWord(Math.abs(n)):"точно по графику"}
 // for each date since the plan start: passages read by that date minus passages due by that date
 function paceSeries(){
   const t=today(), start=PLAN_START<=t?PLAN_START:t, n=dayNo(t)-dayNo(start)+1;
@@ -397,75 +394,7 @@ function paceSeries(){
   });
   return out;
 }
-function niceStep(range){const raw=range/4;const m=Math.pow(10,Math.floor(Math.log10(raw||1)));for(const f of [1,2,5,10])if(f*m>=raw)return f*m;return 10*m}
-const shortDate=d=>parse(d).toLocaleDateString("ru-RU",{day:"numeric",month:"short"});
-function renderPace(){
-
-  $("paceCard").parentElement.hidden=SCHED.ms||KEYS.length!==2;
-  $("planStartLbl").textContent=(PLAN_START<=today()?"Начало расписания — ":"Расписание начнётся ")+shortDate(PLAN_START);
-  const S=paceSeries(), last=S.dates.length-1;
-  const tiles=$("paceTiles");tiles.textContent="";
-  KEYS.forEach(k=>{
-    const v=S[k][last], pill=el("span","pacepill"+(v>0?" ahead":v<0?" behind":""));
-    const key=el("span","pacekey");key.style.background="var(--s-"+k+")";
-    pill.append(key,el("span","pk",T[k].short),el("b",null,v===0?"по плану":fmtAhead(v)+" "+daysWord(Math.abs(v))));
-    pill.title=T[k].label+": "+paceWords(v);
-    tiles.append(pill);
-  });
-  const leg=$("paceLegend");leg.textContent="";
-  KEYS.forEach(k=>{const s=el("span");const i=el("i");i.style.cssText="height:2px;width:16px;border-radius:2px;background:var(--s-"+k+")";s.append(i,document.createTextNode(T[k].label));leg.append(s)});
-  const tb=$("paceTable");tb.textContent="";const table=el("table");
-  const hr=el("tr");["Дата","Новый Завет","Ветхий Завет"].forEach(h=>hr.append(el("th",null,h)));table.append(hr);
-  for(let i=last;i>=Math.max(0,last-13);i--){const r=el("tr");r.append(el("td",null,shortDate(S.dates[i])),el("td",null,fmtAhead(S.nt[i])),el("td",null,fmtAhead(S.ot[i])));table.append(r)}
-  tb.append(table);
-  drawPace(S);
-}
-function drawPace(S){
-  const box=$("paceChart");box.textContent="";
-  if(!$("paceCard").open)return;
-  const W=Math.max(260,box.clientWidth||320), H=200, m={l:40,r:58,t:12,b:26};
-  const n=S.dates.length, all=[0,...S.nt,...S.ot];
-  let lo=Math.min(...all), hi=Math.max(...all); if(hi-lo<4){hi+=2;lo-=2}
-  const step=niceStep(hi-lo); lo=Math.floor(lo/step)*step; hi=Math.ceil(hi/step)*step;
-  const pw=W-m.l-m.r, x=i=>m.l+(n<=1?pw/2:i*pw/(n-1)), y=v=>m.t+(hi-v)*(H-m.t-m.b)/(hi-lo);
-  const svg=sv("svg",{width:W,height:H,viewBox:"0 0 "+W+" "+H,class:"pacesvg"});
-  for(let v=lo;v<=hi;v+=step){
-    svg.append(sv("line",{x1:m.l,x2:W-m.r,y1:y(v),y2:y(v),class:v===0?"zero":"grid"}));
-    svg.append(sv("text",{x:m.l-6,y:y(v)+4,"text-anchor":"end",class:"tick"},v===0?"план":fmtAhead(v)));
-  }
-  svg.append(sv("text",{x:x(0),y:H-6,"text-anchor":n<=1?"middle":"start",class:"tick"},shortDate(S.dates[0])));
-  if(n>1)svg.append(sv("text",{x:x(n-1),y:H-6,"text-anchor":"end",class:"tick"},shortDate(S.dates[n-1])));
-  const ends=[];
-  KEYS.forEach(k=>{
-    const pts=S[k].map((v,i)=>x(i).toFixed(1)+","+y(v).toFixed(1)).join(" ");
-    if(n>1)svg.append(sv("polyline",{points:pts,fill:"none",stroke:"var(--s-"+k+")","stroke-width":2,"stroke-linejoin":"round","stroke-linecap":"round"}));
-    const v=S[k][n-1];ends.push({k,v,y:y(v)});
-    svg.append(sv("circle",{cx:x(n-1),cy:y(v),r:4.5,fill:"var(--s-"+k+")",stroke:"var(--surface)","stroke-width":2}));
-  });
-  ends.sort((a,b)=>a.y-b.y); if(ends.length>1&&ends[1].y-ends[0].y<14){const mid=(ends[0].y+ends[1].y)/2;ends[0].y=mid-7;ends[1].y=mid+7}
-  ends.forEach(e=>svg.append(sv("text",{x:x(n-1)+9,y:e.y+4,class:"endlab"},T[e.k].short+" "+fmtAhead(e.v))));
-  const cross=sv("line",{y1:m.t,y2:H-m.b,class:"cross",visibility:"hidden"});svg.append(cross);
-  const hit=sv("rect",{x:m.l-8,y:0,width:pw+16,height:H,fill:"transparent",tabindex:0,"aria-label":"Показать значения по дням (стрелки влево и вправо)"});svg.append(hit);
-  const tip=el("div","pacetip");tip.hidden=true;
-  function show(i){
-    i=Math.max(0,Math.min(n-1,i));const cx=x(i);cross.setAttribute("x1",cx);cross.setAttribute("x2",cx);cross.setAttribute("visibility","visible");
-    tip.textContent="";tip.append(el("div","tipdate",shortDate(S.dates[i])+" · день плана "+Math.min(DAYS,i+1)));
-    KEYS.forEach(k=>{const r=el("div","tiprow");const key=el("span","tipkey");key.style.background="var(--s-"+k+")";r.append(key,el("b",null,fmtAhead(S[k][i])),el("span",null,T[k].label));tip.append(r)});
-    tip.hidden=false;tip.style.left=Math.min(Math.max(cx-80,0),W-160)+"px";
-  }
-  const hide=()=>{tip.hidden=true;cross.setAttribute("visibility","hidden")};
-  const toIdx=ev=>{const r=svg.getBoundingClientRect();return n<=1?0:Math.round((ev.clientX-r.left-m.l)/(pw/(n-1)))};
-  hit.addEventListener("pointermove",ev=>show(toIdx(ev)));
-  hit.addEventListener("pointerdown",ev=>show(toIdx(ev)));
-  hit.addEventListener("pointerleave",hide);
-  let fi=n-1;hit.addEventListener("focus",()=>show(fi));hit.addEventListener("blur",hide);
-  hit.addEventListener("keydown",ev=>{if(ev.key==="ArrowLeft"){fi=Math.max(0,fi-1);show(fi);ev.preventDefault()}if(ev.key==="ArrowRight"){fi=Math.min(n-1,fi+1);show(fi);ev.preventDefault()}});
-  box.append(svg,tip);
-  if(n===1)box.append(el("p","hint","Линии появятся, когда пройдёт хотя бы один день плана."));
-}
-$("paceCard").addEventListener("toggle",()=>{const o=$("paceCard").open;$("paceBody").hidden=!o;if(o)drawPace(paceSeries())});
-let rz;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{drawPace(paceSeries());renderPath()},150)});
-
+let rz;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>renderPath(),150)});
 
 /* ---------- quiz: questions answered strictly from the passage ---------- */
 function viewDay(k){const t=today(),todays=state[k].log.filter(x=>x.d===t);return todays.length?todays[todays.length-1].p:Math.min(nextP(k),DAYS-1)}
@@ -4683,9 +4612,9 @@ let curPage=(()=>{try{return sessionStorage.getItem("ogonek-page")||"home"}catch
 function pagesSetup(){
   if(pagesSetup.done)return;pagesSetup.done=true;
   const tag=(node,p)=>{if(node)node.dataset.page=p};
-  tag($("heroFlame")&&$("heroFlame").closest(".card"),"home");tag($("testaments")&&$("testaments").closest(".card"),"home");tag($("appTabs"),"home");
-  [$("heroFlame")&&$("heroFlame").closest(".card"),$("testaments")&&$("testaments").closest(".card"),$("quizCard")].forEach(n=>{if(n)n.dataset.ch="1"});
-  [$("heroFlame")&&$("heroFlame").closest(".card"),$("testaments")&&$("testaments").closest(".card"),$("quizCard"),$("calendarCard"),$("progCard"),$("awardsCard"),$("guideOpen")].forEach(n=>{if(n)n.dataset.spb="1"});
+  tag($("seriesHelp"),"home");tag($("testaments")&&$("testaments").closest(".card"),"home");tag($("appTabs"),"home");
+  [$("seriesHelp"),$("testaments")&&$("testaments").closest(".card"),$("quizCard")].forEach(n=>{if(n)n.dataset.ch="1"});
+  [$("seriesHelp"),$("testaments")&&$("testaments").closest(".card"),$("quizCard"),$("calendarCard"),$("progCard"),$("awardsCard"),$("guideOpen")].forEach(n=>{if(n)n.dataset.spb="1"});
   ["quizCard","pathCard","confCard","installCard"].forEach(id=>tag($(id),"home"));
   ["friendsCard","inviteCard"].forEach(id=>tag($(id),"friends"));
   tag($("libraryInline"),"awards");
@@ -5002,10 +4931,11 @@ function autoRepair(){
   save();return false;
 }
 function renderRepair(){
-  let box=$("streakRepair");const hero=$("heroFlame")&&$("heroFlame").closest(".card");if(!hero)return;
-  if(!box){box=el("div","srepair");box.id="streakRepair";hero.append(box)}
+  const box=$("streakRepair"),label=$("seriesLabel");
+  $("seriesRules").textContent="Можно восстановить до "+REPAIR_MAX+" пропущенных дней подряд. Срок восстановления каждого дня — "+REPAIR_WIN+" дней с даты пропуска.";
   const g=streakGap(),hf=$("heroFlame");
   const recovering=!!(g&&g.ok),num=$("streak"),word=$("streakWord");
+  label.textContent=recovering?"Восстановить серию · "+g.closed+" из "+g.gap.length:"О серии";
   if(hf)hf.classList.toggle("smolder",!!g?.ok&&hf.classList.contains("off"));
   num.closest(".streakline").classList.toggle("streak-recovering",recovering);
   const current=streak();num.textContent=current;word.textContent=plural(current,"день подряд","дня подряд","дней подряд");
@@ -5017,11 +4947,12 @@ function renderRepair(){
     box.hidden=true;return}
   box.classList.remove("srnew");
   box.hidden=!g;if(!g)return;box.textContent="";
-  const n=g.gap.length,need=g.remaining,total=g.before+n+g.after+(g.todayRead?0:1);
+  const n=g.gap.length,need=g.remaining;
   const days=n===1?fmt(g.gap[0]):fmt(g.gap[0])+" – "+fmt(g.gap[n-1]);
-  const dueTxt=g.due===today()?"конца дня":parse(g.due).toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"long"});
-  const tx=el("div","srtx");tx.append(el("b",null,"Пламя тлеет · пропущено: "+days),
-    el("span",null,"Восстановлено дней: "+g.closed+" из "+n+". Осталось: "+need+". До "+dueTxt+" прочитайте по одному дополнительному отрывку за каждый пропуск. Первый отрывок в каждом Завете за сегодня не считается дополнительным. Догонять всё расписание не нужно."));
+  const dueTxt=g.due===today()?"сегодня до конца дня":"не позднее "+fmt(g.due);
+  const tx=el("div","srtx");
+  tx.append(el("b",null,"Пропуск за "+days+" · восстановлено "+g.closed+" из "+n),
+    el("span",null,"Прочитайте "+need+" "+plural(need,"дополнительный отрывок","дополнительных отрывка","дополнительных отрывков")+" "+dueTxt+". Серия восстановится автоматически."));
   box.append(tx);
 }
 

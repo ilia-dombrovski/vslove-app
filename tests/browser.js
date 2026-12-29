@@ -59,11 +59,14 @@
     equal(getComputedStyle(num).color,getComputedStyle(element("#streakWord")).color);
     equal(hint.hidden,false);
     equal(hint.textContent.includes("0 из 1"),true);
-    const markers=[...document.querySelectorAll("#paceTiles .pacekey")];
-    equal(markers.length,2);
-    equal(element("#paceCard").parentElement.hidden,false);
-    equal(element("#paceCard").getBoundingClientRect().height>0,true);
-    equal(getComputedStyle(element("#paceCard .pacetitle")).textAlign,"left");
+    const info=element("#seriesHelp details");
+    equal(info.open,false);
+    equal(element("#seriesLabel").textContent,"Восстановить серию · 0 из 1");
+    info.querySelector("summary").click();
+    equal(info.open,true);
+    equal(hint.getBoundingClientRect().height>0,true);
+    equal(element("#seriesRules").textContent.includes("7 дней"),true);
+    equal(document.querySelector("#paceCard"),null);
     mark(1);
     equal(num.textContent,"1");
     equal(hint.textContent.includes("0 из 1"),true);
@@ -76,6 +79,9 @@
     equal(num.textContent,"5");
     equal(line.classList.contains("streak-recovering"),false);
     equal(hint.hidden,true);
+    equal(element("#seriesLabel").textContent,"О серии");
+    info.querySelector("summary").click();
+    equal(info.open,false);
     equal(getComputedStyle(num).color===getComputedStyle(element("#streakWord")).color,false);
   },false);
 
@@ -497,13 +503,11 @@
       });
       await waitFor(() => !loading());
       equal(child.Ogonek.getState().nt.read, [0]);
-      // Even after the locality novelty is dismissed, the profile keeps its gold outline.
       const login=child.document.getElementById("loginTop");
-      const wasNew=login.classList.contains("locality-new");
-      login.classList.remove("locality-new");
-      equal(child.getComputedStyle(login).borderTopColor,"rgb(232, 166, 90)");
-      equal(child.getComputedStyle(login).borderTopStyle,"solid");
-      if(wasNew)login.classList.add("locality-new");
+      equal(child.getComputedStyle(login).borderTopWidth,"0px");
+      const gems=child.document.getElementById("gemChip").getBoundingClientRect();
+      equal(gems.top>=login.getBoundingClientRect().bottom,true);
+      equal(Math.abs(gems.right-login.getBoundingClientRect().right)<1,true);
       // Check the actual signed-in profile, not just an isolated input.
       login.click();
       const themeItem=child.document.querySelector(".usermenu .theme-menu");
@@ -569,15 +573,13 @@
     const saved=app.fresh();saved.gems.n=18;
     app.setState({...saved,planChosen:true});
     const chip=element("#gemChip");
-    equal(chip.parentElement.classList.contains("top"),true);
-    equal(chip.nextElementSibling.id,"loginTop");
-    equal(element("#paceCard .pacetitle").textContent,"График чтения");
-    equal(element("#paceTiles").children.length,2);
+    equal(chip.closest(".top")===element("header.top"),true);
+    equal(chip.previousElementSibling.id,"homeStreak");
+    equal(chip.querySelectorAll(".balance").length,2);
+    equal(chip.querySelector(".knowledge-reward-icon").offsetWidth>=24,true);
     equal(parseFloat(getComputedStyle(chip).borderTopWidth),0);
     equal(getComputedStyle(chip).backgroundColor,"rgba(0, 0, 0, 0)");
-    equal(parseFloat(getComputedStyle(element("#paceCard")).borderTopWidth),0);
     equal(getComputedStyle(chip.querySelector(".gemicon")).backgroundImage.includes("gem-header-3d.svg?v=20261211-simple-gem"),true);
-    if(!window.OgonekProgressVisual.reduceMotion())for(const item of chip.querySelectorAll(".home-gem-orbit-item"))equal(getComputedStyle(item).animationName,"home-gem-orbit");
     equal(parseFloat(getComputedStyle(chip.querySelector(".gemicon")).width)>=29,true);
     equal(document.querySelector("#freezeChip"),null);
     equal(document.querySelector("#freezeText"),null);
@@ -983,7 +985,6 @@
       equal(window.OgonekProgressVisual.reduceMotion(),false);
       equal(element("#heroFlame").classList.contains("off"),false);
       equal(getComputedStyle(element("#heroFlame .f2")).animationName,"fl2");
-      for(const item of document.querySelectorAll("#gemChip .home-gem-orbit-item"))equal(getComputedStyle(item).animationName,"home-gem-orbit");
       equal(getComputedStyle(element(".bnglobe .bni")).animationName,"bnspin");
       element("#gemNav").click();
       for(const item of document.querySelectorAll("#gemMenuTitle .home-gem-orbit-item"))equal(getComputedStyle(item).animationName,"home-gem-orbit");
@@ -1035,9 +1036,6 @@
     equal(app.getState().xp, 30);
     equal(element("#celebrate").hidden, true);
     equal(element("#toast").hidden,true);
-    equal(element("#paceCard").tagName,"DETAILS");
-    equal(element("#paceCard .pacetitle").textContent,"График чтения");
-    equal(element("#paceTiles").children.length,2);
     equal(element("#heroFlame").classList.contains("off"),false);
     const saved = JSON.parse(localStorage.getItem("ogonek-rv-year1"));
     equal(saved.ot.read, [0]);
@@ -1451,28 +1449,23 @@
   await run("Компактная главная сохраняет размер книги и доступные кнопки", () => {
     const hero=element(".reading-hero-shell"),appBox=element(".app");
     const flame=element("#heroFlame"),streak=element("#streak");
-    equal(getComputedStyle(flame).scale,"1.1");
-    const scaled=flame.getBoundingClientRect(),heroHeight=hero.getBoundingClientRect().height,
-      streakX=streak.getBoundingClientRect().left,layoutWidth=flame.clientWidth,layoutHeight=flame.clientHeight;
-    try {
-      flame.style.scale="none";
-      const nominal=flame.getBoundingClientRect();
-      equal(Math.abs(scaled.width-nominal.width*1.1)<.25,true);
-      equal(Math.abs(scaled.height-nominal.height*1.1)<.25,true);
-      equal(hero.getBoundingClientRect().height,heroHeight);
-      equal(streak.getBoundingClientRect().left,streakX);
-      equal(flame.clientWidth,layoutWidth);
-      equal(flame.clientHeight,layoutHeight);
-    } finally {flame.style.removeProperty("scale")}
+    const head=element(".top").getBoundingClientRect();
+    equal(head.left<=0&&head.right>=document.documentElement.clientWidth,true);
+    equal(Math.abs(head.top)<1,true);
+    equal(Math.abs(head.width-innerWidth)<1,true);
+    equal(flame.clientWidth,18);
+    equal(flame.clientHeight,23);
+    equal(streak.getBoundingClientRect().top>=element(".brand h1").getBoundingClientRect().bottom,true);
+    equal(element("#streakWord").getBoundingClientRect().right<=flame.getBoundingClientRect().left,true);
+    equal(hero.querySelector("summary").offsetHeight>=44,true);
+    equal(document.querySelector("#paceChart"),null);
     const page=element("#testaments .scroll-page");
-    equal(element("#streakWord").getBoundingClientRect().top>=streak.getBoundingClientRect().bottom,true);
     equal(page.querySelector(".passage-tile").offsetHeight>=70,true);
 
     equal(parseFloat(getComputedStyle(page.querySelector(".tbtn")).minHeight)>=44,true);
     if(innerWidth<=480){
       equal(getComputedStyle(appBox).rowGap,"10px");
-      equal(getComputedStyle(hero).paddingTop,"4px");
-      equal(getComputedStyle(hero.querySelector(".pacepills")).rowGap,"3px");
+      equal(getComputedStyle(hero).paddingTop,"0px");
       equal(getComputedStyle(element("#heroSub")).display,"none");
       equal(getComputedStyle(element("#testaments")).rowGap,"9px");
     }
