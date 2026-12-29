@@ -4959,7 +4959,8 @@ function applyPage(){
     if(p==="awards"&&!window.VSloveReaderMode?.isClassic()){
       const gb=el("button","bn bntreasures");gb.id="gemNav";gb.type="button";gb.setAttribute("aria-label","Сокровища");gb.setAttribute("aria-haspopup","dialog");
       const icon=el("span","bni treasure-nav-icon");icon.setAttribute("aria-hidden","true");icon.append(el("span","gemicon"),knowledgeRewardIcon());gb.append(icon,el("span","bnl","Сокровища"));
-      gb.addEventListener("click",()=>{if(document.querySelector(".gem-menu-modal")){closeGem();gb.focus()}else openGemMenu(gb)});nav.append(gb);
+      // Повторное нажатие на активный раздел не возвращает на предыдущую страницу и не прерывает тест.
+      gb.addEventListener("click",()=>{if(document.querySelector(".fmodal.gmodal"))return;openGemMenu(gb)});nav.append(gb);
     }});
   globeWatch();
   try{applyNoPlan()}catch(e){}
