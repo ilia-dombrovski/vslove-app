@@ -1462,6 +1462,15 @@
     for(const c of ["off","half","smolder"])equal(element("#heroFlame").classList.contains(c),false);
     equal(element("#heroSub").textContent,"");
     equal(app.summary().streak,streak);
+    // A synced log can reach the reading buttons before the read index.
+    app.setState({...initial,ot:{read:[],log:[{p:0,d:t}]}});
+    const hero=element("#heroFlame");
+    equal(hero.classList.contains("full"),true);
+    equal(getComputedStyle(hero).filter.includes("grayscale"),false);
+    const probe=document.createElement("span");
+    probe.style.color="var(--flame)";document.body.append(probe);
+    equal(getComputedStyle(element("#heroFlame .f1")).fill,getComputedStyle(probe).color);
+    probe.remove();
     app.setState({...initial,nt:{read:[0,1],log:nt.log.slice(0,2)}});
     equal(element("#heroFlame").classList.contains("off"),true);
   });
