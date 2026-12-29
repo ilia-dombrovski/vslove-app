@@ -3148,7 +3148,7 @@ function mainFlameProgress(){
   let done=0,total=0;const missing=[];
   for(const k of S.keys){
     const track=progress[k]||{},read=new Set(track.read||[]);
-    const todayRead=(track.log||[]).some(l=>l.d===t&&read.has(l.p)&&S.plan[l.p]&&dayParts(S.plan[l.p],k).length);
+    const todayRead=(track.log||[]).some(l=>l.d===t&&l.p!=null);
     if(!todayRead&&!S.plan.some((day,i)=>!read.has(i)&&dayParts(day,k).length))continue;
     total++;
     if(todayRead)done++;
@@ -3161,6 +3161,8 @@ function renderMainFlame(){
   const p=mainFlameProgress(),flame=$("heroFlame"),sub=$("heroSub");
   flame.classList.toggle("off",p.level===0);
   flame.classList.toggle("half",p.level===1);
+  flame.classList.toggle("full",p.level===2);
+  if(p.level>0)flame.classList.remove("smolder");
   sub.textContent=p.level===1&&p.missing.length
     ?"Чтобы пламя разгорелось, прочитайте сегодня ещё один отрывок. Остался "+p.missing.join(", ")+"."
     :"";

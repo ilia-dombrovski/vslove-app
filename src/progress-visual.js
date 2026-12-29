@@ -79,7 +79,7 @@ function flyReadingSparks(source,target,level=0){
   const x=r.left+r.width/2,y=Math.max(-20,Math.min(innerHeight+20,r.top+r.height*.66));
   const layer=document.createElement("div");layer.className="reading-spark-flight";layer.setAttribute("aria-hidden","true");document.body.append(layer);
   const f={layer,target,timer:0};readingFlight=f;
-  target.setAttribute("data-reading-ignite-from",source.prior);
+  if(!target.classList.contains("full"))target.setAttribute("data-reading-ignite-from",source.prior);
   const bend=Math.min(innerWidth-12,Math.max(source.x,x)+48);
   const path="M "+source.x+" "+source.y+" C "+bend+" "+(source.y-50)+" "+bend+" "+(y+36)+" "+x+" "+y;
   layer.innerHTML='<svg width="100%" height="100%"><path pathLength="100" fill="none" stroke="#ff9826" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="31 110"/><circle r="4" fill="#ffda59"/></svg>';
@@ -94,8 +94,8 @@ function flyReadingSparks(source,target,level=0){
     target.removeAttribute("data-reading-ignite-from");
     if(!reduceMotion()&&target.isConnected&&!target.classList.contains("off")){
       if(level){vibrate(level===2?[90,60,90,60,220]:[60,40,60]);fireSound(level)}
-      f.flame=target.animate([{filter:"grayscale(1)",opacity:.45,transform:"scale(.88)"},
-        {filter:"drop-shadow(0 0 6px #ff9627)",opacity:1,transform:"scale(1.75)",offset:.42},
+      f.flame=target.animate([{opacity:1,transform:"scale(.88)"},
+        {opacity:1,transform:"scale(1.75)",offset:.42},
         {transform:"scale(1)"}],{duration:610,easing:feedbackEase});
     }
     f.timer=setTimeout(cancelReadingSparks,640);
