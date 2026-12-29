@@ -199,30 +199,33 @@ body[data-reader-mode="classic"] .mark-spark{display:none}
 /* Keep the check at the tap until the sparks settle. Move the whole pair together. */
 #app .home-plan .reading-page-turn{
   --step:calc(100% + var(--home-gap));
-  --slide:380ms cubic-bezier(.22,.74,.24,1) 370ms both
+  --slide:720ms cubic-bezier(.4,.02,.24,1) 350ms both
 }
 #app .home-plan .reading-page-turn .scroll-ink{animation:none!important}
 #app .home-plan .reading-page-turn>:is(.passage-tile,.scroll-mark-actions){pointer-events:none}
 #app .home-plan .reading-page-turn .passage-tile.current:not(.is-read){animation:readingReveal var(--slide)}
 #app .home-plan .reading-page-turn .scroll-mark-actions>.tbtn{animation:readingEnter var(--slide)}
-#app .home-plan .reading-from-right .passage-tile.current:not(.is-read){animation-name:readingEnter}
+#app .home-plan .reading-from-right .passage-tile.current:not(.is-read),
+#app .home-plan .reading-from-right .scroll-mark-actions>.tbtn{
+  animation:readingEnter 500ms cubic-bezier(.25,.05,.22,1) 755ms both
+}
 #app .home-plan .reading-page-turn .passage-tile.is-read{animation:readingSettle var(--slide)}
 #app .home-plan .reading-page-turn.reading-from-right :is(.passage-tile.is-read,.scroll-mark-actions>.passage-done){
   animation:readingToLeft var(--slide);z-index:1
 }
 #app .home-plan .reading-from-right>.passage-tile.is-read{grid-area:1/1}
 #app .home-plan .reading-page-turn.reading-from-right .reading-outgoing:is(.passage-tile,.passage-done){
-  position:absolute;inset:0;grid-area:1/1/2/2;z-index:0;animation:readingLeave 245ms ease-in 350ms both
+  position:absolute;inset:0;grid-area:1/1/2/2;z-index:0;animation:readingLeave 465ms cubic-bezier(.36,0,.4,1) 235ms both
 }
 #app .home-plan .reading-from-right,#app .home-plan .reading-from-right .scroll-mark-actions{position:relative}
-@keyframes readingLeave{to{opacity:0;transform:translateX(-8px) scale(.93)}}
+@keyframes readingLeave{to{opacity:0;transform:translateX(-18px) scale(.97)}}
 #app .home-plan .reading-page-reverse{--slide:340ms ease-out both}
 #app .home-plan .reading-page-reverse.has-previous :is(.passage-tile.current,.scroll-mark-actions>.tbtn){
   animation:readingToRight var(--slide);z-index:1
 }
 @keyframes readingToLeft{from{translate:var(--step) 0}to{translate:0 0}}
 @keyframes readingToRight{from{translate:calc(-1 * var(--step)) 0}to{translate:0 0}}
-@keyframes readingEnter{0%,20%{opacity:0;translate:10px 0}100%{opacity:1;translate:0 0}}
+@keyframes readingEnter{0%{opacity:0;translate:14px 0}100%{opacity:1;translate:0 0}}
 @keyframes readingReveal{from{opacity:.55}to{opacity:1}}
 @keyframes readingSettle{from{background-color:var(--current-paper)}}
 @media(hover:hover){

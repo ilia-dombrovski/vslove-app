@@ -320,7 +320,7 @@ function renderReadingSchedule(grid,S,primary){
       btn.removeAttribute("aria-disabled");
     };
     paper.addEventListener("animationend",e=>{if(e.target===paper)finish()});
-    setTimeout(finish,1100);
+    setTimeout(finish,1500);
   }
   if(open){
     const map=S.ms&&!primary?xmapEl(id,keys[0]):churchMapEl(paired?["ot","nt"]:keys,primary?undefined:id);

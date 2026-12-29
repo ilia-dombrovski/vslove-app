@@ -136,7 +136,7 @@
       equal(locked.getAttribute("aria-disabled"), "true");
       locked.click(); locked.click();
       equal(app.getState().nt.read, [0]);
-      await new Promise(resolve => setTimeout(resolve, 1150));
+      await new Promise(resolve => setTimeout(resolve, 1550));
       equal(page().classList.contains("reading-page-turn"), false);
       equal(page().classList.contains("reading-from-right"),false);
       const next=ref();equal(next!==first,true);
@@ -153,17 +153,19 @@
       equal(done.querySelectorAll(".mark-spark").length,16);
       for(const item of [done,page().querySelector(".is-read")]){
         equal(getComputedStyle(item).animationName,"readingToLeft");
+        equal(getComputedStyle(item).animationDuration,"0.72s");
         const box=item.getBoundingClientRect();
         equal(Math.abs(box.left+box.width/2-right.left-right.width/2)<2,true);
       }
       equal(getComputedStyle(page().querySelector(".tbtn")).opacity,"0");
       equal(getComputedStyle(page().querySelector(".current")).animationName,"readingEnter");
+      equal(getComputedStyle(page().querySelector(".current")).animationDelay,"0.755s");
       equal(ref()!==next,true);
-      await new Promise(resolve => setTimeout(resolve, 1150));
+      await new Promise(resolve => setTimeout(resolve, 1550));
       equal(page().querySelector(".reading-outgoing"),null);
       page().querySelector(".undolink").click();
       equal(page().classList.contains("reading-page-reverse"), true);
-      await new Promise(resolve => setTimeout(resolve, 1150));
+      await new Promise(resolve => setTimeout(resolve, 1550));
       equal(ref(),next);
 
     });
@@ -174,7 +176,7 @@
       window.ogPlanMark(id);
       equal(page().classList.contains("reading-page-turn"), true);
       equal(getComputedStyle(page().querySelector(".is-read")).animationName,"readingSettle");
-      await new Promise(resolve => setTimeout(resolve, 1150));
+      await new Promise(resolve => setTimeout(resolve, 1550));
       equal(page().classList.contains("reading-page-turn"), false);
       equal(page().classList.contains("reading-from-right"),false);
     });
@@ -217,7 +219,7 @@
           if(reader==="advanced"){
             equal(getComputedStyle(page().querySelector(".current")).animationName,"readingReveal");
             equal(getComputedStyle(page().querySelector(".is-read")).animationName,"readingSettle");
-            await new Promise(resolve=>setTimeout(resolve,1150));
+            await new Promise(resolve=>setTimeout(resolve,1550));
             equal(page().classList.contains("reading-from-right"),false);
           }
           page().querySelector(".passage-done").click();
@@ -1062,7 +1064,7 @@
       equal(done.getAnimations().some(a=>a.effect.getTiming().duration===430),true);
       equal(!!document.querySelector(".reading-spark-flight path"),true);
       equal(!!document.querySelector(".reading-spark-flight"),true);
-      await new Promise(resolve=>setTimeout(resolve,1150));
+      await new Promise(resolve=>setTimeout(resolve,1550));
       equal(page.classList.contains("reading-page-turn"),false);
     }finally{root.toggleAttribute("data-desktop-motion",previous);window.OgonekProgressVisual.cancelReadingSparks()}
   });
