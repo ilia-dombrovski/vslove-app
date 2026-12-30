@@ -1581,7 +1581,7 @@
     equal(flame.clientHeight>=80,true);
     equal(flame.getBoundingClientRect().right<=title.left,true);
     equal(number.top>=title.bottom&&Math.abs(number.left-title.left)<1,true);
-    equal(words.left>=number.right&&words.right<=element("#gemChip").getBoundingClientRect().left,true);
+    equal(words.left>=number.right+9&&words.right<=element("#gemChip").getBoundingClientRect().left,true);
     equal(Math.round(words.height/parseFloat(getComputedStyle(element("#streakWord")).lineHeight)),2);
     for(const balance of element("#gemChip").querySelectorAll(".balance")){
       equal(balance.lastElementChild.getBoundingClientRect().top>=balance.firstElementChild.getBoundingClientRect().bottom,true);
@@ -2168,8 +2168,10 @@
     const extraMark=(id,index)=>{const b=element('[data-schedule-id="'+id+'"] .tcard:nth-of-type('+index+') .tbtn');b.click();b.click()};
     equal(flame(),"off");
     equal(glow().includes("drop-shadow"),true);
-    equal(core(),"rgb(225, 244, 255)");
-    equal(getComputedStyle(element("#heroFlame .f1")).fill,"rgb(137, 189, 255)");
+    for(const fill of [core(),getComputedStyle(element("#heroFlame .f1")).fill]){
+      const [r,g,b]=fill.match(/\d+/g);
+      equal(r===g&&g===b,true);
+    }
     window.ogPlanMark(single);
     equal(flame(),"off");
     equal(app.summary().heroFlameDay,app.today());
