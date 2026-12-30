@@ -4887,7 +4887,20 @@ function applyPage(){
   const fe=$("friendsEmpty");if(fe){let was=false;try{was=!!localStorage.getItem("ogonek-owner")}catch(e){}const has=!$("friendsCard").hidden||was;fe.hidden=has;const login=$("loginTop"),can=login&&!login.hidden;
     fe.querySelector("p").textContent=can?"Войдите через Google (кнопка вверху), чтобы добавлять друзей, видеть их на пути и воодушевлять друг друга.":"Друзья доступны в приложении «В Слове» после входа через Google."}
   try{renderConfFriendsCard()}catch(e){console.warn(e)}
-  const nav=$("botNav");if(!nav)return;nav.textContent="";
+  const nav=$("botNav");if(!nav)return;
+  // Preserve the buttons across page changes so both highlights can fade together.
+  const mode=window.VSloveReaderMode?.get()||"advanced";
+  if(nav.dataset.mode!==mode){
+    buildBottomNav(nav,list);
+    nav.dataset.mode=mode;
+  }
+  globeWatch();
+  try{applyNoPlan()}catch(e){}
+  // iPhone: принудительная перерисовка иконок панели после смены вкладки
+  requestAnimationFrame(()=>{nav.querySelectorAll(".bni svg").forEach(v=>{v.style.opacity=".99";requestAnimationFrame(()=>{v.style.opacity=""})})});
+}
+function buildBottomNav(nav,list){
+  nav.textContent="";
   list.forEach(([p,icon,label,short])=>{const b=el("button","bn");b.type="button";b.dataset.navPage=p;b.setAttribute("aria-label",label);
     b.append(navIcon(icon),el("span","bnl",short||label));
     b.addEventListener("click",()=>{const G=window.OgonekGlobe;if(G&&G.isOpen&&G.isOpen())G.close();closeGem();setPage(p)});nav.append(b);
@@ -4900,10 +4913,6 @@ function applyPage(){
       // Повторное нажатие на активный раздел не возвращает на предыдущую страницу и не прерывает тест.
       gb.addEventListener("click",()=>{if(document.querySelector(".fmodal.gmodal"))return;openGemMenu(gb)});nav.append(gb);
     }});
-  globeWatch();
-  try{applyNoPlan()}catch(e){}
-  // iPhone: принудительная перерисовка иконок панели после смены вкладки
-  requestAnimationFrame(()=>{nav.querySelectorAll(".bni svg").forEach(v=>{v.style.opacity=".99";requestAnimationFrame(()=>{v.style.opacity=""})})});
 }
 
 /* ---------- Защита серии ----------

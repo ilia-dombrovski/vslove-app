@@ -91,7 +91,7 @@
     </g>
   </svg>
 </div>
-<link rel="stylesheet" href="styles/conference.css?v=20261230102737">
+<link rel="stylesheet" href="styles/conference.css?v=20261230112659">
 
 <link rel="stylesheet" href="styles/flame-animation.css?v=20261217-desktop-all-motion">
 <link rel="stylesheet" href="styles/schedule-interface.css?v=20261229203200">
@@ -440,13 +440,13 @@
 <link rel="stylesheet" href="styles/design-system.css?v=20261230004712">
 <script src="src/reading-statistics.js?v=20261205-statistics"></script>
 <script src="src/verse-knowledge.js?v=20261216-compact-verse-knowledge"></script>
-<script src="src/app.js?v=20261230103657"></script>
+<script src="src/app.js?v=20261230112659"></script>
 <script src="src/reading-groups.js?v=20261222-instant-group-undo"></script>
 <script src="globe.js?v=20261229203200"></script>
 <script type="module" src="auth.js?v=20261230102737" onerror="window.finishLoading()"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261230104932";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261230112659";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
@@ -571,7 +571,7 @@ body[data-page="home"]{--reading-gain:#56ff94}
   body[data-page="home"] .scroll-mark-actions>.tbtn.armed{animation:armpulse 1s ease-in-out infinite}
 }
 </style>
-<link rel="stylesheet" href="styles/home.css?v=20261230104932">
+<link rel="stylesheet" href="styles/home.css?v=20261230112659">
 <link rel="stylesheet" href="styles/menu-pages.css?v=20261230005219">
 </body>
 </html>
