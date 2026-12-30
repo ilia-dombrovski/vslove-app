@@ -212,14 +212,43 @@ body[data-reader-mode="advanced"] #app .home-plan .scroll-status.today{--dot:lig
 body[data-reader-mode="advanced"] #app .home-plan .scroll-status.behind{--dot:light-dark(#cf650f,#ffae67)}
 body[data-reader-mode="advanced"] #app .home-plan .scroll-status.done{--dot:light-dark(#18845d,#65dca3)}
 body[data-reader-mode="advanced"] #app .home-plan .scroll-status.ahead{--dot:light-dark(#048885,#62d9d4)}
+.reading-button-flame{display:none}
+body[data-reader-mode="advanced"] .home-plan .reading-due{
+  display:flex;align-items:center;justify-content:center;gap:6px
+}
+body[data-reader-mode="advanced"] .reading-due:enabled .reading-button-flame{
+  display:block;order:-1;flex:none;width:16px;height:22px;overflow:visible;
+  transform-origin:50% 94%;pointer-events:none
+}
+.reading-button-flame .f1{fill:#df420a}
+.reading-button-flame .f2{fill:#fff6ae}
+.reading-button-flame circle{opacity:0;fill:#ff700e;stroke:#e45a0c;stroke-width:.7}
 @media(prefers-reduced-motion:no-preference){
   body[data-reader-mode="advanced"] #app .home-plan .reading-book-page:not(.reading-page-turn) .scroll-mark-actions>.reading-due:enabled:not(.armed):not(:active){
-    animation:readingButtonPulse 3.4s ease-in-out infinite
+    --flame-cycle:3s;
+    animation:readingButtonHeat var(--flame-cycle) ease-in-out infinite
   }
+  .reading-button-flame{animation:readingButtonFlare var(--flame-cycle) ease-in-out infinite}
+  .reading-button-flame circle{animation:readingEmber var(--flame-cycle) ease-out infinite}
+  .reading-button-flame circle:nth-of-type(2){animation-delay:.21s;fill:#ff990a}
+  .reading-button-flame circle:nth-of-type(3){animation-delay:.465s;fill:#ff8130}
 }
-@keyframes readingButtonPulse{
-  0%,100%{filter:brightness(1) drop-shadow(0 0 0 transparent)}
-  50%{filter:brightness(1.18) drop-shadow(0 0 9px rgba(245,174,66,.46))}
+@keyframes readingButtonHeat{
+  0%,55%,100%{background-color:#ffca66}
+  21%{background-color:#ffad42;box-shadow:0 3px 0 var(--edge),0 0 15px #ff8c2666}
+}
+@keyframes readingButtonFlare{
+  0%,52%,100%{transform:scale(.92)}
+  9%{transform:scale(1.12,.8)}
+  20%{transform:scale(1.04,1.23) skewX(-6deg)}
+  30%{transform:scale(.98,1.05) skewX(5deg)}
+  39%{transform:scale(1.04,1.15) skewX(-4deg)}
+  75%{transform:scale(1.02) skewX(3deg)}
+}
+@keyframes readingEmber{
+  0%,10%{opacity:0;transform:translateY(7px)}
+  14%{opacity:1}
+  37%,100%{opacity:0;transform:translateY(-46px)}
 }
 body[data-reader-mode="classic"] #app .home-plan .xmapbtn::before{background:none}
 body[data-reader-mode="classic"] #app .home-plan .xmapbtn{padding-inline:4px}
