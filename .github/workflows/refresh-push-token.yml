@@ -56,6 +56,60 @@ jobs:
                   print("Worker refresh failed: HTTP", response.status_code)
                   sys.exit(1)
               print("Scoped authorization refreshed successfully")
+              if os.environ.get("GITHUB_EVENT_NAME") == "push":
+                  # Read-only diagnostics; no test notification is delivered and no tokens/IDs are logged.
+                  from collections import Counter
+                  from concurrent.futures import ThreadPoolExecutor
+                  from urllib.parse import quote
+                  headers = {"Authorization": "Bearer " + credentials.token}
+                  root = "https://firestore.googleapis.com/v1/projects/fire-app-a69cc/databases/(default)/documents"
+                  counts = Counter()
+                  def list_docs(path):
+                      result, cursor = [], None
+                      while True:
+                          response = requests.get(root + "/" + path, headers=headers,
+                              params={"pageSize": 100, **({"pageToken":cursor} if cursor else {})}, timeout=15)
+                          response.raise_for_status()
+                          payload = response.json()
+                          result += payload.get("documents", [])
+                          cursor = payload.get("nextPageToken")
+                          if not cursor: return result
+                  def inspect(subscription):
+                      out = Counter()
+                      f = subscription.get("fields", {})
+                      uid = subscription["name"].rsplit("/", 1)[-1]
+                      tokens = list(dict.fromkeys(t.get("stringValue") for t in f.get("tokens", {}).get("arrayValue", {}).get("values", []) if t.get("stringValue")))
+                      out["subscriptions"] += 1
+                      out["subscriptions_with_tokens"] += bool(tokens)
+                      cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=2)
+                      recent = []
+                      for d in list_docs("cheers/" + quote(uid, safe="") + "/inbox"):
+                          ff = d.get("fields", {})
+                          at = ff.get("at", {}).get("timestampValue")
+                          if not at: continue
+                          when = dt.datetime.fromisoformat(at.replace("Z","+00:00"))
+                          if when < cutoff: continue
+                          if ff.get("kind", {}).get("stringValue","cheer") not in ("cheer","invite"): continue
+                          recent.append(ff)
+                          out["recent_messages"] += 1
+                          out["marked_accepted"] += "friendPushDeliveredAt" in ff
+                          out["recent_without_token"] += not tokens
+                          out["recent_muted"] += f.get("friends", {}).get("booleanValue") is False
+                      if recent:
+                          for token in tokens[:5]:
+                              resp = requests.post("https://fcm.googleapis.com/v1/projects/fire-app-a69cc/messages:send",
+                                  headers=headers,json={"validate_only": True, "message":{"token":token,"data":{"title":"Test","body":"Test"},"webpush":{"headers":{"Urgency":"high","TTL":"60"}}}},timeout=15)
+                              if resp.ok: out["FCM_validated"] += 1
+                              else:
+                                  err = resp.json().get("error", {})
+                                  code = next((x.get("errorCode") for x in err.get("details",[]) if x.get("errorCode")),err.get("status", "UNKNOWN"))
+                                  out["FCM_" + str(code)] += 1
+                      return out
+                  subscriptions = list_docs("push")
+                  with ThreadPoolExecutor(max_workers=8) as pool:
+                      for outcome in pool.map(inspect, subscriptions):
+                          counts.update(outcome)
+                  print("Push diagnostic:", json.dumps(dict(counts), sort_keys=True))
           except Exception as exc:
               print("Refresh failed:", type(exc).__name__)
               sys.exit(1)
