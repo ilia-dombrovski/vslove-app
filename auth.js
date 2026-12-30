@@ -3,7 +3,7 @@ import { markGoogleRedirect, restoreGoogleSession, googleSignInMode } from "./sr
 import { usageTracker } from "./src/usage.js?v=20261227170000";
 import { createSectionCounts, watchPathCard } from "./src/section-counts.js?v=2";
 import { firebaseConfig } from "./firebase-config.js?v=202610031821";
-import { createEncouragementService, cheerAvailability, createCheerButton } from "./src/encouragement-service.js?v=20261228201000";
+import { createEncouragementService, cheerAvailability, createCheerButton } from "./src/encouragement-service.js?v=20261230111000";
 import { createFriendActions, pendingFriendRequests, createCoalescedUpdate, buildFriendPreviews, friendListPhase, createProfileNavigation } from "./src/friend-actions.js?v=20261228095200";
 import { createEncouragementConfig } from "./src/encouragement-config.js?v=flame-words-1";
 import { createFriendLookup } from "./src/friend-lookup.js?v=refactor10";
@@ -545,7 +545,11 @@ async function main() {
   const flameSvg = window.OgonekProgressVisual.flameSvg;
   /* ---------- воодушевление и приглашение почитать вместе ---------- */
   const {CHEERS,INVITES,KIND,kindOf}=createEncouragementConfig();
-  const {sentTodaySet,sentToday,left,markSent,litToday,readAnyToday,canCheer,canInvite,sendMsg}=createEncouragementService({syncReading:()=>publishSummary(true),KIND,lsGet,lsSet,O,F,db,fLit,fProfileReadToday,getProfile:()=>myProfile,setProfile:v=>{myProfile=v},getRef:()=>myRef,getMe:()=>me,myName,myPhoto});
+  const {sentTodaySet,sentToday,left,markSent,litToday,readAnyToday,canCheer,canInvite,sendMsg}=createEncouragementService({syncReading:()=>publishSummary(true),notifyPush:async (recipient,id)=>{
+    if (!me || location.origin !== "https://bible-fire.ru") return;
+    const token=await me.getIdToken();
+    await fetch("https://push.bible-fire.ru/api/friend-push",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({recipient,id}),keepalive:true,credentials:"omit"});
+  },KIND,lsGet,lsSet,O,F,db,fLit,fProfileReadToday,getProfile:()=>myProfile,setProfile:v=>{myProfile=v},getRef:()=>myRef,getMe:()=>me,myName,myPhoto});
 
   function actionButton(uid, d, kind) {
     const K = KIND[kind], b = el("button", "cheerbtn" + (kind === "invite" ? " invitebtn" : "")); b.type = "button";
