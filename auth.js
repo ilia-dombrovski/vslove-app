@@ -548,7 +548,7 @@ async function main() {
   const {sentTodaySet,sentToday,left,markSent,litToday,readAnyToday,canCheer,canInvite,sendMsg}=createEncouragementService({syncReading:()=>publishSummary(true),notifyPush:async (recipient,id)=>{
     if (!me || location.origin !== "https://bible-fire.ru") return;
     const token=await me.getIdToken();
-    await fetch("/api/friend-push",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({recipient,id}),keepalive:true});
+    await fetch("https://push.bible-fire.ru/api/friend-push",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({recipient,id}),keepalive:true});
   },KIND,lsGet,lsSet,O,F,db,fLit,fProfileReadToday,getProfile:()=>myProfile,setProfile:v=>{myProfile=v},getRef:()=>myRef,getMe:()=>me,myName,myPhoto});
 
   function actionButton(uid, d, kind) {
