@@ -1,0 +1,18 @@
+{
+  "name": "vslove-friend-push",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-30",
+  "workers_dev": true,
+  "routes": [
+    {
+      "pattern": "push.bible-fire.ru",
+      "custom_domain": true
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "PUSH_AUTH",
+      "id": "94d5d425da844260b7f397977737ea20"
+    }
+  ]
+}
