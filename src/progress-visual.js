@@ -27,13 +27,13 @@ function burst(x,y,n,cols0,soft,reading=false){
     if(alive)requestAnimationFrame(frame);else c.remove();
   })(last);
 }
-function ignite(svgEl,level){
+function ignite(svgEl,level,celebrate=true){
   if(window.VSloveReaderMode?.isClassic())return;
   if(level)vibrate(level===2?[90,60,90,60,220]:[60,40,60]);
   if(level)fireSound(level);
   if(!svgEl)return;
   svgEl.classList.remove("ignite");void svgEl.getBoundingClientRect();svgEl.classList.add("ignite");
-  if(level===1){const r=svgEl.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,28)}
+  if(celebrate&&level===1){const r=svgEl.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,28)}
 }
 
 
@@ -41,22 +41,11 @@ function ignite(svgEl,level){
 const feedbackEase="cubic-bezier(.2,.8,.25,1)";
 function animateMark(button){
   if(reduceMotion()||!button.animate)return;
-  button.animate([{transform:"scale(.86)"},{transform:"scale(1.09)",offset:.55},{transform:"scale(1)"}],
+  button.animate([{transform:"scale(.96)"},{transform:"scale(1.025)",offset:.55},{transform:"scale(1)"}],
     {duration:430,easing:feedbackEase});
   const check=button.querySelector(".reading-check path");
   check?.animate([{strokeDasharray:"24",strokeDashoffset:24},{strokeDasharray:"24",strokeDashoffset:0}],
     {duration:280,easing:feedbackEase});
-  const colors=["#f5b85e","#fe5175","#549aca","#3fcf8a"];
-  for(let n=0;n<16;n++){
-    const spark=document.createElement("i"),angle=n*2.4,distance=38+n*3;
-    spark.className="mark-spark";spark.setAttribute("aria-hidden","true");
-    spark.style.background=colors[n%4];button.append(spark);
-    const dx=Math.sin(angle)*distance,dy=Math.cos(angle)*distance+10;
-    const animation=spark.animate([{transform:"scale(.4)"},{opacity:1,offset:.55},
-      {transform:"translate("+dx+"px,"+dy+"px) rotate(195deg)",opacity:0}],
-      {duration:360,delay:n*4,easing:feedbackEase,fill:"backwards"});
-    animation.onfinish=animation.oncancel=()=>spark.remove();
-  }
 }
 let readingFlight=null;
 function cancelReadingSparks(){
@@ -73,33 +62,35 @@ function readingSparkSource(button,target){
 function flyReadingSparks(source,target,level=0){
   cancelReadingSparks();
   if(!target||reduceMotion())return;
-  if(!source||typeof Element.prototype.animate!=="function"){ignite(target,level);return}
+  if(!source||typeof Element.prototype.animate!=="function"){ignite(target,level,false);return}
   const r=target.getBoundingClientRect();
-  if(!r.width||!r.height){ignite(target,level);return}
+  if(!r.width||!r.height){ignite(target,level,false);return}
   const x=r.left+r.width/2,y=Math.max(-20,Math.min(innerHeight+20,r.top+r.height*.66));
   const layer=document.createElement("div");layer.className="reading-spark-flight";layer.setAttribute("aria-hidden","true");document.body.append(layer);
   const f={layer,target,timer:0};readingFlight=f;
   if(!target.classList.contains("full"))target.setAttribute("data-reading-ignite-from",source.prior);
-  const bend=Math.min(innerWidth-12,Math.max(source.x,x)+48);
-  const path="M "+source.x+" "+source.y+" C "+bend+" "+(source.y-50)+" "+bend+" "+(y+36)+" "+x+" "+y;
-  layer.innerHTML='<svg width="100%" height="100%"><path pathLength="100" fill="none" stroke="#ff9826" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="31 110"/><circle r="4" fill="#ffda59"/></svg>';
-  const trail=layer.querySelector("path"),dot=layer.querySelector("circle");
-  trail.setAttribute("d",path);
-  dot.style.offsetPath='path("'+path+'")';
-  dot.animate([{offsetDistance:"0%"},{offsetDistance:"100%"}],{duration:630,easing:feedbackEase,fill:"both"});
-  trail.animate([{strokeDashoffset:31},{strokeDashoffset:-69}],{duration:630,easing:feedbackEase,fill:"both"});
-  layer.animate([{opacity:1},{opacity:0}],{duration:160,delay:610,fill:"both"});
+  // One small check travels to the flame without a painted trail.
+  const check=document.createElement("span");
+  check.className="reading-transfer";check.textContent="✓";layer.append(check);
+  const bend=Math.min(innerWidth-16,source.x+28);
+  check.style.offsetPath='path("M '+source.x+' '+source.y+' Q '+bend+' '+((source.y+y)/2)+' '+x+' '+y+'")';
+  check.animate([
+    {offsetDistance:"0%",opacity:0,transform:"scale(.78)"},
+    {opacity:1,transform:"scale(1)",offset:.2},
+    {opacity:1,offset:.77},
+    {offsetDistance:"100%",opacity:0,transform:"scale(.58)"}
+  ],{duration:660,easing:"cubic-bezier(.36,.05,.27,1)",fill:"both"});
   f.timer=setTimeout(()=>{
     if(readingFlight!==f)return;
     target.removeAttribute("data-reading-ignite-from");
     if(!reduceMotion()&&target.isConnected&&!target.classList.contains("off")){
       if(level){vibrate(level===2?[90,60,90,60,220]:[60,40,60]);fireSound(level)}
-      f.flame=target.animate([{opacity:1,transform:"scale(.88)"},
-        {opacity:1,transform:"scale(1.75)",offset:.42},
-        {transform:"scale(1)"}],{duration:610,easing:feedbackEase});
+      f.flame=target.animate([{opacity:1,transform:"scale(.98)"},
+        {opacity:1,transform:"scale(1.14)",offset:.42},
+        {transform:"scale(1)"}],{duration:410,easing:feedbackEase});
     }
-    f.timer=setTimeout(cancelReadingSparks,640);
-  },540);
+    f.timer=setTimeout(cancelReadingSparks,440);
+  },445);
 }
 function flameSvg(lit) {
  const s=document.createElementNS("http://www.w3.org/2000/svg","svg");

@@ -150,7 +150,7 @@
       equal(page().classList.contains("reading-page-turn"), true);
       const done=page().querySelector(".passage-done");
       equal(page().querySelector(".reading-outgoing .name").textContent,first);
-      equal(done.querySelectorAll(".mark-spark").length,16);
+      equal(done.querySelectorAll(".mark-spark").length,0);
       for(const item of [done,page().querySelector(".is-read")]){
         equal(getComputedStyle(item).animationName,"readingToLeft");
         equal(getComputedStyle(item).animationDuration,"0.72s");
@@ -165,6 +165,9 @@
       equal(page().querySelector(".reading-outgoing"),null);
       page().querySelector(".undolink").click();
       equal(page().classList.contains("reading-page-reverse"), true);
+      for(const node of page().querySelectorAll(".current,.tbtn")){
+        equal(getComputedStyle(node).animationName,"readingToRight");
+      }
       await new Promise(resolve => setTimeout(resolve, 1550));
       equal(ref(),next);
 
@@ -392,10 +395,10 @@
     window.ogonekOpenGlobe=()=>globe.open({people:[]});
     try{
       element('[data-nav-page="friends"]').click();
-      equal(element(".app>.top .brand h1").textContent,"Вместе");
-      element("#friendsCard #friendsGlobe").click();
+      equal(element(".app>.top .brand h1").textContent,"Друзья");
+      element(".bnglobe").click();
       await Promise.resolve();
-      equal(element('#botNav [aria-current="page"]').dataset.navPage,"friends");
+      equal(element('#botNav [aria-current="page"]').classList.contains("bnglobe"),true);
       equal(element('.gmodal[aria-label="Глобус читателей"]').querySelector(".gmodes"),null);
       equal(!!document.querySelector(".gmodal .gchips"),true);
     }finally{globe.close();window.ogonekOpenGlobe=original;window.ogSetPage("home");}
@@ -728,7 +731,7 @@
     const icons=()=>[...document.querySelectorAll("#botNav svg[data-icon]")].map(svg=>svg.dataset.icon);
     try{
       window.ogSetPage("home");
-      equal(icons(),["home","friends","lib","gems","plan"]);
+      equal(icons(),["home","friends","globe","lib","gems","plan"]);
       for(const [name,bg] of [["light","rgb(225, 241, 255)"],["dark","rgb(25, 47, 84)"]]){
         root.dataset.theme=name;
         equal(getComputedStyle(element("#botNav")).backgroundColor,bg);
@@ -1043,7 +1046,7 @@
     equal(document.querySelector(".mark-spark"),null);
     button.click();
     equal(app.getState().nt.read,[0]);
-    equal(document.querySelectorAll(".mark-spark").length,window.OgonekProgressVisual.reduceMotion()?0:16);
+    equal(document.querySelectorAll(".reading-transfer").length,window.OgonekProgressVisual.reduceMotion()?0:1);
   });
 
   await run("Анимации пламени, драгоценных камней и глобуса работают в продвинутом режиме на компьютере", () => {
@@ -1056,7 +1059,7 @@
       equal(window.OgonekProgressVisual.reduceMotion(),false);
       equal(element("#heroFlame").classList.contains("off"),false);
       equal(getComputedStyle(element("#heroFlame .f2")).animationName,"fl2");
-      equal(getComputedStyle(element("#friendsGlobe .continents")).animationName,"earth-turn");
+      equal(getComputedStyle(element(".bnglobe .bni")).animationName,"bnspin");
       element("#gemNav").click();
       for(const item of document.querySelectorAll("#gemMenuTitle .home-gem-orbit-item"))equal(getComputedStyle(item).animationName,"home-gem-orbit");
       document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));
@@ -1070,7 +1073,7 @@
     }
   });
 
-  await run("В продвинутом режиме подтверждение чтения на компьютере сохраняет перелистывание и салют", async () => {
+  await run("В продвинутом режиме подтверждение чтения на компьютере перемещает карточку и галочку без искр", async () => {
     const root=document.documentElement,previous=root.hasAttribute("data-desktop-motion");
     root.setAttribute("data-desktop-motion","");
     try{
@@ -1083,10 +1086,10 @@
       equal(getComputedStyle(page.querySelector(".is-read")).animationName,"readingToLeft");
 
       const done=page.querySelector(".passage-done");
-      equal(done.querySelectorAll(".mark-spark").length,16);
+      equal(done.querySelectorAll(".mark-spark").length,0);
       equal(done.getAnimations().some(a=>a.effect.getTiming().duration===430),true);
-      equal(!!document.querySelector(".reading-spark-flight path"),true);
-      equal(!!document.querySelector(".reading-spark-flight"),true);
+      equal(!!document.querySelector(".reading-spark-flight path"),false);
+      equal(!!document.querySelector(".reading-spark-flight .reading-transfer"),true);
       await new Promise(resolve=>setTimeout(resolve,1550));
       equal(page.classList.contains("reading-page-turn"),false);
     }finally{root.toggleAttribute("data-desktop-motion",previous);window.OgonekProgressVisual.cancelReadingSparks()}
