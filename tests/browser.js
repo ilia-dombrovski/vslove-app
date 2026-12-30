@@ -2116,11 +2116,13 @@
     const dot=getComputedStyle(element("#xCards .scroll-status"),"::before");
     equal(dot.borderRadius,"50%");
     equal(dot.width,dot.height);
+    equal(dot.animationName,matchMedia("(prefers-reduced-motion: reduce)").matches?"none":"readingBehindPulse");
     equal(element("#xCards .scroll-ref .passage-date").textContent.includes("26"),true);
     window.ogPlanMark(id);equal(status(),"Догнать 1");
-    window.ogPlanMarkNext(id);equal(status(),"Сегодня");
-    window.ogPlanMarkNext(id);equal(status(),"По плану");
-    window.ogPlanMarkNext(id);equal(status(),"Заранее 1");
+    for(const text of ["Сегодня","По плану","Заранее 1"]){
+      window.ogPlanMarkNext(id);equal(status(),text);
+      equal(getComputedStyle(element("#xCards .scroll-status"),"::before").animationName,"none");
+    }
     window.ogPlanUndo(id);equal(status(),"По плану");
     window.ogPlanUndo(id);equal(status(),"Сегодня");
   });
