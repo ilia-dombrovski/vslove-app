@@ -60,14 +60,35 @@ export function makePayload(doc,settings,id,sender,now=Date.now()){
   const tokens=[...new Set((s.tokens?.arrayValue?.values||[]).map(v=>v.stringValue).filter(v=>typeof v==='string'&&v.length&&v.length<=4096))];if(!tokens.length)return null;
   return {tokens,data:{title:(str(f,'name')?.trim().slice(0,60)||'Друг')+' '+copy.verb,body:copy.list[n],tag:'cheer-'+id,url:'https://bible-fire.ru/'}};
 }
-export default {async fetch(req,env){
+async function testPush(req,env,ctx){
+  try{
+    const uid=await authenticate(req,env); if(!pathOK(uid))return json({ok:false,reason:'auth'},401);
+    const raw=await req.text(); if(raw.length>8192)return json({ok:false,reason:'request'},400);
+    const {deviceToken}=JSON.parse(raw);
+    if(typeof deviceToken!=='string'||deviceToken.length>4096||!deviceToken)return json({ok:false,reason:'token'},400);
+    const token=await accessToken(env), path='push/'+uid, settings=await dbGet(path,token);
+    if(!settings?.fields?.tokens?.arrayValue?.values?.some(v=>v.stringValue===deviceToken))return json({ok:false,reason:'registration'},409);
+    if(time(settings.fields,'lastPushTestAt')>Date.now()-60000)return json({ok:false,reason:'rate'},429);
+    const claim=await patch(path,token,{lastPushTestAt:{timestampValue:new Date().toISOString()}},['lastPushTestAt'],settings.updateTime);
+    if(!claim.ok)return json({ok:false,reason:'rate'},409);
+    const data={title:'В Слове',body:'Проверка фоновых уведомлений. Всё работает!',tag:'push-test',url:'https://bible-fire.ru/'};
+    const message={token:deviceToken,data,notification:{title:data.title,body:data.body},webpush:{headers:{Urgency:'high',TTL:'120'},fcm_options:{link:data.url}}};
+    const send=(validate_only)=>fetch('https://fcm.googleapis.com/v1/projects/'+PROJECT+'/messages:send',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({message,validate_only})});
+    const check=await send(true);
+    if(!check.ok){const error=(await check.json().catch(()=>({}))).error; const reason=error?.details?.find(d=>d.errorCode)?.errorCode||error?.status||'FCM';return json({ok:false,reason},422);}
+    ctx.waitUntil((async()=>{await new Promise(r=>setTimeout(r,10000));const r=await send(false);if(!r.ok)console.warn('Background test FCM HTTP',r.status);})().catch(()=>{}));
+    return json({ok:true,delay:10});
+  }catch{return json({ok:false,reason:'server'},503);}
+}
+export default {async fetch(req,env,ctx){
   const pathname=new URL(req.url).pathname;
   if(pathname==='/token-refresh'&&req.method==='POST')return refresh(req,env);
   if(pathname==='/health'&&req.method==='GET'){
-    try{await accessToken(env);return json({ready:true});}catch{return json({ready:false},503);}
+    try{await accessToken(env);return json({ready:true,backgroundTest:true});}catch{return json({ready:false,backgroundTest:true},503);}
   }
   if(req.headers.get('Origin')!==ORIGIN)return json({ok:false},403);
   if(req.method==='OPTIONS')return json({ok:true});
+  if(req.method==='POST'&&pathname==='/api/push-test')return testPush(req,env,ctx);
   if(req.method!=='POST'||new URL(req.url).pathname!=='/api/friend-push')return json({ok:false},404);
   try{
     const sender=await authenticate(req,env); if(!pathOK(sender))return json({ok:false},401);
@@ -81,7 +102,7 @@ export default {async fetch(req,env){
     const claim=await patch(path,token,{friendPushLeaseUntil:{timestampValue:new Date(Date.now()+180000).toISOString()}},['friendPushLeaseUntil'],doc.updateTime);
     if(!claim.ok)return json({ok:true,queued:true});
     const claimed=await claim.json();let delivered=false;
-    try{for(const t of p.tokens){const r=await fetch(`https://fcm.googleapis.com/v1/projects/${PROJECT}/messages:send`,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({message:{token:t,data:p.data,webpush:{headers:{Urgency:'high',TTL:'3600'}}}})});if(r.ok)delivered=true;}}
+    try{for(const t of p.tokens){const r=await fetch(`https://fcm.googleapis.com/v1/projects/${PROJECT}/messages:send`,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({message:{token:t,data:p.data,notification:{title:p.data.title,body:p.data.body},webpush:{headers:{Urgency:'high',TTL:'3600'},fcm_options:{link:p.data.url}}}})});if(r.ok)delivered=true;else console.warn('Friend push FCM HTTP',r.status);}}
     finally{const fields=delivered?{friendPushDeliveredAt:{timestampValue:new Date().toISOString()}}:{};await patch(path,token,fields,['friendPushLeaseUntil',...(delivered?['friendPushDeliveredAt']:[])],claimed.updateTime);}
     return json({ok:true,accepted:delivered});
   }catch{return json({ok:false},503);}
