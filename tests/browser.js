@@ -150,7 +150,7 @@
       equal(page().classList.contains("reading-page-turn"), true);
       const done=page().querySelector(".passage-done");
       equal(page().querySelector(".reading-outgoing .name").textContent,first);
-      equal(done.querySelectorAll(".mark-spark").length,16);
+      equal(done.querySelectorAll(".mark-spark").length,24);
       for(const item of [done,page().querySelector(".is-read")]){
         equal(getComputedStyle(item).animationName,"readingToLeft");
         equal(getComputedStyle(item).animationDuration,"0.72s");
@@ -1053,7 +1053,7 @@
     equal(document.querySelector(".mark-spark"),null);
     button.click();
     equal(app.getState().nt.read,[0]);
-    equal(document.querySelectorAll(".mark-spark").length,window.OgonekProgressVisual.reduceMotion()?0:16);
+    equal(document.querySelectorAll(".mark-spark").length,window.OgonekProgressVisual.reduceMotion()?0:24);
     equal(document.querySelectorAll(".reading-transfer").length,window.OgonekProgressVisual.reduceMotion()?0:1);
   });
 
@@ -1094,7 +1094,7 @@
       equal(getComputedStyle(page.querySelector(".is-read")).animationName,"readingToLeft");
 
       const done=page.querySelector(".passage-done");
-      equal(done.querySelectorAll(".mark-spark").length,16);
+      equal(done.querySelectorAll(".mark-spark").length,24);
       equal(done.getAnimations().some(a=>a.effect.getTiming().duration===430),true);
       equal(!!document.querySelector(".reading-spark-flight path"),false);
       const trail=element(".reading-spark-flight .reading-transfer");
