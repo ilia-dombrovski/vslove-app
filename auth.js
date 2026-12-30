@@ -703,8 +703,9 @@ async function main() {
     b.addEventListener("click", async () => {
       let perm = "default"; try { perm = await Notification.requestPermission(); } catch (e) {}
       if (perm === "granted") {
-        lsSet(REMIND_KEY, "1"); await refreshPush();
-        O().toast("Уведомления включены");
+        lsSet(REMIND_KEY, "1");
+        if (await refreshPush()) O().toast("Уведомления включены");
+        else O().toast("Подписка не зарегистрировалась. Откройте настройки уведомлений и повторите проверку.");
       }
       renderFriends();
     });
@@ -1975,11 +1976,27 @@ async function main() {
   const pushCapable = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
   const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && "ontouchend" in document);
   const remindOn = () => lsGet(REMIND_KEY) !== "0" && "Notification" in window && Notification.permission === "granted"; // включено по умолчанию
-  let MSG = null;
+  const PUSH_VAPID = "BIc37qNaLRgycnLj62eWHOIDVa9YSZYZlPUrOZ8XFFJr2UNZcNtZj7QEPr1k-mq-wJuWlh2ZcVB5DxT0N-fmdY0";
+  let MSG = null, pushPending = null;
   async function pushToken() {
-    const reg = await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready;
-    if (!MSG) { const Msg = await import(SDK + "firebase-messaging.js"); if (!(await Msg.isSupported())) throw new Error("unsupported"); MSG = { Msg, m: Msg.getMessaging(app) }; }
-    return MSG.Msg.getToken(MSG.m, { serviceWorkerRegistration: reg });
+    if (pushPending) return pushPending;
+    pushPending = (async () => {
+      const reg = await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready;
+      if (!MSG) { const Msg = await import(SDK + "firebase-messaging.js"); if (!(await Msg.isSupported())) throw new Error("unsupported"); MSG = { Msg, m: Msg.getMessaging(app) }; }
+      // A subscription is bound to the old public key. Replace only this device's old subscription.
+      const sub = await reg.pushManager.getSubscription();
+      const wanted = Uint8Array.from(atob(PUSH_VAPID.replace(/-/g,"+").replace(/_/g,"/")), x=>x.charCodeAt(0));
+      const actual = sub?.options?.applicationServerKey ? new Uint8Array(sub.options.applicationServerKey) : null;
+      if (sub && (actual ? actual.length !== wanted.length || actual.some((v,i)=>v!==wanted[i]) : lsGet("ogonek-push-vapid") !== PUSH_VAPID)) {
+        const removed = await sub.unsubscribe();
+        if (!removed && await reg.pushManager.getSubscription()) throw new Error("old-push-subscription");
+      }
+      const token = await MSG.Msg.getToken(MSG.m, { serviceWorkerRegistration: reg, vapidKey: PUSH_VAPID });
+      if (!token) throw new Error("empty-push-token");
+      lsSet("ogonek-push-vapid", PUSH_VAPID);
+      return token;
+    })();
+    try { return await pushPending; } finally { pushPending = null; }
   }
   async function savePush(token, on) {
     let cfg = null, hours = [22]; try { cfg = O().ntLoad(); hours = O().ntHours(cfg); } catch (e) {}
@@ -2000,13 +2017,27 @@ async function main() {
       save: async (c, hours) => {
         lsSet(REMIND_KEY, hours.length ? "1" : "0");
         if (notifyStatus() !== "granted") return;
-        let t = null; try { t = await pushToken(); } catch (e) { console.warn(e); }
+        const t = hours.length || c.friends !== false ? await pushToken() : null;
         await savePush(t, hours.length > 0);
       },
       test: async () => {
         if (notifyStatus() !== "granted") { O().toast("Сначала разрешите уведомления"); return; }
-        try { const reg = await navigator.serviceWorker.ready; await reg.showNotification("В Слове", { body: "Так будет выглядеть напоминание: пламя сегодня ещё не горит 🙏", icon: "icon-192.png", tag: "ogonek-test" }); }
-        catch (e) { console.warn(e); O().toast("Не получилось показать уведомление"); }
+        try {
+          const user = me;
+          if (!user || location.origin !== "https://bible-fire.ru") throw new Error("not-production");
+          const deviceToken = await pushToken();
+          if (me?.uid !== user.uid) return;
+          await savePush(deviceToken, remindOn());
+          const idToken = await user.getIdToken();
+          const response = await fetch("https://push.bible-fire.ru/api/push-test", {method:"POST", headers:{Authorization:"Bearer "+idToken,"Content-Type":"application/json"}, body:JSON.stringify({deviceToken}), credentials:"omit"});
+          const result = await response.json();
+          if (!response.ok || !result.ok) {
+            if (response.status === 429 || result.reason === "rate") O().toast("Повторить проверку можно через минуту.");
+            else O().toast("Сервер отклонил проверку: " + (String(result.reason || response.status).slice(0,40)));
+            return;
+          }
+          O().toast("Сверните приложение сейчас. Через 10 секунд придёт тестовое уведомление.");
+        } catch (e) { console.warn(e); O().toast("Не удалось зарегистрировать устройство или связаться с сервером."); }
       }
     });
   }
@@ -2031,16 +2062,24 @@ async function main() {
     try { await savePush(null, false); } catch (e) { console.warn(e); }
     O().toast("Напоминание выключено");
   }
-  async function refreshPush() { // токен иногда меняется — обновляем его и часовой пояс при каждом входе
-    if (!pushCapable() || Notification.permission !== "granted") return;
+  let pushLastRefresh = 0;
+  async function refreshPush() {
+    if (!me || !pushCapable() || Notification.permission !== "granted") return false;
+    const uid = me.uid;
     try {
-      const reminders = remindOn();
-      const friends = O().ntLoad().friends !== false;
-      await savePush(reminders || friends ? await pushToken() : null, reminders);
-    } catch (e) { console.warn(e); }
+      const reminders = remindOn(), friends = O().ntLoad().friends !== false;
+      const token = reminders || friends ? await pushToken() : null;
+      if (me?.uid !== uid) return false;
+      await savePush(token, reminders);
+      pushLastRefresh = Date.now();
+      return true;
+    } catch (e) { console.warn(e); return false; }
   }
-  // кто уже разрешил уведомления — напоминание подключается само при входе
+  // Переподключение при входе и возвращении на главный экран.
   function autoReminder() { if (me) refreshPush(); }
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && me && Date.now()-pushLastRefresh>300000) refreshPush();
+  });
 
   /* ---------- меню пользователя в шапке: «О себе» и «Выйти» ---------- */
   function closeUserMenu() { const m = document.querySelector(".usermenu"); if (m) m.remove(); top.setAttribute("aria-expanded", "false"); document.removeEventListener("click", outsideMenu, true); document.removeEventListener("keydown", escMenu); }
