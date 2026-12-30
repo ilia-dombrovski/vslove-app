@@ -820,13 +820,11 @@ dialog.usermenu{
   .umwho small{font-size:.76rem}
 }
 @media(prefers-reduced-motion:no-preference){
-  .usermenu{transition:background-color .32s}
-  .um-ready .um-close{transition:background-color .32s,color .3s,transform .4s cubic-bezier(.23,.94,.24,1)}
+  .usermenu{--drawer-slide:.4s cubic-bezier(.23,.94,.24,1);transition:background-color .32s}
+  .usermenu.is-open{--drawer-slide:.48s cubic-bezier(.32,.54,.24,1);transition-duration:.4s}
+  .um-ready .um-close{transition:background-color .32s,color .3s,transform var(--drawer-slide)}
   .um-close i{transition:transform .35s cubic-bezier(.5,0,.2,1),opacity .2s}
-  .um-panel{transition:transform .4s cubic-bezier(.23,.94,.24,1)}
-  .um-group{opacity:0;transform:translateX(20px);transition:transform .28s,opacity .28s}
-  .is-open .um-group{opacity:1;transform:none;transition-delay:.09s}
-  .is-open .um-group+.um-group{transition-delay:.16s}
+  .um-panel{transition:transform var(--drawer-slide)}
 }
 .myprof{width:100%;font-weight:700;gap:8px}
 .myprof svg{width:18px;height:18px}

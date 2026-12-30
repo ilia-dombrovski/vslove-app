@@ -196,6 +196,15 @@ body[data-reader-mode="advanced"] #app .home-plan .scroll-status.today{--dot:lig
 body[data-reader-mode="advanced"] #app .home-plan .scroll-status.behind{--dot:light-dark(#cf650f,#ffae67)}
 body[data-reader-mode="advanced"] #app .home-plan .scroll-status.done{--dot:light-dark(#18845d,#65dca3)}
 body[data-reader-mode="advanced"] #app .home-plan .scroll-status.ahead{--dot:light-dark(#048885,#62d9d4)}
+@media(prefers-reduced-motion:no-preference){
+  body[data-reader-mode="advanced"] #app .home-plan .scroll-status.behind::before{
+    animation:readingBehindPulse 2.5s ease-in-out infinite
+  }
+}
+@keyframes readingBehindPulse{
+  0%,100%{opacity:.64;transform:scale(.92)}
+  50%{opacity:1;transform:scale(1.15)}
+}
 body[data-reader-mode="classic"] #app .home-plan .xmapbtn::before{background:none}
 body[data-reader-mode="classic"] #app .home-plan .xmapbtn{padding-inline:4px}
 body[data-reader-mode="classic"] #app .home-plan .reading-schedule-icon{display:none}
