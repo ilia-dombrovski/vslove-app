@@ -1212,13 +1212,14 @@ function knowledgeInput(sheet,r,it){
     const step=el("span",i+1===stage?"current":i+1<stage?"complete":"",String(i+1)+" · "+name);
     progress.append(step);
   });sheet.append(progress);
-  sheet.append(el("p","hint",stage===2?"Посмотрите на стих и напишите его место в Библии.":"Напишите любые 5 слов из стиха в любом порядке. Лишние слова не учитываются — следите за зелёным счётчиком."));
+  sheet.append(el("p","hint",stage===2?"Посмотрите на стих и напишите его место в Библии.":"Напишите любые 5 слов из стиха в любом порядке. Если слов меньше пяти, введите весь стих. Лишние слова не учитываются."));
   const form=el("form","knowledge-answer-form"),inputs=[];
   verses.forEach((v,i)=>{
     const card=el("div","knowledge-answer-card");
     card.append(el("div","knowledge-answer-number","Стих "+(i+1)+" из "+verses.length));
     card.append(el("div","knowledge-answer-prompt",stage===2?v.text:v.book+" "+v.cv));
-    const input=el("input","knowledge-answer-input");input.type="text";input.autocomplete="off";input.spellcheck=false;input.placeholder=stage===2?"Например: Ин. 3:16":"Любые 5 слов в любом порядке";input.required=true;
+    const required=stage===3?verseKnowledge.wordProgress(v.text,"").required:0;
+    const input=el("input","knowledge-answer-input");input.type="text";input.autocomplete="off";input.spellcheck=false;input.placeholder=stage===2?"Например: Ин. 3:16":required<5?"Введите стих целиком":"Любые 5 слов в любом порядке";input.required=true;
     input.setAttribute("aria-label",stage===2?"Ссылка на стих "+(i+1):"Слова стиха "+(i+1));inputs.push(input);
     const answerRow=stage===2?el("div","knowledge-reference-row"):null;
     if(answerRow)answerRow.append(input);else card.append(input);
@@ -1262,13 +1263,13 @@ function knowledgeInput(sheet,r,it){
       answerRow.append(verify);card.append(answerRow,status);
     }
     if(stage===3){
-      const counter=el("div","knowledge-word-counter","0/5");
-      counter.setAttribute("role","status");counter.setAttribute("aria-label","Правильных слов: 0 из 5");
+      const counter=el("div","knowledge-word-counter","0/"+required);
+      counter.setAttribute("role","status");counter.setAttribute("aria-label","Правильных слов: 0 из "+required);
       input.addEventListener("input",()=>{
-        const n=verseKnowledge.wordProgress(v.text,input.value).correct;
-        counter.textContent=n+"/5";counter.classList.toggle("has-words",n>0);counter.classList.toggle("complete",n===5);
-        counter.setAttribute("aria-label","Правильных слов: "+n+" из 5");
-        input.classList.toggle("knowledge-answer-right",n===5);
+        const progress=verseKnowledge.wordProgress(v.text,input.value),n=progress.correct;
+        counter.textContent=n+"/"+required;counter.classList.toggle("has-words",n>0);counter.classList.toggle("complete",progress.complete);
+        counter.setAttribute("aria-label","Правильных слов: "+n+" из "+required);
+        input.classList.toggle("knowledge-answer-right",progress.complete);
         input.classList.remove("knowledge-answer-wrong");
       });
       card.append(counter);
