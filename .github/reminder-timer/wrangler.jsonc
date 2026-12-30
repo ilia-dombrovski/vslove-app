@@ -3,6 +3,7 @@
   "main": "timer.mjs",
   "compatibility_date": "2026-01-01",
   "workers_dev": false,
+  "keep_vars": true,
   "compatibility_flags": [
     "nodejs_compat",
     "fetch_redirect_error"
