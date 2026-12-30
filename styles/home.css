@@ -1,6 +1,5 @@
 /* Reading home only. Keep the system and manual theme choices in sync. */
 :root:has(body[data-page="home"]){
-  --home-header:#153761;
   color-scheme:light;
   --bg:light-dark(#d6eafa,var(--navy));
   --ink:light-dark(#10294d,#eef0fa);
@@ -21,50 +20,67 @@ body[data-page="home"] #app{
   --schedule-heading-size:1.22rem;
   --home-gap:clamp(8px,2.7vw,14px);
 }
-/* Full-width home header. Keep the two rows aligned with the reading column. */
+/* Reserve the same space beside the title and the counter for the tappable flame. */
 .top .home-progress{display:none}
-body[data-page="home"] .top .home-progress{
-  grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap
-}
-/* Match the exposed canvas above the header during elastic scrolling. */
-:root:not(.auth-starting):has(body[data-page="home"]){background-color:var(--home-header)}
 body[data-page="home"]{min-height:100dvh;margin:0;padding:0 24px 48px}
 body[data-page="home"] #app>.top{
-  display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto auto;
-  align-items:center;gap:0;align-self:center;width:100vw;
-  padding:calc(10px + env(safe-area-inset-top,0px)) max(24px,calc(50vw - 260px)) 12px;
-  background:var(--home-header);color:white;border-radius:0 0 28px 28px
+  --flame-width:67px;--flame-height:88px;--flame-space:calc(var(--flame-width) + 12px);
+  display:grid;grid-template-columns:minmax(0,1fr) auto auto;
+  align-items:center;gap:0;
+  padding-top:calc(14px + env(safe-area-inset-top,0px));
+  background:var(--bg);color:var(--ink)
 }
-body[data-page="home"] #app .brand h1{color:white;font-size:1.7rem;line-height:1.1}
-#app .top .brand{grid-area:1/1}
-body[data-page="home"] #guestTheme{grid-area:1/2;color:#deefff}
+body[data-page="home"] #app>.top::after{
+  content:"";grid-column:1/-1;height:1px;margin:17px 0 6px;
+  background:linear-gradient(90deg,transparent,currentColor 42% 58%,transparent);opacity:.43
+}
+body[data-page="home"] #app .brand{grid-area:1/1;margin-left:var(--flame-space);container-type:inline-size}
+body[data-page="home"] #app .brand h1{color:inherit;font-size:min(1.75rem,24cqi);font-weight:700;line-height:1.04}
+body[data-page="home"] #guestTheme{grid-area:1/2;color:var(--link)}
 body[data-page="home"] #app #loginTop{
-  grid-area:1/3;justify-self:end;min-height:44px;background:transparent;color:#e0f2ff;
+  grid-area:1/3;justify-self:end;min-height:44px;background:transparent;color:var(--link);
   padding:0;border:0;box-shadow:none;font-size:1.06rem;line-height:1.15
 }
-body[data-page="home"] #app #loginTop.user{color:white}
-body[data-page="home"] #homeStreak{
-  padding:0;background:transparent;text-align:left;color:inherit;min-width:min-content;display:flex;align-items:center;flex-wrap:nowrap;gap:7px;line-height:1.1;
-  white-space:nowrap;min-height:44px
+body[data-page="home"] #app #loginTop.user{color:inherit}
+body[data-page="home"] .top .home-progress{
+  grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:8px
 }
-#homeStreak .streak-num{font:700 1.8rem/1 var(--body);font-variant-numeric:lining-nums;color:#ffda8c}
-#homeStreak .streak-word,#homeStreak.streak-recovering .streak-num{color:#e3efff}
-#homeStreak .streak-word{white-space:normal;font:500 1.17rem/1.1 var(--body)}
-#homeStreak #heroFlame{width:22px;height:28px;flex:none;scale:none}
+body[data-page="home"] #homeStreak{
+  position:relative;display:flex;align-items:center;flex:1;flex-wrap:nowrap;gap:7px;
+  padding:0 0 0 var(--flame-space);background:transparent;text-align:left;color:inherit;
+  min-height:44px;min-width:calc(var(--flame-space) + 7.5rem);container-type:inline-size
+}
+#homeStreak #heroFlame{
+  position:absolute;bottom:2px;left:0;width:var(--flame-width);height:var(--flame-height);scale:none
+}
+#homeStreak .streak-num{
+  /* Leave room for the second line of the label even with a four-digit streak. */
+  font:700 clamp(1.3rem,(100cqi - 4.25rem) / (var(--digits,2) * .58),var(--max-streak-size,3.3125rem))/1 var(--body);
+  letter-spacing:-.045em;font-variant-numeric:lining-nums;color:light-dark(#a45305,#ffda81)
+}
+#homeStreak.streak-recovering .streak-num{color:inherit}
+#homeStreak .streak-word{width:min-content;white-space:normal;font:600 1.1875rem/.96 var(--body);letter-spacing:-.02em}
 body[data-page="home"] #app #gemChip{
-  gap:12px;padding:0;font:600 1.04rem/1 var(--body);
+  margin-left:auto;gap:16px;padding:0;font:600 1rem/1 var(--body);
   font-variant-numeric:lining-nums tabular-nums
 }
-#gemChip .balance{display:flex;align-items:center;gap:3px}
-#gemChip .balance .knowledge-reward-icon{width:26px;height:26px}
-#gemChip .balance #gemChipText{color:#a1e2ff}
-#gemChip .balance #rubyChipText{color:#ffb5cc}
-@media(max-width:365px){
-  body[data-page="home"] #app>.top{padding-inline:16px}
-  body[data-page="home"] #app #gemChip{gap:6px;font-size:.94rem}
-  #homeStreak .streak-word{font-size:1rem}
-  body[data-page="home"] #homeStreak{gap:4px}
-  #homeStreak .streak-num{font-size:1.5rem}
+#gemChip .balance{display:flex;flex-direction:column;align-items:center;gap:2px}
+#gemChip .balance .gemicon{width:29px;height:29px}
+#gemChip .balance .knowledge-reward-icon{width:25px;height:25px;margin-block:2px}
+#gemChip .balance #gemChipText{color:light-dark(#105986,#a1e2ff)}
+#gemChip .balance #rubyChipText{color:light-dark(#aa264b,#ffb5cc)}
+@media(max-width:379px){
+  body[data-page="home"] #app>.top{--flame-width:60px;--flame-height:80px;--flame-space:68px}
+  body[data-page="home"] #app #gemChip{gap:12px}
+  body[data-page="home"] #homeStreak{gap:5px}
+  #homeStreak .streak-word{font-size:1.0625rem}
+  #homeStreak .streak-num{--max-streak-size:3rem}
+}
+@container (max-width:145px){
+  #homeStreak .streak-word{font-size:.92rem}
+}
+@media(max-width:450px){
+  body[data-page="home"] #app #loginTop:not(.user){font-size:min(4vw,1.06rem);max-width:6.25em;overflow-wrap:anywhere}
 }
 #seriesHelp{
   width:min(420px,calc(100vw - 32px));max-height:85dvh;overflow:auto;overscroll-behavior:contain;
@@ -261,7 +277,6 @@ body[data-reader-mode="classic"] #app .home-plan .reading-schedule-icon{display:
 #guestTheme{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--link);margin-left:auto}
 #guestTheme svg{width:21px;height:21px}
 #guestTheme[aria-pressed="true"]{color:var(--gold)}
-.top:has(#loginTop:not(.user)) #gemChip{margin-left:0}
 .usermenu .theme-menu::after{
   content:"";width:34px;height:20px;flex:none;border-radius:20px;margin-left:auto;
   background:radial-gradient(circle at 10px 50%,white 7px,transparent 7.5px),#69849c
@@ -274,8 +289,8 @@ body[data-reader-mode="classic"] #app .home-plan .reading-schedule-icon{display:
 .home-plan .paired-track-map{padding-inline:0}
 .home-plan .paired-track-map .cmrow{grid-template-columns:34px repeat(2,minmax(0,1fr));padding-inline:0;gap:4px}
 @media(max-width:370px){
-  #app .top:has(#loginTop:not(.user)){gap:3px}
-  #app .top #loginTop:not(.user){padding-inline:7px;overflow-wrap:anywhere}
+  body:not([data-page="home"]) #app .top:has(#loginTop:not(.user)){gap:3px}
+  body:not([data-page="home"]) #app .top #loginTop:not(.user){padding-inline:7px;overflow-wrap:anywhere}
 }
 /* The same line check as in «Ритм недели», independent of the text font. */
 .reading-check{display:inline-block;width:1.04em;height:1.04em;flex:none;vertical-align:-.17em}
