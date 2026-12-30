@@ -1674,7 +1674,7 @@
     equal(getComputedStyle(element("#heroFlame .f1")).fill,getComputedStyle(probe).color);
     probe.remove();
     app.setState({...initial,nt:{read:[0,1],log:nt.log.slice(0,2)}});
-    equal(element("#heroFlame").classList.contains("off"),true);
+    equal(element("#heroFlame").classList.contains("half"),true);
   });
   await run("Восстановление по одному Завету за пропущенный день",()=>{
     window.testDay=30;
