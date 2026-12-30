@@ -72,13 +72,44 @@ let readingFlight=null;
 function cancelReadingSparks(){
   if(!readingFlight)return;
   const f=readingFlight;readingFlight=null;clearTimeout(f.timer);
-  f.flame?.cancel();f.layer.remove();f.target.removeAttribute("data-reading-ignite-from");
+  f.flame?.cancel();f.core?.cancel();f.layer.remove();f.target.removeAttribute("data-reading-ignite-from");
 }
 function readingSparkSource(button,target){
   if(!button||!target||reduceMotion())return null;
   const r=button.getBoundingClientRect();
   if(!r.width||!r.height)return null;
   return {x:r.left+r.width/2,y:r.top+r.height/2,prior:target.classList.contains("off")?"off":target.classList.contains("half")?"half":"full"};
+}
+function kindleReadingFlame(f,x,y){
+  const duration=720,full=f.target.classList.contains("full");
+  // Let the hot centre rise first. Implicit endpoints blend back into the idle flicker.
+  f.core=f.target.querySelector(".f2")?.animate([
+    {offset:.18,fill:"#fffac0",transform:"scale(1.22,1.58) skewX(-5deg)"},
+    {offset:.43,fill:"#ffed86",transform:"scale(.96,1.12) skewX(4deg)"},
+    {offset:.62,transform:"scale(1.06,1.28) skewX(-2deg)"}
+  ],{duration,easing:"ease-in-out"});
+  f.flame=f.target.animate([
+    {offset:.12,transform:"scale(1.06,.96)"},
+    {offset:.33,transform:full?"scale(1.13,1.25) skewX(-4deg)":"scale(1.06,1.1)",
+      filter:"drop-shadow(0 0 14px #ff9425)"},
+    {offset:.55,transform:"scale(1.03,.99) skewX(2deg)"},
+    {offset:.72,transform:"scale(1.02,1.06)"}
+  ],{duration,easing:"ease-in-out"});
+  // These embers belong to the flight layer so undo removes them immediately.
+  for(const [dx,dy,delay] of [[-25,58,90],[18,72,114],[-12,81,158],[28,49,185],[-30,41,220]]){
+    const ember=document.createElement("i");
+    ember.className="reading-flight-spark";
+    Object.assign(ember.style,{left:x+"px",top:y+"px",width:"4px",height:"7px",background:dx<0?"#ff9023":"#ffbd39"});
+    f.layer.append(ember);
+    const rise=full?dy:dy*.77;
+    ember.animate([
+      {opacity:0,transform:"translate("+dx*.4+"px,-8px) scale(.5)"},
+      {opacity:1,offset:.21},
+      {opacity:.9,offset:.55,transform:"translate("+dx+"px,"+(-rise*.68)+"px) rotate("+dx+"deg)"},
+      {opacity:0,transform:"translate("+dx*.84+"px,"+(-rise)+"px) scale(.2)"}
+    ],{delay,duration:460,easing:"ease-out",fill:"both"});
+  }
+  return duration;
 }
 function flyReadingSparks(source,target,level=0){
   cancelReadingSparks();
@@ -89,7 +120,7 @@ function flyReadingSparks(source,target,level=0){
   const x=r.left+r.width/2,y=Math.max(-20,Math.min(innerHeight+20,r.top+r.height*.66));
   const layer=document.createElement("div");layer.className="reading-spark-flight";layer.setAttribute("aria-hidden","true");document.body.append(layer);
   const f={layer,target,timer:0};readingFlight=f;
-  if(!target.classList.contains("full"))target.setAttribute("data-reading-ignite-from",source.prior);
+  if(source.prior!=="full")target.setAttribute("data-reading-ignite-from",source.prior);
   // Overlapping soft gradients follow the same curve, fading towards the tail.
   const trail=document.createElement("span");
   trail.className="reading-transfer";layer.append(trail);
@@ -111,13 +142,9 @@ function flyReadingSparks(source,target,level=0){
   f.timer=setTimeout(()=>{
     if(readingFlight!==f)return;
     target.removeAttribute("data-reading-ignite-from");
-    if(!reduceMotion()&&target.isConnected&&!target.classList.contains("off")){
-      if(level){vibrate(level===2?[90,60,90,60,220]:[60,40,60]);fireSound(level)}
-      f.flame=target.animate([{opacity:1,transform:"scale(.98)"},
-        {opacity:1,transform:"scale(1.14)",offset:.42},
-        {transform:"scale(1)"}],{duration:410,easing:feedbackEase});
-    }
-    f.timer=setTimeout(cancelReadingSparks,440);
+    if(reduceMotion()||!target.isConnected||target.classList.contains("off"))return cancelReadingSparks();
+    if(level){vibrate(level===2?[90,60,90,60,220]:[60,40,60]);fireSound(level)}
+    f.timer=setTimeout(cancelReadingSparks,kindleReadingFlame(f,x,y)+40);
   },duration-120);
 }
 function flameSvg(lit) {

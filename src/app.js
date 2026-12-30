@@ -172,12 +172,6 @@ function readingCheck(){
   icon.append(sv("path",{d:"M4 13l5 5L20 6"}));
   return icon;
 }
-function readingButtonFlame(){
-  const icon=sv("svg",{class:"reading-button-flame",viewBox:"9 1 46 71",preserveAspectRatio:"none","aria-hidden":"true"});
-  icon.innerHTML=FLAME;
-  for(const [cx,cy,r] of [[23,21,4.3],[41,14,3.8],[28,19,3.3]])icon.append(sv("circle",{cx,cy,r}));
-  return icon;
-}
 function mountReadingActions(page,view,btn,previousRef,onUndo){
   const marks=el("div","scroll-mark-actions paired-actions");
   if(previousRef){
@@ -270,10 +264,7 @@ function renderReadingSchedule(grid,S,primary){
     const x=passage(view.shown),done=view.doneToday||view.finished;
     const btn=el("button","tbtn",readLabel());btn.type="button";
     if(!view.finished){
-      if(scheduledDate(view.shown)<=today()){
-        btn.classList.add("reading-due");
-        btn.append(readingButtonFlame());
-      }
+      if(scheduledDate(view.shown)<=today())btn.classList.add("reading-due");
       btn.setAttribute("aria-label",readLabel()+" — "+refStr(x));
       confirmTap(btn,"Нажмите ещё раз",()=>{
         if(primary)complete(k,np,btn);else xMark(id,k,np,btn);
