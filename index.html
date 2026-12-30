@@ -33,11 +33,20 @@
     // Stop at the end of this turn, even if startup took several turns.
     const duration=turn.effect.getTiming().duration;
     const fallback=setTimeout(reveal,duration+600);
-    turn.effect.updateTiming({iterations:Math.floor(turn.currentTime/duration)+1});
+    const elapsed=turn.currentTime;
+    turn.effect.updateTiming({iterations:Math.floor(elapsed/duration)+1});
+    // The sheet is down at 80%. Use the rest of the turn plus the existing
+    // 300 ms hold, shortening the spark if data arrives during that pause.
+    const remaining=duration-elapsed%duration;
+    const delay=Math.max(0,remaining-duration*.2);
+    const hold=300;
+    const logo=leaf.parentElement;
+    logo.style.setProperty("--spark-delay",delay+"ms");
+    logo.style.setProperty("--spark-duration",(remaining-delay+hold)+"ms");
+    root.classList.add("loading-complete");
     turn.finished.then(()=>{
       clearTimeout(fallback);
-      root.classList.add("loading-complete");
-      setTimeout(reveal,300);
+      setTimeout(reveal,hold);
     },()=>{clearTimeout(fallback);reveal();});
   };
   function release(){
@@ -67,7 +76,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@400;500;600;700;800;900&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="styles/base.css?v=20261230183430">
+<link rel="stylesheet" href="styles/base.css?v=20261230201800">
 
 <link rel="stylesheet" href="styles/reading-map.css?v=20261218-full-map">
 </head>
@@ -76,6 +85,10 @@
   <div class="loading-logo" aria-hidden="true">
     <svg viewBox="0 0 512 512">
       <defs>
+        <radialGradient id="loading-glow">
+          <stop stop-color="#ffdc86" stop-opacity=".85"/>
+          <stop offset="1" stop-color="#ffad38" stop-opacity="0"/>
+        </radialGradient>
         <path id="loading-sheet" fill="#ffe5af" d="M267 168Q300 120 413 95Q430 93 430 112V283Q430 305 412 308Q308 315 267 354Z"/>
         <g id="loading-half">
           <path d="M267 194L425 130Q448 130 448 154V311Q448 341 418 340Q318 336 267 368Z"/>
@@ -84,10 +97,19 @@
       </defs>
       <use href="#loading-half"/>
       <use href="#loading-half" transform="translate(512 0) scale(-1 1)"/>
+      <circle class="loading-halo" cx="330.5" cy="418.5" r="85" fill="url(#loading-glow)"/>
       <g stroke="#f5b85e" stroke-width="11">
         <rect x="166" y="400" width="37" height="37" rx="6"/>
         <rect x="239" y="400" width="37" height="37" rx="6"/>
-        <rect x="312" y="400" width="37" height="37" rx="6"/>
+        <rect class="loading-mark" x="312" y="400" width="37" height="37" rx="6"/>
+      </g>
+      <g class="loading-spark">
+        <circle r="45" fill="url(#loading-glow)"/>
+        <path d="M0 -25Q3 -3 20 0Q3 3 0 25Q-3 3 -20 0Q-3 -3 0 -25" fill="#fff3c9"/>
+      </g>
+      <g transform="translate(330.5 418.5)">
+        <path class="loading-rays" d="M28 -24l19 -16M31 20l20 13M3 37l2 24M-30 21l-20 14"
+          fill="none" stroke="#ffda87" stroke-width="7" stroke-linecap="round"/>
       </g>
     </svg>
     <svg class="loading-leaf" viewBox="0 0 512 512">
@@ -450,7 +472,7 @@
 <script type="module" src="auth.js?v=20261230102737" onerror="window.finishLoading()"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261230195525";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261230201800";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">

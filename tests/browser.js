@@ -88,8 +88,10 @@
   // The main suite runs with reduced motion. Exercise the real CSS animation
   // separately so a removed first-page turn cannot silently pass in CI.
   if (new URLSearchParams(location.search).has("motion")) {
-    await run("Светлый лист завершает оборот перед последней отметкой", async () => {
+    await run("Искра заполняет последнюю точку только после перелистывания", async () => {
       const leaf = element(".loading-leaf");
+      const spark = element(".loading-spark");
+      const rays = element(".loading-rays");
       const squares = [...document.querySelectorAll(".loading-logo g rect")];
       const marks = () => squares.map(s=>getComputedStyle(s).fillOpacity).join("");
       const turn = leaf.getAnimations()[0];
@@ -104,6 +106,7 @@
       for (const n of [.2, .6, 1.9, 2.3]) {
         turn.currentTime = n*duration;
         equal(marks(), "110");
+        equal(getComputedStyle(spark).opacity,"0");
         const style=getComputedStyle(leaf);
         equal(style.opacity,n===1.9?"0":"1");
         if(n!==1.9){
@@ -115,10 +118,24 @@
       window.finishLoading();
       equal(turn.effect.getTiming().iterations, 3);
       equal(marks(), "110");
+      const effects = element(".loading-logo").getAnimations({subtree:true}).filter(a=>a!==turn);
+      const {delay,duration:flight,iterations} = spark.getAnimations()[0].effect.getTiming();
+      equal(iterations,1);
+      equal(Math.round(delay),Math.round(duration*.5));
+      equal(Math.round(delay+flight),Math.round(duration*.7)+300);
+      const seek = fraction => effects.forEach(a=>{a.pause();a.currentTime=delay+flight*fraction;});
+      seek(.22);
+      equal(getComputedStyle(spark).opacity,"1");
+      equal(marks(),"110");
+      seek(.54);
+      equal(getComputedStyle(rays).opacity,"1");
+      equal(marks(),"111");
       turn.finish();
       await turn.finished;
-      squares[2].getAnimations().forEach(a=>a.finish());
+      effects.forEach(a=>a.finish());
       equal(marks(), "111");
+      equal(getComputedStyle(spark).opacity,"0");
+      equal(getComputedStyle(rays).opacity,"0");
       equal(getComputedStyle(leaf).opacity,"0");
     }, false);
 
@@ -303,6 +320,8 @@
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       equal(getComputedStyle(leaf).animationName,"none");
       equal(getComputedStyle(leaf).visibility,"hidden");
+      equal(getComputedStyle(element(".loading-spark")).opacity,"0");
+      equal(element(".loading-logo").getAnimations({subtree:true}).length,0);
       equal(squares.map(s=>getComputedStyle(s).fillOpacity).join(""),"110");
     }
     equal(getComputedStyle(element(".auth-loading"),"::before").content,"none");
