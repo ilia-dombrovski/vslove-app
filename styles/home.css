@@ -197,13 +197,13 @@ body[data-reader-mode="advanced"] #app .home-plan .scroll-status.behind{--dot:li
 body[data-reader-mode="advanced"] #app .home-plan .scroll-status.done{--dot:light-dark(#18845d,#65dca3)}
 body[data-reader-mode="advanced"] #app .home-plan .scroll-status.ahead{--dot:light-dark(#048885,#62d9d4)}
 @media(prefers-reduced-motion:no-preference){
-  body[data-reader-mode="advanced"] #app .home-plan .scroll-status.behind::before{
-    animation:readingBehindPulse 2.5s ease-in-out infinite
+  body[data-reader-mode="advanced"] #app .home-plan .scroll-status:is(.behind,.today)::before{
+    animation:readingStatusPulse 2.5s ease-in-out infinite
   }
 }
-@keyframes readingBehindPulse{
-  0%,100%{opacity:.64;transform:scale(.92)}
-  50%{opacity:1;transform:scale(1.15)}
+@keyframes readingStatusPulse{
+  0%,100%{opacity:.52;transform:scale(.84);box-shadow:0 0 0 0 transparent}
+  50%{opacity:1;transform:scale(1.24);box-shadow:0 0 0 3px color-mix(in srgb,var(--dot) 20%,transparent)}
 }
 body[data-reader-mode="classic"] #app .home-plan .xmapbtn::before{background:none}
 body[data-reader-mode="classic"] #app .home-plan .xmapbtn{padding-inline:4px}

@@ -732,6 +732,11 @@
     try{
       window.ogSetPage("home");
       equal(icons(),["home","friends","globe","lib","gems","plan"]);
+      const home=element('#botNav [data-nav-page="home"]');
+      window.ogSetPage("friends");
+      equal(home===element('#botNav [data-nav-page="home"]'),true);
+      equal(element('#botNav [aria-current="page"]').dataset.navPage,"friends");
+      window.ogSetPage("home");
       for(const [name,bg] of [["light","rgb(225, 241, 255)"],["dark","rgb(25, 47, 84)"]]){
         root.dataset.theme=name;
         equal(getComputedStyle(element("#botNav")).backgroundColor,bg);
@@ -2116,15 +2121,17 @@
     const dot=getComputedStyle(element("#xCards .scroll-status"),"::before");
     equal(dot.borderRadius,"50%");
     equal(dot.width,dot.height);
-    equal(dot.animationName,matchMedia("(prefers-reduced-motion: reduce)").matches?"none":"readingBehindPulse");
+    const pulse=matchMedia("(prefers-reduced-motion: reduce)").matches?"none":"readingStatusPulse";
+    const animation=()=>getComputedStyle(element("#xCards .scroll-status"),"::before").animationName;
+    equal(dot.animationName,pulse);
     equal(element("#xCards .scroll-ref .passage-date").textContent.includes("26"),true);
     window.ogPlanMark(id);equal(status(),"Догнать 1");
     for(const text of ["Сегодня","По плану","Заранее 1"]){
       window.ogPlanMarkNext(id);equal(status(),text);
-      equal(getComputedStyle(element("#xCards .scroll-status"),"::before").animationName,"none");
+      equal(animation(),text==="Сегодня"?pulse:"none");
     }
     window.ogPlanUndo(id);equal(status(),"По плану");
-    window.ogPlanUndo(id);equal(status(),"Сегодня");
+    window.ogPlanUndo(id);equal(status(),"Сегодня");equal(animation(),pulse);
   });
 
   await run("Пламя зависит только от главного расписания, один или два Завета", () => {
