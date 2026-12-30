@@ -2153,6 +2153,37 @@
     select("Церковь");equal(flame(),"full");
   });
 
+  await run("Пламя учитывает заранее выполненный отрывок сегодняшнего дня",()=>{
+    window.testDay=29;
+    const yesterday="2026-09-28",today=app.today();
+    const ahead={read:[0,1],log:[{p:0,d:yesterday},{p:1,d:yesterday}]};
+    const normal={read:[0],log:[{p:0,d:yesterday}]};
+    const initial={...app.fresh(),planChosen:true,nt:ahead,ot:normal};
+    const flame=()=>{const f=element("#heroFlame");return f.classList.contains("off")?0:f.classList.contains("half")?1:2};
+    app.setState(initial);
+    equal(flame(),1);equal(element("#heroSub").textContent.includes("Ветхий Завет"),true);
+    app.setState({...initial,ot:{read:[0,1],log:[...normal.log,{p:1,d:today}]}});
+    equal(flame(),2);
+    app.setState({...initial,nt:ahead,ot:ahead});
+    equal(flame(),2);equal(app.summary().heroFlameDay,"");
+    window.testDay=30;app.setState({...initial,nt:ahead,ot:ahead});
+    equal(flame(),0);
+    window.testDay=29;
+    const gap={read:[0,2],log:[{p:0,d:yesterday},{p:2,d:yesterday}]};
+    app.setState({...initial,nt:gap,ot:ahead});
+    equal(flame(),1);equal(element("#heroSub").textContent.includes("Новый Завет"),true);
+    app.setState({...initial,nt:{read:[0],log:[{p:0,d:today}]},ot:normal});
+    equal(flame(),1);
+    // Single-testament personal schedule uses the same rule.
+    window.testDay=28;app.setState({...app.fresh(),planChosen:true});
+    const id="test-ahead-flame-personal";
+    window.ogPlanAdd({id,name:"Чтение заранее",books:["Ин."],start:app.today(),by:"chapters",amount:1});
+    window.ogSetPage("plan");chooseMain("Чтение заранее");window.ogSetPage("home");
+    const st=app.getState();st.plans[id].nt=ahead;
+    window.testDay=29;app.setState(st);equal(flame(),2);
+    window.testDay=30;app.setState(st);equal(flame(),0);
+  });
+
   await run("Главное расписание первым на главной, у каждого есть название и эмблема", () => {
     window.ogPlanAdd({id:"test-home-first-a",name:"Притчи",books:["Притч."],start:app.today(),by:"chapters",amount:1,emb:"book"});
     window.ogPlanAdd({id:"test-home-first-b",name:"Вся Библия",books:["Быт.","Мф."],start:app.today(),mode:"par",by:"chapters",amount:1,emb:"book"});

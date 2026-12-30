@@ -3110,14 +3110,18 @@ function mainFlameProgress(){
   const S=row.primary?SCHED:xS(row.id);
   if(!S||S.ms)return empty;
   const progress=row.primary?state:(state.plans||{})[row.id]||{};
-  // The hero flame tracks today's actual readings, regardless of the passage date.
+  // A passage scheduled for today can be fulfilled in advance; today's actual
+  // reading also counts, even when catching up or reading ahead.
+  const scheduledP=Array.isArray(S.dates)?S.dates.indexOf(t):dayNo(t)-dayNo(S.start);
   let done=0,total=0;const missing=[];
   for(const k of S.keys){
     const track=progress[k]||{},read=new Set(track.read||[]);
     const todayRead=(track.log||[]).some(l=>l.d===t&&l.p!=null);
-    if(!todayRead&&!S.plan.some((day,i)=>!read.has(i)&&dayParts(day,k).length))continue;
+    const coveredToday=scheduledP>=0&&scheduledP<S.plan.length&&read.has(scheduledP)&&dayParts(S.plan[scheduledP],k).length>0;
+    const fulfilled=todayRead||coveredToday;
+    if(!fulfilled&&!S.plan.some((day,i)=>!read.has(i)&&dayParts(day,k).length))continue;
     total++;
-    if(todayRead)done++;
+    if(fulfilled)done++;
     else missing.push(S.labels[k]||S.short[k]||"Отрывок");
   }
   const level=done===0?0:done===total?2:1;
