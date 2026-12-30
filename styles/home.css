@@ -24,7 +24,7 @@ body[data-page="home"] #app{
 .top .home-progress{display:none}
 body[data-page="home"]{min-height:100dvh;margin:0;padding:0 24px 48px}
 body[data-page="home"] #app>.top{
-  --flame-width:67px;--flame-height:88px;--flame-space:calc(var(--flame-width) + 12px);
+  --flame-width:60px;--flame-height:88px;--flame-space:calc(var(--flame-width) + 12px);
   display:grid;grid-template-columns:minmax(0,1fr) auto auto;
   align-items:center;gap:0;
   padding-top:calc(14px + env(safe-area-inset-top,0px));
@@ -70,7 +70,7 @@ body[data-page="home"] #app #gemChip{
 #gemChip .balance #gemChipText{color:light-dark(#105986,#a1e2ff)}
 #gemChip .balance #rubyChipText{color:light-dark(#aa264b,#ffb5cc)}
 @media(max-width:379px){
-  body[data-page="home"] #app>.top{--flame-width:60px;--flame-height:80px;--flame-space:68px}
+  body[data-page="home"] #app>.top{--flame-width:54px;--flame-height:80px;--flame-space:62px}
   body[data-page="home"] #app #gemChip{gap:12px}
   body[data-page="home"] #homeStreak{gap:9px}
   #homeStreak .streak-word{font-size:1.0625rem}
@@ -213,13 +213,13 @@ body[data-reader-mode="advanced"] #app .home-plan .scroll-status.behind{--dot:li
 body[data-reader-mode="advanced"] #app .home-plan .scroll-status.done{--dot:light-dark(#18845d,#65dca3)}
 body[data-reader-mode="advanced"] #app .home-plan .scroll-status.ahead{--dot:light-dark(#048885,#62d9d4)}
 @media(prefers-reduced-motion:no-preference){
-  body[data-reader-mode="advanced"] #app .home-plan .scroll-status:is(.behind,.today)::before{
-    animation:readingStatusPulse 2.5s ease-in-out infinite
+  body[data-reader-mode="advanced"] #app .home-plan .reading-book-page:not(.reading-page-turn) .scroll-mark-actions>.reading-due:enabled:not(.armed):not(:active){
+    animation:readingButtonPulse 3.4s ease-in-out infinite
   }
 }
-@keyframes readingStatusPulse{
-  0%,100%{opacity:.52;transform:scale(.84);box-shadow:0 0 0 0 transparent}
-  50%{opacity:1;transform:scale(1.24);box-shadow:0 0 0 3px color-mix(in srgb,var(--dot) 20%,transparent)}
+@keyframes readingButtonPulse{
+  0%,100%{filter:brightness(1) drop-shadow(0 0 0 transparent)}
+  50%{filter:brightness(1.11) drop-shadow(0 0 7px rgba(245,174,66,.28))}
 }
 body[data-reader-mode="classic"] #app .home-plan .xmapbtn::before{background:none}
 body[data-reader-mode="classic"] #app .home-plan .xmapbtn{padding-inline:4px}

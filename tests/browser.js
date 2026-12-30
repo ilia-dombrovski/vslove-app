@@ -129,7 +129,10 @@
       const first=ref(),other=element("#testaments .tcard:nth-of-type(2) .scroll-ref .name").textContent;
       const initialButton=page().querySelector(".tbtn");
 
+      equal(getComputedStyle(initialButton).animationName,"readingButtonPulse");
+      equal(getComputedStyle(element("#testaments .scroll-status"),"::before").animationName,"none");
       initialButton.click();
+      equal(getComputedStyle(initialButton).animationName==="readingButtonPulse",false);
       equal(app.getState().nt.read, []);
       equal(page().classList.contains("reading-page-turn"), false);
       initialButton.click();
@@ -150,6 +153,8 @@
       equal(page().classList.contains("reading-from-right"),false);
       const next=ref();equal(next!==first,true);
       equal(page().querySelector(".tbtn").hasAttribute("aria-disabled"),false);
+      equal(getComputedStyle(page().querySelector(".tbtn")).animationName,"none");
+      equal(getComputedStyle(element("#testaments .reading-ot-card .tbtn")).animationName,"readingButtonPulse");
       equal(page().querySelector(".scroll-tick"),null);
       equal(page().closest(".tcard").querySelector(".scroll-status.done").textContent,"По плану");
       equal(page().closest(".tcard").querySelector(".scroll-status .reading-check"),null);
@@ -187,6 +192,7 @@
       const id = "test-motion-extra";
       window.ogPlanAdd({id,name:"Притчи",books:["Притч."],start:app.today(),by:"chapters",amount:1});
       const page = () => element('[data-schedule-id="' + id + '"] .reading-book-page');
+      equal(getComputedStyle(page().querySelector(".tbtn")).animationName,"readingButtonPulse");
       window.ogPlanMark(id);
       equal(page().classList.contains("reading-page-turn"), true);
       equal(getComputedStyle(page().querySelector(".is-read")).animationName,"readingToLeft");
@@ -1587,7 +1593,7 @@
     equal(Math.abs(head.left-column.left)<1&&Math.abs(head.right-column.right)<1,true);
     equal(Math.abs(head.top)<1,true);
     equal(getComputedStyle(element(".top"),"::after").backgroundImage.includes("linear-gradient"),true);
-    equal(flame.clientHeight>=80,true);
+    equal(flame.clientHeight>=80&&flame.clientWidth<=60,true);
     equal(flame.getBoundingClientRect().right<=title.left,true);
     equal(number.top>=title.bottom&&Math.abs(number.left-title.left)<1,true);
     equal(words.left>=number.right+9&&words.right<=element("#gemChip").getBoundingClientRect().left,true);
@@ -2153,17 +2159,19 @@
     const dot=getComputedStyle(element("#xCards .scroll-status"),"::before");
     equal(dot.borderRadius,"50%");
     equal(dot.width,dot.height);
-    const pulse=matchMedia("(prefers-reduced-motion: reduce)").matches?"none":"readingStatusPulse";
-    const animation=()=>getComputedStyle(element("#xCards .scroll-status"),"::before").animationName;
-    equal(dot.animationName,pulse);
+    equal(dot.animationName,"none");
+    const button=()=>element("#xCards .scroll-mark-actions .tbtn");
+    const due=()=>button().classList.contains("reading-due");
+    equal(due(),true);
+    equal(getComputedStyle(button()).animationName,"none");
     equal(element("#xCards .scroll-ref .passage-date").textContent.includes("26"),true);
-    window.ogPlanMark(id);equal(status(),"Догнать 1");
+    window.ogPlanMark(id);equal(status(),"Догнать 1");equal(due(),true);
     for(const text of ["Сегодня","По плану","Заранее 1"]){
       window.ogPlanMarkNext(id);equal(status(),text);
-      equal(animation(),text==="Сегодня"?pulse:"none");
+      equal(due(),text==="Сегодня");
     }
     window.ogPlanUndo(id);equal(status(),"По плану");
-    window.ogPlanUndo(id);equal(status(),"Сегодня");equal(animation(),pulse);
+    window.ogPlanUndo(id);equal(status(),"Сегодня");equal(due(),true);
   });
 
   await run("Пламя зависит только от главного расписания, один или два Завета", () => {
