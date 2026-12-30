@@ -46,18 +46,27 @@ function animateMark(button){
   const check=button.querySelector(".reading-check path");
   check?.animate([{strokeDasharray:"24",strokeDashoffset:24},{strokeDasharray:"24",strokeDashoffset:0}],
     {duration:280,easing:feedbackEase});
-  const colors=["#f5b85e","#fe5175","#549aca","#3fcf8a"];
-  for(let n=0;n<16;n++){
-    const spark=document.createElement("i"),angle=n*2.4,distance=38+n*3;
+  // Two staggered rings radiate from the edge, leaving the check and label clear.
+  const colors=["#ffac17","#ff506c","#278aff","#16c68a","#ff802e"];
+  const radius=button.offsetWidth/2,count=24,duration=580,stagger=45;
+  const rect=button.getBoundingClientRect(),center=rect.left+rect.width/2;
+  for(let n=0;n<count;n++){
+    const spark=document.createElement("i"),angle=(n+.5)*2*Math.PI/count;
+    const x=Math.cos(angle),y=Math.sin(angle),reach=n%2?34:55;
+    const width=Math.min(radius+reach,(x>0?innerWidth-center:center)-13);
+    const height=24+reach*(y>0 ? .36 : 1);
     spark.className="mark-spark";spark.setAttribute("aria-hidden","true");
-    spark.style.background=colors[n%4];button.append(spark);
-    const dx=Math.sin(angle)*distance,dy=Math.cos(angle)*distance+10;
-    spark.animate([{transform:"scale(.4)"},{opacity:1,offset:.55},
-      {transform:"translate("+dx+"px,"+dy+"px) rotate(195deg)",opacity:0}],
-      {duration:360,delay:n*4,easing:feedbackEase,fill:"both"});
+    spark.style.color=colors[n%colors.length];button.append(spark);
+    const pose=(r,h,scale)=>"translate("+x*r+"px,"+y*h+"px) rotate("+angle+"rad) scale("+scale+")";
+    spark.animate([
+      {transform:pose(radius*.8,18,.35),opacity:0},
+      {opacity:1,offset:.12},
+      {transform:pose(width*.91,height*.86,1),opacity:1,offset:.72},
+      {transform:pose(width,height,.5),opacity:0}
+    ],{duration,delay:n%2*stagger,easing:"cubic-bezier(.15,.55,.35,1)",fill:"both"});
   }
   // Clear the whole burst even if the browser suspends animation frames.
-  setTimeout(()=>button.querySelectorAll(".mark-spark").forEach(s=>s.remove()),450);
+  setTimeout(()=>button.querySelectorAll(".mark-spark").forEach(s=>s.remove()),duration+stagger+40);
 }
 let readingFlight=null;
 function cancelReadingSparks(){
