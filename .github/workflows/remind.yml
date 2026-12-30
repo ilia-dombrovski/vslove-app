@@ -1,5 +1,10 @@
 name: Напоминания Огонька
 
+run-name: ${{ inputs.force && 'Reading reminders (test)' || 'Reading reminders (timer)' }}
+permissions:
+  contents: read
+  actions: read
+
 on:
   schedule:
     - cron: "7,22,37,52 * * * *"
@@ -38,3 +43,19 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
+  timer-health:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check external timer independently of fallback
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          since=$(date -u -d '45 minutes ago' +%FT%TZ)
+          count=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/remind.yml/runs?branch=main&event=workflow_dispatch&created=>=$since&per_page=50" \
+            --jq '[.workflow_runs[] | select(.display_title == "Reading reminders (timer)" and .conclusion == "success")] | length')
+          if [ "$count" -eq 0 ]; then
+            echo "::error::No successful external reminder run in 45 minutes. Check Cloudflare triggers and GitHub App installation."
+            exit 1
+          fi
