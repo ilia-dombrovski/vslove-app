@@ -29,7 +29,7 @@ export function createCheerButton({state, compact=false, K, sent, full, name, fl
   return b;
 }
 
-export function createEncouragementService({KIND,lsGet,lsSet,O,F,db,fLit,fProfileReadToday,getProfile,setProfile,getRef,getMe,myName,myPhoto,syncReading}){
+export function createEncouragementService({KIND,lsGet,lsSet,O,F,db,fLit,fProfileReadToday,getProfile,setProfile,getRef,getMe,myName,myPhoto,syncReading,notifyPush}){
   const sentMap = (kind) => { try { return JSON.parse(lsGet(KIND[kind].key) || "{}"); } catch (e) { return {}; } };
   // кому я отправил сегодня: этот браузер + профиль (чтобы лимит работал на всех устройствах)
   function sentTodaySet(kind) {
@@ -98,7 +98,11 @@ export function createEncouragementService({KIND,lsGet,lsSet,O,F,db,fLit,fProfil
       const data = {from,name:String(myName() || "Друг").slice(0,60),photo:myPhoto(),msg:i,day,at:F.serverTimestamp()};
       if (kind !== "cheer") data.kind = kind;
       const suffix = {invite:"_inv",conf:"_conf",confjoin:"_cjoin"}[kind] || "";
-      await F.setDoc(F.doc(db,"cheers",uid,"inbox",from+"_"+day+suffix),data);
+      const messageId = from+"_"+day+suffix;
+      await F.setDoc(F.doc(db,"cheers",uid,"inbox",messageId),data);
+      if ((kind === "cheer" || kind === "invite") && getMe()?.uid === from && notifyPush) {
+        Promise.resolve().then(()=>notifyPush(uid,messageId)).catch(()=>{});
+      }
       if (getMe()?.uid === from && O().today() === day) {
         markSent(uid,kind);
         O().toast(K.sent);
