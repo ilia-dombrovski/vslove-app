@@ -96,12 +96,21 @@
       const duration = turn.effect.getTiming().duration;
       turn.pause();
       equal(getComputedStyle(element("#loading-sheet")).fill, "rgb(255, 229, 175)");
-      equal(leaf.getAttribute("href"), "#loading-sheet");
+      equal(leaf.querySelector("use").getAttribute("href"), "#loading-sheet");
+      // The turning sheet must stay compositable while startup blocks the main thread.
+      equal(leaf.ownerSVGElement, null);
+      const properties = turn.effect.getKeyframes().flatMap(frame=>Object.keys(frame));
+      equal(properties.every(k=>["offset","computedOffset","easing","composite","transform","opacity"].includes(k)), true);
       for (const n of [.2, .6, 1.9, 2.3]) {
         turn.currentTime = n*duration;
         equal(marks(), "110");
-        equal(getComputedStyle(leaf).opacity, "1");
-        if(n!==1.9) equal(getComputedStyle(leaf).visibility,"visible");
+        const style=getComputedStyle(leaf);
+        equal(style.opacity,n===1.9?"0":"1");
+        if(n!==1.9){
+          equal(style.visibility,"visible");
+          const matrix=new DOMMatrix(style.transform);
+          equal(n===.6?matrix.a<0:matrix.a>0,true);
+        }
       }
       window.finishLoading();
       equal(turn.effect.getTiming().iterations, 3);
@@ -110,7 +119,7 @@
       await turn.finished;
       squares[2].getAnimations().forEach(a=>a.finish());
       equal(marks(), "111");
-      equal(getComputedStyle(leaf).visibility,"hidden");
+      equal(getComputedStyle(leaf).opacity,"0");
     }, false);
 
     await run("Отметка остаётся под пальцем и переносит правую карточку в прочитанное", async () => {

@@ -32,22 +32,23 @@ html.auth-starting,html.auth-starting body{overflow:hidden;background:var(--navy
 .auth-starting .auth-loading{
   position:fixed;inset:0;display:grid;place-items:center;background:var(--navy)
 }
-.auth-loading .loading-logo{width:clamp(104px,27vw,136px);translate:0 -4svh}
-.loading-leaf{visibility:hidden;transform-origin:256px 168px}
+.auth-loading .loading-logo{position:relative;width:clamp(104px,27vw,136px);translate:0 -4svh;fill:#f5b85e}
+.loading-logo svg{display:block;width:100%}
+/* Move the complete SVG on its own layer while startup scripts occupy the main thread. */
+.loading-leaf{position:absolute;inset:0;opacity:0;visibility:hidden}
 .loading-logo g rect:last-child{fill-opacity:0}
 .loading-complete .loading-logo g rect:last-child{fill-opacity:1}
 @media(prefers-reduced-motion:no-preference){
-  .loading-leaf{animation:loading-turn 1200ms linear infinite}
+  .loading-leaf{visibility:visible;will-change:transform,opacity;animation:loading-turn 1200ms linear infinite}
   .loading-logo g rect:last-child{transition:fill-opacity 120ms ease-out}
 }
 @keyframes loading-turn{
-  0%{transform:scaleX(1) skewY(0deg);visibility:visible;stroke-opacity:0}
-  13%{transform:scaleX(.93) skewY(-6deg);stroke-opacity:1}
-  27%{transform:scaleX(.61) skewY(-15deg)}
-  40%{transform:scaleX(0) skewY(-18deg)}
-  53%{transform:scaleX(-.61) skewY(-15deg)}
-  67%{transform:scaleX(-.93) skewY(-6deg);stroke-opacity:1}
-  80%,100%{transform:scaleX(-1) skewY(0deg);visibility:hidden;stroke-opacity:0}
+  0%{transform:rotateY(0deg) skewY(0deg);opacity:0}
+  8%,72%{opacity:1}
+  20%{transform:rotateY(45deg) skewY(-13deg)}
+  40%{transform:rotateY(90deg) skewY(-18deg)}
+  60%{transform:rotateY(135deg) skewY(-13deg)}
+  80%,100%{transform:rotateY(180deg) skewY(0deg);opacity:0}
 }
 .app{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
 h1,h2{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.15}
