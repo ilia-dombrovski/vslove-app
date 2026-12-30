@@ -1073,7 +1073,7 @@
     }
   });
 
-  await run("В продвинутом режиме подтверждение чтения на компьютере перемещает карточку и галочку без искр", async () => {
+  await run("В продвинутом режиме подтверждение чтения на компьютере оставляет мягкий след без искр", async () => {
     const root=document.documentElement,previous=root.hasAttribute("data-desktop-motion");
     root.setAttribute("data-desktop-motion","");
     try{
@@ -1089,7 +1089,9 @@
       equal(done.querySelectorAll(".mark-spark").length,0);
       equal(done.getAnimations().some(a=>a.effect.getTiming().duration===430),true);
       equal(!!document.querySelector(".reading-spark-flight path"),false);
-      equal(!!document.querySelector(".reading-spark-flight .reading-transfer"),true);
+      const trail=element(".reading-spark-flight .reading-transfer");
+      equal(trail.textContent,"");
+      equal(trail.getAnimations({subtree:true}).length>0,true);
       await new Promise(resolve=>setTimeout(resolve,1550));
       equal(page.classList.contains("reading-page-turn"),false);
     }finally{root.toggleAttribute("data-desktop-motion",previous);window.OgonekProgressVisual.cancelReadingSparks()}
@@ -1479,7 +1481,7 @@
     equal(control().getBoundingClientRect().right<button().getBoundingClientRect().left,true);
     equal(element("#testaments .tcard:nth-of-type(2)").querySelector(".reading-undo-btn"),null);
     mark(1);equal(app.getState().nt.read,[0,1]);
-    equal(element("#testaments .scroll-status.ahead").textContent,"Заранее · 1");
+    equal(element("#testaments .scroll-status.ahead").textContent,"Заранее 1");
     control().click();equal(app.getState().nt.read,[0]);
     equal(element("#testaments .scroll-status").textContent,"По плану");
     control().click();equal(app.getState().nt.read,[]);
@@ -2110,12 +2112,15 @@
     const id="test-passage-status";
     window.ogPlanAdd({id,name:"Матфей",books:["Мф."],start:"2026-09-26",by:"chapters",amount:1});
     const status=()=>element("#xCards .scroll-status").textContent;
-    equal(status(),"Догнать · 2");
+    equal(status(),"Догнать 2");
+    const dot=getComputedStyle(element("#xCards .scroll-status"),"::before");
+    equal(dot.borderRadius,"50%");
+    equal(dot.width,dot.height);
     equal(element("#xCards .scroll-ref .passage-date").textContent.includes("26"),true);
-    window.ogPlanMark(id);equal(status(),"Догнать · 1");
+    window.ogPlanMark(id);equal(status(),"Догнать 1");
     window.ogPlanMarkNext(id);equal(status(),"Сегодня");
     window.ogPlanMarkNext(id);equal(status(),"По плану");
-    window.ogPlanMarkNext(id);equal(status(),"Заранее · 1");
+    window.ogPlanMarkNext(id);equal(status(),"Заранее 1");
     window.ogPlanUndo(id);equal(status(),"По плану");
     window.ogPlanUndo(id);equal(status(),"Сегодня");
   });

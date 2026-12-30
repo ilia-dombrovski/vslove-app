@@ -186,7 +186,16 @@ body[data-reader-mode="classic"] #app .home-plan .passage-tile.current{backgroun
   color:light-dark(#53647a,#a0aec8);font-weight:500
 }
 #app .home-plan .passage-tile.is-read :is(.name,.reading-segment-link){font-weight:600}
-body[data-reader-mode="advanced"] #app .home-plan .xmapbtn.today{color:light-dark(#0c4876,var(--navy))}
+body[data-reader-mode="advanced"] #app .home-plan .scroll-status{
+  padding-inline:5px;gap:7px;white-space:nowrap;font-variant-numeric:tabular-nums
+}
+body[data-reader-mode="advanced"] #app .home-plan .scroll-status::before{
+  position:static;flex:none;width:9px;height:9px;border-radius:50%;background:var(--dot)
+}
+body[data-reader-mode="advanced"] #app .home-plan .scroll-status.today{--dot:light-dark(#2784c6,#83ccff);color:var(--link)}
+body[data-reader-mode="advanced"] #app .home-plan .scroll-status.behind{--dot:light-dark(#cf650f,#ffae67)}
+body[data-reader-mode="advanced"] #app .home-plan .scroll-status.done{--dot:light-dark(#18845d,#65dca3)}
+body[data-reader-mode="advanced"] #app .home-plan .scroll-status.ahead{--dot:light-dark(#048885,#62d9d4)}
 body[data-reader-mode="classic"] #app .home-plan .xmapbtn::before{background:none}
 body[data-reader-mode="classic"] #app .home-plan .xmapbtn{padding-inline:4px}
 body[data-reader-mode="classic"] #app .home-plan .reading-schedule-icon{display:none}
@@ -319,7 +328,9 @@ body[data-reader-mode="advanced"] .page-dialog .page-apply:not(:active){box-shad
 }
 
 .reading-transfer{
-  position:absolute;display:grid;place-items:center;width:27px;height:27px;offset-rotate:0deg;
-  border-radius:50%;background:#ffda92;color:#153761;font:700 17px/1 system-ui;
-  box-shadow:0 2px 6px #10294d26
+  position:absolute;inset:0;pointer-events:none
+}
+.reading-transfer i{
+  position:absolute;width:44px;height:32px;
+  background:radial-gradient(ellipse,#f3ac50 0%,#f8bc6aaa 38%,transparent 72%)
 }

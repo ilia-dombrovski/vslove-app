@@ -225,9 +225,10 @@ function readingPosition(S,st,primary,passage){
 }
 function readingStatus(key,position,view,label){
   const {late,ahead,covered}=position;
+  const space=window.VSloveReaderMode?.isClassic()?" · ":" ";
   const [text,status]=view.finished?["Завершено","done"]:
-    late?["Догнать · "+late,"behind"]:
-    ahead?["Заранее · "+ahead,"ahead"]:
+    late?["Догнать"+space+late,"behind"]:
+    ahead?["Заранее"+space+ahead,"ahead"]:
     covered!==null?["По плану","done"]:["Сегодня","today"];
   const button=xmapBtn(key,text,label);
   button.classList.add("scroll-status",status);
