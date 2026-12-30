@@ -33,6 +33,18 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           FORCE: ${{ inputs.force }}
+      - name: Report successful reading reminder run
+        if: ${{ success() && inputs.force != true }}
+        continue-on-error: true
+        env:
+          HEALTHCHECK_URL: ${{ secrets.READING_REMINDER_HEALTHCHECK_URL }}
+        run: |
+          if [ -z "$HEALTHCHECK_URL" ]; then
+            echo "::warning::Reading reminder heartbeat is not configured."
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 10 --retry 2 --retry-delay 2 --retry-max-time 25 --output /dev/null "$HEALTHCHECK_URL"
+          echo "Reading reminder heartbeat accepted."
       - name: Test friend notification payloads
         id: friend_tests
         if: ${{ always() && !cancelled() }}
