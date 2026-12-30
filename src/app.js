@@ -4478,7 +4478,7 @@ function cheerPicker(targets,onDone){
   sheet.append(h,el("p","hint","Воодушевить можно до "+CHEER_LIMIT+" друзей в день. Сегодня осталось: "+cheerLeft()+"."),el("span","label","Выберите слова"),list);
   modal.append(sheet);document.body.append(modal);
 }
-// список друзей челленджа; full=true — в разделе «Вместе» (ещё и кто не участвует + приглашение)
+// список друзей челленджа; full=true — во вкладке «Друзья» (ещё и кто не участвует + приглашение)
 function confFriendsList(L,full){
   const all=confFriendsAll(),inC=all.filter(f=>f.c).sort((a,b)=>(b.c.pct||0)-(a.c.pct||0)),outC=all.filter(f=>!f.c),t=today();
   const redraw=()=>{try{renderConfFriendsCard()}catch(e){}try{if(pathModeConf())renderConfPath()}catch(e){}};
@@ -4513,7 +4513,7 @@ function confInviteText(code){return "Присоединяйся к челлен
 window.confInviteText=code=>{const t=tracks();return t.conf&&!t.spb&&!confClosed()?confInviteText(code):null};
 window.confGo=join=>{if(join&&!tracks().conf){confJoin();setTrack("conf",true)}if(tracks().conf){try{localStorage.setItem("ogonek-app-mode","conf")}catch(e){}applyAppMode();setPage("home")}};
 window.confCheers={list:CONF_CHEERS.concat(["⛰️ Присоединяйся к челленджу «Божья гора»! Читаем вместе к конференции"])};
-/* раздел «Вместе»: «По расписанию» | «В челлендже» */
+/* вкладка «Друзья»: «По расписанию» | «В челлендже» */
 function confSeg(){const t=tracks();if(!t.conf||confClosed())return "spb";if(!t.spb)return "conf";try{return sessionStorage.getItem("ogonek-fseg")||"spb"}catch(e){return "spb"}}
 function confSegSet(v){try{sessionStorage.setItem("ogonek-fseg",v)}catch(e){}renderConfFriendsCard()}
 function renderConfFriendsCard(){
@@ -4604,7 +4604,7 @@ window.confOpenChallenges=()=>{setPage("plan");setSchedView("conf")};
 
 
 /* ---------- Нижние вкладки, как в Duolingo: главная разгружена, остальное — по разделам ---------- */
-const PAGES_SPB=[["home","home","Главная"],["friends","friends","Вместе"],["awards","lib","Моя библиотека","Книги"],["plan","plan","Расписания","График"]];
+const PAGES_SPB=[["home","home","Главная"],["friends","friends","Друзья"],["awards","lib","Моя библиотека","Книги"],["plan","plan","Расписания","График"]];
 let curPage=(()=>{try{return sessionStorage.getItem("ogonek-page")||"home"}catch(e){return "home"}})();
 function pagesSetup(){
   if(pagesSetup.done)return;pagesSetup.done=true;
@@ -4624,12 +4624,6 @@ function pagesSetup(){
   tag($("guideOpen"),"profile");
   tag(document.querySelector(".app>.foot"),"home");
   try{libLayout()}catch(e){console.warn(e)}
-  $("friendsGlobe").addEventListener("click",()=>{
-    if(window.OgonekGlobe?.isOpen())return;
-    closeGem();
-    if(window.ogonekOpenGlobe)window.ogonekOpenGlobe();
-    else toast("Глобус читателей откроется после входа через Google");
-  });
   // друзья без входа — подсказка
   const fe=el("section","card fempty");fe.id="friendsEmpty";fe.dataset.page="friends";
   fe.append(el("h2",null,"Друзья"),el("p","muted",""));$("friendsCard").before(fe);
@@ -4896,6 +4890,9 @@ function applyPage(){
   list.forEach(([p,icon,label,short])=>{const b=el("button","bn");b.type="button";b.dataset.navPage=p;b.setAttribute("aria-label",label);
     b.append(navIcon(icon),el("span","bnl",short||label));
     b.addEventListener("click",()=>{const G=window.OgonekGlobe;if(G&&G.isOpen&&G.isOpen())G.close();closeGem();setPage(p)});nav.append(b);
+    // глобус читателей — в центре нижней панели, открывается поверх любой страницы
+    if(p==="friends"){const gb=el("button","bn bnglobe");gb.type="button";gb.setAttribute("aria-haspopup","dialog");gb.setAttribute("aria-label","Глобус читателей");gb.append(navIcon("globe"),el("span","bnl","Глобус"));
+      gb.addEventListener("click",()=>{const G=window.OgonekGlobe;if(G&&G.isOpen&&G.isOpen())return;closeGem();if(window.ogonekOpenGlobe)window.ogonekOpenGlobe();else toast("Глобус читателей откроется после входа через Google")});nav.append(gb)}
     if(p==="awards"&&!window.VSloveReaderMode?.isClassic()){
       const gb=el("button","bn bntreasures");gb.id="gemNav";gb.type="button";gb.setAttribute("aria-label","Сокровища");gb.setAttribute("aria-haspopup","dialog");
       gb.append(navIcon("gems"),el("span","bnl","Сокровища"));
@@ -5123,7 +5120,7 @@ function noteBadge(g,pp,x,y){
   g.append(b);
 }
 
-// Глобус сохраняет выделение раздела «Вместе», у сокровищ своя кнопка.
+// пока открыт глобус: нижняя панель видна, кнопка-глобус подсвечена, остальные — нет
 function syncGlobeNav(){
   const gemsOpen=!!document.querySelector(".fmodal.gmodal");
   const open=!!document.querySelector(".gmodal");
@@ -5132,7 +5129,8 @@ function syncGlobeNav(){
   if(!nav)return;
   document.documentElement.style.setProperty("--navh",nav.offsetHeight+"px");
   nav.querySelectorAll(".bn").forEach(button=>{
-    const active=gemsOpen?button.classList.contains("bntreasures"):button.dataset.navPage===curPage;
+    const active=open?button.classList.contains(gemsOpen?"bntreasures":"bnglobe"):button.dataset.navPage===curPage;
+    if(button.classList.contains("bnglobe"))button.setAttribute("aria-expanded",String(open&&!gemsOpen));
     if(button.classList.contains("bntreasures"))button.setAttribute("aria-expanded",String(gemsOpen));
     button.classList.toggle("on",active);
     if(active)button.setAttribute("aria-current","page");

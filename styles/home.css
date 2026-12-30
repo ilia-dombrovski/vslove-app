@@ -190,12 +190,10 @@ body[data-reader-mode="advanced"] #app .home-plan .xmapbtn.today{color:light-dar
 body[data-reader-mode="classic"] #app .home-plan .xmapbtn::before{background:none}
 body[data-reader-mode="classic"] #app .home-plan .xmapbtn{padding-inline:4px}
 body[data-reader-mode="classic"] #app .home-plan .reading-schedule-icon{display:none}
-.mark-spark{pointer-events:none;position:absolute;left:50%;top:50%;width:6px;height:7px;border-radius:2px;z-index:3}
-body[data-reader-mode="classic"] .mark-spark{display:none}
 @media(prefers-reduced-motion:reduce){
   #app .home-plan .scroll-mark-actions>button{transition:none!important}
 }
-/* Keep the check at the tap until the sparks settle. Move the whole pair together. */
+/* Keep the check at the tap while the confirmation lifts away. Move the whole pair together. */
 #app .home-plan .reading-page-turn{
   --step:calc(100% + var(--home-gap));
   --slide:720ms cubic-bezier(.4,.02,.24,1) 350ms both
@@ -218,8 +216,13 @@ body[data-reader-mode="classic"] .mark-spark{display:none}
 }
 #app .home-plan .reading-from-right,#app .home-plan .reading-from-right .scroll-mark-actions{position:relative}
 @keyframes readingLeave{to{opacity:0;transform:translateX(-18px) scale(.97)}}
-#app .home-plan .reading-page-reverse{--slide:340ms ease-out both}
-#app .home-plan .reading-page-reverse :is(.passage-tile.current,.scroll-mark-actions>.tbtn){
+/* The returning pair moves from the left. Reveal the preceding passage underneath. */
+#app .home-plan .reading-page-reverse{--slide:480ms cubic-bezier(.28,.02,.22,1) both}
+#app .home-plan .reading-page-turn.reading-page-reverse :is(.passage-tile:not(.current),.scroll-mark-actions>.passage-done){
+  animation:readingRestore 290ms ease-out 145ms both
+}
+@keyframes readingRestore{from{opacity:0;translate:-10px 0}to{opacity:1;translate:0 0}}
+#app .home-plan .reading-page-turn.reading-page-reverse :is(.passage-tile.current,.scroll-mark-actions>.tbtn){
   animation:readingToRight var(--slide);z-index:1
 }
 @keyframes readingToLeft{from{translate:var(--step) 0}to{translate:0 0}}
@@ -313,4 +316,10 @@ body[data-reader-mode="advanced"] .page-dialog .page-apply:not(:active){box-shad
 @media(hover:hover){
   .page-picker:hover{text-decoration:underline}
   .page-grid button:hover{border-color:var(--link)}
+}
+
+.reading-transfer{
+  position:absolute;display:grid;place-items:center;width:27px;height:27px;offset-rotate:0deg;
+  border-radius:50%;background:#ffda92;color:#153761;font:700 17px/1 system-ui;
+  box-shadow:0 2px 6px #10294d26
 }

@@ -794,6 +794,7 @@ dialog.usermenu{
 }
 .um-book{position:absolute;bottom:0;right:0;width:51%;height:auto;max-height:calc(100% - 60px - env(safe-area-inset-top,0px));pointer-events:none}
 .um-initial{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:#ffda8c;color:#153761;font:700 24px Georgia,serif;margin-bottom:12px}
+.um-initial img{display:block;width:54px;height:54px;object-fit:cover;border-radius:50%}
 .umwho strong{font:700 1.4rem Georgia,serif;overflow-wrap:anywhere;width:100%}
 .umwho small,.reader-mode-menu-sub{display:block;color:var(--um-dim);font:450 .84rem system-ui;margin-top:3px}
 .umwho small{color:#d2e7ff}
@@ -1546,13 +1547,9 @@ body.globe-open .gmodal.gem-menu-modal{padding-bottom:0!important}
 /* Friends: direct tabs and flat contact rows. Keep profile dialogs unchanged. */
 #friendsCard.friends-page{display:flex;flex-direction:column;gap:12px;min-width:0}
 #friendsCard[hidden],#friendsCard.pg-off,#friendsCard [hidden]{display:none!important}
-#friendsCard .friends-tabs{display:grid;grid-template-columns:1fr 1.45fr 1.2fr;border-bottom:1px solid var(--line);gap:0}
-#friendsCard .friends-tabs button{font:inherit;font-size:clamp(.85rem,4vw,1rem);min-height:48px;font-weight:600;color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:9px 2px 11px;cursor:pointer;min-width:0}
+#friendsCard .friends-tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);gap:0}
+#friendsCard .friends-tabs button{font:inherit;font-weight:600;color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:9px 2px 11px;cursor:pointer;min-width:0}
 #friendsCard .friends-tabs button[aria-pressed="true"]{color:var(--link);border-bottom-color:var(--link)}
-#friendsCard #friendsGlobe{display:flex;align-items:center;justify-content:center;gap:4px;color:var(--link)}
-#friendsGlobe .continents{animation:earth-turn 9s linear infinite}
-@keyframes earth-turn{to{transform:translateX(-32px)}}
-@media (prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) #friendsGlobe .continents{animation:none}}
 #friendsCard #friendsAll{margin:0;color:var(--muted)}
 #friendsCard #friendsAll[aria-pressed="true"]{color:var(--link)}
 #friendsCard .fsearch{margin:0;gap:0}

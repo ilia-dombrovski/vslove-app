@@ -2314,6 +2314,13 @@ async function main() {
     who.type = "button";
     const initial = el("span", "um-initial", Array.from(name)[0].toUpperCase());
     initial.setAttribute("aria-hidden", "true");
+    if (!readerMode()?.isClassic() && me?.photoURL) {
+      const photo = el("img");
+      photo.alt = "";
+      photo.referrerPolicy = "no-referrer";
+      photo.onload = () => initial.replaceChildren(photo);
+      photo.src = me.photoURL;
+    }
     who.append($("menuBook").content.cloneNode(true), initial, el("strong", "", name), el("small", "", "Открыть профиль"));
     who.onclick = () => { closeUserMenu(); openProfile("me", true); };
     const paths = {
