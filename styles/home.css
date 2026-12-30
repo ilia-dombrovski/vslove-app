@@ -283,7 +283,14 @@ body[data-reader-mode="classic"] #app .home-plan .reading-schedule-icon{display:
   width:1.32em;height:1.32em;margin-right:6px;stroke-width:3.4;box-sizing:border-box;
   background:light-dark(#13765a,#09513b);color:white;border-radius:50%;padding:3px
 }
-#app .home-plan .passage-tile.is-read .passage-range{color:light-dark(#11634f,#80efb5);font-weight:700}
+#app .home-plan .passage-tile.is-read:not(.read-earlier) .passage-range{color:light-dark(#11634f,#80efb5);font-weight:700}
+#app .home-plan .passage-tile.read-earlier .passage-range{font-weight:600}
+#app .home-plan .reading-book-page .scroll-mark-actions>.passage-done.read-earlier{
+  background:transparent;color:light-dark(#576a7f,#a6b1c6);font-weight:500
+}
+#app .passage-done.read-earlier .reading-check{
+  background:transparent;color:inherit;width:1.04em;height:1.04em;padding:0;stroke-width:2.5
+}
 #app .home-plan .reading-undo-btn{display:grid;place-items:center;position:absolute;grid-area:1/1/2/2;bottom:0;right:2px;z-index:2;width:44px;height:44px;border-radius:12px;padding:0;box-shadow:none;background:none;color:light-dark(#687480,#a0a9b5);-webkit-tap-highlight-color:transparent}
 .reading-undo-btn::before{content:"";position:absolute;inset:8px;border-radius:50%;background:light-dark(#ffffff30,#ffffff08);border:1px solid light-dark(#64738440,#c1cbd838);z-index:-1}
 .reading-undo-btn svg{width:17px;height:17px}

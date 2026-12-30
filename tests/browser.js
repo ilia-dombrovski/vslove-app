@@ -1432,7 +1432,21 @@
     equal(page.querySelector(".passage-tile:first-child").classList.contains("is-read"),true);
     equal(page.querySelector(".passage-done").textContent,"Прочитано");
     equal(page.querySelector(".reading-undo-btn"),null);
-    equal(page.querySelector(".current").getBoundingClientRect().left,page.querySelector(".tbtn").getBoundingClientRect().left);
+    const checkEarlier=()=>{
+      const status=element("#testaments .passage-done");
+      equal(getComputedStyle(status).backgroundColor,"rgba(0, 0, 0, 0)");
+      equal(getComputedStyle(status.querySelector(".reading-check")).backgroundColor,"rgba(0, 0, 0, 0)");
+      const tile=element("#testaments .is-read");
+      equal(getComputedStyle(tile.querySelector(".passage-range")).color,getComputedStyle(tile.querySelector(".name")).color);
+    };
+    checkEarlier();
+    const right=page.querySelector(".current").getBoundingClientRect().left;
+    equal(page.querySelector(".tbtn").getBoundingClientRect().left,right);
+    mark(1);
+    equal(getComputedStyle(element("#testaments .passage-done")).backgroundColor!=="rgba(0, 0, 0, 0)",true);
+    equal(element("#testaments .tbtn").getBoundingClientRect().left,right);
+    element("#testaments .reading-undo-btn").click();
+    checkEarlier();
   });
   await run("Последний отрывок переходит влево, завершение и отмена сохраняют две карточки",()=>{
     const id="test-last-tile";

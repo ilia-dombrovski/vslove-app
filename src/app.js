@@ -176,6 +176,7 @@ function mountReadingActions(page,view,btn,previousRef,onUndo){
   const marks=el("div","scroll-mark-actions paired-actions");
   if(previousRef){
     const done=el("div","passage-done");
+    done.classList.toggle("read-earlier",!view.doneToday);
     done.append(readingCheck(),"Прочитано");
     marks.append(done);
     if(view.doneToday){
@@ -293,6 +294,7 @@ function renderReadingSchedule(grid,S,primary){
     const left=previous===null?el("div","passage-tile boundary","Начало плана"):tile(previous,false);
     page.append(left,paper);
     if(previous!==null){
+      left.classList.toggle("read-earlier",!view.doneToday);
       page.classList.add("has-previous");
       btn.classList.add("nextmark");
     }
