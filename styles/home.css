@@ -336,10 +336,12 @@ body[data-reader-mode="advanced"] .page-dialog .page-apply:not(:active){box-shad
   .page-grid button:hover{border-color:var(--link)}
 }
 
+.mark-spark{pointer-events:none;position:absolute;left:50%;top:50%;width:6px;height:7px;border-radius:2px;z-index:3}
+body[data-reader-mode="classic"] .mark-spark{display:none}
 .reading-transfer{
   position:absolute;inset:0;pointer-events:none
 }
 .reading-transfer i{
   position:absolute;width:44px;height:32px;
-  background:radial-gradient(ellipse,#f3ac50 0%,#f8bc6aaa 38%,transparent 72%)
+  background:radial-gradient(ellipse,#ffba43 0%,#ffbe5cb3 38%,transparent 72%)
 }

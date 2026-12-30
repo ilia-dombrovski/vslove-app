@@ -150,7 +150,7 @@
       equal(page().classList.contains("reading-page-turn"), true);
       const done=page().querySelector(".passage-done");
       equal(page().querySelector(".reading-outgoing .name").textContent,first);
-      equal(done.querySelectorAll(".mark-spark").length,0);
+      equal(done.querySelectorAll(".mark-spark").length,16);
       for(const item of [done,page().querySelector(".is-read")]){
         equal(getComputedStyle(item).animationName,"readingToLeft");
         equal(getComputedStyle(item).animationDuration,"0.72s");
@@ -163,7 +163,9 @@
       equal(ref()!==next,true);
       await new Promise(resolve => setTimeout(resolve, 1550));
       equal(page().querySelector(".reading-outgoing"),null);
+      equal(page().querySelector(".mark-spark"),null);
       page().querySelector(".undolink").click();
+      equal(page().querySelector(".mark-spark"),null);
       equal(page().classList.contains("reading-page-reverse"), true);
       for(const node of page().querySelectorAll(".current,.tbtn")){
         equal(getComputedStyle(node).animationName,"readingToRight");
@@ -1051,6 +1053,7 @@
     equal(document.querySelector(".mark-spark"),null);
     button.click();
     equal(app.getState().nt.read,[0]);
+    equal(document.querySelectorAll(".mark-spark").length,window.OgonekProgressVisual.reduceMotion()?0:16);
     equal(document.querySelectorAll(".reading-transfer").length,window.OgonekProgressVisual.reduceMotion()?0:1);
   });
 
@@ -1078,7 +1081,7 @@
     }
   });
 
-  await run("В продвинутом режиме подтверждение чтения на компьютере оставляет мягкий след без искр", async () => {
+  await run("В продвинутом режиме подтверждение чтения запускает салют у кнопки и след к огоньку", async () => {
     const root=document.documentElement,previous=root.hasAttribute("data-desktop-motion");
     root.setAttribute("data-desktop-motion","");
     try{
@@ -1091,7 +1094,7 @@
       equal(getComputedStyle(page.querySelector(".is-read")).animationName,"readingToLeft");
 
       const done=page.querySelector(".passage-done");
-      equal(done.querySelectorAll(".mark-spark").length,0);
+      equal(done.querySelectorAll(".mark-spark").length,16);
       equal(done.getAnimations().some(a=>a.effect.getTiming().duration===430),true);
       equal(!!document.querySelector(".reading-spark-flight path"),false);
       const trail=element(".reading-spark-flight .reading-transfer");

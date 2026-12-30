@@ -46,6 +46,18 @@ function animateMark(button){
   const check=button.querySelector(".reading-check path");
   check?.animate([{strokeDasharray:"24",strokeDashoffset:24},{strokeDasharray:"24",strokeDashoffset:0}],
     {duration:280,easing:feedbackEase});
+  const colors=["#f5b85e","#fe5175","#549aca","#3fcf8a"];
+  for(let n=0;n<16;n++){
+    const spark=document.createElement("i"),angle=n*2.4,distance=38+n*3;
+    spark.className="mark-spark";spark.setAttribute("aria-hidden","true");
+    spark.style.background=colors[n%4];button.append(spark);
+    const dx=Math.sin(angle)*distance,dy=Math.cos(angle)*distance+10;
+    spark.animate([{transform:"scale(.4)"},{opacity:1,offset:.55},
+      {transform:"translate("+dx+"px,"+dy+"px) rotate(195deg)",opacity:0}],
+      {duration:360,delay:n*4,easing:feedbackEase,fill:"both"});
+  }
+  // Clear the whole burst even if the browser suspends animation frames.
+  setTimeout(()=>button.querySelectorAll(".mark-spark").forEach(s=>s.remove()),450);
 }
 let readingFlight=null;
 function cancelReadingSparks(){
@@ -76,7 +88,7 @@ function flyReadingSparks(source,target,level=0){
   trail.style.setProperty("--route",'path("M '+source.x+' '+source.y+' Q '+bend+' '+((source.y+y)/2)+' '+x+' '+y+'")');
   const duration=620,lag=100;
   for(let n=0;n<12;n++){
-    const t=n/11,opacity=.56*(1-t*.94);
+    const t=n/11,opacity=.68*(1-t*.94);
     const wash=document.createElement("i");
     wash.style.offsetPath="var(--route)";
     trail.append(wash);
