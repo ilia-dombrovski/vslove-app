@@ -1,0 +1,62 @@
+name: Refresh instant push authorization
+on:
+  schedule:
+    - cron: "3,18,33,48 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/refresh-push-token.yml']
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: instant-push-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install 'google-auth==2.40.3' 'requests==2.32.5'
+      - name: Refresh scoped short-lived authorization
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          python - <<'PY'
+          import datetime as dt, json, os, requests, sys
+          from google.oauth2 import service_account
+          from google.auth.transport.requests import Request
+          try:
+              credentials = service_account.Credentials.from_service_account_info(
+                  json.loads(os.environ["FIREBASE_SERVICE_ACCOUNT"]),
+                  scopes=["https://www.googleapis.com/auth/datastore", "https://www.googleapis.com/auth/firebase.messaging"])
+              if credentials.project_id != "fire-app-a69cc":
+                  raise ValueError("Wrong project")
+              credentials.refresh(Request())
+              expires = credentials.expiry
+              if expires.tzinfo is None:
+                  expires = expires.replace(tzinfo=dt.timezone.utc)
+              audience = "https://push.bible-fire.ru/token-refresh"
+              oidc = requests.get(os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"],
+                  params={"audience": audience},
+                  headers={"Authorization": "Bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]},
+                  timeout=20)
+              oidc.raise_for_status()
+              proof = oidc.json()["value"]
+              # The private key remains in GitHub; only a restricted, expiring access token leaves it.
+              response = requests.post("https://vslove-friend-push.illiadombrovskiy.workers.dev/token-refresh",
+                  headers={"Authorization": "Bearer " + proof},
+                  json={"token": credentials.token, "exp": int(expires.timestamp()*1000)},
+                  timeout=30, allow_redirects=False)
+              if response.status_code != 200 or response.json().get("ok") is not True:
+                  print("Worker refresh failed: HTTP", response.status_code)
+                  sys.exit(1)
+              print("Scoped authorization refreshed successfully")
+          except Exception as exc:
+              print("Refresh failed:", type(exc).__name__)
+              sys.exit(1)
+          PY
