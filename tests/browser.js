@@ -129,16 +129,14 @@
       const first=ref(),other=element("#testaments .tcard:nth-of-type(2) .scroll-ref .name").textContent;
       const initialButton=page().querySelector(".tbtn");
 
-      equal(getComputedStyle(initialButton).animationName,"readingButtonHeat");
-      const fire=initialButton.querySelector(".reading-button-flame");
-      equal(fire.getAttribute("aria-hidden"),"true");
-      equal(getComputedStyle(fire).animationName,"readingButtonFlare");
-      equal(fire.clientHeight,22);
-      equal(getComputedStyle(fire.querySelector("circle")).animationName,"readingEmber");
+      equal(getComputedStyle(initialButton).animationName,"readingDoublePulse");
+      const rings=()=>["::before","::after"].map(part=>getComputedStyle(initialButton,part));
+      equal(rings().map(s=>s.animationName),["readingPulseRing","readingPulseRing"]);
+      equal(rings().map(s=>s.animationDelay),["0s","0.57s"]);
       equal(getComputedStyle(element("#testaments .scroll-status"),"::before").animationName,"none");
       initialButton.click();
-      equal(getComputedStyle(initialButton).animationName==="readingButtonHeat",false);
-      equal(initialButton.querySelector(".reading-button-flame"),null);
+      equal(getComputedStyle(initialButton).animationName==="readingDoublePulse",false);
+      equal(rings().map(s=>s.animationName),["none","none"]);
       equal(app.getState().nt.read, []);
       equal(page().classList.contains("reading-page-turn"), false);
       initialButton.click();
@@ -160,8 +158,8 @@
       const next=ref();equal(next!==first,true);
       equal(page().querySelector(".tbtn").hasAttribute("aria-disabled"),false);
       equal(getComputedStyle(page().querySelector(".tbtn")).animationName,"none");
-      equal(page().querySelector(".reading-button-flame"),null);
-      equal(getComputedStyle(element("#testaments .reading-ot-card .tbtn")).animationName,"readingButtonHeat");
+      equal(getComputedStyle(page().querySelector(".tbtn"),"::before").animationName,"none");
+      equal(getComputedStyle(element("#testaments .reading-ot-card .tbtn")).animationName,"readingDoublePulse");
       equal(page().querySelector(".scroll-tick"),null);
       equal(page().closest(".tcard").querySelector(".scroll-status.done").textContent,"По плану");
       equal(page().closest(".tcard").querySelector(".scroll-status .reading-check"),null);
@@ -199,7 +197,7 @@
       const id = "test-motion-extra";
       window.ogPlanAdd({id,name:"Притчи",books:["Притч."],start:app.today(),by:"chapters",amount:1});
       const page = () => element('[data-schedule-id="' + id + '"] .reading-book-page');
-      equal(getComputedStyle(page().querySelector(".tbtn")).animationName,"readingButtonHeat");
+      equal(getComputedStyle(page().querySelector(".tbtn")).animationName,"readingDoublePulse");
       window.ogPlanMark(id);
       equal(page().classList.contains("reading-page-turn"), true);
       equal(getComputedStyle(page().querySelector(".is-read")).animationName,"readingToLeft");
@@ -216,7 +214,7 @@
       try{
         equal(window.OgonekProgressVisual.reduceMotion(),true);
         equal(getComputedStyle(button()).boxShadow,"none");
-        equal(getComputedStyle(button().querySelector(".reading-button-flame")).display,"none");
+        equal(getComputedStyle(button(),"::before").animationName,"none");
         equal(getComputedStyle(element("#heroFlame .f2")).animationName,"none");
         equal(getComputedStyle(element("#gemChip")).display,"none");
         mark(1);
@@ -1123,7 +1121,27 @@
       const trail=element(".reading-spark-flight .reading-transfer");
       equal(trail.textContent,"");
       equal(trail.getAnimations({subtree:true}).length>0,true);
-      await new Promise(resolve=>setTimeout(resolve,1550));
+      const hero=element("#heroFlame");
+      equal(hero.dataset.readingIgniteFrom,"off");
+      await new Promise(resolve=>setTimeout(resolve,710));
+      equal(hero.hasAttribute("data-reading-ignite-from"),false);
+      equal(hero.classList.contains("half"),true);
+      equal(document.querySelectorAll(".reading-flight-spark").length,5);
+      const glowing=()=>hero.querySelector(".f2").getAnimations().some(a=>a.effect.getTiming().duration===720);
+      equal(glowing(),true);
+      await new Promise(resolve=>setTimeout(resolve,840));
+      equal(glowing(),false);
+      equal(document.querySelector(".reading-spark-flight"),null);
+      mark(2);
+      equal(hero.dataset.readingIgniteFrom,"half");
+      equal(hero.classList.contains("full"),true);
+      const [r,g,b]=getComputedStyle(hero.querySelector(".f1")).fill.match(/\d+/g);
+      equal(r===g&&g===b,true);
+      await new Promise(resolve=>setTimeout(resolve,710));
+      equal(glowing(),true);
+      window.OgonekProgressVisual.cancelReadingSparks();
+      equal(glowing(),false);
+      equal(document.querySelector(".reading-spark-flight"),null);
       equal(page.classList.contains("reading-page-turn"),false);
     }finally{root.toggleAttribute("data-desktop-motion",previous);window.OgonekProgressVisual.cancelReadingSparks()}
   });
@@ -2172,7 +2190,7 @@
     const due=()=>button().classList.contains("reading-due");
     equal(due(),true);
     equal(getComputedStyle(button()).animationName,"none");
-    equal(getComputedStyle(button().querySelector(".reading-button-flame")).animationName,"none");
+    equal(getComputedStyle(button(),"::before").animationName,"none");
     equal(element("#xCards .scroll-ref .passage-date").textContent.includes("26"),true);
     window.ogPlanMark(id);equal(status(),"Догнать 1");equal(due(),true);
     for(const text of ["Сегодня","По плану","Заранее 1"]){

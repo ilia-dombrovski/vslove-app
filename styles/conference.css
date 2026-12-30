@@ -336,5 +336,5 @@ body.fseg-conf #friendsCard,body.fseg-conf #friendsEmpty{display:none!important}
 .srbtn{flex:none;padding:9px 14px;border-radius:12px;background:var(--flame);color:#fff;font-weight:800;box-shadow:0 3px 0 color-mix(in srgb,var(--flame) 60%,#000)}
 
 /* A completed daily reading keeps its colours throughout the ignition effect. */
-#heroFlame.full .f1{fill:var(--flame)}
-#heroFlame.full .f2{fill:var(--flame2)}
+#heroFlame.full:not([data-reading-ignite-from]) .f1{fill:var(--flame)}
+#heroFlame.full:not([data-reading-ignite-from]) .f2{fill:var(--flame2)}

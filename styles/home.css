@@ -51,7 +51,7 @@ body[data-page="home"] #homeStreak{
   min-height:44px;min-width:calc(var(--flame-space) + 7.5rem);container-type:inline-size
 }
 #homeStreak #heroFlame{
-  position:absolute;bottom:2px;left:0;width:var(--flame-width);height:var(--flame-height);scale:none
+  position:absolute;bottom:2px;left:0;width:var(--flame-width);height:var(--flame-height);scale:none;transform-origin:50% 94%
 }
 #homeStreak .streak-num{
   /* Leave room for the second line of the label even with a four-digit streak. */
@@ -212,43 +212,28 @@ body[data-reader-mode="advanced"] #app .home-plan .scroll-status.today{--dot:lig
 body[data-reader-mode="advanced"] #app .home-plan .scroll-status.behind{--dot:light-dark(#cf650f,#ffae67)}
 body[data-reader-mode="advanced"] #app .home-plan .scroll-status.done{--dot:light-dark(#18845d,#65dca3)}
 body[data-reader-mode="advanced"] #app .home-plan .scroll-status.ahead{--dot:light-dark(#048885,#62d9d4)}
-.reading-button-flame{display:none}
-body[data-reader-mode="advanced"] .home-plan .reading-due{
-  display:flex;align-items:center;justify-content:center;gap:6px
-}
-body[data-reader-mode="advanced"] .reading-due:enabled .reading-button-flame{
-  display:block;order:-1;flex:none;width:16px;height:22px;overflow:visible;
-  transform-origin:50% 94%;pointer-events:none
-}
-.reading-button-flame .f1{fill:#df420a}
-.reading-button-flame .f2{fill:#fff6ae}
-.reading-button-flame circle{opacity:0;fill:#ff700e;stroke:#e45a0c;stroke-width:.7}
 @media(prefers-reduced-motion:no-preference){
   body[data-reader-mode="advanced"] #app .home-plan .reading-book-page:not(.reading-page-turn) .scroll-mark-actions>.reading-due:enabled:not(.armed):not(:active){
-    --flame-cycle:3s;
-    animation:readingButtonHeat var(--flame-cycle) ease-in-out infinite
+    --pulse-cycle:3s;
+    position:relative;overflow:visible;
+    animation:readingDoublePulse var(--pulse-cycle) ease-in-out infinite;
+    &::before,&::after{
+      content:"";position:absolute;inset:-1px -1px -4px;pointer-events:none;
+      border-radius:13px;border:2px solid light-dark(#e37313,#ffab30);
+      opacity:0;animation:readingPulseRing var(--pulse-cycle) ease-out infinite
+    }
+    &::after{animation-delay:calc(var(--pulse-cycle) * .19)}
   }
-  .reading-button-flame{animation:readingButtonFlare var(--flame-cycle) ease-in-out infinite}
-  .reading-button-flame circle{animation:readingEmber var(--flame-cycle) ease-out infinite}
-  .reading-button-flame circle:nth-of-type(2){animation-delay:.21s;fill:#ff990a}
-  .reading-button-flame circle:nth-of-type(3){animation-delay:.465s;fill:#ff8130}
 }
-@keyframes readingButtonHeat{
-  0%,55%,100%{background-color:#ffca66}
-  21%{background-color:#ffad42;box-shadow:0 3px 0 var(--edge),0 0 15px #ff8c2666}
+@keyframes readingDoublePulse{
+  0%,19%,37%,100%{transform:none}
+  10%{transform:translateY(-3px) scale(1.038);background-color:#ffda77}
+  28%{transform:translateY(-2px) scale(1.024);background-color:#ffda77}
 }
-@keyframes readingButtonFlare{
-  0%,52%,100%{transform:scale(.92)}
-  9%{transform:scale(1.12,.8)}
-  20%{transform:scale(1.04,1.23) skewX(-6deg)}
-  30%{transform:scale(.98,1.05) skewX(5deg)}
-  39%{transform:scale(1.04,1.15) skewX(-4deg)}
-  75%{transform:scale(1.02) skewX(3deg)}
-}
-@keyframes readingEmber{
-  0%,10%{opacity:0;transform:translateY(7px)}
-  14%{opacity:1}
-  37%,100%{opacity:0;transform:translateY(-46px)}
+@keyframes readingPulseRing{
+  0%{opacity:0;transform:scale(1)}
+  7%{opacity:.98}
+  36%,100%{opacity:0;transform:scale(1.14,1.38)}
 }
 body[data-reader-mode="classic"] #app .home-plan .xmapbtn::before{background:none}
 body[data-reader-mode="classic"] #app .home-plan .xmapbtn{padding-inline:4px}
