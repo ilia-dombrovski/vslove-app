@@ -8,6 +8,7 @@
 Нужен секрет репозитория FIREBASE_SERVICE_ACCOUNT — JSON ключа сервисного аккаунта Firebase.
 """
 import datetime as dt
+import hashlib
 import json
 import os
 import random
@@ -135,54 +136,86 @@ def main():
     firebase_admin.initialize_app(credentials.Certificate(json.loads(raw)))
     db = firestore.client()
     force = os.environ.get("FORCE") == "true"
-    now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
-    plan = load_plan()
-    sent = skipped = 0
-    for snap in db.collection("push").where("on", "==", True).stream():
-        uid, push = snap.id, snap.to_dict()
-        prof_snap = db.collection("profiles").document(uid).get()
-        profile = prof_snap.to_dict() if prof_snap.exists else {}
+    run(db, firestore, messaging, load_plan(), force)
+
+
+def fingerprint(token):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def deliver(snap, db, firestore, messaging, plan, force, now):
+    push = snap.to_dict()
+    tokens = list(dict.fromkeys(t for t in (push.get("tokens") or []) if isinstance(t, str) and t))
+    if not tokens or (not force and not decide(push, {}, now)[0]):
+        return 0, 0
+    if force:
+        title, body = "Проверка напоминания", "Так будет выглядеть напоминание «В Слове» 🔥"
+    else:
+        profile = db.collection("profiles").document(snap.id).get().to_dict() or {}
         ok, day, at_risk, streak, slot = decide(push, profile, now)
-        if force:
-            ok, title, body = True, "Проверка напоминания", "Так будет выглядеть напоминание «В Слове» 🔥"
         if not ok:
-            skipped += 1
+            return 0, 0
+        slot_id = f"{day.isoformat()}@{slot}"
+        progress = push.get("reminderProgress") or {}
+        accepted = set(progress.get("accepted", [])) if progress.get("slot") == slot_id else set()
+        friends_read = []
+        for fid in (profile.get("friends") or [])[:30]:
+            f = db.collection("profiles").document(fid).get()
+            fd = f.to_dict() if f.exists else {}
+            if day.isoformat() in (fd.get("ntLast"), fd.get("otLast")):
+                friends_read.append((fd.get("name") or "Друг").split(" ")[0])
+        # отрывки, которые человеку читать сейчас (по его расписанию), если приложение их сохранило
+        keys = profile.get("keys") or ["nt", "ot"]
+        own = [profile.get(k + "Ref") for k in keys if profile.get(k + "Ref")]
+        refs = tuple(own) if own else (todays_refs(plan, day) if (profile.get("plan") or "spb") == "spb" else None)
+        title, body = pick_message(at_risk, streak, refs, friends_read, hour=slot if slot is not None else HOUR)
+    sent = failed = 0
+    for tok in tokens:
+        if not force and fingerprint(tok) in accepted:
             continue
-        if not force:
-            friends_read = []
-            for fid in (profile.get("friends") or [])[:30]:
-                f = db.collection("profiles").document(fid).get()
-                fd = f.to_dict() if f.exists else {}
-                if day.isoformat() in (fd.get("ntLast"), fd.get("otLast")):
-                    friends_read.append((fd.get("name") or "Друг").split(" ")[0])
-            # отрывки, которые человеку читать сейчас (по его расписанию), если приложение их сохранило
-            keys = profile.get("keys") or ["nt", "ot"]
-            own = [profile.get(k + "Ref") for k in keys if profile.get(k + "Ref")]
-            refs = tuple(own) if own else (todays_refs(plan, day) if (profile.get("plan") or "spb") == "spb" else None)
-            title, body = pick_message(at_risk, streak, refs, friends_read, hour=slot if slot is not None else HOUR)
-        dead = []
-        delivered = False
-        for tok in push.get("tokens", []):
-            msg = messaging.Message(
-                token=tok,
-                data={"title": title, "body": body, "url": SITE, "tag": "remind"},
-                notification=messaging.Notification(title=title, body=body),
-                webpush=messaging.WebpushConfig(headers={"Urgency": "high", "TTL": "7200"}, fcm_options=messaging.WebpushFCMOptions(link=SITE)),
-            )
-            try:
-                messaging.send(msg)
-                sent += 1
-                delivered = True
-            except (messaging.UnregisteredError, messaging.SenderIdMismatchError):
-                dead.append(tok)
-            except Exception as e:  # noqa: BLE001
-                print("ошибка отправки", uid, type(e).__name__, e)
-        patch = {"lastSent": day.isoformat(), "lastSlot": f"{day.isoformat()}@{slot}"} if delivered and not force else {}
-        if dead:
-            patch["tokens"] = firestore.ArrayRemove(dead)
-        if patch:
-            snap.reference.update(patch)
-    print(f"отправлено: {sent}, пропущено: {skipped}")
+        msg = messaging.Message(
+            token=tok,
+            data={"title": title, "body": body, "url": SITE, "tag": "remind"},
+            notification=messaging.Notification(title=title, body=body),
+            webpush=messaging.WebpushConfig(headers={"Urgency": "high", "TTL": "7200"}, fcm_options=messaging.WebpushFCMOptions(link=SITE)),
+        )
+        try:
+            messaging.send(msg)
+        except (messaging.UnregisteredError, messaging.SenderIdMismatchError):
+            snap.reference.update({"tokens": firestore.ArrayRemove([tok])})
+        except Exception as exc:
+            print("FCM error:", type(exc).__name__)
+            failed += 1
+        else:
+            sent += 1
+            if not force:
+                accepted.add(fingerprint(tok))
+                # Both triggers share one Actions concurrency group. Persist each
+                # acknowledgement before moving on, even if a later send fails.
+                snap.reference.update({"reminderProgress": {"slot": slot_id, "accepted": sorted(accepted)}})
+    if not force and accepted and not failed:
+        snap.reference.update({"lastSent": day.isoformat(), "lastSlot": slot_id,
+                               "reminderProgress": firestore.DELETE_FIELD})
+    return sent, failed
+
+
+def run(db, firestore, messaging, plan, force=False):
+    sent = skipped = failed = 0
+    # Finish the query before slow FCM calls can time out the Firestore stream.
+    subscriptions = list(db.collection("push").where("on", "==", True).stream())
+    for snap in subscriptions:
+        try:
+            now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+            count, errors = deliver(snap, db, firestore, messaging, plan, force, now)
+            sent += count
+            failed += errors
+            skipped += int(not count and not errors)
+        except Exception as exc:
+            print("Subscription error:", type(exc).__name__)
+            failed += 1
+    print(f"FCM accepted: {sent}, skipped: {skipped}, errors: {failed}")
+    if failed:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
