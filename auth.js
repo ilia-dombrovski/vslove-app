@@ -1978,25 +1978,51 @@ async function main() {
   const remindOn = () => lsGet(REMIND_KEY) !== "0" && "Notification" in window && Notification.permission === "granted"; // включено по умолчанию
   const PUSH_VAPID = "BIc37qNaLRgycnLj62eWHOIDVa9YSZYZlPUrOZ8XFFJr2UNZcNtZj7QEPr1k-mq-wJuWlh2ZcVB5DxT0N-fmdY0";
   let MSG = null, pushPending = null;
+  function pushDeadline(promise, ms = 15000) {
+    let timer;
+    return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("timeout")),ms);})]).finally(()=>clearTimeout(timer));
+  }
   async function pushToken() {
     if (pushPending) return pushPending;
     pushPending = (async () => {
-      const reg = await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready;
-      if (!MSG) { const Msg = await import(SDK + "firebase-messaging.js"); if (!(await Msg.isSupported())) throw new Error("unsupported"); MSG = { Msg, m: Msg.getMessaging(app) }; }
-      // A subscription is bound to the old public key. Replace only this device's old subscription.
-      const sub = await reg.pushManager.getSubscription();
-      const wanted = Uint8Array.from(atob(PUSH_VAPID.replace(/-/g,"+").replace(/_/g,"/")), x=>x.charCodeAt(0));
-      const actual = sub?.options?.applicationServerKey ? new Uint8Array(sub.options.applicationServerKey) : null;
-      if (sub && (actual ? actual.length !== wanted.length || actual.some((v,i)=>v!==wanted[i]) : lsGet("ogonek-push-vapid") !== PUSH_VAPID)) {
-        const removed = await sub.unsubscribe();
-        if (!removed && await reg.pushManager.getSubscription()) throw new Error("old-push-subscription");
+      let step = "service-worker";
+      try {
+        const reg = await pushDeadline(navigator.serviceWorker.register("sw.js"));
+        await pushDeadline(navigator.serviceWorker.ready);
+        step = "messaging";
+        if (!MSG) { const Msg = await pushDeadline(import(SDK + "firebase-messaging.js")); if (!(await Msg.isSupported())) throw new Error("unsupported"); MSG = { Msg, m: Msg.getMessaging(app) }; }
+        step = "subscription";
+        // Migrate old subscriptions to the project's VAPID key.
+        const sub = await pushDeadline(reg.pushManager.getSubscription());
+        const wanted = Uint8Array.from(atob(PUSH_VAPID.replace(/-/g,"+").replace(/_/g,"/")), x=>x.charCodeAt(0));
+        const actual = sub?.options?.applicationServerKey ? new Uint8Array(sub.options.applicationServerKey) : null;
+        if (sub && (actual ? actual.length !== wanted.length || actual.some((v,i)=>v!==wanted[i]) : lsGet("ogonek-push-vapid") !== PUSH_VAPID)) {
+          const removed = await pushDeadline(sub.unsubscribe());
+          if (!removed && await reg.pushManager.getSubscription()) throw new Error("old-push-subscription");
+        }
+        step = "token";
+        const token = await pushDeadline(MSG.Msg.getToken(MSG.m, { serviceWorkerRegistration: reg, vapidKey: PUSH_VAPID }));
+        if (!token) throw new Error("empty-push-token");
+        lsSet("ogonek-push-vapid", PUSH_VAPID);
+        return token;
+      } catch (e) {
+        const err = new Error("push-registration");
+        err.pushStep=step; err.pushCode=e?.code || e?.name || "error";
+        if (e?.message==="timeout") err.pushCode="timeout";
+        throw err;
       }
-      const token = await MSG.Msg.getToken(MSG.m, { serviceWorkerRegistration: reg, vapidKey: PUSH_VAPID });
-      if (!token) throw new Error("empty-push-token");
-      lsSet("ogonek-push-vapid", PUSH_VAPID);
-      return token;
     })();
     try { return await pushPending; } finally { pushPending = null; }
+  }
+  async function postPushTest(idToken,deviceToken) {
+    // Network failures are retried once; the server's per-user rate limit prevents duplicate sends.
+    for(let i=0;i<2;i++) {
+      const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),12000);
+      try {
+        return await fetch("https://push.bible-fire.ru/api/push-test", {method:"POST", headers:{Authorization:"Bearer "+idToken,"Content-Type":"application/json"}, body:JSON.stringify({deviceToken}), credentials:"omit", signal:controller.signal});
+      } catch(e) { if(i===1)throw e; }
+      finally { clearTimeout(timer); }
+    }
   }
   async function savePush(token, on) {
     let cfg = null, hours = [22]; try { cfg = O().ntLoad(); hours = O().ntHours(cfg); } catch (e) {}
@@ -2021,23 +2047,37 @@ async function main() {
         await savePush(t, hours.length > 0);
       },
       test: async () => {
-        if (notifyStatus() !== "granted") { O().toast("Сначала разрешите уведомления"); return; }
+        if (notifyStatus() !== "granted") return "Сначала разрешите уведомления в настройках телефона.";
+        const user=me;
+        if(!user)return "Войдите в аккаунт и попробуйте снова.";
+        if(location.origin!=="https://bible-fire.ru")return "Пробное уведомление доступно в основном приложении bible-fire.ru.";
+        let step="registration";
         try {
-          const user = me;
-          if (!user || location.origin !== "https://bible-fire.ru") throw new Error("not-production");
-          const deviceToken = await pushToken();
-          if (me?.uid !== user.uid) return;
-          await savePush(deviceToken, remindOn());
-          const idToken = await user.getIdToken();
-          const response = await fetch("https://push.bible-fire.ru/api/push-test", {method:"POST", headers:{Authorization:"Bearer "+idToken,"Content-Type":"application/json"}, body:JSON.stringify({deviceToken}), credentials:"omit"});
-          const result = await response.json();
-          if (!response.ok || !result.ok) {
-            if (response.status === 429 || result.reason === "rate") O().toast("Повторить проверку можно через минуту.");
-            else O().toast("Сервер отклонил проверку: " + (String(result.reason || response.status).slice(0,40)));
-            return;
+          const deviceToken=await pushToken();
+          if(me?.uid!==user.uid)return "Аккаунт изменился. Повторите проверку.";
+          step="database";
+          await pushDeadline(savePush(deviceToken,remindOn()));
+          step="account";
+          const idToken=await pushDeadline(user.getIdToken());
+          step="network";
+          const response=await postPushTest(idToken,deviceToken);
+          step="response";
+          const result=await response.json();
+          if(!response.ok||!result.ok) {
+            if(response.status===429||result.reason==="rate")return "Повторить проверку можно через минуту.";
+            const reason=String(result.reason||response.status);
+            const safe=/^[A-Za-z0-9_-]{1,48}$/.test(reason)?reason:"server";
+            return "Push-сервер отклонил проверку ("+safe+").";
           }
-          O().toast("Сверните приложение сейчас. Через 10 секунд придёт тестовое уведомление.");
-        } catch (e) { console.warn(e); O().toast("Не удалось зарегистрировать устройство или связаться с сервером."); }
+          return "Сверните приложение сейчас. Через 10 секунд придёт тестовое уведомление.";
+        } catch(e) {
+          const where=e?.pushStep||step;
+          const labels={"service-worker":"Запуск фоновой службы",messaging:"Подключение Firebase",subscription:"Подписка телефона",token:"Получение push-токена",database:"Сохранение в Firebase",account:"Авторизация аккаунта",network:"Связь с push-сервером",response:"Ответ push-сервера"};
+          const code=String(e?.pushCode||e?.code||(e?.message==="timeout"?"timeout":e?.name)||"error");
+          const safe=/^[A-Za-z0-9_/-]{1,70}$/.test(code)?code:"error";
+          console.warn("Push test:",where,safe);
+          return (labels[where]||"Регистрация устройства")+": ошибка ("+safe+"). Проверьте интернет и повторите.";
+        }
       }
     });
   }
