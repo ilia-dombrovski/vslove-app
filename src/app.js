@@ -3699,7 +3699,9 @@ function summary(){
   // стихи, которые затронули: друзья видят их в профиле и на пути
   out.notes=(Array.isArray(state.notes)?state.notes:[]).slice(0,10).map(n=>({d:n.d,v:String(n.v||"").slice(0,40),r:String(n.r||"").slice(0,80),w:String(n.w||"").slice(0,1000)}));
   out.globeSchedule=globeSchedule();
-  out.heroFlameDay=bibleReadDates().has(today())?today():"";
+  // Keep actual reading in any Bible plan eligible, plus today's lit main flame.
+  // An advance counts on its scheduled day without adding a new reading log.
+  out.heroFlameDay=(bibleReadDates().has(today())||mainFlameProgress().level>0)?today():"";
   {const np=noPlan();out.noPlan=np;out.chosen=!np} // оба флага явно: профиль сохраняется с merge, старый флаг иначе остаётся
   return out;
 }

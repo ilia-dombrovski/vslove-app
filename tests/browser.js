@@ -2173,21 +2173,29 @@
     select("Церковь");equal(flame(),"full");
   });
 
-  await run("Пламя учитывает заранее выполненный отрывок сегодняшнего дня",()=>{
+  await run("Пламя учитывает заранее выполненный отрывок сегодняшнего дня",async()=>{
     window.testDay=29;
     const yesterday="2026-09-28",today=app.today();
     const ahead={read:[0,1],log:[{p:0,d:yesterday},{p:1,d:yesterday}]};
     const normal={read:[0],log:[{p:0,d:yesterday}]};
     const initial={...app.fresh(),planChosen:true,nt:ahead,ot:normal};
     const flame=()=>{const f=element("#heroFlame");return f.classList.contains("off")?0:f.classList.contains("half")?1:2};
+    const {createEncouragementService}=await import("../src/encouragement-service.js");
+    const {fLit,fProfileReadToday}=await import("../src/friend-progress.js");
+    const cheer=createEncouragementService({O:()=>app,fLit,fProfileReadToday});
+    const unread={heroFlameDay:""};
     app.setState(initial);
+    equal(cheer.canCheer(unread),true);
+    equal(cheer.canCheer({heroFlameDay:app.today()}),false);
     equal(flame(),1);equal(element("#heroSub").textContent.includes("Ветхий Завет"),true);
     app.setState({...initial,ot:{read:[0,1],log:[...normal.log,{p:1,d:today}]}});
     equal(flame(),2);
     app.setState({...initial,nt:ahead,ot:ahead});
-    equal(flame(),2);equal(app.summary().heroFlameDay,"");
+    equal(flame(),2);equal(app.summary().heroFlameDay,app.today());
+    equal(cheer.canCheer(unread),true);
+    equal(app.getState().nt.log,ahead.log);
     window.testDay=30;app.setState({...initial,nt:ahead,ot:ahead});
-    equal(flame(),0);
+    equal(flame(),0);equal(cheer.canCheer(unread),false);
     window.testDay=29;
     const gap={read:[0,2],log:[{p:0,d:yesterday},{p:2,d:yesterday}]};
     app.setState({...initial,nt:gap,ot:ahead});
