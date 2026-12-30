@@ -86,7 +86,8 @@ def main():
                     for token in tokens:
                         try:
                             messaging.send(messaging.Message(token=token, data=data,
-                                webpush=messaging.WebpushConfig(headers={"Urgency": "high", "TTL": "3600"})))
+                                notification=messaging.Notification(title=data["title"], body=data["body"]),
+                                webpush=messaging.WebpushConfig(headers={"Urgency": "high", "TTL": "3600"}, fcm_options=messaging.WebpushFCMOptions(link=SITE))))
                             delivered = True
                             sent += 1
                         except Exception as exc:
