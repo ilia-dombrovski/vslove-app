@@ -1633,12 +1633,12 @@ body.globe-open .gmodal.gem-menu-modal{padding-bottom:0!important}
 .pacebar.inhero .pacetitle::after{display:none;content:none}
 .reading-spark-flight{position:fixed;inset:0;pointer-events:none;z-index:51;overflow:hidden}
 .reading-flight-spark{position:absolute;top:0;left:0;border-radius:50%;box-shadow:0 0 7px #ffb84c;will-change:transform,opacity}
-/* Keep the unlit silhouette cool until the reading spark arrives. */
-#heroFlame{--ember:#89bdff;--ember-core:#e1f4ff}
+/* Keep the unlit silhouette neutral until the reading spark arrives. */
+#heroFlame{--ember:light-dark(#808080,#aaa);--ember-core:light-dark(#d6d6d6,#e2e2e2)}
 #heroFlame.off .f1,#heroFlame.half .f1{fill:var(--ember)}
 #heroFlame.off:not([data-reading-ignite-from]),#heroFlame[data-reading-ignite-from="off"]{
-  --ember-low:drop-shadow(0 1px 3px rgba(90,155,255,.22));
-  --ember-high:drop-shadow(0 1px 5px rgba(90,155,255,.38));
+  --ember-low:drop-shadow(0 1px 3px rgba(80,80,80,.12));
+  --ember-high:drop-shadow(0 1px 5px rgba(80,80,80,.22));
   filter:var(--ember-low);
 }
 #heroFlame.half:not([data-reading-ignite-from]),#heroFlame[data-reading-ignite-from="half"]{
