@@ -56,13 +56,14 @@ function wordProgress(verse,answer){
   // Ignore extra or incorrect words. Count only available occurrences of verse words.
   const words=s=>String(s||"").normalize("NFC").toLocaleLowerCase("ru").replace(/ё/g,"е").replace(/[^\p{L}\p{N}]+/gu," ").trim().split(/\s+/).filter(Boolean);
   const counts=new Map();
-  words(verse).forEach(w=>counts.set(w,(counts.get(w)||0)+1));
+  const verseWords=words(verse),required=Math.min(5,verseWords.length);
+  verseWords.forEach(w=>counts.set(w,(counts.get(w)||0)+1));
   let correct=0;
   words(answer).forEach(w=>{
     const available=counts.get(w)||0;
     if(available>0){correct++;counts.set(w,available-1)}
   });
-  return {correct:Math.min(correct,5),complete:correct>=5};
+  return {correct:Math.min(correct,required),required,complete:required>0&&correct>=required};
 }
 function wordsMatch(verse,answer){return wordProgress(verse,answer).complete}
 // Compare the book, chapter and verse separately to avoid collisions.

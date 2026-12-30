@@ -770,6 +770,33 @@
       element("#botNav [data-nav-page=home]").click();
   });
 
+  await run("Рубины: короткий стих требует все слова вместо пяти", () => {
+    const vk=window.OgonekVerseKnowledge;
+    equal(vk.wordProgress("Я и Отец — одно.","Я и Отец"),{correct:3,required:4,complete:false});
+    equal(vk.wordProgress("Я и Отец — одно.","Я и Отец одно"),{correct:4,required:4,complete:true});
+    equal(vk.wordProgress("Не убей","НЕ убей!"),{correct:2,required:2,complete:true});
+    equal(vk.wordsMatch("Не убей","Не не"),false);
+    equal(vk.wordsMatch("",""),false);
+    equal(vk.wordProgress("Один два три четыре пять шесть","шесть пять три два один"),{correct:5,required:5,complete:true});
+    const v=window.OgonekImportantVerses.find(v=>v.book==="Ин."&&v.cv==="10:30");
+    equal(!!v,true);
+    const next=app.getState();next.verseKnowledge={mastered:[],levels:{[vk.key(v)]:3}};app.setState(next);
+    element("#gemChip").click();element('.knowledge-stage-tile[aria-label^="Этап 3."]').click();
+    const input=element(".knowledge-answer-input"),counter=element(".knowledge-word-counter");
+    equal(input.placeholder,"Введите стих целиком");equal(counter.textContent,"0/4");
+    input.value="Я и Отец";input.dispatchEvent(new Event("input",{bubbles:true}));
+    equal(counter.textContent,"3/4");equal(counter.classList.contains("complete"),false);
+    element(".knowledge-answer-form").requestSubmit();equal(app.getState().verseKnowledge.mastered.length,0);
+    input.value="Я и Отец одно";input.dispatchEvent(new Event("input",{bubbles:true}));
+    equal(counter.textContent,"4/4");equal(counter.classList.contains("complete"),true);
+    element(".knowledge-answer-form").requestSubmit();
+    equal(app.getState().verseKnowledge.mastered.includes(vk.key(v)),true);
+    equal(element(".ruby-earned-count").textContent,"+1 рубин");
+    element(".ruby-earned-overlay").remove();
+    [...document.querySelectorAll(".gmodal .linkbtn")].find(b=>b.textContent==="Все этапы").click();
+    element(".gem-menu-modal .fclose").click();
+  });
+
   await run("Рубин: эффект за каждое новое начисление, даже при частичном ответе", () => {
     const vk=window.OgonekVerseKnowledge;
     const verses=vk.bank(window.OgonekImportantVerses).filter(v=>vk.wordsMatch(v.text,v.text)).slice(0,2);
