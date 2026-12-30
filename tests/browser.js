@@ -1181,6 +1181,12 @@
       equal(trail.getAnimations({subtree:true}).length>0,true);
       const hero=element("#heroFlame");
       equal(hero.dataset.readingIgniteFrom,"off");
+      const outer=hero.querySelector(".f1"),core=hero.querySelector(".f2");
+      const motion=()=>[hero,outer,core].map(node=>getComputedStyle(node).animationName);
+      const unlit=getComputedStyle(outer).fill;
+      equal(motion(),["none","none","none"]);
+      equal(getComputedStyle(hero).filter,"none");
+      equal(getComputedStyle(core).filter,"none");
       await new Promise(resolve=>setTimeout(resolve,710));
       equal(hero.hasAttribute("data-reading-ignite-from"),false);
       equal(hero.classList.contains("half"),true);
@@ -1190,15 +1196,18 @@
       await new Promise(resolve=>setTimeout(resolve,840));
       equal(glowing(),false);
       equal(document.querySelector(".reading-spark-flight"),null);
+      equal(motion(),["flglow","none","fl2"]);
+      equal(getComputedStyle(outer).fill,unlit);
       mark(2);
       equal(hero.dataset.readingIgniteFrom,"half");
       equal(hero.classList.contains("full"),true);
-      const [r,g,b]=getComputedStyle(hero.querySelector(".f1")).fill.match(/\d+/g);
-      equal(r===g&&g===b,true);
+      equal(getComputedStyle(outer).fill,unlit);
+      equal(motion(),["flglow","none","fl2"]);
       await new Promise(resolve=>setTimeout(resolve,710));
       equal(glowing(),true);
       window.OgonekProgressVisual.cancelReadingSparks();
       equal(glowing(),false);
+      equal(motion(),["flglow","fl1","fl2"]);
       equal(document.querySelector(".reading-spark-flight"),null);
       equal(page.classList.contains("reading-page-turn"),false);
     }finally{root.toggleAttribute("data-desktop-motion",previous);window.OgonekProgressVisual.cancelReadingSparks()}
@@ -2264,22 +2273,29 @@
     window.ogPlanAdd({id:single,name:"Притчи",books:["Притч."],start:app.today(),by:"chapters",amount:1});
     window.ogPlanAdd({id:dual,name:"Вся Библия",books:["Быт.","Мф."],start:app.today(),mode:"par",by:"chapters",amount:1});
     const flame=()=>{const f=element("#heroFlame");return f.classList.contains("off")?"off":f.classList.contains("half")?"half":"full"};
-    const glow=()=>getComputedStyle(element("#heroFlame")).filter;
+    const hero=element("#heroFlame"),outer=hero.querySelector(".f1");
     const core=()=>getComputedStyle(element("#heroFlame .f2")).fill;
     const select=name=>{window.ogSetPage("plan");chooseMain(name);window.ogSetPage("home")};
     const extraMark=(id,index)=>{const b=element('[data-schedule-id="'+id+'"] .tcard:nth-of-type('+index+') .tbtn');b.click();b.click()};
     equal(flame(),"off");
-    equal(glow().includes("drop-shadow"),true);
-    for(const fill of [core(),getComputedStyle(element("#heroFlame .f1")).fill]){
-      const [r,g,b]=fill.match(/\d+/g);
-      equal(r===g&&g===b,true);
+    equal(getComputedStyle(hero).filter,"none");
+    equal(hero.getAnimations({subtree:true}).length,0);
+    const root=document.documentElement,theme=root.dataset.theme;
+    try{
+      root.dataset.theme="light";
+      equal([getComputedStyle(outer).fill,core()],["rgb(175, 200, 220)","rgb(196, 220, 237)"]);
+      root.dataset.theme="dark";
+      equal([getComputedStyle(outer).fill,core()],["rgb(51, 62, 98)","rgb(36, 47, 83)"]);
+    }finally{
+      if(theme===undefined)delete root.dataset.theme;
+      else root.dataset.theme=theme;
     }
     window.ogPlanMark(single);
     equal(flame(),"off");
     equal(app.summary().heroFlameDay,app.today());
     mark(1);
     equal(flame(),"half");
-    equal(glow().includes("drop-shadow"),true);
+    if(!hero.hasAttribute("data-reading-ignite-from"))equal(getComputedStyle(hero.querySelector(".f2")).filter.includes("drop-shadow"),true);
     if(window.OgonekProgressVisual.reduceMotion())equal(core(),"rgb(255, 213, 107)");
     mark(2);
     equal(flame(),"full");
