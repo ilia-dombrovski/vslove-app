@@ -841,6 +841,36 @@
     }
   });
 
+  await run("Короткие стихи на третьем этапе требуют все слова, а не пять", () => {
+    const vk=window.OgonekVerseKnowledge;
+    equal(vk.wordProgress("Я и Отец — одно.","Я и Отец"),{correct:3,required:4,complete:false});
+    equal(vk.wordProgress("Я и Отец — одно.","Я и Отец одно"),{correct:4,required:4,complete:true});
+    equal(vk.wordProgress("Не убей","НЕ убей!"),{correct:2,required:2,complete:true});
+    equal(vk.wordsMatch("Не убей","Не не"),false);
+    equal(vk.wordsMatch("",""),false);
+    equal(vk.wordProgress("Один два три четыре пять шесть","шесть пять три два один"),{correct:5,required:5,complete:true});
+    const v=window.OgonekImportantVerses.find(v=>v.book==="Ин."&&v.cv==="10:30");
+    equal(!!v,true);
+    const saved=app.fresh();saved.planChosen=true;saved.verseKnowledge.levels={[vk.key(v)]:3};
+    app.setState(saved);
+    element("#gemChip").click();
+    try{
+      document.querySelectorAll(".knowledge-stage-tile")[2].click();
+      const input=element(".knowledge-answer-input"),counter=element(".knowledge-word-counter");
+      equal(input.placeholder,"Введите стих целиком");equal(counter.textContent,"0/4");
+      input.value="Я и Отец";input.dispatchEvent(new Event("input",{bubbles:true}));
+      equal(counter.textContent,"3/4");equal(counter.classList.contains("complete"),false);
+      input.value="Я и Отец одно";input.dispatchEvent(new Event("input",{bubbles:true}));
+      equal(counter.textContent,"4/4");equal(counter.classList.contains("complete"),true);
+      element(".knowledge-answer-form .btn-main").click();
+      equal(app.getState().verseKnowledge.mastered.includes(vk.key(v)),true);
+      equal(element(".gem-knowledge-sheet .gain").textContent,"+1 рубин");
+    }finally{
+      document.querySelector(".gem-knowledge-sheet .fclose")?.click();
+      document.querySelector(".gem-menu-modal .fclose")?.click();
+    }
+  });
+
   await run("Знание прочитанных стихов награждает рубинами после трёх этапов, не алмазами", () => {
     const saved=app.fresh();saved.gems.n=18;
     const plan=window.OgonekBibleSchedule.buildSched({id:"spb"});
