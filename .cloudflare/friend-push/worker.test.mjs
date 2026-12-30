@@ -13,5 +13,7 @@ test('refresh rejects requests without a trusted GitHub token',async()=>{
 });
 test('health reports missing tokens without exposing credentials',async()=>{
   const r=await worker.fetch(new Request('https://push.bible-fire.ru/health'),{PUSH_AUTH:{get:async()=>null}});
-  assert.equal(r.status,503); assert.deepEqual(await r.json(),{ready:false});
+  assert.equal(r.status,503); assert.deepEqual(await r.json(),{ready:false,backgroundTest:true});
 });
+
+test('background self-test rejects unauthorized callers before using a device token',async()=>{const r=await worker.fetch(new Request('https://push.bible-fire.ru/api/push-test',{method:'POST',headers:{Origin:'https://bible-fire.ru'},body:JSON.stringify({deviceToken:'example'})}),{});assert.equal(r.status,401);});
