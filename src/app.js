@@ -260,9 +260,11 @@ function renderReadingSchedule(grid,S,primary){
       row.append(el("h3",null,label),status);card.append(row);
     }else head.append(status);
     card.append(page);
+    const scheduledDate=p=>primary?planDate(p):add(S.start,p);
     const x=passage(view.shown),done=view.doneToday||view.finished;
     const btn=el("button","tbtn",readLabel());btn.type="button";
     if(!view.finished){
+      if(scheduledDate(view.shown)<=today())btn.classList.add("reading-due");
       btn.setAttribute("aria-label",readLabel()+" — "+refStr(x));
       confirmTap(btn,"Нажмите ещё раз",()=>{
         if(primary)complete(k,np,btn);else xMark(id,k,np,btn);
@@ -277,7 +279,7 @@ function renderReadingSchedule(grid,S,primary){
       const item=passage(p),box=el("div","passage-tile"+(active?" current":""));
       const read=st.read.includes(p);
       box.classList.toggle("is-read",read);
-      const date=passageDate(primary?planDate(p):add(S.start,p));
+      const date=passageDate(scheduledDate(p));
       const content=el("div",active?"scroll-ink":"passage-preview");
       const pages=S.ms?ministryPages(item.ref):[];
       if(pages.length){
