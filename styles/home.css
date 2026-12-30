@@ -219,7 +219,7 @@ body[data-reader-mode="advanced"] #app .home-plan .scroll-status.ahead{--dot:lig
 }
 @keyframes readingButtonPulse{
   0%,100%{filter:brightness(1) drop-shadow(0 0 0 transparent)}
-  50%{filter:brightness(1.11) drop-shadow(0 0 7px rgba(245,174,66,.28))}
+  50%{filter:brightness(1.18) drop-shadow(0 0 9px rgba(245,174,66,.46))}
 }
 body[data-reader-mode="classic"] #app .home-plan .xmapbtn::before{background:none}
 body[data-reader-mode="classic"] #app .home-plan .xmapbtn{padding-inline:4px}
