@@ -36,11 +36,43 @@ html.auth-starting,html.auth-starting body{overflow:hidden;background:var(--navy
 .loading-logo svg{display:block;width:100%}
 /* Move the complete SVG on its own layer while startup scripts occupy the main thread. */
 .loading-leaf{position:absolute;inset:0;opacity:0;visibility:hidden}
-.loading-logo g rect:last-child{fill-opacity:0}
-.loading-complete .loading-logo g rect:last-child{fill-opacity:1}
+.loading-mark{fill-opacity:0;transform-box:fill-box;transform-origin:center}
+.loading-spark,.loading-halo,.loading-rays{opacity:0}
 @media(prefers-reduced-motion:no-preference){
   .loading-leaf{visibility:visible;will-change:transform,opacity;animation:loading-turn 1200ms linear infinite}
-  .loading-logo g rect:last-child{transition:fill-opacity 120ms ease-out}
+  .loading-complete :is(.loading-mark,.loading-spark,.loading-halo,.loading-rays){
+    animation-duration:var(--spark-duration);animation-delay:var(--spark-delay);
+    animation-timing-function:linear;animation-fill-mode:both
+  }
+  .loading-complete .loading-spark{animation-name:loading-spark}
+  .loading-complete .loading-mark{animation-name:loading-mark}
+  .loading-complete .loading-halo{animation-name:loading-halo}
+  .loading-complete .loading-rays{animation-name:loading-rays}
+}
+@keyframes loading-spark{
+  0%{transform:translate(256px,351px) scale(0);opacity:0}
+  11%{transform:translate(270px,351px) scale(.98);opacity:1}
+  22%{transform:translate(307px,360px) scale(1.35)}
+  31%{transform:translate(326px,380px) scale(1.08)}
+  43%{transform:translate(330.5px,418.5px) scale(.85);opacity:1}
+  48%,100%{transform:translate(330.5px,418.5px) scale(.12);opacity:0}
+}
+@keyframes loading-mark{
+  0%,35%{transform:scale(1);fill-opacity:0}
+  42%{transform:scale(.93);fill-opacity:0;fill:#f5b85e;stroke:#f5b85e}
+  54%{transform:scale(1.3);fill-opacity:1;fill:#fff3c9;stroke:#fff3c9}
+  76%{transform:scale(.97)}
+  82%,100%{transform:scale(1);fill-opacity:1;fill:#f5b85e;stroke:#f5b85e}
+}
+@keyframes loading-halo{
+  0%,34%,96%,100%{opacity:0}
+  56%{opacity:.95}
+}
+@keyframes loading-rays{
+  0%,43%{transform:scale(.5);opacity:0}
+  54%{transform:scale(1);opacity:1}
+  74%{transform:scale(1.4);opacity:.62}
+  87%,100%{transform:scale(1.6);opacity:0}
 }
 @keyframes loading-turn{
   0%{transform:rotateY(0deg) skewY(0deg);opacity:0}
