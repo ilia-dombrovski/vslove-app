@@ -4965,7 +4965,9 @@ function renderRepair(){
   label.textContent=recovering?"Восстановить серию · "+g.closed+" из "+g.gap.length:"О серии";
   if(hf)hf.classList.toggle("smolder",!!g?.ok&&hf.classList.contains("off"));
   num.closest(".streakline").classList.toggle("streak-recovering",recovering);
-  const current=streak();num.textContent=current;word.textContent=plural(current,"день подряд","дня подряд","дней подряд");
+  const current=streak();
+  num.style.setProperty("--digits",String(current).length);
+  num.textContent=current;word.textContent=plural(current,"день подряд","дня подряд","дней подряд");
   const fmt=d=>parse(d).toLocaleDateString("ru-RU",{day:"numeric",month:"long"});
   // наверстать уже нельзя: несколько дней после перерыва — спокойное «начнём снова» с рекордом
   if(g&&!g.ok){const end=g.gap[g.gap.length-1],best=Math.max(state.best||0,streak());

@@ -1573,13 +1573,19 @@
     const hero=element("#homeStreak"),appBox=element(".app");
     const flame=element("#heroFlame"),streak=element("#streak");
     const head=element(".top").getBoundingClientRect();
-    equal(head.left<=0&&head.right>=document.documentElement.clientWidth,true);
+    const column=appBox.getBoundingClientRect(),title=element(".brand h1").getBoundingClientRect();
+    const number=streak.getBoundingClientRect(),words=element("#streakWord").getBoundingClientRect();
+    equal(Math.abs(head.left-column.left)<1&&Math.abs(head.right-column.right)<1,true);
     equal(Math.abs(head.top)<1,true);
-    equal(Math.abs(head.width-innerWidth)<1,true);
-    equal(flame.clientWidth,22);
-    equal(flame.clientHeight,28);
-    equal(streak.getBoundingClientRect().top>=element(".brand h1").getBoundingClientRect().bottom,true);
-    equal(element("#streakWord").getBoundingClientRect().right<=flame.getBoundingClientRect().left,true);
+    equal(getComputedStyle(element(".top"),"::after").backgroundImage.includes("linear-gradient"),true);
+    equal(flame.clientHeight>=80,true);
+    equal(flame.getBoundingClientRect().right<=title.left,true);
+    equal(number.top>=title.bottom&&Math.abs(number.left-title.left)<1,true);
+    equal(words.left>=number.right&&words.right<=element("#gemChip").getBoundingClientRect().left,true);
+    equal(Math.round(words.height/parseFloat(getComputedStyle(element("#streakWord")).lineHeight)),2);
+    for(const balance of element("#gemChip").querySelectorAll(".balance")){
+      equal(balance.lastElementChild.getBoundingClientRect().top>=balance.firstElementChild.getBoundingClientRect().bottom,true);
+    }
     equal(hero.offsetHeight>=44,true);
     equal(getComputedStyle(document.documentElement).backgroundColor,getComputedStyle(element(".top")).backgroundColor);
     hero.click();

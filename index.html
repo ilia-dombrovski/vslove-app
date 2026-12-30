@@ -110,9 +110,9 @@
     <div class="home-progress">
       <button type="button" class="streakline" id="homeStreak" aria-haspopup="dialog" aria-controls="seriesHelp" aria-labelledby="streak streakWord seriesLabel">
         <span class="streak-num" id="streak">0</span><span class="streak-word" id="streakWord">дней подряд</span>
-        <svg class="flame" id="heroFlame" viewBox="0 0 20 24" aria-hidden="true">
-          <path class="f1" d="M9 0C11 6 19 10 18 16A8 8 0 1 1 2 15Q2 12 5 8L6 12Q10 7 9 0"/>
-          <path class="f2" d="M10 12Q18 22 10 23Q3 22 10 12"/>
+        <svg class="flame" id="heroFlame" viewBox="9 1 46 71" preserveAspectRatio="none" aria-hidden="true">
+          <path class="f1" d="M33 2c3 15 19 24 19 46a20 20 0 0 1-40 0c0-11 6-17 10-21 0 8 4 13 9 13-3-13-1-26 2-38z"/>
+          <path class="f2" d="M32 40c4 8 10 11 10 21a10 10 0 0 1-20 0c0-6 3-9 6-12 0 4 2 7 5 7-2-5-2-11-1-16z"/>
         </svg>
       </button>
       <button class="chip gem-home-chip gem-header-chip" id="gemChip" type="button" aria-haspopup="dialog" aria-label="Драгоценные камни. Алмазы: 0. Рубины: 0. Открыть меню">
@@ -440,13 +440,13 @@
 <link rel="stylesheet" href="styles/design-system.css?v=20261230004712">
 <script src="src/reading-statistics.js?v=20261205-statistics"></script>
 <script src="src/verse-knowledge.js?v=20261216-compact-verse-knowledge"></script>
-<script src="src/app.js?v=20261230145330"></script>
+<script src="src/app.js?v=20261230180056"></script>
 <script src="src/reading-groups.js?v=20261222-instant-group-undo"></script>
 <script src="globe.js?v=20261229203200"></script>
 <script type="module" src="auth.js?v=20261230102737" onerror="window.finishLoading()"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261230175153";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261230180056";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
@@ -571,7 +571,7 @@ body[data-page="home"]{--reading-gain:#56ff94}
   body[data-page="home"] .scroll-mark-actions>.tbtn.armed{animation:armpulse 1s ease-in-out infinite}
 }
 </style>
-<link rel="stylesheet" href="styles/home.css?v=20261230175153">
+<link rel="stylesheet" href="styles/home.css?v=20261230180056">
 <link rel="stylesheet" href="styles/menu-pages.css?v=20261230005219">
 </body>
 </html>
