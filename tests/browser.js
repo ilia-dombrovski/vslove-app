@@ -249,9 +249,9 @@
     equal(getComputedStyle(element("#heroFlame .f1")).fill,getComputedStyle(probe).color);
     probe.remove();
     app.setState({...initial,nt:{read:[0,1],log:nt.log.slice(0,2)}});
-    equal(element("#heroFlame").classList.contains("off"),true);
+    equal(element("#heroFlame").classList.contains("half"),true);
   });
-  await run("Запас сохраняется, но пламя показывает только чтение сегодня",()=>{
+  await run("Пламя учитывает заранее выполненный отрывок сегодняшнего дня",()=>{
     window.testDay=29;
     const yesterday="2026-09-28";
     const ahead={read:[0,1],log:[{p:0,d:yesterday},{p:1,d:yesterday}]};
@@ -259,25 +259,25 @@
     const initial={...app.fresh(),planChosen:true,nt:ahead,ot:normal};
     const flame=()=>{const f=element("#heroFlame");return f.classList.contains("off")?0:f.classList.contains("half")?1:2};
     app.setState(initial);
-    equal(flame(),0);
+    equal(flame(),1);
     equal(element("#flame-nt").classList.contains("off"),false);
     equal(element("#testaments .tcard .tlink .label").textContent,"Прочитано заранее");
     equal(element("#testaments .tcard .tbtn").disabled,true);
     equal(element("#testaments .tcard .nextmark").disabled,false);
-    equal(element("#heroSub").textContent.includes("Ветхий Завет"),false);
+    equal(element("#heroSub").textContent.includes("Ветхий Завет"),true);
     equal(element("#heroSub").textContent.includes("Новый Завет"),false);
     mark(2);
-    equal(flame(),1);equal(element("#heroSub").textContent.includes("Новый Завет"),true);
+    equal(flame(),2);equal(element("#heroSub").textContent,"");
     equal(app.getState().nt.log,ahead.log);equal(app.getState().nt.read,[0,1]);
     // Both passages were read yesterday: no new reading today.
     app.setState({...initial,nt:ahead,ot:ahead});
-    equal(flame(),0);equal(app.summary().heroFlameDay,"");
+    equal(flame(),2);equal(app.summary().heroFlameDay,"");
     window.testDay=30;app.setState({...initial,nt:ahead,ot:ahead});
     equal(flame(),0);
     // Reading a later passage is not a substitute for today's missing one.
     window.testDay=29;const wrong={read:[0,2],log:[{p:0,d:yesterday},{p:2,d:yesterday}]};
     app.setState({...initial,nt:wrong,ot:ahead});
-    equal(flame(),0);equal(element("#heroSub").textContent,"");
+    equal(flame(),1);equal(element("#heroSub").textContent.includes("Новый Завет"),true);
   });
   await run("Прочитано заранее: свитки показывают последние прочитанные и следующие непрочитанные отрывки",()=>{
     const yesterday="2026-09-28";
@@ -311,8 +311,9 @@
     window.ogSetPage("plan");chooseMain("Личное чтение");window.ogSetPage("home");
     const st=app.getState();st.plans[id].nt={read:[0,1],log:[{p:0,d:app.today()},{p:1,d:app.today()}]};
     window.testDay=29;app.setState(st);
-    equal(element("#heroFlame").classList.contains("off"),true);
+    equal(element("#heroFlame").classList.contains("off"),false);
     equal(element("#heroFlame").classList.contains("half"),false);
+    equal(element("#heroFlame").classList.contains("full"),true);
     equal(element("#xCards .tlink .label").textContent,"Прочитано заранее");
     equal(app.getState().plans[id].nt.log,st.plans[id].nt.log);
     window.testDay=30;app.setState(st);
