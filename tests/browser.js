@@ -51,7 +51,7 @@
     document.body.append(report);
   }
 
-  if(location.search==="")await run("Серия после пропуска видна серым сразу при запуске и восстанавливается после чтения", () => {
+  if(location.search==="")await run("Серия после пропуска восстанавливается после чтения и отображается в цветах выбранной темы", () => {
     const num=element("#streak"),line=num.closest(".streakline"),hint=element("#streakRepair");
     equal(app.summary().streak,0);
     equal(num.textContent,"0");
@@ -82,7 +82,16 @@
     equal(element("#seriesLabel").textContent,"О серии");
     info.querySelector("button").click();
     equal(info.open,false);
-    equal(getComputedStyle(num).color===getComputedStyle(element("#streakWord")).color,false);
+    const root=document.documentElement,theme=root.dataset.theme;
+    try{
+      root.dataset.theme="light";
+      equal(getComputedStyle(num).color,getComputedStyle(element("#streakWord")).color);
+      root.dataset.theme="dark";
+      equal(getComputedStyle(num).color,"rgb(255, 255, 255)");
+    }finally{
+      if(theme===undefined)delete root.dataset.theme;
+      else root.dataset.theme=theme;
+    }
   },false);
 
   // The main suite runs with reduced motion. Exercise the real CSS animation
