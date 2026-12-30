@@ -279,6 +279,33 @@
     app.setState({...initial,nt:wrong,ot:ahead});
     equal(flame(),0);equal(element("#heroSub").textContent,"");
   });
+  await run("Прочитано заранее: свитки показывают последние прочитанные и следующие непрочитанные отрывки",()=>{
+    const yesterday="2026-09-28";
+    const advanced={read:[0,1,2],log:[0,1,2].map(p=>({p,d:yesterday}))};
+    const initial={...app.fresh(),planChosen:true,nt:advanced,ot:advanced};
+    const check=selector=>{
+      const left=element(selector+" .tlink"),right=element(selector+" .nextlink");
+      equal(left.querySelector(".label").textContent,"Прочитано заранее");
+      equal(left.querySelector(".sub").textContent.includes("30 сентября"),true);
+      equal(right.querySelector(".sub").textContent.includes("1 октября"),true);
+    };
+    window.testDay=29;app.setState(initial);
+    check("#testaments .tcard:nth-child(1)");
+    check("#testaments .tcard:nth-child(2)");
+    equal(app.getState().nt.read,[0,1,2]);
+    // The card must not skip the first unread passage when later entries are checked.
+    const gap={read:[0,2],log:[0,2].map(p=>({p,d:"2026-09-27"}))};
+    window.testDay=28;app.setState({...initial,nt:gap});
+    equal(element("#testaments .tcard .tlink .sub").textContent.includes("28 сентября"),true);
+    equal(element("#testaments .tcard .nextlink .sub").textContent.includes("29 сентября"),true);
+    // Personal plans use the same presentation rule.
+    const id="advance-card";window.ogPlanAdd({id,name:"Чтение заранее",books:["Ин."],start:app.today(),by:"chapters",amount:1});
+    const st=app.getState();st.plans[id].nt=advanced;
+    window.testDay=29;app.setState(st);
+    check("#xCards .tcard");
+    equal(app.getState().plans[id].nt.read,[0,1,2]);
+  });
+
   await run("Вчерашнее чтение в личном расписании остаётся в запасе",()=>{
     const id="advance-main";window.ogPlanAdd({id,name:"Личное чтение",books:["Ин."],start:app.today(),by:"chapters",amount:1});
     window.ogSetPage("plan");chooseMain("Личное чтение");window.ogSetPage("home");

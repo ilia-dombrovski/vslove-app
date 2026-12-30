@@ -102,6 +102,15 @@ function scheduledReadPosition(S,k,track,t){
     (track?.read||[]).includes(p)?p:-1;
 }
 
+// Show the most recent fulfilled passage before the next unread one, not the calendar day.
+function lastCoveredReading(S,k,track,next,covered){
+  const read=new Set(track.read||[]);
+  for(let p=Math.min(next,S.plan.length)-1;p>covered;p--){
+    if(read.has(p)&&dayParts(S.plan[p],k).length)return p;
+  }
+  return covered;
+}
+
 const ahead={nt:false,ot:false}; // «следующий отрывок» открыт, но ещё не отмечен
 function renderTestament(k){
   const t=today(), st=state[k], np=nextP(k);
@@ -111,7 +120,7 @@ function renderTestament(k){
   const todayCovered=scheduledReadPosition(SCHED,k,st,t);
   const preRead=!doneToday&&todayCovered>=0&&np>todayCovered;
   const lit=(doneToday&&!isAhead)||preRead;
-  const viewP=preRead?todayCovered:(doneToday&&!isAhead)?todays[todays.length-1].p:Math.min(np,DAYS-1);
+  const viewP=preRead?lastCoveredReading(SCHED,k,st,np,todayCovered):(doneToday&&!isAhead)?todays[todays.length-1].p:Math.min(np,DAYS-1);
   const x=part(k,viewP);
   const card=el("div","tcard");
   const head=el("div","thead");
@@ -3024,7 +3033,7 @@ function renderExtras(){
       const covered=scheduledReadPosition(S,k,xSt(id)[k],today()),preRead=!tod.length&&covered>=0&&np>covered,done=tod.length>0||preRead;
       const th=el("div","thead");const hb=el("div","tht");hb.append(el("b",null,S.keys.length>1?S.labels[k]:"Сегодня"));th.append(hb);tcd.append(th);
       if(np>=S.plan.length&&!done){tcd.append(el("p","muted","Расписание пройдено 🎉"));tg.append(tcd);return}
-      const shown=preRead?covered:done?tod[tod.length-1].p:np,x=part2(S,k,shown);try{if(x&&x.book)th.append(verseBtn(k,shown,x,id))}catch(e){}
+      const shown=preRead?lastCoveredReading(S,k,xSt(id)[k],np,covered):done?tod[tod.length-1].p:np,x=part2(S,k,shown);try{if(x&&x.book)th.append(verseBtn(k,shown,x,id))}catch(e){}
       const cols=el("div","tcols"),left=el("div","tcol"),right=el("div","tcol");
       const leftLabel=preRead?"Прочитано заранее":done?"Прочитано сегодня":shown<xCut(id,S)?"Догнать":shown<=ti?"Сегодня":"Заранее";
       let a=S.ms?xMsCardLink(id,k,S,shown,x,leftLabel,"tlink"):null;
