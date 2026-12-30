@@ -69,17 +69,24 @@ function flyReadingSparks(source,target,level=0){
   const layer=document.createElement("div");layer.className="reading-spark-flight";layer.setAttribute("aria-hidden","true");document.body.append(layer);
   const f={layer,target,timer:0};readingFlight=f;
   if(!target.classList.contains("full"))target.setAttribute("data-reading-ignite-from",source.prior);
-  // One small check travels to the flame without a painted trail.
-  const check=document.createElement("span");
-  check.className="reading-transfer";check.textContent="✓";layer.append(check);
-  const bend=Math.min(innerWidth-16,source.x+28);
-  check.style.offsetPath='path("M '+source.x+' '+source.y+' Q '+bend+' '+((source.y+y)/2)+' '+x+' '+y+'")';
-  check.animate([
-    {offsetDistance:"0%",opacity:0,transform:"scale(.78)"},
-    {opacity:1,transform:"scale(1)",offset:.2},
-    {opacity:1,offset:.77},
-    {offsetDistance:"100%",opacity:0,transform:"scale(.58)"}
-  ],{duration:660,easing:"cubic-bezier(.36,.05,.27,1)",fill:"both"});
+  // Overlapping soft gradients follow the same curve, fading towards the tail.
+  const trail=document.createElement("span");
+  trail.className="reading-transfer";layer.append(trail);
+  const bend=Math.min(innerWidth-16,source.x+36);
+  trail.style.setProperty("--route",'path("M '+source.x+' '+source.y+' Q '+bend+' '+((source.y+y)/2)+' '+x+' '+y+'")');
+  const duration=620,lag=100;
+  for(let n=0;n<12;n++){
+    const t=n/11,opacity=.56*(1-t*.94);
+    const wash=document.createElement("i");
+    wash.style.offsetPath="var(--route)";
+    trail.append(wash);
+    wash.animate([
+      {offsetDistance:"0%",opacity:0,transform:"scale(.45)"},
+      {opacity,transform:"scale("+(1-t*.38)+")",offset:.21},
+      {opacity,offset:.76},
+      {offsetDistance:"100%",opacity:0,transform:"scale(.28)"}
+    ],{duration,delay:lag*t,easing:"cubic-bezier(.36,.06,.36,1)",fill:"both"});
+  }
   f.timer=setTimeout(()=>{
     if(readingFlight!==f)return;
     target.removeAttribute("data-reading-ignite-from");
@@ -90,7 +97,7 @@ function flyReadingSparks(source,target,level=0){
         {transform:"scale(1)"}],{duration:410,easing:feedbackEase});
     }
     f.timer=setTimeout(cancelReadingSparks,440);
-  },445);
+  },duration-120);
 }
 function flameSvg(lit) {
  const s=document.createElementNS("http://www.w3.org/2000/svg","svg");
