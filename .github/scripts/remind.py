@@ -166,7 +166,8 @@ def main():
             msg = messaging.Message(
                 token=tok,
                 data={"title": title, "body": body, "url": SITE, "tag": "remind"},
-                webpush=messaging.WebpushConfig(headers={"Urgency": "high", "TTL": "7200"}),
+                notification=messaging.Notification(title=title, body=body),
+                webpush=messaging.WebpushConfig(headers={"Urgency": "high", "TTL": "7200"}, fcm_options=messaging.WebpushFCMOptions(link=SITE)),
             )
             try:
                 messaging.send(msg)
