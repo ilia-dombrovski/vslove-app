@@ -239,6 +239,14 @@ function readingStatus(key,position,view,label){
   button.classList.add("scroll-status",status);
   return button;
 }
+const STRONG_PULSE_MARKS=10;
+function markButtonUses(){
+  if(state.markButtonUses>=STRONG_PULSE_MARKS)return STRONG_PULSE_MARKS;
+  // Use existing reading logs, since "read" also includes automatically filled blank days.
+  const logged=plan=>(plan.nt?.log?.length||0)+(plan.ot?.log?.length||0);
+  const marks=Object.values(state.plans||{}).reduce((n,plan)=>n+logged(plan),logged(state));
+  return Math.max(state.markButtonUses||0,marks);
+}
 function renderReadingSchedule(grid,S,primary){
   const id=S.id,paired=S.keys.length===2,keys=paired?["nt","ot"]:S.keys;
   const mapKey=readingMapKey(id,paired?"both":keys[0]),open=xmapOpen.has(mapKey);
@@ -268,9 +276,14 @@ function renderReadingSchedule(grid,S,primary){
     const x=passage(view.shown),done=view.doneToday||view.finished;
     const btn=el("button","tbtn",readLabel());btn.type="button";
     if(!view.finished){
-      if(scheduledDate(view.shown)<=today())btn.classList.add("reading-due");
+      if(scheduledDate(view.shown)<=today()){
+        btn.classList.add("reading-due");
+        if(markButtonUses()>=STRONG_PULSE_MARKS)btn.classList.add("reading-soft");
+      }
       btn.setAttribute("aria-label",readLabel()+" — "+refStr(x));
       confirmTap(btn,"Нажмите ещё раз",()=>{
+        // Count the confirmation before the undo snapshot. Undoing reading keeps the hint quiet.
+        state.markButtonUses=Math.min(STRONG_PULSE_MARKS,markButtonUses()+1);
         if(primary)complete(k,np,btn);else xMark(id,k,np,btn);
         const updated=[...document.querySelectorAll(".reading-book-page")].find(p=>p.dataset.readingKey===key);
         const marked=updated?.querySelector(".passage-done");
