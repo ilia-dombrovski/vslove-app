@@ -9,6 +9,7 @@
   --muted:light-dark(#415d77,#bacfe8);
   --line:light-dark(#8cbce2,#3b527a);
   --sky:light-dark(#bcdef8,#233e66);
+  --late-ink:light-dark(#554288,#e1d8ff);--late-bg:light-dark(#e8e2fb,#393866);
   --reading-today:light-dark(#c5e5fc,#24466e);
   --reading-check:light-dark(#13765a,#09513b);
   --bronze:light-dark(#814b05,var(--gold));
@@ -143,7 +144,7 @@ body[data-page="home"] #app .home-plan.reading-schedule-grid{
 #app .home-plan .xmapbtn:focus:not(:focus-visible){outline:none}
 #app .home-plan .xmapbtn:focus-visible{outline:2px dashed var(--bronze);outline-offset:1px}
 #app .home-plan .xmapbtn.today{--status-bg:light-dark(#b2d8f6,var(--blue))}
-#app .home-plan .xmapbtn.behind{color:light-dark(#8b3600,#ffbf81);--status-bg:light-dark(#ffdfbe,#583019)}
+#app .home-plan .xmapbtn.behind{color:var(--late-ink);--status-bg:var(--late-bg)}
 #app .home-plan .xmapbtn.done{color:light-dark(#16554e,#80efb5);--status-bg:light-dark(#c2e6df,#123f37)}
 #app .home-plan .xmapbtn.ahead{color:light-dark(#07554f,#7ce6da);--status-bg:light-dark(#b7ede7,#133c48)}
 #app .home-plan .scroll-page{
@@ -223,7 +224,7 @@ body[data-reader-mode="advanced"] #app .home-plan .scroll-status::before{
   position:static;flex:none;width:9px;height:9px;border-radius:50%;background:var(--dot)
 }
 body[data-reader-mode="advanced"] #app .home-plan .scroll-status.today{--dot:light-dark(#2784c6,#83ccff);color:var(--link)}
-body[data-reader-mode="advanced"] #app .home-plan .scroll-status.behind{--dot:light-dark(#cf650f,#ffae67)}
+body[data-reader-mode="advanced"] #app .home-plan .scroll-status.behind{--dot:light-dark(#7650b2,#c6afff)}
 body[data-reader-mode="advanced"] #app .home-plan .scroll-status.done{--dot:light-dark(#18845d,#65dca3)}
 body[data-reader-mode="advanced"] #app .home-plan .scroll-status.ahead{--dot:light-dark(#048885,#62d9d4)}
 @media(prefers-reduced-motion:no-preference){

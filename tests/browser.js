@@ -2369,8 +2369,11 @@
     window.ogPlanAdd({id,name:"Жизнеизучение Бытия",ms:160,start:"2026-09-01",by:"pages",amount:1});
     const card=()=>element('[data-schedule-id="'+id+'"]');
     equal(card().querySelector(".xjump"),null);
-    const lateCount=card().querySelector(".xmapbtn").textContent.match(/\d+/)[0];
+    const lateButton=card().querySelector(".xmapbtn");
+    const lateColor=getComputedStyle(lateButton).color;
+    const lateCount=lateButton.textContent.match(/\d+/)[0];
     card().querySelector(".xmapbtn").click();
+    equal(getComputedStyle(card().querySelector(".xmlate")).color,lateColor);
     equal(card().querySelector(".xmlate").textContent.match(/\d+/)[0],lateCount);
     const scroll=()=>card().querySelector(".xm-scroll");
     equal(!!scroll(),true);

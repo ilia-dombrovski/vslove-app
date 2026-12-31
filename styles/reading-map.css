@@ -5,8 +5,7 @@
 .xmapbtn.on{color:var(--ink);border-color:var(--link)}.xmapbtn.on i{transform:translateY(1px) rotate(-135deg)}
 .home-plan .xmap{
   display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:var(--ui-card-radius);
-  background:var(--surface);color:var(--ink);border:1px solid var(--divider);
-  --late-ink:light-dark(#554288,#e1d8ff);--late-bg:light-dark(#e8e2fb,#393866)
+  background:var(--surface);color:var(--ink);border:1px solid var(--divider)
 }
 
 /* Сообщения и страницы */
