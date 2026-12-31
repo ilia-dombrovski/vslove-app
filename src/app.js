@@ -1533,7 +1533,7 @@ function knowledgeInput(sheet,r,it){
         }
         delete progress.refAttempts[key];
         knowledgeAdvance([v],2);input.disabled=true;verify.disabled=true;
-        verify.textContent="✓ Верно";status.textContent="Верно! Стих перешёл на третий этап.";
+        verify.innerHTML=CHECK_SVG+"Верно";status.textContent="Верно! Стих перешёл на третий этап.";
         status.classList.add("is-correct");card.classList.add("knowledge-card-correct");
         vibrate([60,35,90]);
         const rect=card.getBoundingClientRect();burst(rect.left+rect.width/2,rect.top+rect.height/2,28);
@@ -1557,8 +1557,7 @@ function knowledgeInput(sheet,r,it){
     form.append(card);
   });
   if(stage===2){
-    sheet.append(form);
-    sheet.append(gemButton("Перейти к этапу 3",()=>knowledgeOpenStage(3),"btn-main"),gemButton("Все этапы",openGemMenu,"linkbtn"));
+    sheet.append(form,gemButton("Перейти к этапу 3",()=>knowledgeOpenStage(3),"btn-main"));
     return;
   }
   const result=el("p","knowledge-answer-result");result.setAttribute("role","status");
@@ -1597,7 +1596,7 @@ function answerVerseKnowledge(r,it,pairs){
   if(gemRun!==r||r.feedback)return;
   const ids=it.verses.map((_,i)=>i),correct=ids.filter(i=>pairs[i]===i).map(i=>it.verses[i]);
   knowledgeAdvance(correct,1);
-  r.feedback={ok:correct.length===verseKnowledge.SIZE,right:correct.length,gain:0};
+  r.feedback={ok:correct.length===verseKnowledge.SIZE,right:correct.length};
   drawGemQ();vibrate(correct.length?[30]:[160]);
 }
 function gemArt(type){
@@ -1669,16 +1668,17 @@ function diamondPanel(read,helpOpen){
   const finished=run&&(gemFailed(run)||run.res.length===run.qs.length);
   const intro=gemIntro("Тест по Библии","10 вопросов по прочитанным главам");
   panel.append(intro);
-  const action=gemButton(run?(finished?"Посмотреть результат":"Продолжить тест"):"Начать тест",startGemTest,"gem-start-test");
+  const started=run&&run.res.length>0;
+  const action=gemButton(finished?"Посмотреть результат":started?"Продолжить тест":"Начать тест",startGemTest,"gem-start-test");
   action.disabled=!run&&(ch<GEM_UNLOCK||!ready);
-  if(run||ch<GEM_UNLOCK){
+  if(started||(!run&&ch<GEM_UNLOCK)){
     const progress=el("div","gem-progress"),bar=el("progress");
     bar.max=run?run.qs.length:GEM_UNLOCK;bar.value=run?run.res.length:ch;
     const label=run?"Отвечено":"Прочитано глав для теста";
     bar.setAttribute("aria-label",label);
     progress.append(el("span",null,label),el("b",null,bar.value+" из "+bar.max),bar);
     panel.append(progress);
-  }else if(!ready)panel.append(el("p","gem-notice","Прочитай ещё несколько глав, чтобы появились новые вопросы."));
+  }else if(!run&&!ready)panel.append(el("p","gem-notice","Прочитай ещё несколько глав, чтобы появились новые вопросы."));
   panel.append(action);
   if(action.disabled&&!pending.length)panel.append(gemReadingButton());
   if(pending.length)panel.append(gemButton("Повторить ошибки · "+pending.length,startGemReview,"gem-secondary"));
@@ -1774,7 +1774,7 @@ let gemRun=null,gemMatchCleanup=null,gemFeedbackTimer=null,gemOpener=null;
 function focusGemOpener(){const opener=gemOpener?.isConnected&&gemOpener.getClientRects().length?gemOpener:$("gemNav")||$("gemChip");opener?.focus()}
 function closeGem(){clearTimeout(gemFeedbackTimer);gemFeedbackTimer=null;if(gemMatchCleanup){gemMatchCleanup();gemMatchCleanup=null;}const m=document.querySelector(".fmodal.gmodal");if(m)m.remove();document.removeEventListener("keydown",gemEsc);gemRun=null}
 function gemEsc(e){if(e.key==="Escape"){if(gemRun){openGemMenu();return}closeGem();focusGemOpener()}}
-function openGem(run){if(window.VSloveReaderMode?.isClassic())return;closeGem();gemRun=run;const modal=el("div","fmodal gmodal"+(run.knowledge?" gem-knowledge-modal":"")),sheet=el("div","fsheet gtest");sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");modal.append(sheet);document.body.append(modal);document.addEventListener("keydown",gemEsc);drawGemQ()}
+function openGem(run){if(window.VSloveReaderMode?.isClassic())return;closeGem();gemRun=run;const modal=el("div","fmodal gmodal gem-practice-modal"+(run.knowledge?" gem-knowledge-modal":"")),sheet=el("div","fsheet gtest");sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");modal.append(sheet);document.body.append(modal);document.addEventListener("keydown",gemEsc);drawGemQ()}
 function startGemTest(){
   const g=state.gems;if(g.active){
     const run=g.active;
@@ -1863,14 +1863,11 @@ function drawGemQ(){
       if(answered){
         const result=el("div","gem-knowledge-result");
         result.setAttribute("role","status");
-        const reward=el("span","gem-knowledge-gain");
-        reward.append(knowledgeRewardIcon(),document.createTextNode("+"+r.feedback.gain+" "+plural(r.feedback.gain,"рубин","рубина","рубинов")));
-        result.append(el("b",null,"Этап 1 из 3 · Верно: "+r.feedback.right+"/"+verseKnowledge.SIZE),reward);
-        sheet.append(result);
+        result.append(el("b",null,"Этап 1 из 3 · Верно: "+r.feedback.right+"/"+verseKnowledge.SIZE));
+        ht.append(result);
       }else{
         const info=el("div","gem-knowledge-info");
-        const balance=el("span","gem-knowledge-balance");balance.append(knowledgeRewardIcon(),document.createTextNode(String(knowledgeCount())));balance.setAttribute("aria-label","Рубины: "+knowledgeCount());
-        info.append(el("span",null,"Этап 1 из 3 · Соедините 5 стихов и ссылок"));sheet.append(info);
+        info.append(el("span",null,"Этап 1 из 3 · Соедините 5 стихов и ссылок"));ht.append(info);
       }
     }
     if(!r.knowledge)sheet.append(el("div","qtext","Соедините ссылки и стихи"));
@@ -1892,37 +1889,54 @@ function drawGemQ(){
       const ok=ids.every(j=>pairs[j]===j);
       gemAnswer(it,ok,null);
     },"btn-main");
-    function point(btn,side,target=null){
+    function point(btn,side){
       const b=board.getBoundingClientRect(),q=btn.getBoundingClientRect();
       return {x:(side==="left"?q.right:q.left)-b.left,y:q.top+q.height/2-b.top};
     }
-    function line(a,b,temp=false,color="#37b6e8",lane=.5){
-      const p=document.createElementNS(ns,"path");
-      const dx=b.x-a.x,dy=b.y-a.y;
-      const bend=Math.max(.24,Math.min(.76,lane));
-      const d=`M${a.x} ${a.y} C${a.x+dx*bend} ${a.y} ${a.x+dx*bend} ${b.y} ${b.x} ${b.y}`;
-      p.setAttribute("d",d);
-      p.setAttribute("fill","none");p.setAttribute("stroke",color);
-      p.setAttribute("stroke-width",temp?"1.5":"1.8");
-      p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-linejoin","round");
-      if(temp)p.setAttribute("stroke-dasharray","4 3");
-      overlay.append(p);
+    function pairColor(j){
+      if(answered)return pairs[j]===+j?"var(--ok)":"#d64545";
+      return r.knowledge?"var(--pair-"+draft.refOrder.indexOf(+j)+")":"#37b6e8";
+    }
+    function line(a,b,color,lane,temp=false){
+      const x=a.x+(b.x-a.x)*lane;
+      let d=`M${a.x} ${a.y} C${x} ${a.y} ${x} ${b.y} ${b.x} ${b.y}`;
+      if(r.knowledge&&!temp){
+        // Keep long connections in separate lanes, with rounded turns at the cards.
+        const turn=Math.sign(b.y-a.y)*Math.min(42,Math.abs(b.y-a.y)/2);
+        d=`M${a.x} ${a.y} C${a.x+6} ${a.y} ${x} ${a.y+turn*.35} ${x} ${a.y+turn} V${b.y-turn} C${x} ${b.y-turn*.35} ${b.x-6} ${b.y} ${b.x} ${b.y}`;
+        overlay.append(sv("path",{d,class:"gem-path-edge"}));
+      }
+      const path=sv("path",{d,fill:"none",stroke:color,"stroke-width":r.knowledge?4:temp?1.5:1.8,"stroke-linecap":"round"});
+      if(temp)path.setAttribute("stroke-dasharray","4 5");
+      overlay.append(path);
+      if(r.knowledge&&!temp){
+        for(const pt of [a,b])overlay.append(sv("circle",{cx:pt.x,cy:pt.y,r:4,stroke:color,class:"gem-path-stop"}));
+      }
     }
     let drag=null,skipClick=false;
     function drawLines(){
       if(!board.isConnected)return;
-      overlay.textContent="";
-      const links=Object.entries(pairs).filter(([k,j])=>refNodes[k]&&verseNodes[j]).sort((a,b)=>refNodes[a[0]].getBoundingClientRect().top-refNodes[b[0]].getBoundingClientRect().top);
-      links.forEach(([k,j],i)=>line(point(refNodes[k],"left",verseNodes[j]),point(verseNodes[j],"right"),false,answered?(+k===j?"var(--ok)":"#d64545"):"#37b6e8",.12+.76*(i+.5)/links.length));
-      if(drag&&drag.moved){const b=board.getBoundingClientRect();line(point(refNodes[drag.j],"left"),{x:drag.x-b.left,y:drag.y-b.top},true)}
+      overlay.replaceChildren();
+      const links=draft.refOrder.filter(j=>verseNodes[pairs[j]]);
+      links.forEach((j,i)=>{
+        const lane=r.knowledge ? .2+.6*draft.refOrder.indexOf(j)/(ids.length-1) : Math.max(.24,Math.min(.76,.12+.76*(i+.5)/links.length));
+        line(point(refNodes[j],"left"),point(verseNodes[pairs[j]],"right"),pairColor(j),lane);
+      });
+      if(drag&&drag.moved){
+        const b=board.getBoundingClientRect();
+        line(point(refNodes[drag.j],"left"),{x:drag.x-b.left,y:drag.y-b.top},pairColor(drag.j),.5,true);
+      }
     }
     function refresh(){
       for(const j of ids){
-        const selected=draft.selected===j,linked=Object.prototype.hasOwnProperty.call(pairs,j),used=Object.values(pairs).includes(j);
-        refNodes[j].style.borderColor=selected||linked?"#37b6e8":"";
+        const selected=draft.selected===j,from=ids.find(k=>pairs[k]===j);
+        refNodes[j].style.borderColor=selected||pairs[j]!==undefined?pairColor(j):"";
         refNodes[j].setAttribute("aria-pressed",String(selected));
-        verseNodes[j].style.borderColor=used?"#37b6e8":"";
-        if(answered){refNodes[j].disabled=true;verseNodes[j].disabled=true;refNodes[j].style.opacity="1";verseNodes[j].style.opacity="1";if(Object.prototype.hasOwnProperty.call(pairs,j))refNodes[j].style.borderColor=pairs[j]===j?"var(--ok)":"#d64545";const from=Object.keys(pairs).find(k=>pairs[k]===j);if(from!==undefined)verseNodes[j].style.borderColor=+from===j?"var(--ok)":"#d64545";}
+        verseNodes[j].style.borderColor=from!==undefined?pairColor(from):"";
+        if(answered){
+          refNodes[j].disabled=verseNodes[j].disabled=true;
+          refNodes[j].style.opacity=verseNodes[j].style.opacity="1";
+        }
       }
       check.disabled=Object.keys(pairs).length!==ids.length;
       drawLines();

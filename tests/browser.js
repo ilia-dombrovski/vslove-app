@@ -970,8 +970,9 @@
         sheet.querySelector('[data-gem-verse="'+ref.dataset.knowledgeRef+'"]').click();
       }
       equal(check.disabled,false);
+      equal(sheet.querySelectorAll(".gem-path-stop").length,10);
       check.click();
-      equal(element(".gem-knowledge-result b").textContent,"Этап 1 из 3 · Верно: 5/5");
+      equal(element(".gem-knowledge-result").textContent,"Этап 1 из 3 · Верно: 5/5");
       equal(app.getState().verseKnowledge.mastered.length,0);
       equal(element("#rubyChipText").textContent,"0");
       element(".gem-knowledge-sheet .fclose").click();
@@ -987,12 +988,14 @@
       equal(style.webkitTextFillColor,style.color);
     }
     checkAnswerContrast();
+      equal(element(".gem-knowledge-sheet").textContent.includes("Все этапы"),false);
       const stage2=app.getState().verseKnowledge.progress.verses;
       equal(stage2.length,5);
       const cards=[...document.querySelectorAll(".knowledge-answer-card")];
       cards.forEach((card,i)=>{
         card.querySelector("input").value=stage2[i].book+" "+stage2[i].cv;
         card.querySelector(".knowledge-single-check").click();
+        equal(!!card.querySelector(".knowledge-single-check svg"),true);
       });
       equal(app.getState().verseKnowledge.mastered.length,0);
       element(".gem-knowledge-sheet .btn-main").click();
@@ -1106,12 +1109,21 @@
     const questions=app.getState().gems.active.qs.map(q=>q.id);
     equal(questions.length,10);
     element(".gmodal .fclose").click();
-    equal(element(".gem-start-test").textContent,"Продолжить тест");
+    equal(element(".gem-start-test").textContent,"Начать тест");
+    equal(document.querySelector(".gem-progress"),null);
     equal(element(".gem-start-test").disabled,false);
     equal(getComputedStyle(element(".gem-start-test"),"::after").content,"none");
     element(".gem-start-test").click();
     equal(app.getState().gems.active.qs.map(q=>q.id),questions);
-    element(".gmodal .gtest");
+    const page=element(".gem-practice-modal");
+    equal(getComputedStyle(page).backgroundColor.startsWith("rgb("),true);
+    equal(getComputedStyle(page).backgroundColor,getComputedStyle(document.body).backgroundColor);
+    element(".gtest .qopts .qopt").click();
+    element(".gmodal .fclose").click();
+    equal(element(".gem-start-test").textContent,"Продолжить тест");
+    equal(element(".gem-progress progress").value,1);
+    element(".gem-start-test").click();
+    equal(app.getState().gems.active.res.length,1);
     element(".gmodal .fclose").click();
     element(".gem-menu-modal .fclose").click();
   });
@@ -1138,14 +1150,14 @@
     try{
       equal(!!document.querySelector(".gem-menu-modal"),true);
       equal(document.querySelector(".gmodal .gtest"),null);
-      equal(element("#gemsBody .gem-start-test").textContent,"Продолжить тест");
+      equal(element("#gemsBody .gem-start-test").textContent,"Начать тест");
       equal(element("#gemsBody").textContent.includes("Нажми на светящееся"),false);
       element("#gemsBody .gem-start-test").click();
       equal(!!document.querySelector(".gmodal .gtest"),true);
       document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));
       equal(!!document.querySelector(".gem-menu-modal"),true);
       equal(document.querySelector(".gmodal .gtest"),null);
-      equal(element("#gemsBody .gem-start-test").textContent,"Продолжить тест");
+      equal(element("#gemsBody .gem-start-test").textContent,"Начать тест");
     }finally{if(document.querySelector(".gmodal .gtest"))document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))}
   });
 
