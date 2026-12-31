@@ -239,7 +239,7 @@ body[data-reader-mode="advanced"] #app .home-plan .scroll-status.ahead{--dot:lig
     }
     &::after{animation-delay:calc(var(--pulse-cycle) * .19)}
     &.reading-soft{
-      --pulse-cycle:4s;
+      --pulse-cycle:3.2s;
       animation-name:readingSoftPulse;
       &::before,&::after{
         border-radius:14px;border-width:1.6px;
@@ -249,14 +249,15 @@ body[data-reader-mode="advanced"] #app .home-plan .scroll-status.ahead{--dot:lig
     }
   }
 }
+/* Keep the peaks at 360 and 1080 ms and the last ring fading out at 1850 ms. */
 @keyframes readingSoftPulse{
-  0%,18%,37%,100%{transform:none}
-  9%,27%{transform:translateY(-1px)}
+  0%,22.5%,46.25%,100%{transform:none}
+  11.25%,33.75%{transform:translateY(-1px)}
 }
 @keyframes readingSoftRing{
   0%{opacity:0;transform:scale(1)}
-  8.75%{opacity:.44;transform:scale(1.02,1.05)}
-  28.25%,100%{opacity:0;transform:scale(1.064,1.16)}
+  10.9375%{opacity:.44;transform:scale(1.02,1.05)}
+  35.3125%,100%{opacity:0;transform:scale(1.064,1.16)}
 }
 @keyframes readingDoublePulse{
   0%,19%,37%,100%{transform:none}
