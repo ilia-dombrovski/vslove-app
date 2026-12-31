@@ -251,6 +251,30 @@
     app.setState({...initial,nt:{read:[0,1],log:nt.log.slice(0,2)}});
     equal(element("#heroFlame").classList.contains("half"),true);
   });
+  await run("Пламя 31 декабря: чтение заранее и отметка второго Завета при выбранной книге служения",()=>{
+    window.testDay=122; // 31 December 2026
+    const t=app.today(),y="2026-12-30",p=94;
+    equal(t,"2026-12-31");
+    const past=Array.from({length:p},(_,i)=>i);
+    const log=past.map(i=>({p:i,d:window.OgonekDates.add("2026-09-28",i)}));
+    const nt={read:[...past,p],log:[...log,{p,d:y}]},ot={read:past,log};
+    app.setState({...app.fresh(),planChosen:true,nt,ot});
+    const flame=()=>{const f=element("#heroFlame");return f.classList.contains("off")?0:f.classList.contains("half")?1:2};
+    equal(flame(),1);
+    const id="test-ministry-flame-dec31";
+    window.ogPlanAdd({id,name:"Книга служения для проверки пламени",ms:559,start:t,by:"pages",amount:1});
+    window.ogSetPage("plan");chooseMain("Книга служения для проверки пламени");window.ogSetPage("home");
+    equal(app.getState().globeSchedule,id);
+    equal(flame(),1);
+    mark(2);equal(flame(),2);equal(app.summary().heroFlameDay,t);
+    // Reloaded synced state still lights the flame, without inventing today's reading.
+    const saved=app.getState();saved.ot={read:[...past,p],log:[...log,{p,d:y}]};
+    app.setState(saved);equal(flame(),2);
+    // A book of ministry never lights the Bible flame by itself.
+    const noBible=app.getState();noBible.nt={read:past,log};noBible.ot={read:past,log};
+    app.setState(noBible);window.ogPlanMark(id);equal(flame(),0);
+  });
+
   await run("Пламя учитывает заранее выполненный отрывок сегодняшнего дня",async()=>{
     window.testDay=29;
     const yesterday="2026-09-28";
