@@ -3266,6 +3266,9 @@ function mainRecoveryPlan(){
 // Keep the hero on the selected Bible schedule. A ministry book is not a
 // Bible plan; if it is selected, use the active Bible schedule instead.
 function heroBibleSchedule(rows){
+  // Group schedules are never the personal main schedule, even if an old
+  // account still has a group id stored as its selected globe schedule.
+  rows=rows.filter(r=>r.kind!=="group"&&!isGroupSchedule(r.id));
   const selected=mainSchedule(rows);
   const bible=r=>{
     if(!r||r.kind==="conf")return false;
@@ -3276,7 +3279,7 @@ function heroBibleSchedule(rows){
   return rows.find(bible)||selected;
 }
 function mainFlameProgress(){
-  const row=heroBibleSchedule(schedRows().filter(r=>r.kind!=="group"&&!isGroupSchedule(r.id))),empty={id:null,level:0,done:0,total:0,missing:[],name:""};
+  const row=heroBibleSchedule(schedRows()),empty={id:null,level:0,done:0,total:0,missing:[],name:""};
   if(!row)return empty;
   const t=today();
   if(row.kind==="conf"){
@@ -3315,6 +3318,9 @@ function renderMainFlame(){
     ?"Чтобы пламя разгорелось, прочитайте сегодня ещё один отрывок. Остался "+p.missing.join(", ")+"."
     :"";
 }
+// Re-evaluate the calendar date when a suspended mobile app is resumed.
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)renderMainFlame()});
+window.addEventListener("pageshow",()=>renderMainFlame());
 function isMainFlamePlan(id){return mainFlameProgress().id===id}
 function mainFlameLevel(){return mainFlameProgress().level===2?2:0}
 function chooseMainSchedule(id){

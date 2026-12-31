@@ -2467,6 +2467,21 @@
     select("Церковь");equal(flame(),"full");
   });
 
+  await run("Старый выбор группы не гасит личное пламя; обе отметки зажигают его",()=>{
+    const id="fire-legacy-flame";
+    const day=app.today();
+    window.ogPlanAdd({id,name:"Группа проверки",books:["Ин."],start:day,by:"chapters",amount:1});
+    const saved=app.getState();saved.globeSchedule=id;app.setState(saved);
+    const hero=()=>element("#heroFlame");
+    equal(hero().classList.contains("off"),true);
+    mark(1);equal(hero().classList.contains("half"),true);
+    mark(2);equal(hero().classList.contains("full"),true);
+    equal(hero().classList.contains("off"),false);
+    equal(hero().classList.contains("half"),false);
+    equal(app.getState().globeSchedule,id);
+    window.ogChurchUndo();equal(hero().classList.contains("off"),true);
+  });
+
   await run("Пламя 31 декабря: чтение заранее и отметка второго Завета при выбранной книге служения",()=>{
     window.testDay=122; // 31 December 2026
     const t=app.today(),y="2026-12-30",p=94;
