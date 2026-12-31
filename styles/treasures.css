@@ -68,20 +68,37 @@ body .gmodal.gem-practice-modal .fsheet{
 .gem-menu-head{justify-content:space-between;align-items:center}
 .gem-menu-head h2{margin:0;font:700 clamp(1.25rem,5.6vw,1.56rem)/1.2 var(--body);letter-spacing:-.03em;outline:none}
 .gem-menu-sheet .gem-menu-head .fclose{margin:0;align-self:center;line-height:1;background:var(--surface);color:var(--ink)}
+/* Both balances stay visible as the activity below them changes. */
+.gem-balances{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));position:relative;
+  padding:4px 0 6px;--gem-size:clamp(64px,18vw,82px);
+}
+.gem-balances::after{
+  content:"";position:absolute;inset:12% auto 12% 50%;width:1px;
+  background:linear-gradient(transparent,var(--line) 25% 75%,transparent);
+}
+.gem-balance{display:flex;flex-direction:column;align-items:center;gap:3px}
+.gem-balance .gem-art{position:relative;width:var(--gem-size);height:var(--gem-size)}
+.gem-balance .gem-art-diamond{filter:drop-shadow(0 5px 5px #16569b30)}
+.gem-balance .gem-art-ruby{width:calc(var(--gem-size)*.73);background-size:100% auto;filter:drop-shadow(0 5px 5px #9b302426)}
+.gem-balance .gem-art::after{
+  content:"";position:absolute;top:10%;right:5%;width:21%;aspect-ratio:1;
+  background:#fff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
+}
+.gem-balance .gem-art-ruby::after{top:12%;right:auto;left:2%;width:28%}
+.gem-balance-count{font:700 clamp(2rem,9vw,2.4rem)/1 var(--body);font-variant-numeric:lining-nums tabular-nums}
+.gem-balance-label{font-size:1rem;font-weight:600;line-height:1.15;color:var(--muted)}
 .gem-tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;background:var(--surface);border-radius:17px}
 .gem-tab{
-  display:flex;align-items:center;justify-content:center;gap:7px;min-height:45px;padding:6px 4px;
-  color:var(--muted);background:none;border-radius:13px;font:600 .94rem var(--body);
+  min-height:45px;padding:6px 4px;color:var(--muted);background:none;
+  border-radius:13px;font:600 .98rem/1.2 var(--body);
 }
 .gem-tab[aria-selected="true"]{background:var(--reading-today);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink)}
-.gem-section-total{color:inherit;font-weight:700;font-variant-numeric:tabular-nums}
-.gem-tab .gem-art-ruby{width:20px;height:22px}
 .gem-menu-sheet :is(button,summary):focus-visible{outline:2px solid var(--gem-link);outline-offset:1px}
 .gem-panel{--shift:-6px;display:grid;gap:20px;min-width:0}
 .gem-ruby-section{--shift:6px}
-.gem-intro{padding:10px 0 0}
-.gem-intro h3{margin:0 0 6px;font:600 1.22rem/1.25 var(--body);letter-spacing:-.02em;color:var(--ink)}
-.gem-intro p,.gem-notice{font-size:.92rem;line-height:1.45;color:var(--muted)}
+.gem-intro{margin:0;text-align:center;text-wrap:balance}
+.gem-intro,.gem-notice{font-size:.92rem;line-height:1.45;color:var(--muted)}
 .gem-start-test,.gem-secondary{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px;min-height:52px;border-radius:15px;font:700 1.03rem var(--body);color:light-dark(white,#071930);background:light-dark(#155d90,#a5cfef)}
 .gem-start-test:disabled{background:light-dark(#bfd9ed,#243858);color:light-dark(#38566f,#b8d5ef);cursor:default}
 .gem-secondary{background:var(--surface);color:var(--ink);min-height:46px;font-size:.94rem;font-weight:600}
@@ -131,8 +148,7 @@ body .gmodal.gem-practice-modal .fsheet{
 .gem-lock{position:relative;width:14px;height:12px;border:1.8px solid var(--muted);border-radius:3px;margin-top:5px}
 .gem-lock::before{content:"";position:absolute;inset:-8px 1px auto;height:6px;border:inherit;border-bottom:none;border-radius:6px 6px 0 0}
 @media(max-width:370px){
-  .gem-tab{font-size:.83rem;gap:4px}
-  .gem-tab .gem-art{width:17px}
+  .gem-tab{font-size:.9rem}
   .knowledge-stage-tile{padding:10px;gap:10px;min-height:76px}
   .knowledge-stage-menu li+li::before{left:34px}
   .knowledge-stage-copy b{font-size:.9rem}
@@ -149,6 +165,9 @@ body .gmodal.gem-practice-modal .fsheet{
   .gmodal .gem-knowledge-sheet .gem-match-board .gem-match-verse{padding-block:3px}
 }
 @media(max-height:730px){
+  .gem-balances{--gem-size:58px;padding:0}
+  .gem-balance-count{font-size:1.8rem}
+  .gem-balance-label{font-size:.9rem}
   .gem-menu-modal .gem-menu-sheet,body.globe-open .gem-menu-modal .gem-menu-sheet,.gem-panel{gap:10px}
   .gem-prizes td{height:38px}
 }
