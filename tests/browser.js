@@ -2055,6 +2055,7 @@
       expected.innerHTML=window.OgonekIcons.iconSvg(key);
       equal(node.querySelector("svg").isEqualNode(expected.firstElementChild),true);
     };
+    checkIcon(element("#testaments .reading-schedule-icon"),"bible");
     const plans=[
       ["Притчи",{books:["Притч."],emb:"lamp"},"bible"],
       ["Матфей",{books:["Мф."],emb:"autoBible7"},"bible"],
@@ -2067,11 +2068,14 @@
       checkIcon(element('[data-schedule-id="'+id+'"] .reading-schedule-icon'),key);
     }
     window.ogSetPage("plan");
+    checkIcon(element("#schedList .k-spb .slrow>.ico"),"bible");
     for(const [name,,key] of plans){
       const row=[...document.querySelectorAll("#schedList .slrow")].find(r=>r.querySelector(".slcompact-title").textContent===name);
       checkIcon(row.querySelector(".ico"),key);
     }
     element("#schedList .sladd-action").click();
+    checkIcon(element(".plans .church-option>.ico"),"bible");
+    equal(element(".plans .church-option .ptxt b").textContent,"Расписание церкви СПб");
     element(".plans .wopt.bib").click();
     element(".plans .pt-nt").click();
     checkIcon(element(".classic-plan-preview"),"bible");
@@ -2347,7 +2351,7 @@
     chooseMain("Читаю служение");
     const globe = window.OgonekGlobe;
     equal(app.getState().globeSchedule, id);
-    equal(app.summary().globeSchedule.name, "Церковь в Санкт-Петербурге");
+    equal(app.summary().globeSchedule.name, "Расписание церкви СПб");
     const church = window.OgonekBibleSchedule.buildSched({ id: "spb" });
     const completedTrack = () => ({
       read: church.plan.map((_, index) => index),
@@ -2410,7 +2414,7 @@
     equal(Math.round(element("#testaments").getBoundingClientRect().width),Math.round(element("#xCards .single-bible-card .reading-schedule-grid").getBoundingClientRect().width));
     equal(getComputedStyle(element("#testaments")).borderTopStyle,"none");
     equal(document.querySelectorAll("#testaments>.tcard").length,2);
-    equal(element("#testaments .thead .reading-schedule-title").textContent,"Расписание церкви");
+    equal(element("#testaments .thead .reading-schedule-title").textContent,"Расписание церкви СПб");
     equal(!!document.querySelector("#testaments .thead .reading-schedule-title .reading-schedule-icon svg"),true);
     equal(!!head.querySelector(".reading-schedule-icon svg"),true);
     equal(getComputedStyle(primary).borderTopWidth,"0px");
@@ -2465,7 +2469,7 @@
         equal(title.right<=actions.left,true);
       }
     };
-    verify(element("#testaments"),"Расписание церкви");
+    verify(element("#testaments"),"Расписание церкви СПб");
     window.ogPlanAdd({id:"test-compact-head",name:"Два Завета",books:["Быт.","Мф."],start:app.today(),mode:"par",by:"chapters",amount:1});
     verify(element("#xCards .reading-schedule-grid"),"Два Завета");
   });
@@ -2689,7 +2693,7 @@
     equal(flame(),"half");
     window.ogPlanUndo(dual);equal(flame(),"off");
     select("Притчи");equal(flame(),"full");
-    select("Церковь");equal(flame(),"full");
+    select("Расписание церкви СПб");equal(flame(),"full");
   });
 
   await run("Старый выбор группы не гасит личное пламя; обе отметки зажигают его",()=>{
@@ -2781,7 +2785,7 @@
     equal(box.firstElementChild.dataset.scheduleId,"test-home-first-b");
     equal(box.firstElementChild.querySelector(".reading-schedule-title").textContent,"Вся Библия");
     equal(!!box.firstElementChild.querySelector(".reading-schedule-icon svg"),true);
-    window.ogSetPage("plan");chooseMain("Церковь");window.ogSetPage("home");
+    window.ogSetPage("plan");chooseMain("Расписание церкви СПб");window.ogSetPage("home");
     equal(primary.nextElementSibling===box,true);
   });
 
@@ -2807,7 +2811,7 @@
     window.ogSetPage("home");
     equal(element("#confCard").nextElementSibling===element(".reading-main-shell"),true);
     window.ogSetPage("plan");
-    chooseMain("Церковь");
+    chooseMain("Расписание церкви СПб");
     equal(globe.schedulePosition(app.summary().globeSchedule, app.today()).b, globe.bookIndex("Мф."));
   });
 

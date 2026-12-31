@@ -240,7 +240,7 @@ function planToday(){
   const r=window.ogPlanToday?window.ogPlanToday(planId()):null;return r||{refs:[],urls:[],any:false};
 }
 function planDesc(P){
-  if(!P||P.kind==="church")return "Расписание церкви — вся Библия за 2 года";
+  if(!P||P.kind==="church")return window.OgonekBibleSchedule.SPB_NAME+" — вся Библия за 2 года";
   if(P.kind==="ms"){const t=bookInfo(P.def.ms),d=P.def;
     const pace=d.by==="pages"?d.ppd+" "+pl(d.ppd,"страница","страницы","страниц")+" в день":d.by==="end"&&d.end?"до "+new Date(d.end+"T12:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"long"}):d.pw+" "+pl(d.pw,"сообщение","сообщения","сообщений")+" в неделю";
     return (t?t.t:"Книга служения")+" · "+pace}
@@ -250,7 +250,7 @@ function planDesc(P){
   return bk+(pace?" · "+pace:"");
 }
 function planBook(P){
-  if(!P||P.kind==="church")return "Расписание церкви";
+  if(!P||P.kind==="church")return window.OgonekBibleSchedule.SPB_NAME;
   if(P.kind==="ms"){const t=bookInfo(P.def.ms);return t?t.t:"Книга служения"}
   const B=window.ogBooks?window.ogBooks().books:[];const names=(P.def.books||[]).map(a=>{const b=B.find(x=>x.a===a);return b?b.n:a});
   return names.length===66?"Вся Библия":names.length<=2?names.join(", "):names[0]+" … "+names[names.length-1];

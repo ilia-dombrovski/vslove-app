@@ -246,6 +246,7 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 #schedList .slcompact .slrow>.ico,#schedList .slgroup-summary>.ico{display:grid;place-items:center;width:33px;height:33px;min-width:0;flex:none}
 #schedList .slcompact .slrow>.ico svg,#schedList .slgroup-summary>.ico svg{display:block;width:100%;height:100%}
 #schedList .slcompact-title{display:block;font-weight:700;font-size:1.02rem;line-height:1.35;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+#schedList .k-spb .slcompact-title{white-space:normal;text-wrap:balance}
 #schedList .slcompact-mainmark{color:var(--flame);font-size:.83rem;line-height:1}
 #schedList .slcompact-mainmark.empty{visibility:hidden}
 #schedList .slcompact .slrow .sgo,#schedList .slgroup-summary .sgo{display:grid;place-items:center;width:20px;height:24px;border-radius:0;background:transparent;box-shadow:none;color:var(--muted)}

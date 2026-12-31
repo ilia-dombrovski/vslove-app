@@ -1,5 +1,5 @@
 (function(){
-const {PLAN_SPB,BOOKS,BOOK,STORE_KEY,SECTIONS,SECCOL,ALLSEC,OTSEC,NTSEC,TEMPLATES,SPB_START,sd,refOfSpan,splitBooks,chapParts,dayParts,readingDates,countDates,buildSched}=window.OgonekBibleSchedule;
+const {PLAN_SPB,BOOKS,BOOK,STORE_KEY,SECTIONS,SECCOL,ALLSEC,OTSEC,NTSEC,TEMPLATES,SPB_START,SPB_NAME,sd,refOfSpan,splitBooks,chapParts,dayParts,readingDates,countDates,buildSched}=window.OgonekBibleSchedule;
 const {iconSvg}=window.OgonekIcons;
 const icoEl=k=>{const s=el("span","ico");s.innerHTML=iconSvg(k);return s};
 // Старые планы хранят произвольный emb. Для показа достаточно вида книги.
@@ -8,7 +8,7 @@ function scheduleBookKind(def){
   return msBook(def.ms)?.k==="ls"?"life-study":"ministry";
 }
 function scheduleEmblem(id,def){
-  if(id==="spb"||isGroupSchedule(id))return "flame";
+  if(isGroupSchedule(id))return "flame";
   if(id==="conf")return "peak";
   return scheduleBookKind(def);
 }
@@ -262,7 +262,7 @@ function renderReadingSchedule(grid,S,primary){
   const mapKey=readingMapKey(id,paired?"both":keys[0]),open=xmapOpen.has(mapKey);
   grid.classList.add("home-plan");grid.dataset.mapKey=mapKey;
   const head=el("header","thead reading-testament-head");
-  const name=id==="spb"?"Расписание церкви":primary?S.name:xName(id),def=S.def||xDef(id);
+  const name=primary?S.name:xName(id),def=S.def||xDef(id);
   head.append(readingScheduleTitle(id,name,def));
   grid.append(head);
   if(open)head.append(xmapBtn(mapKey,"Вернуться к чтению",name));
@@ -2222,7 +2222,7 @@ function openPlans(start,E){
       if(msNew())mo.querySelector(".ptxt b").after(el("span","newbadge","Новое"));sheet.append(mo)}
     {
       const active=churchOn();
-      const ch=opt("flame","Расписание церкви","Санкт-Петербург · вся Библия за 2 года","spb church-option"+(active?" church-active":""),()=>{if(churchOn())return;close();enableChurch()});
+      const ch=opt("bible",SPB_NAME,"Санкт-Петербург · вся Библия за 2 года","spb church-option"+(active?" church-active":""),()=>{if(churchOn())return;close();enableChurch()});
       if(active){ch.disabled=true;ch.querySelector(".ptxt").append(el("span","church-status","✓ Уже читаю"));}
       sheet.append(ch);
     }
@@ -3077,7 +3077,7 @@ function openPagePicker(S,k,p,section,item,pages,primary){
   document.body.append(dialog);dialog.showModal();
 }
 
-function xName(id){return id==="spb"?"Церковь":(xDef(id)||{}).name||"Моё расписание"}
+function xName(id){return id==="spb"?SPB_NAME:(xDef(id)||{}).name||"Моё расписание"}
 function churchOn(){return (SCHED.spb&&tracks().spb&&!noPlan())||!!(state.extra||{}).spb&&tracks().spb}
 function enableChurch(){state.planChosen=true;
   if(SCHED.spb){state.tracks=Object.assign(tracks(),{spb:true});save();applyAppMode();render();toast("Расписание церкви включено");return}
@@ -3480,7 +3480,7 @@ function globeSchedule(){
 function schedSetOn(r,on){
   if(r.kind==="conf"){if(on){state.planChosen=true;confJoin();toast("Вы в челлендже! Он на главной")}else{state.tracks=Object.assign(tracks(),{conf:false});save();applyAppMode();toast("Челлендж на паузе. Прочитанное сохранено")}render();return}
   if(r.primary){
-    if(on){state.planChosen=true;state.tracks=Object.assign(tracks(),{spb:true});save();applyAppMode();render();toast("«"+(SCHED.spb?"Церковь":SCHED.name)+"» — на главной");return}
+    if(on){state.planChosen=true;state.tracks=Object.assign(tracks(),{spb:true});save();applyAppMode();render();toast("«"+SCHED.name+"» — на главной");return}
     const ex=xOnMain();if(ex.length){const id=ex[0];delete state.extra[id];save();switchPlan(xDef(id));return}
     state.tracks=Object.assign(tracks(),{spb:false});save();applyAppMode();render();
     toast(noActive()?"Расписание выключено. Выберите, что читать: «＋ Добавить расписание»":"Расписание на паузе. Прогресс сохранён");return}
@@ -3563,7 +3563,7 @@ function renderSchedList(){
       if(r.kind==="conf"){let n=Math.max(1,dayNo("2026-10-28")-dayNo(today())+1);try{pct=r.on?myPct():0;n=confDaysLeft()}catch(e){}
         name="«Божья гора»";sub="Исход 19–20 и Псалом 119";col="#2f9e6b";chip=el("span","schip ch","ещё "+n+" "+plural(n,"день","дня","дней"))}
       else{const n=planProgress(r.id),tot=schedTotal(r);pct=tot?Math.min(100,Math.round(n/tot*100)):0;
-        if(r.kind==="spb"){name="Церковь";sub=r.on&&r.primary?"День "+Math.min(DAYS,todayP()+1)+" из "+DAYS+" · вся Библия за 2 года":"Вся Библия за 2 года · Санкт-Петербург"}
+        if(r.kind==="spb"){name=SPB_NAME;sub=r.on&&r.primary?"День "+Math.min(DAYS,todayP()+1)+" из "+DAYS+" · вся Библия за 2 года":"Вся Библия за 2 года · Санкт-Петербург"}
         else{let S=null;try{S=r.primary?SCHED:buildSched(r.def)}catch(e){}name=r.primary?SCHED.name:(r.def.name||"Моё расписание");col="var(--link)";chip=el("span","schip my"+(name==="Моё расписание"?" nm":""),r.kind==="group"?"группа":name==="Моё расписание"?"✎ назвать":r.def&&r.def.ms?"служение":"своё");
           if(S){const di=Math.max(1,Math.min(S.plan.length,dayNo(today())-dayNo(S.start)+1));sub=r.on?"День "+di+" из "+S.plan.length:S.plan.length+" "+plural(S.plan.length,"день","дня","дней")}}
         if(!r.on&&n)sub+=" · прочитано "+n;else if(r.on)sub+=" · "+pct+"%"}
@@ -3641,7 +3641,7 @@ function renderSchedList(){
     acts.append(btn("btn-main","Открыть челлендж",()=>openConf()));
   }
   else{
-    const S=x.primary?SCHED:(()=>{try{return buildSched(x.def)}catch(e){return null}})();const nm=x.kind==="spb"?"Церковь":(x.primary?SCHED.name:(x.def.name||"Моё расписание"));T.textContent=nm;
+    const S=x.primary?SCHED:(()=>{try{return buildSched(x.def)}catch(e){return null}})();T.textContent=x.primary?SCHED.name:xName(x.id);
     head.append(el("b",null,x.kind==="spb"?"Санкт-Петербург · вся Библия за 2 года":x.kind==="group"?"Расписание группы":x.def&&x.def.ms&&msBook(x.def.ms)?msBook(x.def.ms).t+" · "+x.def.pw+" в неделю":"Своё расписание"),el("span",null,(S?schedSummary(S):"")+" · прочитано отрывков: "+planProgress(x.id)+" · "+(x.on?"читаете":"на паузе")));
     if(x.kind==="my"){const cur=x.primary?SCHED.name:(x.def.name||"Моё расписание"),dd=x.primary?SCHED.def:x.def;
       if(cur==="Моё расписание"&&(!window.VSloveClassicPlan||dd?.ms)){const rb=el("div","rnbox");rb.append(el("b",null,"✎ Дайте расписанию название"),el("span",null,"Так его проще узнать — и вам, и друзьям"));
@@ -3679,7 +3679,7 @@ function applyNoPlan(){
   {let u=$("undoCard");const can=!np&&canUndo();
     if(can&&!u){u=el("section","undocard");u.id="undoCard";u.dataset.page="home";const t=el("div","ptxt");t.append(el("b"),el("span",null,"Выбрали случайно? Пока ничего не прочитано, можно выбрать другое."));
       const b=el("button","undogo","Выбрать другое");b.type="button";b.addEventListener("click",reChoose);u.append(t,b);const anchor=$("pageHead")||$("appTabs");if(anchor)anchor.after(u)}
-    if(u){u.hidden=!can;u.classList.toggle("pg-off",pg!=="home");if(can){const tt=tracks();u.querySelector("b").textContent="Вы выбрали: "+(tt.conf&&!tt.spb?"челлендж «Божья гора»":"расписание церкви в СПб")}}}
+    if(u){u.hidden=!can;u.classList.toggle("pg-off",pg!=="home");if(can){const tt=tracks();u.querySelector("b").textContent="Вы выбрали: "+(tt.conf&&!tt.spb?"челлендж «Божья гора»":SPB_NAME)}}}
   if(np){
     document.querySelectorAll("#testaments .name").forEach(n=>n.textContent="— · —");
     document.querySelectorAll("#testaments .sub").forEach(n=>n.textContent="");
@@ -3706,12 +3706,12 @@ function openWelcome(auto){
     sheet.append(h2,big,ul,g,back,el("p","hint","Передумаете — пока не прочитан первый отрывок, на главной будет кнопка «Выбрать другое»."));sheet.scrollTop=0};
   const esc2=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"})[c]);
   const firstRefs=()=>{try{return KEYS.map(k=>"<b>"+esc2(refStr(part(k,Math.min(nextP(k),DAYS-1))))+"</b>").join(" и ")}catch(e){return ""}};
-  const goChurch=()=>chooseChurch();goChurch.confirm=()=>confirm("flame","Расписание церкви",["Санкт-Петербург · вся Библия за 2 года","Все читают одно и то же, с 28 сентября 2026"],["Каждый день ~15 минут: отрывок из Ветхого и из Нового Завета","Первый отрывок: "+firstRefs(),"На пути видно, кто из друзей читает рядом"],chooseChurch);
+  const goChurch=()=>chooseChurch();goChurch.confirm=()=>confirm("bible",SPB_NAME,["Санкт-Петербург · вся Библия за 2 года","Все читают одно и то же, с 28 сентября 2026"],["Каждый день ~15 минут: отрывок из Ветхого и из Нового Завета","Первый отрывок: "+firstRefs(),"На пути видно, кто из друзей читает рядом"],chooseChurch);
   const goCh=()=>chooseChallenge();goCh.confirm=()=>confirm("peak","Челлендж «Божья гора»",["Исход 19–20 и Псалом 119","До 28 октября — к конференции школьников"],["Объём делится поровну на оставшиеся дни","Вопросы, игры и восхождение с друзьями","После 28 октября можно выбрать другое расписание"],chooseChallenge);
   sheet.append(opt("own","bible","для всех","or","Своё расписание","Выберите, что читать и в каком темпе: Новый Завет за год, вся Библия или отдельные книги.",()=>openPlans("custom")));
   if(!window.VSloveReaderMode?.isClassic()&&today()<="2026-10-28"){const n=Math.max(1,dayNo("2026-10-28")-dayNo(today())+1);
     sheet.append(opt("ch","peak","скоро заканчивается · "+n+" "+plural(n,"день","дня","дней"),"","Челлендж «Божья гора»","Исход 19–20 и Псалом 119 до 28 октября — к конференции школьников. Вопросы, игры, восхождение с друзьями.",goCh))}
-  sheet.append(opt("spb","flame","","","Расписание церкви в Санкт-Петербурге","Если вы из церкви в Санкт-Петербурге: вся Библия за 2 года, все читают одно и то же с 28 сентября 2026.",goChurch));
+  sheet.append(opt("spb","bible","","",SPB_NAME,"Если вы из церкви в Санкт-Петербурге: вся Библия за 2 года, все читают одно и то же с 28 сентября 2026.",goChurch));
   sheet.append(el("p","hint","Расписания можно добавить или поставить на паузу в любой момент — во вкладке «Расписания»."));
   modal.append(sheet);document.body.append(modal);
 }
@@ -3805,7 +3805,7 @@ function openOnb(startStep){
   function d1(s){s.append(el("h2",null,"Что будем читать?"),el("p",null,"Выберите одно — потом можно добавить ещё или поменять."));
     const cs=el("div","ocards"),next=btn("ogo","Дальше",applyPlan);
     next.disabled=!S.plan;
-    [["spb","flame","Вместе с церковью в Санкт-Петербурге","Вся Библия за 2 года · Новый и Ветхий Завет каждый день · ~15 минут",""],
+    [["spb","bible",SPB_NAME,"Вся Библия за 2 года · Новый и Ветхий Завет каждый день · ~15 минут",""],
      ["nt","bible","Новый Завет — по главе в день","~5 минут в день · хорошо для начала",""],
      ["own","life-study","Своё расписание","Любые книги и свой темп — Жизнеизучение, книги служения",""]].forEach(([id,ic,t,d,tag])=>{
       const b=el("button","ocard"+(S.plan===id?" on":""));b.type="button";b.setAttribute("aria-pressed",String(S.plan===id));const tx=el("span");if(tag)tx.append(el("span","otag",tag));tx.append(el("b",null,t),el("small",null,d));b.append(icoEl(ic),tx);
