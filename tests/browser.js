@@ -1737,6 +1737,7 @@
       const frame=element("#path .road-frame"), badge=element("#path .road-plan");
       const badgeWidth=badge.getBoundingClientRect().width;
       function checkPlanFrame(){
+        equal(getComputedStyle(frame).boxShadow,"none");
         const box=pb.getBoundingClientRect(), bounds=frame.getBoundingClientRect();
         equal(Math.abs(bounds.width-(pb.clientWidth-10))<2,true);
         equal(Math.abs(bounds.left-box.left-pb.clientLeft-5)<2,true);
