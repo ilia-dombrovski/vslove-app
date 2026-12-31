@@ -52,6 +52,37 @@ class RemindersTest(unittest.TestCase):
                     (False, self.day, False, 0, 14),
                 )
 
+    def test_lit_flame_suppresses_reminder_even_when_last_log_was_yesterday(self):
+        for key in ("heroFlameDay", "flameDay"):
+            self.assertFalse(self.decide(11, {key: self.day.isoformat(), "ntLast": "2026-09-28"})[0])
+
+    def test_private_reading_suppresses_reminder_when_profile_is_hidden(self):
+        now = dt.datetime.combine(self.day, dt.time(11))
+        for key in ("nt", "ot"):
+            state = {key: {"read": [0], "log": [{"p": 0, "d": self.day.isoformat()}]}}
+            self.assertFalse(remind["decide"](self.push, {}, now, state)[0])
+
+    def test_advance_reading_suppresses_reminder_without_opening_app(self):
+        now = dt.datetime.combine(self.day, dt.time(11))
+        plan = remind["load_plan"]()
+        state = {"nt": {"read": [0, 1], "log": [{"p": 0, "d": "2026-09-28"}, {"p": 1, "d": "2026-09-28"}]}}
+        self.assertFalse(remind["decide"](self.push, {}, now, state, plan)[0])
+        state["nt"]["read"].remove(1)
+        state["nt"]["log"].pop()
+        self.assertTrue(remind["decide"](self.push, {}, now, state, plan)[0])
+
+    def test_active_custom_reading_and_ministry_exclusion(self):
+        now = dt.datetime.combine(self.day, dt.time(11))
+        progress = {"def": {"id": "custom", "start": "2026-09-28"},
+                    "nt": {"read": [1], "log": [{"p": 1, "d": "2026-09-28"}]}}
+        state = {"plans": {"custom": progress}, "extra": {"custom": True}}
+        self.assertFalse(remind["decide"](self.push, {}, now, state)[0])
+        state["extra"]["custom"] = False
+        self.assertTrue(remind["decide"](self.push, {}, now, state)[0])
+        progress["def"]["ms"] = 1
+        progress["nt"]["log"][0]["d"] = self.day.isoformat()
+        self.assertTrue(remind["decide"](self.push, {}, now, state)[0])
+
     def test_canceled_reading_is_eligible_on_next_run(self):
         today = self.day.isoformat()
         self.assertFalse(self.decide(6, {"ntLast": today}, hours=[9, 22])[0])
