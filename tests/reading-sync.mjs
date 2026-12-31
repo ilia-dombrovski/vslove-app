@@ -157,3 +157,34 @@ assert.doesNotMatch(diagnostic,/(?:F\.setDoc|F\.writeBatch|F\.deleteDoc)\(/,
   "Sync diagnosis must never change user data");
 console.log("PASS read-only diagnosis compares Genesis/Exodus without changing progress");
 console.log("PASS atomic 3-way reading sync and recovery of locally newer passage");
+
+/* Actual notification preview handler, without Firebase or the push server. */
+{
+  const begin=source.indexOf("  function openNotifySettings() {");
+  const end=source.indexOf("  async function enableReminder()",begin);
+  assert.ok(begin>=0&&end>begin);
+  const handler=source.slice(begin,end);
+  let settings, permission="granted", delivered=[], failure=false, warnings=[];
+  const registration={showNotification:async(...args)=>{
+    if(failure)throw Error("denied");
+    delivered.push(args);
+  }};
+  const capture=new Function("O","notifyStatus","navigator","pushDeadline","enableReminder","console",
+    handler+";openNotifySettings();")(
+    ()=>({openNotify:opts=>{settings=opts}}),()=>permission,
+    {serviceWorker:{ready:Promise.resolve(registration)}},
+    promise=>promise,()=>{}, {warn:e=>warnings.push(e)}
+  );
+  assert.match(await settings.test(),/показано/);
+  assert.deepEqual(delivered,[["В Слове",{
+    body:"Так будет выглядеть напоминание: пламя сегодня ещё не горит 🙏",
+    icon:"icon-192.png",tag:"ogonek-test"
+  }]]);
+  permission="denied";
+  assert.match(await settings.test(),/разрешите/);
+  assert.equal(delivered.length,1);
+  permission="granted";failure=true;
+  assert.match(await settings.test(),/Не получилось/);
+  assert.equal(delivered.length,1);assert.equal(warnings.length,1);
+  console.log("PASS local system notification preview without network or FCM");
+}

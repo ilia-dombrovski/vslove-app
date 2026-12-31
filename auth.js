@@ -2014,20 +2014,6 @@ async function main() {
     })();
     try { return await pushPending; } finally { pushPending = null; }
   }
-  // Bound both the HTTP request and the response body. A manual retry is safer
-  // than resubmitting a test whose first request may have reached the server.
-  async function pushTestRequest(path, options, timeout) {
-    const controller = new AbortController();
-    const timer = setTimeout(()=>controller.abort(), timeout);
-    try {
-      const response = await fetch("https://push.bible-fire.ru"+path,{...options,cache:"no-store",credentials:"omit",signal:controller.signal});
-      const result = await response.json();
-      return {response,result};
-    } finally { clearTimeout(timer); }
-  }
-  async function postPushTest(idToken,deviceToken,timeout) {
-    return pushTestRequest("/api/push-test", {method:"POST",headers:{Authorization:"Bearer "+idToken,"Content-Type":"application/json"},body:JSON.stringify({deviceToken})},timeout);
-  }
   async function savePush(token, on) {
     let cfg = null, hours = [22]; try { cfg = O().ntLoad(); hours = O().ntHours(cfg); } catch (e) {}
     const base = { on: !!on && hours.length > 0, hour: hours.includes(22) ? 22 : (hours[hours.length - 1] || 22), tz: -new Date().getTimezoneOffset(), updated: F.serverTimestamp() };
@@ -2052,39 +2038,19 @@ async function main() {
       },
       test: async () => {
         if (notifyStatus() !== "granted") return "Сначала разрешите уведомления в настройках телефона.";
-        const user=me;
-        if(!user)return "Войдите в аккаунт и попробуйте снова.";
-        if(location.origin!=="https://bible-fire.ru")return "Пробное уведомление доступно в основном приложении bible-fire.ru.";
-        // A missing server credential should fail fast, before device registration.
-        const endAt=Date.now()+20000;
-        const remaining=(max)=>{const ms=Math.min(max,endAt-Date.now());if(ms<=0)throw new Error("timeout");return ms;};
-        let step="health";
+        // Same local preview as dev. No FCM registration or network request:
+        // the user just wants to see what the notification looks like.
         try {
-          const health=await pushTestRequest("/health",{method:"GET"},remaining(5000));
-          if(!health.response.ok||health.result.ready!==true)return "Сервер push временно недоступен. Попробуйте чуть позже.";
-          step="registration";
-          const deviceToken=await pushDeadline(pushToken(),remaining(10000));
-          if(me?.uid!==user.uid)return "Аккаунт изменился. Повторите проверку.";
-          step="database";
-          await pushDeadline(savePush(deviceToken,remindOn()),remaining(5000));
-          step="account";
-          const idToken=await pushDeadline(user.getIdToken(),remaining(5000));
-          step="network";
-          const {response,result}=await postPushTest(idToken,deviceToken,remaining(10000));
-          if(!response.ok||!result.ok) {
-            if(response.status===429||result.reason==="rate")return "Повторить проверку можно через минуту.";
-            const reason=String(result.reason||response.status);
-            const safe=/^[A-Za-z0-9_-]{1,48}$/.test(reason)?reason:"server";
-            return "Push-сервер отклонил проверку ("+safe+").";
-          }
-          return "Проверка принята. Сверните приложение и заблокируйте экран: отправка запланирована через 10 секунд.";
-        } catch(e) {
-          const where=e?.pushStep||step;
-          const labels={"health":"Проверка доступности push-сервера","service-worker":"Запуск фоновой службы",messaging:"Подключение Firebase",subscription:"Подписка телефона",token:"Получение push-токена",database:"Сохранение в Firebase",account:"Авторизация аккаунта",network:"Связь с push-сервером",response:"Ответ push-сервера"};
-          const code=String(e?.pushCode||((e?.message==="timeout"||e?.name==="AbortError")?"timeout":e?.code||e?.name)||"error");
-          const safe=/^[A-Za-z0-9_/-]{1,70}$/.test(code)?code:"error";
-          console.warn("Push test:",where,safe);
-          return (labels[where]||"Регистрация устройства")+": ошибка ("+safe+"). Проверьте интернет и повторите.";
+          const reg = await pushDeadline(navigator.serviceWorker.ready, 5000);
+          await pushDeadline(reg.showNotification("В Слове", {
+            body: "Так будет выглядеть напоминание: пламя сегодня ещё не горит 🙏",
+            icon: "icon-192.png",
+            tag: "ogonek-test"
+          }), 5000);
+          return "Пробное уведомление показано на этом устройстве.";
+        } catch (e) {
+          console.warn(e);
+          return "Не получилось показать уведомление. Попробуйте ещё раз.";
         }
       }
     });
