@@ -17,6 +17,7 @@ function msPlan(d){
   const wd=Array.isArray(d.wd)&&d.wd.some(Boolean)?d.wd.map(Boolean):[1,1,1,1,1,1,1].map(Boolean),K=wd.filter(Boolean).length;
   const id=d.ms, w=msWord(B), U=msUnits(B).slice(Math.max(0,(+d.from||1)-1)), pw=Math.max(1,Math.min(K,+d.pw||2)), rev=false;
   const row=(u,a,b,k)=>[(B.k==="ls"?"Сообщ. ":"Гл. ")+u.n+",","стр. "+(u.p0+a)+(b-a>1?"–"+(u.p0+b-1):"")+(k===1&&u.pages>1?" (целиком)":""),"","",MS_URL+id+"&part="+(u.p0+a),u.title,u.n];
+  if(d.by==="free")return U.map(u=>row(u,0,u.pages,1));
   // одна неделя: days дней чтения, сообщения grp; rd — последний день недели для повторения
   const week=(grp,days,rd)=>{const out=[];
     rd=rd&&days>grp.length?1:0;const md=days-rd,tot=grp.reduce((s,u)=>s+u.pages,0);
