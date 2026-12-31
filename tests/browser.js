@@ -1739,7 +1739,9 @@
       equal(!!element("#testaments .paired-track-map"),true);
       const back=element("#testaments .xmapbtn");
       equal(back.getAttribute("aria-expanded"),"true");
-      equal(back.textContent,"Вернуться к чтению");
+      equal(back.textContent,"К чтению");
+      equal(back.getAttribute("aria-label").startsWith("Вернуться к чтению"),true);
+      equal(Math.abs(back.getBoundingClientRect().right-back.parentElement.getBoundingClientRect().right)<1,true);
       window.ogRefresh();element("#testaments .xmapbtn").click();
       equal(document.activeElement===document.querySelectorAll("#testaments .scroll-status")[index],true);
       equal(document.querySelector("#testaments .vbtn"),null);
@@ -1748,7 +1750,7 @@
 
   await run("Касание статуса и возврата не переносит рамку фокуса",()=>{
     const toggle=()=>element("#testaments .xmapbtn");
-    for(const text of ["Вернуться к чтению","Сегодня"]){
+    for(const text of ["К чтению","Сегодня"]){
       toggle().dispatchEvent(new PointerEvent("pointerdown",{pointerType:"touch"}));
       toggle().click();
       equal(toggle().textContent,text);
@@ -1813,11 +1815,16 @@
       equal(card().querySelector(".reading-book-spread,.mspage-strip"),null);
       equal(card().querySelectorAll(".page-picker").length,1);
       equal(card().querySelector(".page-picker").textContent,ms===160?"Сообщение 1":"Глава 1");
+      equal(right.querySelector(".ministry-entry").firstElementChild.matches(".ministry-link"),true);
+      equal(card().querySelector(".page-count"),null);
       equal(left.textContent,"Начало плана");
       equal(right.querySelector(".ministry-link").href.includes("part=2"),true);
       equal(card().scrollWidth<=card().clientWidth+1,true);
       window.ogPlanMark(id);
-      equal(card().querySelector(".passage-preview .page-count").textContent,"4 из 4");
+      equal(card().querySelector(".passage-preview .page-count"),null);
+      equal(card().querySelector(".passage-done").textContent,"Прочитано");
+      equal(!!card().querySelector(".passage-done .reading-check"),true);
+      equal(card().querySelector(".passage-preview .page-picker").getAttribute("aria-label").includes("4 из 4"),false);
       equal(card().querySelector(".current .passage-date").textContent,"Завтра");
       equal(card().querySelectorAll(".page-picker").length,2);
       equal(card().querySelectorAll(".passage-date").length,2);
@@ -1830,6 +1837,27 @@
       card().querySelector(".xmapbtn").click();
       equal(!!card().querySelector(".xmap"),true);
     }
+  });
+
+  await run("Длинный номер сообщения сокращается в узкой карточке, стрелка остаётся справа",()=>{
+    const id="test-ministry-width";
+    window.ogPlanAdd({id,name:"Жизнеизучение Бытия",ms:160,from:101,start:app.today(),by:"pages",ppd:3});
+    const card=element('[data-schedule-id="'+id+'"] .current .ministry-entry');
+    const picker=card.querySelector(".page-picker"),arrow=picker.querySelector("i");
+    const pages=card.querySelector(".ministry-link .name");
+    card.style.width="160px";
+    equal(getComputedStyle(picker.firstElementChild).display,"none");
+    equal(picker.dataset.short,"Сообщ. 101");
+    equal(picker.getAttribute("aria-label").startsWith("Сообщение 101."),true);
+    equal(picker.offsetHeight>=44&&picker.scrollWidth<=picker.clientWidth,true);
+    equal(picker.getBoundingClientRect().right-arrow.getBoundingClientRect().right<=6,true);
+    equal(parseFloat(getComputedStyle(pages).fontSize)<parseFloat(getComputedStyle(picker).fontSize),true);
+    picker.click();
+    equal(element(".page-dialog[open] h3").textContent,"Сообщение 101");
+    element(".page-dialog[open] .page-close").click();
+    card.style.width="260px";card.style.flexShrink="0";
+    equal(getComputedStyle(picker.firstElementChild).display!=="none",true);
+    equal(picker.getBoundingClientRect().right-arrow.getBoundingClientRect().right<=6,true);
   });
 
   await run("Страницы сохраняются по заданию, отмена не меняет отметки, все страницы завершают задание",()=>{
@@ -1851,12 +1879,28 @@
     equal(document.querySelector(root+" .passage-preview .page-count"),null);
     pick();equal(cell(4).getAttribute("aria-pressed"),"true");cell(3).click();apply();
     equal(track().read,[0]);equal(track().pg[0],undefined);
-    equal(element(root+" .page-count").textContent,"3 из 3");
-    pick();cell(3).click();apply();
+    equal(document.querySelector(root+" .page-count"),null);
+    equal(element(root+" .passage-done").textContent,"Прочитано");
+    pick();equal(element(".page-dialog[open] .page-count").textContent.trim(),"Прочитано");
+    cell(3).click();apply();
     equal(track().read,[]);equal(track().pg[0],[2,4]);
     equal(element(root+" .page-count").textContent,"2 из 3");
     element(root+" .xmapbtn").click();element(root+" .xmc").click();
     equal(document.querySelectorAll(root+" .xmpgc.on").length,2);
+    equal(element(root+" .xmread").href.includes("part=3"),true);
+    equal(element(root+" .xmdet .page-count").textContent,"2 из 8");
+    equal(element(root+" .xmpgc").getAttribute("aria-pressed"),"true");
+  });
+
+  await run("Задания на одну и две страницы оставляют только отметку о прочтении",()=>{
+    for(const ppd of [1,2]){
+      const id="test-ministry-count-"+ppd,root='[data-schedule-id="'+id+'"]';
+      window.ogPlanAdd({id,name:"Жизнеизучение Бытия",ms:160,start:app.today(),by:"pages",ppd});
+      window.ogPlanMark(id);
+      equal(document.querySelector(root+" .page-count"),null);
+      equal(element(root+" .passage-done").textContent,"Прочитано");
+      equal(element(root+" .passage-preview .page-picker").dataset.part,"0");
+    }
   });
 
   await run("Прочитанные заранее отрывки сохраняют серию через пропущенный день", () => {
@@ -2232,6 +2276,16 @@
     equal(list().querySelectorAll(".cmhead b").length,2);
     equal(list().scrollHeight>list().clientHeight,true);
     equal(list().scrollTop>0,true);
+    const header=list().querySelector(".cmhead");
+    equal(getComputedStyle(header).position,"sticky");
+    equal(getComputedStyle(header).borderRadius,"0px");
+    equal(Math.abs(header.getBoundingClientRect().top-list().getBoundingClientRect().top)<1,true);
+    const verifyCheck=map=>{
+      const check=map.querySelector(".cmrow.now .sitem:last-child .scheck");
+      equal(check.offsetWidth>=44&&check.offsetHeight>=44,true);
+      equal(map.getBoundingClientRect().right-check.getBoundingClientRect().right>=8,true);
+    };
+    verifyCheck(list());
     equal(document.querySelector("#testaments .xmall"),null);
     list().scrollTop=0;equal(list().scrollTop,0);
     list().scrollTop=list().scrollHeight;
@@ -2243,6 +2297,7 @@
     const single=()=>element('[data-schedule-id="test-full-single-map"]');
     single().querySelector(".xmapbtn").click();
     equal(single().querySelectorAll("[data-reading-day]").length,28);
+    verifyCheck(single().querySelector(".cmlist"));
     equal(single().querySelector(".cmlist").scrollHeight>single().querySelector(".cmlist").clientHeight,true);
     single().querySelector(".xmapbtn").click();
   });
@@ -2251,18 +2306,28 @@
     const id="test-full-ministry-map";
     window.ogPlanAdd({id,name:"Жизнеизучение Бытия",ms:160,start:"2026-09-01",by:"pages",amount:1});
     const card=()=>element('[data-schedule-id="'+id+'"]');
+    const lateCount=card().querySelector(".xmapbtn").textContent.match(/\d+/)[0];
     card().querySelector(".xmapbtn").click();
+    equal(card().querySelector(".xmlate").textContent.match(/\d+/)[0],lateCount);
     const scroll=()=>card().querySelector(".xm-scroll");
     equal(!!scroll(),true);
     const cells=[...scroll().querySelectorAll(".xmc")];
     equal(cells.length>50,true);
     equal(cells[0].textContent,"1");
+    equal(cells[0].offsetHeight>=44&&cells[0].offsetWidth>=44,true);
+    equal(cells[0].getAttribute("aria-label").startsWith("Сообщение 1 "),true);
+    equal(card().querySelector(".xmsum b").textContent,"Сообщения");
     equal(cells.some(cell=>cell.classList.contains("late")),true);
     equal(cells.some(cell=>!cell.classList.contains("late")&&!cell.classList.contains("now")),true);
     equal(card().querySelector(".xmgrid.short"),null);
     equal([...card().querySelectorAll(".xmall")].some(btn=>btn.textContent.startsWith("Показать все")),false);
     cells[0].click();
     equal(!!card().querySelector(".xmdet"),true);
+    equal(card().querySelector(".xmc").getAttribute("aria-expanded"),"true");
+    const defer=card().querySelector(".xmjump");defer.click();defer.click();
+    equal(!!card().querySelector(".xmc.held"),true);
+    card().querySelector(".xmall").click();
+    equal(card().querySelector(".xmc.held"),null);
     card().querySelector(".xmapbtn").click();
   });
 

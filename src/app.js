@@ -216,10 +216,14 @@ function readingPosition(S,st,primary,passage){
   const cut=primary?todayP():xCut(S.id,S),read=new Set(st.read),skip=new Set(st.skip||[]);
   const current=primary?cut:dayNo(today())-dayNo(S.start);
   const dueToday=!primary||!isOffDay(today());
+  // Меню объединяет задания одной главы или сообщения, счётчик на карточке — тоже.
+  const lateUnits=S.ms?new Set():null;
   let late=0,ahead=0;
   for(let p=0;p<Math.min(cut,S.plan.length);p++){
-    if(!read.has(p)&&!skip.has(p)&&passage(p).book)late++;
+    if(read.has(p)||skip.has(p)||!passage(p).book)continue;
+    if(lateUnits)lateUnits.add(S.plan[p][6]||p);else late++;
   }
+  if(lateUnits)late=lateUnits.size;
   for(const p of read)if(p>=current+Number(dueToday)&&p<S.plan.length&&!skip.has(p)&&passage(p).book)ahead++;
   const covered=dueToday&&read.has(current)&&current>=0&&current<S.plan.length;
   return {late,ahead,covered:covered?current:null};
@@ -302,7 +306,7 @@ function renderReadingSchedule(grid,S,primary){
     }
     mountReadingActions(page,view,btn,previous===null?"":refStr(passage(previous)),()=>primary?undoMark(k,view.last):xUndo(id,k));
     if(S.ms&&!primary&&!done&&np<xCut(id,S)){
-      const n=xLateUnits(id,k);
+      const n=position.late;
       if(n>1){
         const jump=el("button","linkbtn xjump","Пропустить "+n+" и читать по расписанию");
         jump.type="button";confirmTap(jump,"Нажмите ещё раз",()=>xJump(id,k));page.append(jump);
@@ -2860,7 +2864,6 @@ function xNext(id,k){const S=xS(id),st=xSt(id)[k],r=new Set(st.read),sk=new Set(
 // 13.11: книги служения «В неделю» — отставание считается только за прошедшие недели (с понедельника), а не по дням внутри недели
 function xCut(id,S){const ti=dayNo(today())-dayNo(S.start),d=xDef(id)||{};if(!S.ms||(d.by&&d.by!=="week"))return ti;const t=parse(today()),mon=dayNo(today())-((t.getDay()+6)%7);return Math.min(ti,mon-dayNo(S.start))}
 function xLateParts(id,k){const S=xS(id),st=xSt(id)[k],r=new Set(st.read),sk=new Set(st.skip||[]),ti=xCut(id,S),out=[];for(let p=0;p<Math.min(ti,S.plan.length);p++){let x;try{x=part2(S,k,p)}catch(e){continue}if(x.book&&!r.has(p)&&!sk.has(p))out.push(p)}return out}
-function xLateUnits(id,k){const S=xS(id),ps=xLateParts(id,k);return S.ms?new Set(ps.map(p=>S.plan[p][6]||p)).size:ps.length}
 function xJump(id,k){const st=xSt(id)[k];st.skip=[...new Set([...(st.skip||[]),...xLateParts(id,k)])];save();render();try{toast("Пропущенное отложено — читайте по расписанию")}catch(e){}}
 function xUnjump(id,k){const st=xSt(id)[k];st.skip=[];save();render()}
 function xToday(id,k){return xSt(id)[k].log.filter(x=>x.d===today())}
@@ -2912,14 +2915,22 @@ function ministryCard(S,k,p,item,date,pages,st,primary){
   const range=el("span","name passage-book",item.ref.replace(/\s*\(целиком\)/,""));
   if(!st.read.includes(p))range.append(passageArrow());
   link.append(range);
-  const picker=el("button","page-picker",section);
+  const picker=el("button","page-picker");
+  picker.append(el("span",null,section));
+  if(section.startsWith("Сообщение ")){
+    picker.dataset.short=section.replace(/^Сообщение/,"Сообщ.");
+    picker.classList.toggle("long-section",/\d{3}|–/.test(section));
+  }
   picker.type="button";picker.dataset.part=String(p);
   picker.setAttribute("aria-haspopup","dialog");
-  picker.setAttribute("aria-label",section+". Отметить страницы, прочитано "+marked.length+" из "+pages.length);
+  const fullyRead=marked.length===pages.length;
+  const progress=fullyRead?"Прочитано":marked.length?marked.length+" из "+pages.length:"";
+  picker.setAttribute("aria-label",section+". Отметить страницы"+(progress?". "+progress:""));
   picker.append(el("i"));
-  if(marked.length)picker.append(el("b","page-count",marked.length+" из "+pages.length));
   picker.addEventListener("click",()=>openPagePicker(S,k,p,section,item,pages,primary));
-  card.append(link,picker,el("span","passage-date",date));
+  const footer=el("span","passage-date",date);
+  if(marked.length&&!fullyRead)footer.append(el("b","page-count",progress));
+  card.append(link,picker,footer);
   return card;
 }
 function openPagePicker(S,k,p,section,item,pages,primary){
@@ -2932,7 +2943,10 @@ function openPagePicker(S,k,p,section,item,pages,primary){
   close.onclick=()=>dialog.close();
   const heading=el("div","page-heading"),count=el("b","page-count");
   count.setAttribute("aria-live","polite");
-  const updateCount=()=>{count.textContent=selected.size+" из "+pages.length};
+  const updateCount=()=>{
+    count.textContent=selected.size===pages.length?"Прочитано":selected.size?selected.size+" из "+pages.length:"";
+    if(selected.size===pages.length)count.prepend(readingCheck()," ");
+  };
   heading.append("Страницы",count);updateCount();
   const grid=el("div","page-grid");
   for(const n of pages){
@@ -3017,7 +3031,7 @@ function xmapBtn(id,text,label){
   const open=xmapOpen.has(id),b=el("button","xmapbtn"+(open?" on":""));
   b.type="button";b.setAttribute("aria-expanded",String(open));
   b.setAttribute("aria-label",text+" — "+label+(open?"":". Открыть расписание"));
-  b.append(el("span",null,text),el("i"));
+  b.append(el("span",null,open?"К чтению":text),el("i"));
   // Touch handlers can dispatch a synthetic click with detail=0, just like Enter.
   let pointer=false;
   b.addEventListener("pointerdown",()=>{pointer=true});
@@ -3034,53 +3048,76 @@ function xmapBtn(id,text,label){
   });
   return b;
 }
-// карта дополнительного расписания: сообщения (книги служения) или дни (своя Библия)
+// Книги служения: в сетке одно сообщение или глава объединяет несколько дней чтения.
 function xmapEl(id,onlyKey){
   const S=xS(id),st=xSt(id);if(!S)return null;const ti=dayNo(today())-dayNo(S.start);
   const box=el("div","xmap");
   S.keys.filter(k=>!onlyKey||k===onlyKey).forEach(k=>{
     const r=new Set(st[k].read),skp=new Set(st[k].skip||[]),PG=st[k].pg||{},U=[],byKey=new Map();
     S.plan.forEach((d,p)=>{let x;try{x=part2(S,k,p)}catch(e){return}if(!x.book)return;
-      const key=S.ms?"m"+(d[6]||p):"d"+p;let u=byKey.get(key);
-      if(!u){u={key,n:S.ms?(d[6]||U.length+1):U.length+1,title:S.ms?(x.title||""):"",parts:[]};byKey.set(key,u);U.push(u)}
+      const key="m"+(d[6]||p);let u=byKey.get(key);
+      if(!u){u={key,n:d[6]||U.length+1,title:x.title||"",parts:[]};byKey.set(key,u);U.push(u)}
       u.parts.push({p,x,done:r.has(p)})});
     if(!U.length)return;
     const nowP=Math.min(Math.max(0,ti),S.plan.length-1);
     const nowUnit=U.find(u=>u.parts.some(q=>q.p===nowP))||U.find(u=>u.parts[0].p>nowP)||U[U.length-1];
-    const lc=xCut(id,S);let done=0,late=0,held=0;U.forEach(u=>{u.all=u.parts.every(q=>q.done);u.some=u.parts.some(q=>q.done||(PG[q.p]||[]).length);u.held=u.parts.some(q=>!q.done&&skp.has(q.p));u.late=u.parts.some(q=>!q.done&&q.p<lc&&!skp.has(q.p));if(u.held)held++;u.now=u===nowUnit;if(u.all)done++;if(u.late)late++});
-    const unit=n=>S.ms?plural(n,"глава","главы","глав"):plural(n,"день","дня","дней");
+    const lc=xCut(id,S),lifeStudy=msBook(S.def.ms)?.k==="ls";
+    const unit=lifeStudy?"Сообщение":"Глава",units=lifeStudy?"Сообщения":"Главы";
+    const unitCount=n=>n+" "+(lifeStudy?plural(n,"сообщение","сообщения","сообщений"):plural(n,"глава","главы","глав"));
+    for(const u of U){
+      u.all=u.parts.every(q=>q.done);
+      u.some=u.parts.some(q=>q.done||(PG[q.p]||[]).length);
+      u.held=u.parts.some(q=>!q.done&&skp.has(q.p));
+      u.late=u.parts.some(q=>!q.done&&q.p<lc&&!skp.has(q.p));
+      u.now=u===nowUnit;
+    }
+    const late=U.filter(u=>u.late).length,held=U.filter(u=>u.held).length;
     const sum=el("div","xmsum");
-    if(late)sum.append(el("span","xmlate","отстаёте на "+late+" "+(S.ms?plural(late,"главу","главы","глав"):unit(late))));else if(ti>=0)sum.append(el("span","xmok","по плану ✓"));
-    if(held&&!late)sum.append(el("span","xmheld","отложено: "+held+" "+(S.ms?plural(held,"глава","главы","глав"):unit(held))));
-    if(S.keys.length>1)box.append(el("div","xmk",S.labels[k]));
+    sum.append(el("b",null,units));
+    if(late)sum.append(el("span","xmlate","Догнать · "+unitCount(late)));
+    else if(held)sum.append(el("span","xmheld","Отложено · "+unitCount(held)));
+    else if(ti>=0)sum.append(el("span","xmok","По плану"));
     box.append(sum);
-    if(late){const jb=el("button","xmjump","Пропустить "+late+" "+(S.ms?plural(late,"главу","главы","глав"):unit(late))+" и читать по расписанию");jb.type="button";
-      confirmTap(jb,"Нажмите ещё раз — пропущенное будет отложено",()=>xJump(id,k));box.append(jb);
-      box.append(el("div","xmhint","Пропущенные главы не потеряются — их можно дочитать в любое время."))}
-    else if(held){const ub=el("button","linkbtn xmall","Вернуть отложенное в очередь");ub.type="button";ub.addEventListener("click",e=>{e.stopPropagation();xUnjump(id,k)});box.append(ub)}
+    if(late){
+      const jb=el("button","xmjump","Отложить и читать по плану");jb.type="button";
+      confirmTap(jb,"Нажмите ещё раз, чтобы отложить",()=>xJump(id,k));
+      box.append(jb,el("div","xmhint","К пропущенному можно вернуться позже."));
+    }else if(held){
+      const ub=el("button","xmjump xmall","Вернуть отложенное в очередь");ub.type="button";
+      ub.addEventListener("click",()=>xUnjump(id,k));box.append(ub);
+    }
     const grid=el("div","xmgrid");const sk=id+"|"+k;
     U.forEach(u=>{const c=el("button","xmc"+(u.all?" done":u.some?" part":u.late?" late":u.held?" held":"")+(u.now?" now":"")+(xmapSel[sk]===u.key?" sel":""),String(u.n));c.type="button";
-      c.title=(S.ms?"Глава ":"День ")+u.n+(u.title?" «"+u.title+"»":"")+(u.all?" — прочитано":u.some?" — частично":" — не прочитано");
-      if(u.now)c.dataset.mapFocus="1";
+      c.title=unit+" "+u.n+(u.title?" «"+u.title+"»":"")+(u.all?" — прочитано":u.some?" — частично":" — не прочитано");
+      c.setAttribute("aria-label",c.title+(u.late?". Пропущено":u.held?". Отложено":""));
+      c.setAttribute("aria-expanded",String(xmapSel[sk]===u.key));
+      if(u.now){c.dataset.mapFocus="1";c.setAttribute("aria-current","date")}
       c.addEventListener("click",e=>{e.stopPropagation();xmapSel[sk]=xmapSel[sk]===u.key?null:u.key;render()});grid.append(c)});
-    const scroll=el("div","xm-scroll");prepareReadingMapScroll(scroll,readingMapKey(id,k),"Всё расписание по главам");scroll.append(grid);box.append(scroll);
+    const scroll=el("div","xm-scroll");prepareReadingMapScroll(scroll,readingMapKey(id,k),lifeStudy?"Всё расписание по сообщениям":"Всё расписание по главам");scroll.append(grid);box.append(scroll);
     const su=U.find(u=>u.key===xmapSel[sk]);
     if(su){const dt=el("div","xmdet");
       // сколько страниц главы прочитано; страницы из «стр. 18–20»; можно отмечать по одной странице
       const rng=q=>ministryPages(q.x.ref||refStr(q.x));
       let tot=0,rd=0;su.parts.forEach(q=>{const g=rng(q);tot+=g.length;rd+=q.done?g.length:g.filter(n=>(PG[q.p]||[]).includes(n)).length});
-      const pr=el("div","xmpg");
-      if(tot)pr.append(el("span",null,"прочитано "),el("b",null,rd+" из "+tot),el("span",null," "+plural(tot,"страницы","страниц","страниц")));
-      else pr.append(el("span",null,"прочитано "),el("b",null,su.parts.filter(q=>q.done).length+" из "+su.parts.length),el("span",null," "+plural(su.parts.length,"части","частей","частей")));
-      void pr;
       const nx=su.parts.find(q=>!q.done);
-      // все страницы сообщения: зелёные — прочитаны; нажатие отмечает страницу (любую, не по порядку)
-      if(nx){const g=rng(nx),a=el("a","xmread","Читать "+(g.length?"стр. "+g[0]+(g.length>1?"–"+g[g.length-1]:""):refStr(nx.x)));a.href=chapterUrl(nx.x);a.target="_blank";a.rel="noopener";dt.append(a)}
-      dt.append(el("div","xmhint",tot?plural(tot,"страница","страницы","страниц").replace(/^/,tot+" ")+" · прочитано "+rd+" — нажмите на страницу, чтобы отметить или снять":"Части сообщения:"));
+      const heading=el("div","xmsum");
+      heading.append(el("b",null,unit+" "+su.n));
+      if(!nx){const done=el("span","xmok","Прочитано");done.prepend(readingCheck()," ");heading.append(done)}
+      else if(rd&&rd<tot)heading.append(el("span","page-count",rd+" из "+tot));
+      dt.append(heading);
+      if(su.title)dt.append(el("div","xmtitle",su.title));
+      if(nx){
+        const pages=rng(nx),first=pages.find(n=>!(PG[nx.p]||[]).includes(n))??pages[0];
+        const a=el("a","xmread",first?"Читать со стр. "+first:"Читать "+refStr(nx.x));
+        a.href=chapterUrl(nx.x);if(first)a.href=a.href.replace(/part=\d+/,"part="+first);
+        a.target="_blank";a.rel="noopener";a.append(passageArrow());dt.append(a);
+      }
       const pw=el("div","xmpages");
       su.parts.forEach(q=>{const g=rng(q),have=PG[q.p]||[];
         const pages=g.length?g:[null];
         pages.forEach(n=>{const on=q.done||(n!=null&&have.includes(n)),c=el("button","xmpgc"+(on?" on":""),n!=null?String(n):(q.x.ref||"ч."));c.type="button";
+          c.setAttribute("aria-pressed",String(on));
+          if(n!=null)c.setAttribute("aria-label","Страница "+n);
           c.addEventListener("click",e=>{e.stopPropagation();
             // снять отметку со страницы прочитанной части: часть снова «не прочитана», остальные её страницы остаются отмеченными
             if(q.done){const s2=xSt(id)[k];s2.read=s2.read.filter(v=>v!==q.p);s2.log=s2.log.filter(x=>!(x.p===q.p&&x.d===today()));
@@ -3089,13 +3126,16 @@ function xmapEl(id,onlyKey){
             const s2=xSt(id)[k];s2.pg=s2.pg||{};let cur=s2.pg[q.p]||[];cur=cur.includes(n)?cur.filter(v=>v!==n):[...cur,n];
             if(g.every(v=>cur.includes(v))){delete s2.pg[q.p];xMark(id,k,q.p)}else{if(cur.length)s2.pg[q.p]=cur;else delete s2.pg[q.p];save();render()}});pw.append(c)})});
       dt.append(pw);
-      if(!nx)dt.append(el("div","xmok","Глава "+su.n+" прочитана ✓"));
-      if(nx&&su.held)dt.append(el("div","xmhint","Отложена — прочитайте, когда будет время."));
+      if(nx&&su.held)dt.append(el("div","xmhint","Можно дочитать в любое время."));
       box.append(dt)}
-    else box.append(el("div","xmhint","Нажмите на главу — откроются её страницы."));
+    else box.append(el("div","xmhint","Выберите "+(lifeStudy?"сообщение":"главу")+", чтобы отметить страницы."));
+    const legend=el("div","xmleg");
+    for(const [cls,label] of [["done","Прочитано"],["part","Частично"],["late","Пропущено"],["held","Отложено"],["now","Сегодня"]]){
+      if(!grid.querySelector("."+cls))continue;
+      const item=el("span",null,label);item.prepend(el("i",cls));legend.append(item);
+    }
+    box.append(legend);
   });
-  box.append(el("div","xmleg","<i class='d'></i>прочитано <i class='p'></i>частично <i class='l'></i>пропущено <i class='h'></i>отложено <i class='n'></i>сегодня"));
-  box.lastChild.innerHTML=box.lastChild.textContent.replace(/<i class='(\w)'><\/i>/g,(m,c)=>'<i class="'+c+'"></i>');
   return box;
 }
 function churchMapEl(keys,id){
@@ -3109,7 +3149,7 @@ function churchMapEl(keys,id){
   const list=el("div","cmlist");
   prepareReadingMapScroll(list,key,"Всё расписание по дням");
   if(paired){
-    const titles=el("div","cmrow cmhead");titles.append(el("span"));
+    const titles=el("div","cmrow cmhead");titles.append(el("span",null,"Дата"));
     for(const k of keys)titles.append(el("b",null,primary?T[k].label:S.labels[k]));
     list.append(titles);
   }
