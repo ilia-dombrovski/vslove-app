@@ -1611,14 +1611,22 @@ function gemArt(type){
   art.setAttribute("aria-hidden","true");
   return art;
 }
-function gemIntro(title,description){
-  const intro=el("div","gem-intro");
-  intro.append(el("h3",null,title),el("p",null,description));
-  return intro;
+function gemBalances(){
+  const balances=el("div","gem-balances");
+  balances.setAttribute("role","group");
+  balances.setAttribute("aria-label","Мои камни");
+  for(const type of ["diamond","ruby"]){
+    const item=el("div","gem-balance"),count=el("strong","gem-balance-count"),label=el("span","gem-balance-label");
+    count.id="gemTotal-"+type;
+    label.id="gemLabel-"+type;
+    item.append(gemArt(type),count,label);
+    balances.append(item);
+  }
+  return balances;
 }
 function gemTabs(selected){
   const tabs=el("div","gem-tabs");
-  tabs.setAttribute("role","tablist");tabs.setAttribute("aria-label","Драгоценные камни");
+  tabs.setAttribute("role","tablist");tabs.setAttribute("aria-label","Задания");
   function select(type){
     for(const tab of tabs.children){
       const on=tab.id==="gemTab-"+type;
@@ -1629,15 +1637,12 @@ function gemTabs(selected){
     }
     tabs.closest(".gem-menu-sheet").scrollTop=0;
   }
-  for(const [type,label] of [["diamond","Алмазы"],["ruby","Рубины"]]){
-    const tab=gemButton("",()=>select(type),"gem-tab");
+  for(const [type,label] of [["diamond","Тест по Библии"],["ruby","Огранка рубина"]]){
+    const tab=gemButton(label,()=>select(type),"gem-tab");
     tab.id="gemTab-"+type;tab.setAttribute("role","tab");
     tab.setAttribute("aria-controls","gemPanel-"+type);
     tab.setAttribute("aria-selected",String(selected===type));
     tab.tabIndex=selected===type?0:-1;
-    const total=el("span","gem-section-total");
-    total.id="gemTotal-"+type;
-    tab.append(gemArt(type),document.createTextNode(label),total);
     tab.addEventListener("keydown",e=>{
       if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;
       e.preventDefault();
@@ -1662,7 +1667,10 @@ function renderGems(){
   $("gemChip")?.setAttribute("aria-label","Драгоценные камни. Алмазы: "+g.n+". Рубины: "+rubies+". Открыть меню");
   renderLibraryVerses();
   if(!box)return;
-  $("gemTotal-diamond").textContent=g.n;$("gemTotal-ruby").textContent=rubies;
+  $("gemTotal-diamond").textContent=g.n;
+  $("gemLabel-diamond").textContent=plural(g.n,"алмаз","алмаза","алмазов");
+  $("gemTotal-ruby").textContent=rubies;
+  $("gemLabel-ruby").textContent=plural(rubies,"рубин","рубина","рубинов");
   const read=gemReadCoverage(),helpOpen=!!box.querySelector(".gem-help[open]");
   box.replaceChildren(diamondPanel(read,helpOpen),rubyPanel(read,rubies));
 }
@@ -1673,8 +1681,7 @@ function diamondPanel(read,helpOpen){
   const panel=gemPanel("diamond"),g=state.gems,run=g.active,pending=gemPending();
   const ch=chaptersDone(read),groups=gemComposition(gemPool(read)),ready=gemReady(groups);
   const finished=run&&(gemFailed(run)||run.res.length===run.qs.length);
-  const intro=gemIntro("Тест по Библии","10 вопросов по прочитанным главам");
-  panel.append(intro);
+  panel.append(el("p","gem-intro","10 вопросов по прочитанным главам"));
   const started=run&&run.res.length>0;
   const action=gemButton(finished?"Посмотреть результат":started?"Продолжить тест":"Начать тест",startGemTest,"gem-start-test");
   action.disabled=!run&&(ch<GEM_UNLOCK||!ready);
@@ -1730,7 +1737,7 @@ function diamondPanel(read,helpOpen){
 }
 function rubyPanel(read,rubies){
   const panel=gemPanel("ruby"),verses=knowledgeAvailableVerses(read);
-  panel.append(gemIntro("Огранка рубина","Выучи стих за три шага и получи рубин"));
+  panel.append(el("p","gem-intro","Выучи стих за три шага и получи рубин"));
   const levels=el("ol","knowledge-stage-menu");
   const stages=[
     ["Кристалл","Соедини стих и ссылку"],
@@ -1772,7 +1779,7 @@ function openGemMenu(opener){
   title.id="gemMenuTitle";
   const box=el("div","gemsbody");box.id="gemsBody";
   title.tabIndex=-1;
-  const close=gemButton("×",()=>{closeGem();focusGemOpener()},"fclose");close.setAttribute("aria-label","Закрыть");head.append(title,close);sheet.append(head,gemTabs(selected),box);modal.append(sheet);
+  const close=gemButton("×",()=>{closeGem();focusGemOpener()},"fclose");close.setAttribute("aria-label","Закрыть");head.append(title,close);sheet.append(head,gemBalances(),gemTabs(selected),box);modal.append(sheet);
   modal.addEventListener("click",e=>{if(e.target===modal){closeGem();focusGemOpener()}});
   document.body.append(modal);document.addEventListener("keydown",gemEsc);
   renderGems();title.focus({preventScroll:true});

@@ -776,8 +776,14 @@
       equal(element(".gem-menu-sheet").getAttribute("role"),"dialog");
       equal(element("#gemMenuTitle").textContent,"Драгоценные камни");
       equal(element(".gem-menu-modal .fclose").getAttribute("aria-label"),"Закрыть");
-      equal(element("#gemTotal-diamond").textContent,"18");
-      equal(element("#gemTotal-ruby").textContent,"0");
+      const balances=element(".gem-balances");
+      equal(balances.nextElementSibling===element(".gem-tabs"),true);
+      equal(balances.querySelectorAll(".gem-balance .gem-art").length,2);
+      equal(element(".gem-balances #gemTotal-diamond").textContent,"18");
+      equal(element(".gem-balances #gemLabel-diamond").textContent,"алмазов");
+      equal(element(".gem-balances #gemTotal-ruby").textContent,"0");
+      equal(element(".gem-balances #gemLabel-ruby").textContent,"рубинов");
+      for(const art of balances.querySelectorAll(".gem-art"))equal(art.getBoundingClientRect().height>=48,true);
       if(matchMedia("(prefers-reduced-motion:no-preference)").matches){
         equal(getComputedStyle(chip.querySelector(".home-ruby")).animationName,"ruby-turn");
       }
@@ -794,6 +800,7 @@
       equal(element("#gemsBody .gem-prizes tbody").children.length,4);
       app.setState({...app.getState(),gems:{...app.getState().gems,n:19}});
       equal(element("#gemChipText").textContent,"19");
+      equal(element("#gemTotal-diamond").textContent,"19");
     }finally{document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));}
     equal(document.querySelector(".gem-menu-modal"),null);
     window.ogSetPage("awards");
@@ -820,7 +827,7 @@
       equal(Math.abs((r.left+r.right)-(m.left+m.right))<=2,true);
       equal(r.width<=520,true);
       equal(getComputedStyle(modal).display,"grid");
-      equal(getComputedStyle(element(".gem-intro h3")).color,"rgb(16, 41, 77)");
+      equal(getComputedStyle(element(".gem-balance-count")).color,"rgb(16, 41, 77)");
       equal(getComputedStyle(element(".knowledge-stage-copy b")).color,"rgb(16, 41, 77)");
       const stages=[...modal.querySelectorAll(".knowledge-stage-tile")];
       equal(stages.map(b=>b.getAttribute("aria-label").split(".")[0]),["Этап 1","Этап 2","Этап 3"]);
@@ -1050,6 +1057,8 @@
     element("#gemChip").click();
     try{
       element("#gemTab-ruby").click();
+      equal(element("#gemTotal-ruby").textContent,"1");
+      equal(element("#gemLabel-ruby").textContent,"рубин");
       equal(element(".knowledge-stage-tile").disabled,false);
       element(".knowledge-stage-tile").click();
       const round=app.getState().verseKnowledge.progress.verses;
@@ -1063,7 +1072,12 @@
     element("#gemNav").click();
     try{
       const diamond=element("#gemTab-diamond"),ruby=element("#gemTab-ruby");
+      equal(diamond.textContent,"Тест по Библии");
+      equal(ruby.textContent,"Огранка рубина");
+      const summary=element(".gem-balances");
       const checkTab=(tab,other)=>{
+        equal(element(".gem-balances")===summary,true);
+        equal(summary.getBoundingClientRect().bottom<=tab.getBoundingClientRect().top,true);
         equal(tab.getAttribute("aria-selected"),"true");
         equal(tab.tabIndex,0);
         equal(other.tabIndex,-1);
