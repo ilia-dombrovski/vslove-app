@@ -4692,7 +4692,7 @@ function ntPart(h){return h<5?"ночью":h<12?"утром":h<17?"днём":"в
 function ntText(c){const hs=ntHours(c);if(!hs.length)return "выключены";return hs.map(h=>h+":00").join(", ")}
 function openNotify(opts){
   try{ntSeen()}catch(e){}
-  opts=opts||{};let c=ntLoad(),adding=false,testBusy=false,testMessage="";
+  opts=opts||{};let c=ntLoad(),adding=false,testBusy=false;
   const modal=el("div","fmodal ntmodal"),sh=el("div","fsheet ntsheet");sh.setAttribute("role","dialog");sh.setAttribute("aria-modal","true");sh.setAttribute("aria-label","Уведомления");
   const close=()=>{modal.remove();document.removeEventListener("keydown",esc)};const esc=e=>{if(e.key==="Escape")close()};document.addEventListener("keydown",esc);
   modal.addEventListener("click",e=>{if(e.target===modal)close()});
@@ -4728,7 +4728,18 @@ function openNotify(opts){
     const fr=el("div","ntrow");const ft=el("div","nttx");ft.append(el("b",null,"От друзей"),el("small",null,"Когда друг воодушевил вас или позвал читать вместе"));
     fr.append(ft,sw(c.friends,v=>{c.friends=v;save()},"Уведомления от друзей"));sh.append(fr);
     // проверка
-    if(opts.test){const tb=el("button","btn ntbtn",testBusy?"Проверяю…":"Прислать пробное уведомление");tb.type="button";tb.disabled=testBusy;tb.addEventListener("click",async()=>{if(testBusy)return;testBusy=true;testMessage="";draw();try{testMessage=await opts.test(c)||""}catch(e){testMessage="Не удалось завершить проверку. Попробуйте снова."}finally{testBusy=false;if(modal.isConnected)draw()}});sh.append(tb);if(testMessage){const status=el("p","hint",testMessage);status.setAttribute("role","status");sh.append(status)}}
+    if(opts.test){
+      const tb=el("button","btn ntbtn","Прислать пробное уведомление");tb.type="button";
+      if(testBusy)tb.setAttribute("aria-busy","true");
+      tb.addEventListener("click",async()=>{
+        if(testBusy)return;
+        testBusy=true;tb.setAttribute("aria-busy","true");
+        try{const message=await opts.test(c);if(message&&modal.isConnected)toast(message)}
+        catch(e){if(modal.isConnected)toast("Не удалось завершить проверку. Попробуйте снова.")}
+        finally{testBusy=false;sh.querySelector(".ntbtn")?.removeAttribute("aria-busy")}
+      });
+      sh.append(tb);
+    }
     sh.append(el("p","hint ntfoot","Время — по часам вашего телефона. Если пламя уже горит, напоминание не придёт."));
   }
   draw();modal.append(sh);document.body.append(modal);

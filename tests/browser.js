@@ -62,6 +62,28 @@
     }finally{modal.remove();element("#toast").hidden=true;}
   });
 
+  await run("Пробное уведомление не перестраивает окно настроек",async()=>{
+    let calls=0, finish;
+    app.openNotify({status:()=>"granted",test:()=>{calls++;return new Promise(resolve=>{finish=resolve})}});
+    const sheet=element(".ntmodal .ntsheet"),button=element(".ntmodal .ntbtn");
+    const nodes=[...sheet.children],height=sheet.offsetHeight,label=button.textContent;
+    const stable=()=>{
+      equal(sheet.children.length,nodes.length);
+      equal(nodes.every((node,i)=>node===sheet.children[i]),true);
+      equal(button===element(".ntmodal .ntbtn"),true);
+      equal(button.textContent,label);equal(sheet.offsetHeight,height);
+    };
+    try{
+      button.click();button.click();equal(calls,1);
+      equal(button.getAttribute("aria-busy"),"true");stable();
+      finish("");await Promise.resolve();stable();
+      equal(button.hasAttribute("aria-busy"),false);
+      button.click();equal(calls,2);finish("Проверочная ошибка");await Promise.resolve();stable();
+      equal(element("#toast").textContent.includes("Проверочная ошибка"),true);
+      equal(button.hasAttribute("aria-busy"),false);
+    }finally{sheet.querySelector(".fclose").click();element("#toast").hidden=true;}
+  });
+
   function chooseMain(name) {
     const row=[...document.querySelectorAll("#schedList .slrow")].find(b=>b.querySelector(".slcompact-title")?.textContent===name);
     if(!row)throw new Error("Расписание не найдено: "+name);

@@ -2047,7 +2047,7 @@ async function main() {
             icon: "icon-192.png",
             tag: "ogonek-test"
           }), 5000);
-          return "Пробное уведомление показано на этом устройстве.";
+          return "";
         } catch (e) {
           console.warn(e);
           return "Не получилось показать уведомление. Попробуйте ещё раз.";

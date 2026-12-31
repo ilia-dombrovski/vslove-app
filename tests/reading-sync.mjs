@@ -175,7 +175,7 @@ console.log("PASS atomic 3-way reading sync and recovery of locally newer passag
     {serviceWorker:{ready:Promise.resolve(registration)}},
     promise=>promise,()=>{}, {warn:e=>warnings.push(e)}
   );
-  assert.match(await settings.test(),/показано/);
+  assert.equal(await settings.test(),"");
   assert.deepEqual(delivered,[["В Слове",{
     body:"Так будет выглядеть напоминание: пламя сегодня ещё не горит 🙏",
     icon:"icon-192.png",tag:"ogonek-test"
