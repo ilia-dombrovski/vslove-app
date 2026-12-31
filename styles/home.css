@@ -107,7 +107,9 @@ body[data-page="home"] #app .home-plan.reading-schedule-grid{
 #app .home-plan .reading-testament-head,.home-plan .passage-heading{
   display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0
 }
-#app .home-plan .reading-testament-head{padding:0;margin:0}
+#app .home-plan .reading-testament-head{
+  padding:0;margin:0;--schedule-heading-size:clamp(1rem,5.2vw,1.22rem)
+}
 #app .home-plan .reading-schedule-title{margin:0;gap:8px;color:var(--ink)}
 #app .home-plan .reading-schedule-icon{color:var(--bronze)}
 #app .home-plan .reading-testament-card{
@@ -123,10 +125,8 @@ body[data-page="home"] #app .home-plan.reading-schedule-grid{
   content:"";position:absolute;inset:7px 0;z-index:-1;background:var(--status-bg,var(--sky));border-radius:9px
 }
 #app .home-plan .xmapbtn i{transform:rotate(-45deg);margin:0 2px 0 3px}
-#app .home-plan .xmapbtn.on{flex-direction:row-reverse;gap:6px}
+#app .home-plan .xmapbtn.on{flex-direction:row-reverse;gap:6px;margin-inline-start:auto}
 #app .home-plan .xmapbtn.on i{transform:rotate(135deg)}
-#app .home-plan:has(.xmapbtn.on) .reading-testament-head{flex-wrap:wrap}
-#app .home-plan:has(.xmapbtn.on) .reading-schedule-title{flex-basis:10rem}
 #app .home-plan .xmapbtn:focus:not(:focus-visible){outline:none}
 #app .home-plan .xmapbtn:focus-visible{outline:2px dashed var(--bronze);outline-offset:1px}
 #app .home-plan .xmapbtn.today{--status-bg:light-dark(#b2d8f6,var(--blue))}
@@ -160,7 +160,7 @@ body[data-page="home"] #app .home-plan.reading-schedule-grid{
 .passage-arrow{width:1.2rem;height:1.2rem;flex:none;color:var(--link)}
 .passage-range{display:block;color:var(--link);margin-top:3px;font-size:clamp(1rem,4.6vw,1.18rem);letter-spacing:-.01em}
 .home-plan .passage-date{margin-top:auto;padding-top:5px;font:500 .875rem/1.25 var(--body);color:var(--muted)}
-#app .passage-tile .ministry-link .name{display:flex;font-size:clamp(1rem,4.7vw,1.22rem);color:var(--link)}
+#app .passage-tile .ministry-link .name{display:flex;font-size:clamp(.92rem,11.8cqi,1.04rem);font-weight:600;color:var(--link)}
 #app .passage-tile .reading-segment-link+.reading-segment-link{margin-top:6px}
 #app .home-plan .scroll-page .scroll-mark-actions{grid-row:2;grid-column:1;width:100%}
 #app .home-plan .reading-book-page .scroll-mark-actions.paired-actions{
@@ -301,8 +301,6 @@ body[data-reader-mode="classic"] #app .home-plan .reading-schedule-icon{display:
 }
 
 .home-plan .scroll-map{min-width:0}
-.home-plan .paired-track-map{padding-inline:0}
-.home-plan .paired-track-map .cmrow{grid-template-columns:34px repeat(2,minmax(0,1fr));padding-inline:0;gap:4px}
 @media(max-width:370px){
   body:not([data-page="home"]) #app .top:has(#loginTop:not(.user)){gap:3px}
   body:not([data-page="home"]) #app .top #loginTop:not(.user){padding-inline:7px;overflow-wrap:anywhere}
@@ -335,18 +333,29 @@ body[data-reader-mode="classic"] #app .home-plan .reading-schedule-icon{display:
 #app .home-plan .xjump{grid-column:1/-1}
 #app .passage-tile .ministry-entry{
   display:flex;flex-direction:column;align-items:flex-start;min-width:0;width:100%;
-  padding:10px clamp(9px,3vw,16px);text-align:left;overflow-wrap:anywhere
+  padding:4px clamp(9px,3vw,16px) 10px;text-align:left;overflow-wrap:anywhere;container-type:inline-size
 }
-.ministry-link{display:flex;flex-direction:column;gap:4px;justify-content:center;min-height:44px;width:100%;text-decoration:none}
+.ministry-link{display:flex;align-items:center;min-height:44px;width:100%;text-decoration:none}
 #app .passage-tile .page-picker{
-  display:flex;align-items:center;flex-wrap:wrap;gap:3px 6px;min-height:44px;
-  max-width:100%;padding:5px 0;text-align:left;background:none;border:0;box-shadow:none;
-  color:var(--link);font:600 .94rem/1.2 var(--body)
+  display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px;
+  width:100%;padding:4px 0;text-align:left;background:none;border:0;box-shadow:none;
+  color:var(--ink);font:700 clamp(1rem,13.7cqi,1.4rem)/1.14 var(--body);letter-spacing:-.025em
 }
-.page-picker i{width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);margin-right:3px}
+/* Полное название остаётся в диалоге и доступном имени кнопки. */
+@container (max-width:10rem){
+  .page-picker.long-section>span{display:none}
+  .page-picker.long-section::before{content:attr(data-short)}
+}
+@container (max-width:7.25rem){
+  .page-picker[data-short]>span{display:none}
+  .page-picker[data-short]::before{content:attr(data-short)}
+}
+#app .passage-tile.is-read .page-picker{color:light-dark(#465c76,#bacfe8)}
+#app .passage-tile .ministry-link .passage-arrow{width:18px;height:18px}
+#app .ministry-entry :is(a,button):focus-visible{outline-offset:0;border-radius:4px}
+.page-picker i{flex:none;color:var(--link);width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);margin-right:5px}
 .page-count{color:light-dark(#11623f,#85edbf);white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
-.page-picker .page-count{font-size:.84rem}
-.ministry-entry .passage-date{margin-top:auto}
+.ministry-entry .passage-date{display:flex;justify-content:space-between;align-items:baseline;gap:4px;flex-wrap:wrap;width:100%;margin-top:auto}
 .page-dialog{
   width:min(356px,92vw);max-height:88vh;max-height:88dvh;overscroll-behavior:contain;
   margin:auto;padding:21px;border:1px solid var(--line);border-radius:22px;
