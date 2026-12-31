@@ -118,7 +118,7 @@ body .gmodal.gem-practice-modal .fsheet{
 .knowledge-stage-copy small{color:var(--muted);font-size:.82rem;font-weight:500}
 .knowledge-stage-tile:disabled{cursor:default;background:var(--surface);color:var(--ink)}
 .knowledge-stage-tile .gem-art{width:46px;height:46px;justify-self:center}
-.gem-art-cut-1,.gem-art-cut-2{background:left center/200% 100% no-repeat url("ruby-cuts.svg?v=20261231233338")}
+.gem-art-cut-1,.gem-art-cut-2{background:left center/200% 100% no-repeat url("ruby-cuts.svg?v=20261231233730")}
 .gem-art-cut-2{background-position:right;filter:drop-shadow(0 1px 5px #fa5c294d)}
 .knowledge-stage-tile .gem-art-ruby{filter:drop-shadow(0 0 4px #ffbd5b99) drop-shadow(0 1px 8px #f43e183b)}
 .knowledge-stage-tile :is(.gem-art-cut-2,.gem-art-ruby){position:relative}
