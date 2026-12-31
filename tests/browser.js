@@ -428,6 +428,66 @@
     } finally {document.querySelector(".fmodal .bshelf.lib .fclose").click();}
   });
 
+  await run("Прочитанные Бытие и Матфея остаются подсвеченными после запуска нового расписания", () => {
+    const engine=window.OgonekBibleSchedule,church=engine.buildSched({id:"spb"});
+    const progress=(k,book)=>{
+      const read=church.plan.flatMap((row,p)=>engine.dayParts(row,k).some(([b])=>b===book)?[p]:[]);
+      return {read,log:read.map(p=>({p,d:"2026-09-27"}))};
+    };
+    const ot=progress("ot","Быт."),nt=progress("nt","Мф.");
+    app.setState({...app.fresh(),planChosen:true,ot,nt});
+    const checkShelf=(n=1)=>{
+      app.openBooks();
+      try{
+        for(const book of ["Быт.","Мф."]){
+          const spine=element('.fmodal .bshelf.lib .spine[title="'+engine.BOOK[book].n+'"]');
+          equal(spine.classList.contains("unread"),false);
+          spine.click();
+          equal(element(".fmodal .shelf-popover").textContent.includes("Полных прочтений: "+n),true);
+        }
+        equal(element('.fmodal .bshelf.lib .spine[title="Исход"]').classList.contains("unread"),true);
+      }finally{element(".fmodal .bshelf.lib .fclose").click();}
+    };
+    checkShelf();
+    const id="library-repeat",def={id,name:"Повторение",custom:true,shelfRepeat:true,layout:"balanced-v2",books:["Быт.","Мф."],start:app.today(),by:"chapters",amount:1};
+    window.ogPlanAdd(def);
+    checkShelf();
+    const S=engine.buildSched(def),st=app.getState(),k=S.keys[0];
+    st.plans[id][k]={read:[0],log:[{p:0,d:app.today()}]};
+    app.setState(st);
+    checkShelf();
+    window.ogPlanRemove(id);
+    checkShelf();
+    const read=S.plan.map((_,p)=>p);
+    st.plans[id][k]={read,log:read.map(p=>({p,d:app.today()}))};
+    app.setState(st);
+    checkShelf(2);
+    equal(app.summary().books.filter(b=>["Быт.","Мф."].includes(b.a)).map(b=>b.n),[2,2]);
+  });
+
+  await run("Архив и полное прочтение Завета сохраняют подсветку и историю", () => {
+    const engine=window.OgonekBibleSchedule,books=engine.BOOKS.filter(b=>b.t==="nt").map(b=>b.a);
+    const def={id:"archived-nt",name:"Новый Завет",custom:true,layout:"balanced-v2",books,start:"2026-09-01",by:"chapters",amount:26};
+    const finished={id:def.id,def,name:def.name,start:def.start,end:"2026-09-27",gone:true,cel:true};
+    app.setState({...app.fresh(),planChosen:true,finished:[finished]});
+    const checkShelf=()=>{
+      app.openBooks();
+      try{
+        const spines=[...document.querySelectorAll(".fmodal .bible-shelfrow")][1].querySelectorAll(".spine");
+        equal(spines.length,27);
+        equal([...spines].filter(s=>!s.classList.contains("unread")).length,27);
+        equal([...document.querySelectorAll(".fmodal .shelf-cycle em")].map(e=>e.textContent),["0","1"]);
+        const spine=element('.fmodal .bshelf.lib .spine[title="'+engine.BOOK["Мф."].n+'"]');
+        spine.click();
+        equal(element(".fmodal .shelf-popover").textContent.includes("Полных прочтений: 1"),true);
+      }finally{element(".fmodal .bshelf.lib .fclose").click();}
+    };
+    checkShelf();
+    window.ogPlanAdd({...def,id:"new-nt",start:app.today(),shelfRepeat:true});
+    checkShelf();
+    equal(app.summary().books.filter(b=>books.includes(b.a)).length,27);
+  });
+
   await run("После завершения Бытия профиль публикует книжную полку без вложенных массивов", () => {
     const church=window.OgonekBibleSchedule.buildSched({id:"spb"});
     const genesis=church.plan.flatMap((part,i)=>part[2]==="Быт."?[i]:[]);

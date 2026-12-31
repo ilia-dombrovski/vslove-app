@@ -2314,29 +2314,12 @@ $("libCard").addEventListener("click",()=>setPage("awards"));
 /* ссылка с #library сразу открывает библиотеку */
 if(location.hash==="#library")setTimeout(()=>{if(curPage!=="awards")setPage("awards")},400);
 /* ---------- книжная полка: прочитанные книги и когда они дочитаны ---------- */
-// книга прочитана, когда отмечены все её дни подряд в расписании; дата — день, когда отмечен последний из них
-function booksFinished(){
-  const res=[];
-  const scan=(plan,keys,st,name)=>keys.forEach(k=>{
-    const bi=T[k].bi, when=new Map();((st[k]&&st[k].log)||[]).forEach(x=>{if(!when.has(x.p)||x.d>when.get(x.p))when.set(x.p,x.d)});
-    if(plan.some(d=>d[7])){
-      const byBook=new Map();plan.forEach((row,p)=>dayParts(row,k).forEach(([book,ref])=>{const span=gemSpan(book,ref);if(!span)return;if(!byBook.has(book))byBook.set(book,[]);byBook.get(book).push({span,p})}));
-      for(const [book,parts] of byBook){const total=BOOK[book].v.reduce((a,b)=>a+b,0);let covered=0,last="";for(const {span,p} of parts){if(!when.has(p)||span[0]>covered)break;covered=Math.max(covered,span[1]);if(when.get(p)>last)last=when.get(p)}if(covered===total&&last)res.push({a:book,d:last,plan:name})}
-      return;
-    }
-    let i=0;while(i<plan.length){const b=plan[i][bi];if(!b||!BOOK[b]){i++;continue}let j=i;while(j+1<plan.length&&plan[j+1][bi]===b)j++;
-      // книга должна начинаться с 1-й главы (в церковном плане последняя книга года обрывается)
-      let ok=parseInt(plan[i][bi+1],10)===1, last="";
-      if(ok){const lastRef=plan[j][bi+1], [,z]=chapRange(lastRef), m=/^\d+:\d+[–—-](?:\d+:)?(\d+)$/.exec(lastRef)||/^\d+:(\d+)$/.exec(lastRef);ok=z===BOOK[b].v.length&&(!m||+m[1]===BOOK[b].v[z-1])}
-      for(let p=i;ok&&p<=j;p++){const d=when.get(p);if(!d)ok=false;else if(d>last)last=d}
-      if(ok)res.push({a:b,d:last,plan:name});i=j+1}
-  });
-  scan(PLAN,KEYS,state,SCHED.name);
-  Object.entries(state.plans||{}).forEach(([id,x])=>{try{const S=buildSched(x.def||{id});scan(S.plan,S.keys,x,S.name)}catch(e){}});
-  return res.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+// Для друзей и счётчиков используем ту же историю, что и на личной полке.
+function booksSummary(cycles=shelfReading()){
+  return [...cycles.books].filter(([,h])=>h.done.length)
+    .map(([book,h])=>[book,h.done[0].end,h.done.length])
+    .sort((a,b)=>a[1].localeCompare(b[1]));
 }
-// для друзей: [[книга, дата первого прочтения, сколько раз], ...]
-function booksSummary(){const m=new Map();booksFinished().forEach(x=>{const o=m.get(x.a);if(o)o[2]++;else m.set(x.a,[x.a,x.d,1])});return [...m.values()]}
 function nextBookHint(){let best=null;KEYS.forEach(k=>{const np=nextP(k);if(np>=DAYS)return;const b=PLAN[np][T[k].bi];let j=np;while(j+1<DAYS&&dayParts(PLAN[j+1],k).some(([book])=>book===b))j++;const left=j-np+1;if(!best||left<best.left)best={b,left}});return best}
 /* книжная полка: что прочитано в книгах служения — по всем расписаниям (включённым, на паузе, дочитанным) */
 function msShelf(){
@@ -2408,7 +2391,7 @@ function shelfMergeHistories(global,individual){
   return independent.length>global.done.length?{...global,done:independent}:global;
 }
 function shelfReading(){
-  const sources=[{S:SCHED,st:state,active:!noActive()&&!noPlan()}],books=new Map(),ministry=new Map(),events=new Map(),activeBooks=new Map(),activeTestaments=new Map(),activeMs=new Map(),bookRuns=new Map(),sourceBooks=new Map();
+  const sources=[{S:SCHED,st:state,active:!noActive()&&!noPlan()}],books=new Map(),ministry=new Map(),events=new Map(),activeMs=new Map(),bookRuns=new Map(),sourceBooks=new Map();
   for(const [id,st] of Object.entries(state.plans||{})){if(id===SCHED.id)continue;try{sources.push({S:buildSched(st.def||state.myScheds?.[id]||{id}),st,active:!noActive()&&!noPlan()&&!!state.extra?.[id]})}catch(e){}}
   let activeBibleReading=false;
   const push=(map,id,e)=>{if(!map.has(id))map.set(id,[]);map.get(id).push(e)};
@@ -2442,10 +2425,6 @@ function shelfReading(){
       runs.set(id,progress);if(progress.done.length)push(bookRuns,id,progress.done);
     }
     sourceBooks.set(S.id,runs);
-    if(active){
-      for(const id of scope){const total=GEM_OFFSETS[id].at(-1);newest(activeBooks,id,{S,progress:runs.get(id)})}
-      for(const t of ["ot","nt"]){const ids=BOOKS.filter(b=>b.t===t).map(b=>b.a);if(ids.every(id=>scope.has(id)))newest(activeTestaments,t,{S,local,runs})}
-    }
   }
   // Completed schedule summaries survive removal of their detailed log.
   // Only restore books whose complete span is actually in that schedule.
@@ -2460,23 +2439,12 @@ function shelfReading(){
 
   const testaments=new Map(["ot","nt"].map(t=>[t,shelfTestament(BOOKS.filter(b=>b.t===t).map(b=>b.a),books)]));
   const ministries=new Map();for(const id of new Set([...ministry.keys(),...activeMs.keys()])){const B=msBook(id);ministries.set(String(id),shelfCycles(B.last-B.m[0][0]+1,ministry.get(id)||[]))}
-  return {books,testaments,ministries,activeBooks,activeTestaments,activeMs,activeBibleReading};
+  return {books,testaments,ministries,activeMs,activeBibleReading};
 }
-// The profile progress and the actual spines use exactly the same current cycle.
+// A lit spine is a lifetime achievement, not a marker of the active schedule.
+// Re-reading progress and completed Testament cycles are tracked separately.
 function shelfLitBooks(cycles){
-  const lit=new Set();
-  for(const t of ["ot","nt"]){
-    const L=BOOKS.filter(b=>b.t===t),hist=cycles.testaments.get(t),active=cycles.activeTestaments.get(t),last=hist?.done.at(-1)?.end;
-    const activeNew=active&&last&&(active.S.start>last||active.S.def.custom&&active.S.start>=last)&&L.some(b=>!active.runs.get(b.a)?.done.length);
-    for(const b of L){
-      const h=cycles.books.get(b.a),ab=cycles.activeBooks.get(b.a);
-      let on=hist?.done.length?hist.seen.has(b.a):!!h?.done.length;
-      if(activeNew)on=!!active.runs.get(b.a)?.done.length;
-      else if(ab&&h?.done.length&&(ab.S.start>h.done.at(-1).end||ab.S.def.shelfRepeat&&ab.S.start>=h.done.at(-1).end)&&!ab.progress.done.length)on=false;
-      if(on)lit.add(b.a);
-    }
-  }
-  return lit;
+  return new Set([...cycles.books].filter(([,history])=>history.done.length>0).map(([id])=>id));
 }
 function shelfVisibleCount(){return shelfLitBooks(shelfReading()).size}
 function shelfCelebrationKey(t){let owner="local";try{owner=localStorage.getItem("ogonek-owner")||"local"}catch(e){}return "vslove-shelf-cycle-"+owner+"-"+t}
@@ -2511,7 +2479,7 @@ function shelfAnimateCompletion(board,t,n,visible,showHint){
   },1900)
 }
 function openBooks(list,who,ministryBooks,embedded=false){
-  const mine=!list; list=list||booksSummary();
+  const mine=!list; list=list||[];
   if(mine&&!state.libSeen){state.libSeen=true;save();try{applyPtr()}catch(e){}}
   // Shared profiles use Firestore-safe objects; tolerate legacy tuples.
   // The bookshelf below still works with its original tuple representation.
