@@ -250,11 +250,17 @@
       main().click();
       equal(app.getState().markButtonUses,10);
       equal(pulse(extra),"readingSoftPulse");
-      equal(getComputedStyle(extra()).animationDuration,"3.2s");
-      const effect=extra().getAnimations().find(a=>a.animationName==="readingSoftPulse").effect;
-      equal(effect.getKeyframes().map(f=>Math.round(f.computedOffset*effect.getTiming().duration)),[0,360,720,1080,1480,3200]);
+      equal(getComputedStyle(extra()).animationDuration,"2s");
+      const animations=extra().getAnimations({subtree:true});
+      const frameTimes=({effect})=>{
+        const {duration,delay}=effect.getTiming();
+        return effect.getKeyframes().map(f=>Math.round(delay+f.computedOffset*duration));
+      };
+      equal(frameTimes(animations.find(a=>a.animationName==="readingSoftPulse")),[0,360,720,1080,1480,2000]);
+      const secondRing=animations.find(a=>a.animationName==="readingSoftRing" && a.effect.getTiming().delay>0);
+      equal(frameTimes(secondRing),[720,1070,1850,2720]);
       equal(getComputedStyle(extra(),"::before").animationName,"readingSoftRing");
-      equal(getComputedStyle(extra(),"::before").animationDuration,"3.2s");
+      equal(getComputedStyle(extra(),"::before").animationDuration,"2s");
       equal(getComputedStyle(extra(),"::after").animationDelay,"0.72s");
       element("#testaments .reading-nt-card .undolink").click();
       app.setState(JSON.parse(localStorage.getItem("ogonek-rv-year1")));
