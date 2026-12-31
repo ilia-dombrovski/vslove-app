@@ -2049,6 +2049,43 @@
     equal(app.summary().streak, 2);
   });
 
+  await run("Значки расписаний зависят от вида книги и не меняются из-за старых эмблем",()=>{
+    const checkIcon=(node,key)=>{
+      const expected=document.createElement("span");
+      expected.innerHTML=window.OgonekIcons.iconSvg(key);
+      equal(node.querySelector("svg").isEqualNode(expected.firstElementChild),true);
+    };
+    const plans=[
+      ["Притчи",{books:["Притч."],emb:"lamp"},"bible"],
+      ["Матфей",{books:["Мф."],emb:"autoBible7"},"bible"],
+      ["Жизнеизучение Бытия",{ms:160,emb:"scroll"},"life-study"],
+      ["Книга служения",{ms:559,emb:"tree"},"ministry"]
+    ];
+    for(const [name,def,key] of plans){
+      const id="test-icon-"+name;
+      window.ogPlanAdd({id,name,start:app.today(),by:def.ms?"pages":"chapters",amount:1,ppd:3,...def});
+      checkIcon(element('[data-schedule-id="'+id+'"] .reading-schedule-icon'),key);
+    }
+    window.ogSetPage("plan");
+    for(const [name,,key] of plans){
+      const row=[...document.querySelectorAll("#schedList .slrow")].find(r=>r.querySelector(".slcompact-title").textContent===name);
+      checkIcon(row.querySelector(".ico"),key);
+    }
+    element("#schedList .sladd-action").click();
+    element(".plans .wopt.bib").click();
+    element(".plans .pt-nt").click();
+    checkIcon(element(".classic-plan-preview"),"bible");
+    element(".plans .fclose").click();
+    element("#schedList .sladd-action").click();
+    element(".plans .wopt.msb").click();
+    checkIcon(element(".classic-plan-preview"),"life-study");
+    element(".plans .mstab:not(.on)").click();
+    element(".plans .msrowb").click();
+    checkIcon(element(".classic-plan-preview"),"ministry");
+    element(".plans .fclose").click();
+    window.ogSetPage("home");
+  });
+
   await run("Оба варианта добавления расписания имеют видимую рамку",()=>{
     window.ogSetPage("plan");
     element("#schedList .sladd-action").click();
