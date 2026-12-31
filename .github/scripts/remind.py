@@ -4,7 +4,7 @@
 например [11, 14, 22]. Если hours нет (старые подписки) — по умолчанию 14:00 и 22:00.
 Запускается каждые 15 минут из GitHub Actions (.github/workflows/remind.yml).
 Берёт подписки из Firestore (коллекция push/{uid}: tokens, tz, on, hours, lastSlot, lastSent),
-смотрит прогресс в profiles/{uid} (ntLast, otLast, streak, friends) и шлёт push через Firebase Cloud Messaging.
+смотрит прогресс в users/{uid} и profiles/{uid} (heroFlameDay, ntLast, otLast, streak, friends) и шлёт push через Firebase Cloud Messaging.
 Нужен секрет репозитория FIREBASE_SERVICE_ACCOUNT — JSON ключа сервисного аккаунта Firebase.
 """
 import datetime as dt
@@ -100,7 +100,49 @@ def hours_of(push):
     return list(DEFAULT_HOURS)
 
 
-def decide(push, profile, now_utc):
+def private_reading_today(state, day, plan):
+    """Use private reading marks, never require a publicly visible profile."""
+    if not isinstance(state, dict):
+        return False
+    today = day.isoformat()
+    primary = state.get("schedDef") or {"id": state.get("sched") or "spb"}
+    if not isinstance(primary, dict):
+        return False
+    plans = [(primary, state, (state.get("tracks") or {}).get("spb") is not False)]
+    for pid, progress in (state.get("plans") or {}).items():
+        if isinstance(progress, dict):
+            definition = progress.get("def") or (state.get("myScheds") or {}).get(pid) or {"id": pid}
+            plans.append((definition, progress, bool((state.get("extra") or {}).get(pid))))
+    for definition, progress, active in plans:
+        if not isinstance(definition, dict) or definition.get("ms"):
+            continue
+        pid = definition.get("id")
+        try:
+            start = PLAN_START if pid == "spb" else dt.date.fromisoformat(definition.get("start") or "")
+            position = (day - start).days
+        except (ValueError, TypeError):
+            position = -1
+        for key, book_index in (("nt", 0), ("ot", 2)):
+            track = progress.get(key) or {}
+            logs = [mark for mark in track.get("log") or [] if isinstance(mark, dict)]
+            if any(mark.get("d") == today for mark in logs):
+                return True
+            if not active or position < 0:
+                continue
+            if pid == "spb" and (position >= len(plan) or not plan[position][book_index + 1]):
+                continue
+            if any(mark.get("p") == position and isinstance(mark.get("d"), str)
+                   and mark["d"] <= today for mark in logs):
+                return True
+            # The church plan can verify an old read index without inventing a
+            # reading for a blank day; custom plans need an actual dated mark.
+            if pid == "spb" and position in (track.get("read") or []):
+                return True
+    return any(isinstance(mark, dict) and mark.get("d") == today
+               for mark in (state.get("conf") or {}).get("log") or [])
+
+
+def decide(push, profile, now_utc, state=None, plan=()):
     """Нужно ли слать сейчас. Возвращает (send, local_day, at_risk, streak, slot_hour).
     Слот — последний выбранный час, который уже наступил; по каждому слоту — одно напоминание в день."""
     tz = int(push.get("tz", 180))
@@ -118,7 +160,8 @@ def decide(push, profile, now_utc):
         return False, day, False, 0, slot
     p = profile or {}
     today = day.isoformat()
-    if p.get("ntLast") == today or p.get("otLast") == today:
+    if (today in (p.get("heroFlameDay"), p.get("flameDay"), p.get("ntLast"), p.get("otLast"))
+            or private_reading_today(state, day, plan)):
         return False, day, False, 0, slot
     last = max(p.get("ntLast") or "", p.get("otLast") or "")
     at_risk = last == (day - dt.timedelta(days=1)).isoformat()
@@ -152,7 +195,8 @@ def deliver(snap, db, firestore, messaging, plan, force, now):
         title, body = "Проверка напоминания", "Так будет выглядеть напоминание «В Слове» 🔥"
     else:
         profile = db.collection("profiles").document(snap.id).get().to_dict() or {}
-        ok, day, at_risk, streak, slot = decide(push, profile, now)
+        state = db.collection("users").document(snap.id).get().to_dict() or {}
+        ok, day, at_risk, streak, slot = decide(push, profile, now, state, plan)
         if not ok:
             return 0, 0
         slot_id = f"{day.isoformat()}@{slot}"
