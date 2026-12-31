@@ -305,8 +305,6 @@ body.globe-open .toast{z-index:45}
   const L = nrm([-0.55, 0.45, 0.7]), ZMAX = 10;
   const maxGlobeZoom=()=>globeMode==="localities"?36:ZMAX; // можно приблизить к самой земле
   const sh = (a) => ((a + Math.PI) % TAU + TAU) % TAU - Math.PI;
-  const yday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
-  // стих, который затронул (сегодня или вчера)
   const hasVerse = (p) => !!(p && p.note && p.nd && p.nd === today()); // стих виден только сегодня
   const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   const stars = Array.from({ length: 170 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.3 + 0.3, p: Math.random() * 6 }));
@@ -689,6 +687,10 @@ body.globe-open .toast{z-index:45}
   function pickB(o, z) { selB = o; sel = null; card(); goTo(-o.lon, o.lat, Math.max(zoom, z || 1.5)); }
 
   /* ---------- нижняя карточка ---------- */
+  function readerName(p) {
+    if (p.rel !== "me") return p.name || "Читатель";
+    return p.name && p.name !== "Вы" ? p.name + " (вы)" : "Вы";
+  }
   function avatar(p) {
     const a = el("div", "gav"); a.style.background = p.col || COL[0];
     if (p.photo && /^https:\/\//.test(p.photo)) { const img = document.createElement("img"); img.src = p.photo; img.alt = ""; img.referrerPolicy = "no-referrer"; a.append(img); }
@@ -719,11 +721,11 @@ body.globe-open .toast{z-index:45}
     }
     if (sel) {
       const p = sel, row = el("div", "gperson"), mid = el("div"); mid.style.minWidth = "0";
-      mid.append(el("div", "gname", p.rel === "me" ? (p.name || "Вы") + " (вы)" : (p.name || "Читатель")));
+      mid.append(el("div", "gname", readerName(p)));
       (p.refs || []).forEach((r) => mid.append(el("div", "gline", r)));
       if (p.plan) mid.append(el("div", "gline", p.plan));
       let vbox = null;
-      if (hasVerse(p)) { const vb = el("div", "gverse"), top = el("div", "gvtop"); top.append(el("span", "gvq", "❞"), el("b", null, p.note), el("small", null, "затронул сегодня")); vb.append(top); if (p.w) vb.append(el("div", "gvw", "«" + p.w + "»")); vbox = vb; }
+      if (hasVerse(p)) { const vb = el("div", "gverse"), top = el("div", "gvtop"); top.append(el("span", "gvq", "❞"), el("b", null, p.note), el("small", null, "сегодня")); vb.append(top); if (p.w) vb.append(el("div", "gvw", "«" + p.w + "»")); vbox = vb; }
       const fl = el("div", "gfl" + (p.fire ? " on" : "")); fl.append(stkEl(p.fire ? "flame" : "flameOff", 26), el("div", null, String(p.streak || 0)));
       const gender = p.gender;
       fl.title = p.fire
@@ -752,10 +754,10 @@ body.globe-open .toast{z-index:45}
       return;
     }
     if (selB === ICE) {
-      cd.append(el("div", "gname", "🏝 Выбирают"));
-      cd.append(el("p", "gmuted", filt==="friends"?"Друзья, которые ещё выбирают расписание.":ICE.people.length ? "Здесь те, кто уже в приложении «В Слове», но ещё не выбрал расписание. Позовите их читать вместе!" : "Сейчас здесь никого нет — все уже выбрали расписание."));
+      cd.append(el("div", "gname", filt==="friends" ? "Друзья выбирают расписание" : "Выбирают расписание"));
+      if (!ICE.people.some(visibleReader)) cd.append(el("p", "gmuted", "Все уже выбрали расписание."));
       const box = el("div", "gppl");
-      ICE.people.filter((p) => !p.twin && visibleReader(p)).slice(0, 40).forEach((p) => { const b = btn(p.rel === "me" ? (p.name || "Вы") + " (вы)" : (p.name || "Читатель")); b.prepend(stkEl("flameOff", 16)); b.addEventListener("click", () => pick(p)); box.append(b); });
+      ICE.people.filter((p) => !p.twin && visibleReader(p)).slice(0, 40).forEach((p) => { const b = btn(readerName(p)); b.prepend(stkEl("flameOff", 16)); b.addEventListener("click", () => pick(p)); box.append(b); });
       cd.append(box); return;
     }
     if (selB) {
@@ -794,20 +796,53 @@ body.globe-open .toast{z-index:45}
     if (r) people.forEach((q) => { if (q.id === p.id) q.rel = r; }); card();
   }
 
+  function verseReaders() {
+    return people.filter(p => p.o && !p.twin && hasVerse(p));
+  }
+
   function stat() {
-    const s = root.querySelector(".gstat"), ids = new Set(), lit = new Set(), t0 = today();
+    const s = root.querySelector(".gstat");
     if(globeMode==='localities'){
+      s.hidden=false;
       const rows=localityRows();
       const own=CITY_BY_ID.get(localityState.ownCity);
       s.textContent=own?(localityState.ownLit===today()?"Моя местность · сегодня прочитано":"Моя местность")+(rows.length?" · местностей: "+rows.length:""):localityState.error?"Общая статистика пока недоступна":localityState.loading?"Загружаю местности…":rows.length?"Местностей, где читают сегодня: "+rows.length:"Сегодня пока нет общих отметок по местностям";
       return;
     }
-    // считаем всех читателей, даже тех, кого пока некуда поставить на карте (иначе число «прыгало» по мере загрузки)
-    people.forEach((p) => { if(!visibleReader(p))return; ids.add(p.id); if (p.o ? p.fire : p.lit === t0) lit.add(p.id); });
-    s.textContent = opts && opts.loading ? "Загружаю читателей…" : (filt==="friends"?"Друзья: ":"«В Слове»: ") + ids.size + " · пламенеют: " + lit.size;
+    // Один читатель может стоять на двух книгах. Считаем его один раз,
+    // даже если сегодня он отметил оба отрывка.
+    const all=new Set(), friends=new Set(), fire=new Set(), day=today();
+    for(const p of people){
+      all.add(p.id);
+      if(p.rel==="friend")friends.add(p.id);
+      if(p.o ? p.fire : p.lit===day)fire.add(p.id);
+    }
+    const counts={all:all.size,friends:friends.size,fire:fire.size,verse:verseReaders().length};
+    const loading=!!opts.loading;
+    for(const chip of root.querySelectorAll(".gchips [data-filter]")){
+      const count=chip.querySelector(".gcount");
+      if(!count)continue;
+      const n=counts[chip.dataset.filter];
+      count.textContent=loading?"":String(n);
+      count.parentElement.classList.toggle("wide",n>=1000);
+      const label=chip.querySelector(".glabel").textContent;
+      chip.setAttribute("aria-label",loading?label:label+" · "+n);
+    }
+    s.hidden=!loading;
+    s.textContent=loading?"Загружаю читателей…":"";
+    const hint=root.querySelector(".ghint");
+    if(loading)hint.textContent="";
+    else if(filt==="friends"){
+      const active=[...friends].filter(id=>fire.has(id)).length;
+      hint.textContent=friends.size?"С огоньком сегодня — "+active+" из "+friends.size:"На глобусе пока нет друзей";
+    }else if(filt==="fire"&&!fire.size)hint.textContent="Сегодня пока нет отметок";
+    else if(filt==="verse")hint.textContent=counts.verse>1?"Нажмите «Стихи» ещё раз, чтобы листать":"";
+    else hint.textContent="Нажмите на огонёк или книгу";
+    hint.hidden=!hint.textContent;
     const n = new Set(ICE.people.filter(visibleReader).map((p) => p.id)).size, ic = root.querySelector(".gisl");
-    if (ic) { ic.hidden = !n; ic.lastChild.textContent = "Выбирают · " + n; }
-    // Другие расписания доступны прямо на карте, без отдельной кнопки сверху.
+    ic.hidden=loading||!n;
+    ic.lastChild.textContent="Выбирают · "+n;
+    ic.setAttribute("aria-label","Выбирают расписание · "+n);
   }
 
   /* ---------- открыть / закрыть ---------- */
@@ -838,31 +873,34 @@ body.globe-open .toast{z-index:45}
       });
       stat();
     }
-    [["all", "Все", "globe"], ["friends", "Друзья", "friends"], ["fire", "Пламенеют", "flame"], ["verse", "Стихи", ""], ["me", "Я", "pin"]].forEach(([f, txt, ic]) => {
+    [["all", "Все", "globe"], ["friends", "Друзья", "friends"], ["fire", "Читали сегодня", "flame"], ["verse", "Стихи", ""], ["me", "Я", "pin"]].forEach(([f, txt, ic]) => {
       const c = el("button", "gchip" + (f === "all" ? " on" : "")); c.type = "button"; c.dataset.filter=f;c.setAttribute("aria-pressed",String(f==="all"));
       const icon=ic==="friends"?document.querySelector("#navIcons").content.querySelector('[data-icon="friends"]').cloneNode(true):null;
       if(icon){icon.setAttribute("width","20");icon.setAttribute("height","20")}
-      c.append(icon || (ic ? stkEl(ic, 20) : el("span", "gvchip", "❞")), el("span", null, txt));
-      if (f === "verse") c.title = "Стихи, которые затронули сегодня и вчера. Нажимайте ещё — покажет следующий";
+      const metric=el("span","gmetric");
+      metric.setAttribute("aria-hidden","true");
+      metric.append(icon || (ic ? stkEl(ic, 20) : el("span", "gvchip", "❞")));
+      if(f!=="me")metric.append(el("span","gcount"));
+      c.append(metric,el("span","glabel",txt));
+      if (f === "verse") c.title = "Стихи за сегодня. Нажмите ещё раз, чтобы перейти к следующему.";
       if (f === "new") c.title = "Те, кто не у вас в друзьях. Нажимайте ещё — покажет следующего";
       c.addEventListener("click", () => {
         if (f === "me") { const m = people.find((p) => p.rel === "me"); if (m) { selectChip(c,"all"); pick(m, 2.5); } return; }
         selectChip(c,f);
         if (f === "new") nextNew();
         else if (f === "verse") nextVerse();
-        // «Все» и «Пламенеют» — снова вся планета: отдаляемся, карточку закрываем
         else { sel = selB = null; card(); goTo(yaw, pitch, 1, 1100); }
       });
       chips.append(c);
     });
     const ic = el("button", "gchip gisl"); ic.type = "button"; ic.hidden = true; ic.append(el("span", null, "🏝"), el("span", null, "Выбирают"));
-    ic.addEventListener("click", () => { selectChip(ic,"all"); pickB(ICE, 5); });
+    ic.addEventListener("click", () => { selectChip(ic,filt==="friends"?"friends":"all"); pickB(ICE, 5); });
     topb.append(ic); // «Выбирают» в строке заголовка глобуса, а не среди фильтров
     const stage = el("div", "gstage"); cv = document.createElement("canvas"); stage.append(cv);
     const zm = el("div", "gzoom"), zi = el("button", null, "+"), zo = el("button", null, "−");
     zi.type = zo.type = "button"; zi.setAttribute("aria-label", "Приблизить"); zo.setAttribute("aria-label", "Отдалить");
     zi.addEventListener("click", () => { goTo(yaw, pitch, zoom * 1.5, 450); }); zo.addEventListener("click", () => { goTo(yaw, pitch, zoom / 1.5, 450); });
-    zm.append(zi, zo); stage.append(zm, el("div", "gstat"), el("div", "ghint", "Крутите в любую сторону · нажмите на человека"));
+    zm.append(zi, zo); stage.append(zm, el("div", "gstat"), el("div", "ghint"));
     root.append(topb,chips,stage,el("div", "gcard"));
     document.body.append(root);
     globeFont = appFontFamily();
@@ -873,11 +911,11 @@ body.globe-open .toast{z-index:45}
     root.addEventListener("dblclick", (e) => e.preventDefault());
     root.addEventListener("gesturestart", (e) => e.preventDefault());
 
-    // «Стихи»: по очереди люди, которых затронул стих сегодня или вчера
+    // «Стихи»: по очереди читатели, отметившие стих сегодня.
     let verseIdx = -1;
     function nextVerse() {
-      const list = people.filter((p) => p.o && !p.twin && hasVerse(p)).sort((a, b) => (b.nd || "").localeCompare(a.nd || ""));
-      if (!list.length) { sel = selB = null; const cd = root.querySelector(".gcard"); cd.textContent = ""; cd.hidden = false; cd.append(el("p", "gmuted", "Сегодня ещё никто не отметил стих. Отметьте свой после чтения — он появится здесь.")); return; }
+      const list = verseReaders();
+      if (!list.length) { sel = selB = null; const cd = root.querySelector(".gcard"); cd.textContent = ""; cd.hidden = false; cd.append(el("p", "gmuted", "Сегодня стихов пока нет. После чтения можно отметить свой.")); return; }
       verseIdx = (verseIdx + 1) % list.length; pick(list[verseIdx], 2.2);
     }
     // «Найти новых»: по очереди те, кто не в друзьях; сначала те, у кого ещё нет друзей
