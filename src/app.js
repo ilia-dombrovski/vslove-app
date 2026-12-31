@@ -801,15 +801,24 @@ function setupReadingActivities(){
       automatic.delete(card);
       manual.add(card);
     });
-    card.addEventListener("toggle",()=>{
+    // Measure after rendering the path, before the browser paints the open details.
+    let reveal;
+    const observer=new MutationObserver(()=>{
+      reveal?.cancel();
       if(!card.open)return;
       if(card.id==="pathCard"){delete $("pathBox").dataset.touched;renderPath()}
-      if(!automatic.has(card)){
-        // A programmatic opening can also move the viewport, e.g. when focus returns.
-        manual.add(card);
-        card.scrollIntoView({block:"nearest",behavior:reduceMotion()?"instant":"smooth"});
-      }
+      const manualOpen=!automatic.has(card);
+      if(manualOpen)manual.add(card);
+      const still=matchMedia("(prefers-reduced-motion: reduce)").matches||reduceMotion();
+      if(manualOpen)card.scrollIntoView({block:"nearest",behavior:still?"instant":"smooth"});
+      if(still||!card.animate||!card.offsetHeight)return;
+      const collapsed=card.querySelector("summary").offsetHeight+card.offsetHeight-card.clientHeight;
+      reveal=card.animate([
+        {height:collapsed+"px",overflow:"hidden"},
+        {height:card.offsetHeight+"px",overflow:"hidden"}
+      ],{duration:card.id==="pathCard"?360:300,easing:"cubic-bezier(.22,.7,.25,1)"});
     });
+    observer.observe(card,{attributes:true,attributeFilter:["open"]});
   }
   function update(down){
     if(document.body.dataset.page!=="home"||window.VSloveReaderMode?.isClassic()||document.querySelector("dialog[open],.fmodal:not([hidden])"))return;
