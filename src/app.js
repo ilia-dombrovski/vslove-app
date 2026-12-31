@@ -578,7 +578,6 @@ function renderDayPath(){
   }
   const rn=readSet("nt"),ro=readSet("ot");
   const signature=JSON.stringify([tp,[...rn],[...ro],people,people.map(p=>freshNotes(p))]);
-  const width=pb.clientWidth;
   let road=box.querySelector(".day-road");
   if(!road||renderDayPath.signature!==signature){
     renderDayPath.signature=signature;
@@ -702,6 +701,8 @@ function renderDayPath(){
     steps.append(sv("path",{d:line,fill:"none","vector-effect":"non-scaling-stroke"}));
     box.replaceChildren(road);
   }
+  // Inserting the path may add a vertical scrollbar that takes up layout width.
+  const width=pb.clientWidth;
   road.style.width=width+"px";
   road.style.zoom=pathZoom;
   // Keep the frame at viewport width even when the path scales or pans.
