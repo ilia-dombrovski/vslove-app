@@ -251,6 +251,30 @@
     app.setState({...initial,nt:{read:[0,1],log:nt.log.slice(0,2)}});
     equal(element("#heroFlame").classList.contains("half"),true);
   });
+  await run("Главное пламя обновляет SVG при переходе от серого к полному",()=>{
+    const hero=element("#heroFlame"),old=hero.querySelector(".f1");
+    mark(1);equal(hero.dataset.flameLevel,"1");
+    equal(hero.querySelector(".f1")===old,false);
+    mark(2);equal(hero.dataset.flameLevel,"2");
+    const color=document.createElement("span");color.style.color="var(--flame)";document.body.append(color);
+    try{equal(getComputedStyle(hero.querySelector(".f1")).fill,getComputedStyle(color).color)}finally{color.remove()}
+  });
+
+  await run("Старый выбор группы не гасит личное пламя; обе отметки зажигают его",()=>{
+    const id="fire-legacy-flame";
+    const day=app.today();
+    window.ogPlanAdd({id,name:"Группа проверки",books:["Ин."],start:day,by:"chapters",amount:1});
+    const saved=app.getState();saved.globeSchedule=id;app.setState(saved);
+    const hero=()=>element("#heroFlame");
+    equal(hero().classList.contains("off"),true);
+    mark(1);equal(hero().classList.contains("half"),true);
+    mark(2);equal(hero().classList.contains("full"),true);
+    equal(hero().classList.contains("off"),false);
+    equal(hero().classList.contains("half"),false);
+    equal(app.getState().globeSchedule,id);
+    window.ogChurchUndo();equal(hero().classList.contains("off"),true);
+  });
+
   await run("Пламя 31 декабря: чтение заранее и отметка второго Завета при выбранной книге служения",()=>{
     window.testDay=122; // 31 December 2026
     const t=app.today(),y="2026-12-30",p=94;

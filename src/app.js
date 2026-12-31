@@ -169,13 +169,7 @@ function render(){
   const t=today(), st=streak(), both=bothSet().has(t), lv=level(state.xp);
   $("streak").textContent=st; $("streakWord").textContent=plural(st,"день подряд","дня подряд","дней подряд");
   // Main flame follows the schedule marked "Главное расписание", not all active plans.
-  const flameState=mainFlameStatus();
-  $("heroFlame").classList.toggle("off",flameState.level===0);
-  $("heroFlame").classList.toggle("half",flameState.level===1);
-  $("heroFlame").classList.toggle("full",flameState.level===2);
-  if(flameState.level>0)$("heroFlame").classList.remove("smolder");
-  $("heroSub").textContent=flameState.level===1&&flameState.missing.length
-    ?"Чтобы пламя разгорелось, прочитайте сегодня ещё один отрывок. Остался "+flameState.missing.join(", ")+".":"";
+  renderMainFlame();
   const fz=freezesNow();$("freezeText").textContent="Дни: "+fz;$("freezeText").parentNode.title="Дни в запасе помогут сохранить серию, если вы пропустите чтение.";
 
   const tg=$("testaments");tg.textContent="";KEYS.forEach(k=>tg.append(renderTestament(k)));
@@ -3101,6 +3095,9 @@ function mainRecoveryPlan(){
 // Keep the hero on the selected Bible schedule. A ministry book is not a
 // Bible plan; if it is selected, use the active Bible schedule instead.
 function heroBibleSchedule(rows){
+  // Group schedules are never the personal main schedule, even if an old
+  // account still has a group id stored as its selected globe schedule.
+  rows=rows.filter(r=>r.kind!=="group"&&!isGroupSchedule(r.id));
   const selected=mainSchedule(rows);
   const bible=r=>{
     if(!r||r.kind==="conf")return false;
@@ -3141,6 +3138,27 @@ function mainFlameStatus(){
   const level=done===0?0:done===total?2:1;
   return {level,missing};
 }
+function renderMainFlame(){
+  const flameState=mainFlameStatus(), flame=$("heroFlame"), sub=$("heroSub");
+  if(!flame||!sub)return;
+  // iOS can retain the old paint of animated SVG paths after a class change.
+  // Refresh only the two paths when the level changes, not the surrounding UI.
+  const next=String(flameState.level);
+  if(flame.dataset.flameLevel!==next){
+    flame.classList.remove("ignite");
+    flame.dataset.flameLevel=next;
+    flame.innerHTML=FLAME;
+  }
+  flame.classList.toggle("off",flameState.level===0);
+  flame.classList.toggle("half",flameState.level===1);
+  flame.classList.toggle("full",flameState.level===2);
+  if(flameState.level>0)flame.classList.remove("smolder");
+  sub.textContent=flameState.level===1&&flameState.missing.length
+    ?"Чтобы пламя разгорелось, прочитайте сегодня ещё один отрывок. Остался "+flameState.missing.join(", ")+".":"";
+}
+// Re-evaluate the calendar date when a suspended mobile app is resumed.
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)renderMainFlame()});
+window.addEventListener("pageshow",()=>renderMainFlame());
 function animateMainFlame(before){
   const level=mainFlameStatus().level;
   if(level>before)ignite($("heroFlame"),level===2?2:0);
