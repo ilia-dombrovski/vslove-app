@@ -2201,6 +2201,41 @@
     }finally{globe.close()}
   });
 
+  await run("Счётчики глобуса относятся к вкладкам и не дублируют читателей двух Заветов", () => {
+    const globe=window.OgonekGlobe, day=app.today();
+    const me={id:"me",rel:"me",seen:day,spots:[{b:0,l:true},{b:39,l:true}],note:"Мф. 1:1",nd:day};
+    const friend={id:"second",name:"Друг",rel:"friend",seen:day,spots:[{b:1,l:false},{b:40,l:true}]};
+    const other={id:"third",name:"Ещё один",rel:"friend",b:2,note:"Быт. 1:1",nd:"2026-09-27"};
+    const tab=f=>element('.gchips [data-filter="'+f+'"]');
+    const counts=()=>[...document.querySelectorAll(".gchips .gcount")].map(x=>x.textContent);
+    globe.open({people:[me],loading:true});
+    try{
+      equal(element(".gstat").textContent,"Загружаю читателей…");
+      equal(counts(),["","","",""]);
+      globe.setPeople([me,friend,other]);
+      equal(counts(),["3","2","2","1"]);
+      equal(tab("fire").getAttribute("aria-label"),"Читали сегодня · 2");
+      equal(tab("me").querySelector(".gcount"),null);
+      for(const f of ["friends","fire","verse","me","all"]){
+        tab(f).click();
+        equal(tab(f).getAttribute("aria-pressed"),"true");
+        equal(element(".gstat").hidden,true);
+        equal(counts(),["3","2","2","1"]);
+        if(f==="friends")equal(element(".ghint").textContent,"С огоньком сегодня — 1 из 2");
+        if(f==="verse")equal(element(".gvtop b").textContent,me.note);
+        if(f==="me")equal(element(".gcard .gname").textContent,"Вы");
+      }
+      globe.setPeople([]);
+      equal(counts(),["0","0","0","0"]);
+      tab("friends").click();
+      equal(element(".ghint").textContent,"На глобусе пока нет друзей");
+      tab("fire").click();
+      equal(element(".ghint").textContent,"Сегодня пока нет отметок");
+      tab("verse").click();
+      equal(element(".gcard .gmuted").textContent.includes("Сегодня стихов пока нет"),true);
+    }finally{globe.close()}
+  });
+
   await run("Воодушевление доступно на карточке друга на глобусе и обновляет состояние", () => {
     const globe=window.OgonekGlobe, book=globe.bookIndex("Мф.");
     const friend={id:"regression-friend",name:"Друг",rel:"friend",b:book,lit:"",seen:app.today(),note:"Мф. 1:1",nd:app.today()};
@@ -2214,7 +2249,7 @@
       const filter=element('.gchip[data-filter="friends"]');
       filter.click();
       equal(filter.getAttribute("aria-pressed"),"true");
-      equal(element(".gstat").textContent.startsWith("Друзья: 1 ·"),true);
+      equal(filter.querySelector(".gcount").textContent,"1");
       [...document.querySelectorAll(".gchips .gchip")].find(b=>b.textContent.trim().includes("Стихи")).click();
       const action=element(".gcard .globe-friend-action");
       equal(getComputedStyle(element(".gcard")).borderTopColor,getComputedStyle(element("#quizCard")).borderTopColor);
@@ -2237,13 +2272,13 @@
     globe.open({people:[user]});
     try {
       [...document.querySelectorAll(".gchips .gchip")].find(b => b.textContent.trim() === "Я").click();
-      equal(element(".gstat").textContent.includes("пламенеют: 0"),true);
+      equal(element('.gchip[data-filter="fire"] .gcount').textContent,"0");
       equal(element(".gcard .gfl").title, "Сегодня ещё не читала");
       globe.setPeople([{...user,lit:today,seen:today}]);
-      equal(element(".gstat").textContent.includes("пламенеют: 1"),true);
+      equal(element('.gchip[data-filter="fire"] .gcount').textContent,"1");
       equal(element(".gcard .gfl").title, "Сегодня уже прочитала");
       globe.setPeople([{...user,gender:undefined,lit:"",seen:yesterday}]);
-      equal(element(".gstat").textContent.includes("пламенеют: 0"),true);
+      equal(element('.gchip[data-filter="fire"] .gcount').textContent,"0");
       equal(element(".gcard .gfl").title, "Сегодня ещё не прочитано");
     } finally {globe.close();}
   });
@@ -2279,11 +2314,11 @@
       equal(element(".gisl").textContent.includes("Выбирают"), true);
       equal(element(".gisl").textContent.includes("1"), true);
       element(".gisl").click();
-      equal(element(".gcard .gname").textContent, "🏝 Выбирают");
+      equal(element(".gcard .gname").textContent, "Выбирают расписание");
       const filter = label => [...document.querySelectorAll(".gchips .gchip")]
-        .find(button => button.textContent.trim() === label);
+        .find(button => button.querySelector(".glabel").textContent === label);
       filter("Все").click();
-      filter("Пламенеют").click();
+      filter("Читали сегодня").click();
       filter("Я").click();
       equal(element(".gcard .gname").textContent, "Руслан (вы)");
       equal(element(".gcard .gline:last-child").textContent, name);

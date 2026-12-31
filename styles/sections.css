@@ -354,12 +354,23 @@ body .reader-globe{
   background:var(--bg);color:var(--ink);gap:10px;
   padding:calc(16px + env(safe-area-inset-top)) max(12px,(100% - 620px)/2) 12px
 }
-.reader-globe .gtop h2{font-size:1.58rem;line-height:1.15;padding-inline:8px}
-.reader-globe .gchips{display:grid;grid-template-columns:1fr 1.15fr 1.45fr 1fr .8fr;gap:4px}
+body .reader-globe .gtop h2{font-size:1.58rem;line-height:1.15;padding-inline:8px}
+body .reader-globe .gchips{display:grid;grid-template-columns:1fr 1.15fr 2.12fr 1fr .85fr;gap:4px}
+.reader-globe .gmetric{display:flex;align-items:center;justify-content:center;gap:3px;height:20px;line-height:1}
+.reader-globe .glabel{white-space:normal}
+@media(max-width:440px){
+  .reader-globe .gmetric.wide>:first-child{display:none}
+}
+@media(max-width:365px){
+  .reader-globe .gmetric{gap:2px}
+  .reader-globe .gmetric .gcount{font-size:.92rem}
+}
+.reader-globe .gcount{font-size:1.12rem;font-weight:800;font-variant-numeric:lining-nums tabular-nums}
+.reader-globe .gcount:empty{display:none}
 body .reader-globe .gchips .gchip{
   min-width:0;flex-direction:column;justify-content:center;gap:3px;min-height:62px;padding:5px 2px;
   background:var(--surface);color:var(--link);border:1px solid var(--divider);
-  font-size:clamp(.72rem,3.55vw,.9rem);line-height:1.16;font-weight:700;border-radius:14px
+  font-size:clamp(.75rem,3.65vw,.96rem);line-height:1.16;font-weight:700;border-radius:14px
 }
 body .reader-globe .gchip.on,body .reader-globe .gbtn.main,body .reader-globe .gcx{
   background:var(--action);color:var(--navy);border-color:var(--action-edge)
@@ -376,10 +387,10 @@ body .reader-globe .gcard{
 body .reader-globe :is(.gline,.gmuted,.gfl,.ghint){color:var(--muted)}
 body .reader-globe :is(.ghint,.gstat){background:color-mix(in srgb,var(--panel) 90%,transparent);padding:6px 10px;border-radius:12px}
 body .reader-globe .gstat{color:var(--ink);font-size:.92rem;font-weight:650}
-body .reader-globe .ghint{left:50%;width:max-content;max-width:95%;translate:-50% 0;text-align:center;line-height:1.15}
+body .reader-globe .ghint{font-size:.89rem;left:50%;width:max-content;max-width:95%;translate:-50% 0;text-align:center;line-height:1.15}
 @media(max-height:550px){
   body .reader-globe{gap:4px;padding-top:4px}
-  body .reader-globe .gchips .gchip{min-height:38px;flex-direction:row}
+  body .reader-globe .gchips .gchip{min-height:42px;padding-block:2px;gap:2px}
   body .reader-globe .gstage{min-height:0}
 }
 
