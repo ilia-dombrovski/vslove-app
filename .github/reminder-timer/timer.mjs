@@ -3,6 +3,7 @@ import { Buffer } from "node:buffer";
 
 const repo = "ilia-dombrovski/vslove-app";
 const workflow = `/repos/${repo}/actions/workflows/remind.yml`;
+const refreshWorkflow = `/repos/${repo}/actions/workflows/refresh-push-token.yml`;
 const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
 
 async function github(path, token, body) {
@@ -37,25 +38,46 @@ async function accessToken(env) {
   return token;
 }
 
-export async function tick(env, now) {
-  const token = await accessToken(env);
+async function ensureRun(path, token, now, accepts, dispatch) {
   // Align with local whole hours, including UTC offsets ending in :15, :30 or :45.
   const start = Math.floor(now / 900000) * 900000;
-  const response = await github(workflow + "/runs?branch=main&per_page=30", token);
+  const response = await github(path + "/runs?branch=main&per_page=30", token);
   const { workflow_runs: runs } = await response.json();
   for (const run of runs) {
     const created = Date.parse(run.created_at);
     if (created > now + 60000) continue;
     if (run.status !== "completed" && created > now - 600000) return "pending";
     if (created >= start && run.conclusion === "success" &&
-        (run.event === "schedule" || run.display_title === "Reading reminders (timer)")) return "done";
+        accepts(run)) return "done";
   }
-  await github(workflow + "/dispatches", token, { ref: "main", inputs: { force: "false" } });
+  await github(path + "/dispatches", token, dispatch);
   return "dispatched";
 }
 
+const readingRun = (token, now) => ensureRun(workflow, token, now,
+  run => run.event === "schedule" || run.display_title === "Reading reminders (timer)",
+  { ref: "main", inputs: { force: "false" } });
+const refreshRun = (token, now) => ensureRun(refreshWorkflow, token, now,
+  run => ["schedule", "workflow_dispatch", "push"].includes(run.event), { ref: "main" });
+
+export async function tick(env, now) {
+  return readingRun(await accessToken(env), now);
+}
+
+export async function tickAll(env, now) {
+  const token = await accessToken(env);
+  // Failure of one workflow must not prevent the other from running.
+  const results = await Promise.allSettled([readingRun(token, now), refreshRun(token, now)]);
+  const names = ["Reading reminders", "Push authorization"];
+  results.forEach((result, i) => {
+    if (result.status === "fulfilled") console.log(names[i] + ":", result.value);
+    else console.error(names[i] + ":", result.reason instanceof Error ? result.reason.message : "failed");
+  });
+  if (results.some(result => result.status === "rejected")) throw new Error("One or more timer checks failed");
+  return results.map(result => result.value);
+}
 export default {
   async scheduled(event, env) {
-    console.log("Reading reminders:", await tick(env, Date.now()));
+    await tickAll(env, Date.now());
   }
 };
