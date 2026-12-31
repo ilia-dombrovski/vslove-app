@@ -1637,7 +1637,7 @@ function gemTabs(selected){
     }
     tabs.closest(".gem-menu-sheet").scrollTop=0;
   }
-  for(const [type,label] of [["diamond","Тест по Библии"],["ruby","Огранка рубина"]]){
+  for(const [type,label] of [["diamond","Тест по Библии"],["ruby","Заучивание стихов"]]){
     const tab=gemButton(label,()=>select(type),"gem-tab");
     tab.id="gemTab-"+type;tab.setAttribute("role","tab");
     tab.setAttribute("aria-controls","gemPanel-"+type);
@@ -1737,7 +1737,9 @@ function diamondPanel(read,helpOpen){
 }
 function rubyPanel(read,rubies){
   const panel=gemPanel("ruby"),verses=knowledgeAvailableVerses(read);
-  panel.append(el("p","gem-intro","Выучи стих за три шага и получи рубин"));
+  const intro=el("header","gem-intro");
+  intro.append(el("h3",null,"Огранка рубина"),el("p",null,"Выучи стих за три шага и получи рубин"));
+  panel.append(intro);
   const levels=el("ol","knowledge-stage-menu");
   const stages=[
     ["Кристалл","Соедини стих и ссылку"],
