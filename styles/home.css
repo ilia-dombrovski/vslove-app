@@ -24,6 +24,17 @@ body[data-page="home"] #app{
 /* Reserve the same space beside the title and the counter for the tappable flame. */
 .top .home-progress{display:none}
 body[data-page="home"]{min-height:100dvh;margin:0;padding:0 24px 48px}
+.home-status-bar-fill{display:none}
+@supports (-webkit-touch-callout:none){
+  @media (display-mode:standalone){
+    /* A fixed, opaque edge gives WebKit a status-bar colour instead of a scroll-edge blur. */
+    body[data-page="home"] .home-status-bar-fill{
+      display:block;position:fixed;inset:0 0 auto;z-index:16;
+      height:calc(12px + env(safe-area-inset-top,0px));
+      background-color:var(--bg);pointer-events:none
+    }
+  }
+}
 body[data-page="home"] #app>.top{
   --flame-width:60px;--flame-height:88px;--flame-space:calc(var(--flame-width) + 12px);
   display:grid;grid-template-columns:minmax(0,1fr) auto auto;
