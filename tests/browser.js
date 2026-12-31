@@ -40,7 +40,7 @@
   function mark(index) {
     const button = element(`#testaments .tcard:nth-of-type(${index}) .tbtn`);
     button.click();
-    button.click();
+    if(!window.VSloveReaderMode?.isClassic())button.click();
   }
 
   function finishReport() {
@@ -857,12 +857,22 @@
         equal(getComputedStyle(element("#botNav")).backgroundColor,bg);
       }
       mode.apply("classic");
-      equal(icons(),["classic-home","classic-lib","classic-plan"]);
+      equal(icons(),["classic-home","classic-friends","classic-lib","classic-plan"]);
+      equal(document.querySelector("#botNav .bnglobe"),null);
       const current=element('#botNav [aria-current="page"]');
       equal(current.dataset.navPage,"home");
       equal(current.querySelector("svg").getAttribute("stroke"),"currentColor");
       equal(getComputedStyle(current,"::after").backgroundColor,"rgb(42, 75, 112)");
       equal(current.offsetHeight>=44,true);
+      element('#botNav [data-nav-page="friends"]').click();
+      equal(document.body.dataset.page,"friends");
+      equal(element('#botNav [aria-current="page"]').dataset.navPage,"friends");
+      equal(getComputedStyle(element("#friendsEmpty")).display!=="none",true);
+      equal(getComputedStyle(element("#friendsAll").parentElement).display,"none");
+      for(const target of ["plan","awards","home"]){
+        element(`#botNav [data-nav-page="${target}"]`).click();
+        equal(document.body.dataset.page,target);
+      }
     }finally{
       if(theme)root.dataset.theme=theme;else delete root.dataset.theme;
       mode.apply("advanced");

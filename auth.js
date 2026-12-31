@@ -325,8 +325,21 @@ async function main() {
     if(uid)lsSet("vslove-reader-mode-"+uid,v);
     const changed=R.get()!==v;R.apply(v);
     if(changed&&me){
-      if(R.isClassic()){closeAll();closeProfile();if(cheerShown){document.querySelectorAll(".cheerin").forEach(s=>s.closest(".fmodal")?.remove());cheerQueue.unshift(cheerShown);cheerShown=null;}}
-      else {showNextCheer();if(profileReady)try{setupGroups()}catch(e){console.warn(e)}}
+      if(R.isClassic()){
+        closeAll();
+        closeProfile();
+        selectInlineTab("friends");
+        resetOwnLocality();
+        disconnectGroups();
+        if(cheerShown){
+          document.querySelectorAll(".cheerin").forEach(s=>s.closest(".fmodal")?.remove());
+          cheerQueue.unshift(cheerShown);cheerShown=null;
+        }
+      } else {
+        startLocalities();refreshLocalities();
+        showNextCheer();
+        if(profileReady)try{setupGroups();setupTeams()}catch(e){console.warn(e)}
+      }
       if(readerModeKnown)refreshPush();
     }
   }
@@ -334,7 +347,10 @@ async function main() {
     const wasKnown=readerModeKnown;
     readerModeKnown=true;
     if(!modeSaving)setReaderMode(data?.readerMode,uid);
-    if(!wasKnown&&me?.uid===uid)refreshPush(false);
+    if(!wasKnown&&me?.uid===uid){
+      if(!readerMode()?.isClassic()){startLocalities();refreshLocalities();}
+      refreshPush(false);
+    }
   }
   function closeReaderMode(){document.querySelector(".reader-mode-modal")?.remove();modeChoiceUid="";}
   const audiences = { public:"Все пользователи", friends:"Только друзья", private:"Личное чтение" };
@@ -378,6 +394,7 @@ async function main() {
   }
   function openPrivacy(){
     if(!me||!profileReady)return O().toast("Дождитесь загрузки профиля");
+    const classic=readerMode()?.isClassic();
     const uid=me.uid,p=myProfile.privacy||{},modal=el("div","fmodal reader-mode-modal privacy-modal"),sheet=el("div","fsheet reader-mode-sheet menu-page");
     sheet.setAttribute("role","dialog");
     sheet.setAttribute("aria-modal","true");
@@ -388,22 +405,25 @@ async function main() {
     const audience=audienceSelect(p.audience||"public"),note=el("p","hint"),fields=el("div","privacy-fields"),inputs={};
     sheet.append(head,el("strong",null,"Кто видит мой профиль"),audience,note,fields,save);
     for(const [key,label] of Object.entries({streak:"Серия и рекорд",shelf:"Книжная полка",gems:"Драгоценные камни",activity:"Активность чтения и Путь",globe:"Показывать на Глобусе",city:"Мой город для друзей"})){
+      if(classic&&["gems","globe","city"].includes(key))continue;
       const row=el("label"),box=inputs[key]=el("input");
       const toggle=el("span","ntsw");
       box.type="checkbox";box.checked=key==="globe"?!myProfile.globeHide:!p[key];
       toggle.append(box,el("span"));
-      row.append(label,toggle);fields.append(row);
+      row.append(classic&&key==="activity"?"Прогресс чтения":label,toggle);fields.append(row);
     }
     function refresh(){
       fields.hidden=audience.value==="private";
-      note.textContent=fields.hidden?"Ваш профиль виден только вам. Заявки и воодушевления отключены. Участники ваших групп по-прежнему видят вас в группе.":audience.value==="friends"?"Другие читатели могут найти вас по коду или почте и увидеть имя и фото. На общем Глобусе вас не будет.":"Выберите, что показывать другим читателям. Без активности профиль не появится на Глобусе.";
-      inputs.globe.closest("label").hidden=audience.value!=="public"||!inputs.activity.checked;
+      note.textContent=classic
+        ?fields.hidden?"Ваш профиль виден только вам. Заявки отключены.":audience.value==="friends"?"Другие читатели могут найти вас по коду или почте и увидеть имя и фото.":"Выберите, что показывать другим читателям."
+        :fields.hidden?"Ваш профиль виден только вам. Заявки и воодушевления отключены. Участники ваших групп по-прежнему видят вас в группе.":audience.value==="friends"?"Другие читатели могут найти вас по коду или почте и увидеть имя и фото. На общем Глобусе вас не будет.":"Выберите, что показывать другим читателям. Без активности профиль не появится на Глобусе.";
+      if(inputs.globe)inputs.globe.closest("label").hidden=audience.value!=="public"||!inputs.activity.checked;
     }
     audience.onchange=inputs.activity.onchange=refresh;refresh();
     save.onclick=async()=>{
       save.disabled=x.disabled=true;save.textContent="Сохраняю…";
       try{
-        const settings={audience:audience.value};
+        const settings={...p,globe:!!myProfile.globeHide,audience:audience.value};
         for(const [key,box] of Object.entries(inputs))settings[key]=!box.checked;
         await savePrivacy(uid,settings);modal.remove();O().toast("Настройки сохранены");
       }catch(e){save.disabled=x.disabled=false;save.textContent="Повторить";note.textContent="Не удалось сохранить. Проверьте подключение и повторите попытку."}
@@ -421,7 +441,7 @@ async function main() {
     sheet.append(hd,el("p","hint","Как вам удобнее читать?"));
     const choices=[];
     const go=el("button","btn-main",first?"Продолжить":"Сохранить");go.type="button";go.disabled=!selected;
-    for(const [id,icon,title,desc] of [["classic","readerClassic","Классический","Чтение и расписания без анимации."],["advanced","flame","Продвинутый","Анимация отметок, чтение с друзьями, группы, Глобус, Путь и Алмазы."]]){
+    for(const [id,icon,title,desc] of [["classic","readerClassic","Классический","Чтение, расписания и друзья без анимаций."],["advanced","flame","Продвинутый","Анимация отметок, чтение с друзьями, группы, Глобус, Путь и Алмазы."]]){
       const b=el("button","reader-mode-choice");b.type="button";b.append(O().ico(icon));const tx=el("span","reader-mode-copy");tx.append(el("strong",null,title),el("small",null,desc));const check=el("span","reader-mode-check","✓");check.setAttribute("aria-hidden","true");b.append(tx,check);
       b.setAttribute("aria-pressed",String(selected===id));choices.push([id,b]);
       b.onclick=()=>{if(modeSaving)return;selected=id;choices.forEach(([v,c])=>c.setAttribute("aria-pressed",String(v===id)));go.disabled=false};sheet.append(b);
@@ -599,16 +619,19 @@ async function main() {
   // друг ищется по коду (6 знаков), по почте Google или по ID
   const findFriendUid=createFriendLookup(F,db);
 
-  async function addFriendByCode(input) {if(window.VSloveReaderMode?.isClassic())return;
+  async function addFriendByCode(input) {
+    const user = me;
+    if (!user) return;
     const raw = (input || "").trim();
     if (!raw) { O().toast("Введите код, почту или ID друга"); return; }
     try {
       const fuid = await findFriendUid(raw);
+      if (me !== user) return;
       if (fuid === undefined) { O().toast("Введите код из 6 знаков, почту Google или ID друга"); return; }
       if (!fuid) { O().toast(raw.includes("@") ? "Человек с такой почтой ещё не входил в приложение «В Слове»" : "Код не найден. Проверьте его ещё раз."); return; }
       if (fuid === me.uid) { O().toast("Это вы сами"); return; }
       $("friendCode").value = "";
-      openProfile(fuid); // сначала профиль — решите, добавлять ли
+      await openProfile(fuid); // сначала профиль — решите, добавлять ли
     } catch (e) { console.warn(e); O().toast("Не удалось добавить друга. Проверьте код или почту."); }
   }
 
@@ -934,8 +957,8 @@ async function main() {
   function escClose(e) { if (e.key === "Escape") closeProfile(); }
 
   async function openProfile(id, edit, skipRefresh, preview) {
-    if(window.VSloveReaderMode?.isClassic()&&id!=="me"&&id!==me?.uid)return;
     if (!me) return;
+    const classic = readerMode()?.isClassic();
     const viewerUid = me.uid;
     const isMe = id === "me" || id === viewerUid;
     let d = isMe ? Object.assign(O().summary(), { name: myName(), photo: myPhoto(), about: myProfile.about || "", friends: myFriends }) : friendData[id];
@@ -1009,7 +1032,7 @@ async function main() {
     activeProfileId = isMe ? me.uid : id;
     // Verify the independent globe flame too; the reading schedule above
     // has already been read directly from the server.
-    if (!isMe && !skipRefresh && F.getDocFromServer) {
+    if (!classic && !isMe && !skipRefresh && F.getDocFromServer) {
       F.getDocFromServer(F.doc(db, "globe", id)).then((snap) => {
         if(!me || me.uid!==viewerUid) return;
         const day = O().today(), person = friendData[id] || d;
@@ -1268,11 +1291,11 @@ async function main() {
     sheet.append(head);
     if (nameEditor) sheet.append(nameEditor);
     let localityEditor=null;
-    if(isMe&&window.OgonekGlobe?.createLocalityEditor){
+    if(!classic&&isMe&&window.OgonekGlobe?.createLocalityEditor){
       startLocalities();
       localityEditor=window.OgonekGlobe.createLocalityEditor({getState:localitySettings,onSave:saveLocality});
       sheet.append(localityEditor);
-    }else if(!isMe&&myFriends.includes(id)&&window.OgonekGlobe?.createFriendLocalityLabel){
+    }else if(!classic&&!isMe&&myFriends.includes(id)&&window.OgonekGlobe?.createFriendLocalityLabel){
       friendLocality=window.OgonekGlobe.createFriendLocalityLabel();
       sheet.append(friendLocality.element);
     }
@@ -1287,42 +1310,44 @@ async function main() {
     if (!isMe&&!d.privacy?.activity) sheet.append(reading);
     const act = !isMe && friendAction(id, d);
     if (act) sheet.append(act);
-    else if (!isMe && myFriends.includes(id) && !litToday(d) && !litToday(O().summary())) sheet.append(el("p", "hint", "Прочитайте сегодняшний отрывок — и сможете воодушевить друга."));
+    else if (!classic && !isMe && myFriends.includes(id) && !litToday(d) && !litToday(O().summary())) sheet.append(el("p", "hint", "Прочитайте сегодняшний отрывок — и сможете воодушевить друга."));
     // стихи, которые затронули (из сводки профиля)
     try { const nb = O().notesEl && O().notesEl(d.notes, isMe); if (nb) sheet.append(nb); } catch (e) { console.warn(e); }
     if ((isMe && edit) || String(d.about || "").trim()) sheet.append(aboutBox);
     if(!window.VSloveReaderMode?.isClassic())sheet.append(badges);
 
     if (!isMe) {
-      // друзья друга: можно сразу добавить к себе
-      const fof = el("div", "ffof"), others = (d.friends || []).filter((u) => u !== me.uid);
-      // я тоже его друг — показываем себя первым, а в счётчике учитываем
-      const meToo = myFriends.includes(id) || (d.friends || []).includes(me.uid), total = others.length + (meToo ? 1 : 0);
-      fof.append(el("span", "label", "Друзья · " + total));
-      if (meToo) { const r = el("div", "ffrow ffme"); r.append(avatarEl(myName(), myPhoto(), 34), el("span", null, myName() + " (вы)")); const b = el("span", "hint", "Это вы"); b.style.flex = "none"; r.append(b); fof.append(r); }
-      if (!total) fof.append(el("span", "hint", "Друзей пока нет"));
-      sheet.append(fof);
-      others.slice(0, 50).forEach(async (u) => {
-        const row = el("div", "ffrow"); fof.append(row);
-        let card;
-        try { card=await F.getDocFromServer(F.doc(db,"cards",u)); } catch {}
-        if(!card?.exists()){row.remove();return}
-        const {name:nm,photo:ph}=card.data();
-        row.append(avatarEl(nm, ph, 34), el("span", null, nm || "Читатель"));
-        row.style.cursor = "pointer"; row.title = "Открыть профиль";
-        row.addEventListener("click", (e) => { if (!e.target.closest("button")) openProfile(u); });
-        if (!nm) { const h = el("small", "hint", "имя появится, когда он откроет «В Слове»"); h.style.margin = "0"; row.querySelector("span").append(document.createElement("br"), h); }
-        if (myFriends.includes(u) || myFollowing.includes(u)) {
-          const action = compactFriendAction(u, serverVerifiedFriends.has(u) ? friendData[u] : null);
-          if (action) row.append(action);
-          else { const b = el("span", "hint", myFriends.includes(u) ? "Уже друзья" : "Заявка отправлена"); b.style.flex = "none"; row.append(b); }
-        }
-        else {
-          const b = el("button", "btn btn-xp", "Добавить"); b.type = "button";
-          b.addEventListener("click", async () => { b.disabled = true; const ok = await addFriendUid(u); b.textContent = ok ? "Заявка ✓" : "Добавить"; b.disabled = ok; });
-          row.append(b);
-        }
-      });
+      if(!classic){
+        // друзья друга: можно сразу добавить к себе
+        const fof = el("div", "ffof"), others = (d.friends || []).filter((u) => u !== me.uid);
+        // я тоже его друг — показываем себя первым, а в счётчике учитываем
+        const meToo = myFriends.includes(id) || (d.friends || []).includes(me.uid), total = others.length + (meToo ? 1 : 0);
+        fof.append(el("span", "label", "Друзья · " + total));
+        if (meToo) { const r = el("div", "ffrow ffme"); r.append(avatarEl(myName(), myPhoto(), 34), el("span", null, myName() + " (вы)")); const b = el("span", "hint", "Это вы"); b.style.flex = "none"; r.append(b); fof.append(r); }
+        if (!total) fof.append(el("span", "hint", "Друзей пока нет"));
+        sheet.append(fof);
+        others.slice(0, 50).forEach(async (u) => {
+          const row = el("div", "ffrow"); fof.append(row);
+          let card;
+          try { card=await F.getDocFromServer(F.doc(db,"cards",u)); } catch {}
+          if(!card?.exists()){row.remove();return}
+          const {name:nm,photo:ph}=card.data();
+          row.append(avatarEl(nm, ph, 34), el("span", null, nm || "Читатель"));
+          row.style.cursor = "pointer"; row.title = "Открыть профиль";
+          row.addEventListener("click", (e) => { if (!e.target.closest("button")) openProfile(u); });
+          if (!nm) { const h = el("small", "hint", "имя появится, когда он откроет «В Слове»"); h.style.margin = "0"; row.querySelector("span").append(document.createElement("br"), h); }
+          if (myFriends.includes(u) || myFollowing.includes(u)) {
+            const action = compactFriendAction(u, serverVerifiedFriends.has(u) ? friendData[u] : null);
+            if (action) row.append(action);
+            else { const b = el("span", "hint", myFriends.includes(u) ? "Уже друзья" : "Заявка отправлена"); b.style.flex = "none"; row.append(b); }
+          }
+          else {
+            const b = el("button", "btn btn-xp", "Добавить"); b.type = "button";
+            b.addEventListener("click", async () => { b.disabled = true; const ok = await addFriendUid(u); b.textContent = ok ? "Заявка ✓" : "Добавить"; b.disabled = ok; });
+            row.append(b);
+          }
+        });
+      }
       const isFriend = myFriends.includes(id), isFollowing = myFollowing.includes(id), asksMe = pendingRequests().includes(id);
       if (!isFriend && !isFollowing) {
         // ещё не подписан: можно отправить заявку или принять входящую
@@ -1347,11 +1372,11 @@ async function main() {
   }
 
   let allOpen = false, allTab = "friends", inlineTab = "friends";
-  const inlineReadersActive = () => inlineTab === "readers" && document.body.dataset.page === "friends";
+  const inlineReadersActive = () => !readerMode()?.isClassic() && inlineTab === "readers" && document.body.dataset.page === "friends";
   const readersActive = () => allOpen || inlineReadersActive();
   function selectInlineTab(tab) {
-    inlineTab = tab;
-    const showReaders = tab === "readers";
+    const showReaders = tab === "readers" && !readerMode()?.isClassic();
+    inlineTab = showReaders ? "readers" : "friends";
     $("friendsTab").setAttribute("aria-pressed", String(!showReaders));
     $("friendsAll").setAttribute("aria-pressed", String(showReaders));
     $("friendsList").hidden = showReaders;
@@ -1381,7 +1406,7 @@ async function main() {
     readerState = readerHasCache ? "cached" : "idle";
   };
   const startReaders = () => {
-    if (!me || readerUnsub) return;
+    if (!me || readerUnsub || readerMode()?.isClassic()) return;
     readerState = readerHasCache ? "cached" : "loading";
     const uid = me.uid;
     const q = F.query(F.collection(db, "globe"), F.limit(1000));
@@ -1705,6 +1730,7 @@ async function main() {
     });
   }
   function profileReadToday(profile, uid, day) {
+    if (readerMode()?.isClassic()) return fProfileReadToday(profile, day);
     const live = Object.prototype.hasOwnProperty.call(globeReadCache, uid) ? globeReadCache[uid] : globeDocs.find((p) => p.id === uid);
     return fProfileReadToday(profile, day, live || null);
   }
@@ -1860,6 +1886,7 @@ async function main() {
   let fsReaders = null, fsReadersAt = 0, fsTimer = 0;
   const fsNorm = (s) => String(s || "").toLowerCase().replace(/ё/g, "е").replace(/\s+/g, " ").trim();
   async function fsLoadReaders() {
+    if (readerMode()?.isClassic()) return [];
     if (readerHasCache && readerState === "ready") return readerRows;
     if (fsReaders && Date.now() - fsReadersAt < 300000) return fsReaders;
     const out = [];
@@ -1910,6 +1937,7 @@ async function main() {
     return row;
   }
   async function fsSearch(raw, enter) {
+    if (readerMode()?.isClassic()) return;
     const res = $("fsRes"); if (!res) return;
     const q = String(raw || "").trim(), nq = fsNorm(q);
     if (!nq) { res.hidden = true; res.textContent = ""; return; }
@@ -1974,7 +2002,7 @@ async function main() {
   let friendFilter="all";
   $("friendFilters").addEventListener("click",event=>{
     const button=event.target.closest("[data-filter]");
-    if (!button || !me) return;
+    if (!button || !me || readerMode()?.isClassic()) return;
     friendFilter=button.dataset.filter;
     renderFriendPanel($("friendsList"),false);
   });
@@ -1988,10 +2016,10 @@ async function main() {
       return;
     }
     host.dataset.friendReady = "1"; host.setAttribute("aria-busy","false");
-    const entries = [];
-    if (full || (reqs.length && friendFilter==="all")) entries.push(["requests",requestSection(reqs)]);
+    const entries = [], classic = readerMode()?.isClassic();
+    if (full || (reqs.length && (classic || friendFilter==="all"))) entries.push(["requests",requestSection(reqs)]);
     let rows = sortedRows();
-    if (!full) {
+    if (!full && !classic) {
       const filters=$("friendFilters"), day=O().today();
       filters.hidden=!rows.length;
       const visible=rows.filter(r=>!r.pending&&!r.d.privacy?.activity);
@@ -2009,13 +2037,21 @@ async function main() {
     for(const r of rows) entries.push(["friend:"+r.uid,friendListRow(r)]);
     if(!myFriends.length) entries.push(["empty",el("p","hint",full?"Пока нет друзей.":"Пока нет друзей. Отправьте другу приглашение или введите его код — он получит заявку.")]);
 
+    const outgoing = classic ? subsOnly() : [];
+    if (outgoing.length) {
+      const sent=el("div","freqs");
+      sent.append(el("span","label","Исходящие заявки"));
+      for(const uid of outgoing)sent.append(personRow(uid,null,null,"Ожидает ответа"));
+      entries.push(["sent",sent]);
+    }
     syncStableRows(host,entries);
   }
   function renderFriends() {
     if (!me) return;
-    try { fsSetup(); } catch (e) { console.warn(e); }
+    if (!readerMode()?.isClassic()) try { fsSetup(); } catch (e) { console.warn(e); }
     $("myCode").textContent = myCode || "…";
-    if (inlineTab === "friends") renderFriendPanel($("friendsList"),false);
+    $("copyInvite").disabled = !myCode;
+    if (inlineTab === "friends" || readerMode()?.isClassic()) renderFriendPanel($("friendsList"),false);
     else { if (inlineReadersActive()) startReaders(); updateReaderList(); }
     if (allOpen) {
       if (allTab === "readers" && document.querySelector(".reader-directory")) {
@@ -2031,7 +2067,11 @@ async function main() {
   }
 
   $("addFriend").addEventListener("click", () => addFriendByCode($("friendCode").value));
-  $("friendCode").addEventListener("keydown", (e) => { if (e.key === "Enter") addFriendByCode($("friendCode").value); });
+  $("friendCode").addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    addFriendByCode(event.currentTarget.value);
+  });
   // копирование без всплывающих окон: сначала Clipboard API, иначе скрытое поле + execCommand (работает и на http)
   function copyText(text) {
     const legacy = () => {
@@ -2414,7 +2454,7 @@ async function main() {
   /* ---------- онлайн-команды конференции «Восхождение на Синай» ---------- */
   let teamInvUnsub = null;
   function setupTeams() {
-    if (!window.confNet) return;
+    if (!window.confNet || readerMode()?.isClassic()) return;
     const tref = (code) => F.doc(db, "teams", code);
     const net = {
       uid: me.uid, name: () => myName(), get photo() { return myPhoto(); }, code: () => myCode,
@@ -2466,8 +2506,16 @@ async function main() {
 
   /* ---------- группы: читать вместе (groups/{КОД}) ---------- */
   let groupsUnsub = null, groupInvUnsub = null;
+  function disconnectGroups() {
+    groupInvUnsub?.();groupInvUnsub=null;
+    window.ogGroupsNet?.(null);
+    if(groupsUnsub){groupsUnsub();groupsUnsub=null;}
+    teamInvUnsub?.();teamInvUnsub=null;
+    window.confNet?.(null);
+    document.querySelectorAll(".rgmodal").forEach(modal=>modal.remove());
+  }
   function setupGroups() {
-    if (!window.ogGroupsNet) return;
+    if (!window.ogGroupsNet || readerMode()?.isClassic()) return;
     const gref = (code) => F.doc(db, "groups", code);
     const nm = () => String(myName() || "Читатель").slice(0, 40), ph = () => myPhoto();
     const net = {
@@ -2588,8 +2636,7 @@ async function main() {
     Object.values(friendUnsubs).forEach((u) => u()); friendUnsubs = {}; friendData = {}; serverVerifiedFriends.clear(); globeReadCache = Object.create(null); myFriends = []; myFollowing = []; myFollowers = []; myDeclined = [];
     if (myUnsub) { myUnsub(); myUnsub = null; }
     if (inboxUnsub) { inboxUnsub(); inboxUnsub = null; } cheerQueue = []; seenCheers.clear();
-    if (teamInvUnsub) { teamInvUnsub(); teamInvUnsub = null; } if (window.confNet) window.confNet(null);
-    if (groupsUnsub) { groupsUnsub(); groupsUnsub = null; } if (groupInvUnsub) { groupInvUnsub(); groupInvUnsub = null; } if (window.ogGroupsNet) window.ogGroupsNet(null);
+    disconnectGroups();
     if (!user) {
       closeUserMenu(); closeAll(); top.removeAttribute("aria-haspopup"); top.removeAttribute("aria-expanded");
       if (window.OgonekGlobe) window.OgonekGlobe.close();
@@ -2606,7 +2653,6 @@ async function main() {
     progressVerified = false; profileReady = false;
     progressRecoveryBusy = false; profileRecoveryBusy = false;
     me = user; readerMode()?.apply(lsGet("vslove-reader-mode-"+user.uid)); O().setMyPhoto(user.photoURL);
-    startLocalities();refreshLocalities();
     top.setAttribute("aria-haspopup", "dialog"); top.setAttribute("aria-expanded", "false");
     openAccount = toggleUserMenu;
     $("storage").textContent = "Прогресс сохраняется в вашем аккаунте";
@@ -2692,8 +2738,13 @@ async function main() {
       listenCheers();
       try { setupTeams(); } catch (e) { console.warn(e); }
       try { setupGroups(); } catch (e) { console.warn(e); }
-      const add = new URLSearchParams(location.search).get("add");
-      if (add) { history.replaceState(null, "", location.pathname); addFriendByCode(add); }
+      const url = new URL(location.href), add = url.searchParams.get("add");
+      if (add) {
+        url.searchParams.delete("add");
+        history.replaceState(null, "", url);
+        window.ogSetPage("friends");
+        addFriendByCode(add);
+      }
     } catch (e) { console.warn(e); O().toast("Не удалось загрузить друзей. Проверьте настройки Firestore."); }
   }
 }
