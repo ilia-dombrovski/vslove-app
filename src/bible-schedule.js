@@ -8,8 +8,9 @@ const STORE_KEY="ogonek-rv-year1";
 const SECTIONS=[["law","Пятикнижие","ot"],["hist","Исторические книги","ot"],["poet","Поэтические книги","ot"],["proph","Пророки","ot"],["gosp","Евангелия","nt"],["ep","Деяния и послания","nt"],["rev","Откровение","nt"]];
 const SECCOL={law:"#c2410c",hist:"#e8650a",poet:"#d4a017",proph:"#9a6b3f",gosp:"#6b4fd8",ep:"#0e9aa7",rev:"#c7559c"};
 const ALLSEC=SECTIONS.map(s=>s[0]), OTSEC=["law","hist","poet","proph"], NTSEC=["gosp","ep","rev"];
+const SPB_NAME="Расписание церкви СПб";
 const TEMPLATES=[
-  {id:"spb",group:"Церковь",name:"Церковь в Санкт-Петербурге",desc:"Вся Библия за 2 года · каждый день отрывок из Нового и Ветхого Завета · общее расписание, по нему читают друзья"},
+  {id:"spb",group:"Церковь",name:SPB_NAME,desc:"Вся Библия за 2 года · каждый день отрывок из Нового и Ветхого Завета · общее расписание, по нему читают друзья"},
   {id:"both1",group:"Новый и Ветхий Завет",name:"Новый и Ветхий Завет за 1 год",desc:"Каждый день отрывок из Нового и из Ветхого Завета",mode:"par",sec:ALLSEC,days:365},
   {id:"both2",group:"Новый и Ветхий Завет",name:"Новый и Ветхий Завет за 2 года",desc:"То же, но вдвое спокойнее",mode:"par",sec:ALLSEC,days:730},
   {id:"t31",group:"Новый и Ветхий Завет",name:"3 главы Ветхого и 1 глава Нового",desc:"Около года: Ветхий Завет по 3 главы, Новый — по главе в день (по кругу)",mode:"t31",sec:ALLSEC},
@@ -91,7 +92,7 @@ function readingDates(start,n,wd){const out=[];let d=start;while(out.length<n){i
 function countDates(start,end,wd){if(end<start)return 0;let n=0,d=start;while(d<=end){if(!wd||wd[sd.dow(d)])n++;d=sd.add(d,1)}return n}
 function buildSched(def){
   def=def&&def.id?def:{id:"spb"};
-  if(def.id==="spb")return {id:"spb",def:{id:"spb"},spb:true,name:TEMPLATES[0].name,start:SPB_START,plan:PLAN_SPB,keys:["nt","ot"],labels:{nt:"Новый Завет",ot:"Ветхий Завет"},short:{nt:"НЗ",ot:"ВЗ"},wd:null,dates:null};
+  if(def.id==="spb")return {id:"spb",def:{id:"spb"},spb:true,name:SPB_NAME,start:SPB_START,plan:PLAN_SPB,keys:["nt","ot"],labels:{nt:"Новый Завет",ot:"Ветхий Завет"},short:{nt:"НЗ",ot:"ВЗ"},wd:null,dates:null};
   const tpl=TEMPLATES.find(t=>t.id===def.id)||{}, d=Object.assign({},tpl,def);
   if(d.ms)return buildMs(d); // книга служения: Жизнеизучение и др.
   const wd=null; // суть Огонька — читать каждый день, поэтому дней «без чтения» нет
@@ -139,5 +140,5 @@ function buildSched(def){
   const tplName=tpl.name||"Своё расписание";
   return {id:d.id,def,spb:false,name:d.name||tplName,start:dates[0],plan,keys,labels,short,wd,dates};
 }
-return {PLAN_SPB,BOOKS,BOOK,STORE_KEY,SECTIONS,SECCOL,ALLSEC,OTSEC,NTSEC,TEMPLATES,SPB_START,sd,refOfSpan,splitBooks,chapParts,balancedParts,dayParts,readingDates,countDates,buildSched};
+return {PLAN_SPB,BOOKS,BOOK,STORE_KEY,SECTIONS,SECCOL,ALLSEC,OTSEC,NTSEC,TEMPLATES,SPB_START,SPB_NAME,sd,refOfSpan,splitBooks,chapParts,balancedParts,dayParts,readingDates,countDates,buildSched};
 })();
