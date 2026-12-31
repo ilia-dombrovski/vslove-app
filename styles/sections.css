@@ -328,24 +328,6 @@ body .rgmodal .rgbtn.rg-delete{color:var(--danger);background:var(--panel)}
 #app #groupCard .grp .rgnext{background:var(--sky)}
 
 /* Gems and memorization */
-body .fmodal.gmodal.gem-menu-modal{
-  background:var(--bg);color:var(--ink);color-scheme:inherit;
-  --bg:inherit;--surface:inherit;--ink:inherit;--muted:inherit;--line:inherit;
-  --ice:inherit;--ice-soft:inherit;--link:inherit;--link-soft:inherit
-}
-.gem-menu-modal #gemMenuTitle{font-size:clamp(1.3rem,6vw,1.58rem)}
-body .gem-menu-sheet .gem-unified-section{
-  background:var(--surface)!important;border:1px solid var(--line)!important;box-shadow:var(--lift)!important
-}
-body .gem-menu-sheet .gem-ruby-section .knowledge-stage-tile{
-  background:var(--panel)!important;border-color:var(--divider)!important;box-shadow:0 2px var(--divider)!important
-}
-body .gem-menu-sheet .ruby-stage-connectors{stroke:var(--link)}
-body .gem-menu-sheet :is(.ruby-sequence-arrow,.ruby-stage-chevron){color:var(--link)}
-body .gem-menu-sheet .ruby-stage-tail .knowledge-stage-amount{background:light-dark(#ffe0e8,#602943);color:var(--ink)}
-body .gem-menu-sheet .gem-diamond-section .gem-four .lstep{background:var(--panel);border-color:var(--divider)}
-body .gem-menu-sheet .gem-diamond-section .gem-four .gem-possible-reward{background:var(--sky)!important;border-color:var(--link)!important}
-body .gem-menu-sheet .gem-actions .gem-small-action{border-color:var(--line);background:var(--panel)}
 body .fmodal.gem-knowledge-modal{background:var(--bg)}
 body .gmodal .gtest{border-radius:18px;background:var(--surface);color:var(--ink)}
 body .gmodal .gtest .qopt:not(.right,.wrong,.on,.pick){background:var(--panel);border-color:var(--line)}

@@ -740,7 +740,7 @@
     equal(chip.closest(".top")===element("header.top"),true);
     equal(chip.previousElementSibling.id,"homeStreak");
     equal(chip.querySelectorAll(".balance").length,2);
-    equal(chip.querySelector(".knowledge-reward-icon").offsetWidth>=24,true);
+    equal(chip.querySelector(".home-ruby").offsetWidth>=24,true);
     equal(parseFloat(getComputedStyle(chip).borderTopWidth),0);
     equal(getComputedStyle(chip).backgroundColor,"rgba(0, 0, 0, 0)");
     equal(getComputedStyle(chip.querySelector(".gemicon")).backgroundImage.includes("gem-header-3d.svg?v=20261211-simple-gem"),true);
@@ -756,14 +756,11 @@
     try{
       equal(element(".gem-menu-sheet").getAttribute("role"),"dialog");
       equal(element("#gemMenuTitle").textContent,"Драгоценные камни");
-      equal(document.querySelector(".gem-menu-modal .fclose"),null);
-      const orbit=element("#gemMenuTitle .home-gem-orbit");
-      equal(orbit.getAttribute("aria-hidden"),"true");
-      equal(orbit.querySelectorAll(".home-gem-orbit-item").length,2);
-      equal(!!orbit.querySelector(".home-gem-diamond .gemicon"),true);
-      equal(!!orbit.querySelector(".home-gem-ruby .knowledge-reward-icon"),true);
-      if(!window.OgonekProgressVisual.reduceMotion()){
-        for(const item of orbit.querySelectorAll(".home-gem-orbit-item"))equal(getComputedStyle(item).animationName,"home-gem-orbit");
+      equal(element(".gem-menu-modal .fclose").getAttribute("aria-label"),"Закрыть");
+      equal(element("#gemTotal-diamond").textContent,"18");
+      equal(element("#gemTotal-ruby").textContent,"0");
+      if(matchMedia("(prefers-reduced-motion:no-preference)").matches){
+        equal(getComputedStyle(chip.querySelector(".home-ruby")).animationName,"ruby-turn");
       }
       const sheet=element(".gem-menu-sheet"),modal=element(".gem-menu-modal");
       const wasGlobeOpen=document.body.classList.contains("globe-open");
@@ -774,8 +771,8 @@
         equal(Math.abs(sheet.getBoundingClientRect().bottom-modal.getBoundingClientRect().bottom)<=1,true);
       }finally{sheet.style.removeProperty("animation");document.body.classList.toggle("globe-open",wasGlobeOpen)}
       equal(element("#gemChipText").textContent,"18");
-      equal(element("#gemsBody").textContent.includes("Как это работает"),true);
-      equal(element("#gemsBody .gem-four").children.length,4);
+      equal(element("#gemsBody").textContent.includes("Правила и бонусы"),true);
+      equal(element("#gemsBody .gem-prizes tbody").children.length,4);
       app.setState({...app.getState(),gems:{...app.getState().gems,n:19}});
       equal(element("#gemChipText").textContent,"19");
     }finally{document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));}
@@ -804,33 +801,12 @@
       equal(Math.abs((r.left+r.right)-(m.left+m.right))<=2,true);
       equal(r.width<=520,true);
       equal(getComputedStyle(modal).display,"grid");
-      equal(getComputedStyle(element(".gem-section-copy h3")).color,"rgb(16, 41, 77)");
+      equal(getComputedStyle(element(".gem-intro h3")).color,"rgb(16, 41, 77)");
       equal(getComputedStyle(element(".knowledge-stage-copy b")).color,"rgb(16, 41, 77)");
-      const rubyHint=element(".ruby-stage-hint");
-      equal(rubyHint.textContent,"Выучи стих: 1→2→3");
-      equal(getComputedStyle(rubyHint).whiteSpace,"nowrap");
-      equal(rubyHint.querySelector(".ruby-stage-sequence")!==null,true);
-      equal(element(".ruby-stage-sequence").textContent,"1→2→3");
-      for(const number of modal.querySelectorAll(".ruby-stage-sequence b,.ruby-stage-number,.knowledge-stage-amount,.gem-four .lstep b,.gem-four .lstep>span"))equal(getComputedStyle(number).color,"rgb(16, 41, 77)");
-      equal([...modal.querySelectorAll(".ruby-sequence-arrow")].map(x=>getComputedStyle(x).color),["rgb(17, 89, 137)","rgb(17, 89, 137)"]);
       const stages=[...modal.querySelectorAll(".knowledge-stage-tile")];
-      equal(stages.map(b=>b.querySelector(".ruby-stage-number").textContent),["1.","2.","3."]);
       equal(stages.map(b=>b.getAttribute("aria-label").split(".")[0]),["Этап 1","Этап 2","Этап 3"]);
-      const links=element(".ruby-stage-connectors");
-      equal(links.querySelectorAll(".ruby-stage-curve").length,2);
-      equal(links.querySelectorAll(".ruby-stage-arrow").length,2);
-      equal(getComputedStyle(links).pointerEvents,"none");
-      equal(getComputedStyle(links).stroke,"rgb(17, 89, 137)");
-      const bounds=links.getBoundingClientRect(),view=links.viewBox.baseVal;
-      for(const [i,curve] of [...links.querySelectorAll(".ruby-stage-curve")].entries()){
-        const start=curve.getPointAtLength(0),end=curve.getPointAtLength(curve.getTotalLength());
-        for(const [point,stage,offset] of [[start,stages[i],i===1?.16:0],[end,stages[i+1],i===0?-.16:0]]){
-          const facet=stage.querySelector(".ruby-stage-gem").getBoundingClientRect();
-          equal(Math.abs(bounds.left+point.x*bounds.width/view.width-facet.left)<3,true);
-          equal(Math.abs(bounds.top+point.y*bounds.height/view.height-(facet.top+facet.height*(.5+offset)))<3,true);
-        }
-      }
-      const repeat=element(".gem-actions .gem-small-action");
+      equal(stages.map(b=>b.querySelector(".gem-art").classList[1]),["gem-art-cut-1","gem-art-cut-2","gem-art-ruby"]);
+      const repeat=element(".gem-diamond-section .gem-secondary");
       equal(repeat.textContent.includes("Повторить"),true);
       equal(getComputedStyle(repeat).color,"rgb(16, 41, 77)");
     }finally{
@@ -926,6 +902,7 @@
     app.setState(saved);
     element("#gemChip").click();
     try{
+      element("#gemTab-ruby").click();
       document.querySelectorAll(".knowledge-stage-tile")[2].click();
       const input=element(".knowledge-answer-input"),counter=element(".knowledge-word-counter");
       equal(input.placeholder,"Введите стих целиком");equal(counter.textContent,"0/4");
@@ -950,6 +927,7 @@
     const chip=element("#gemChip");
     chip.click();
     try{
+      element("#gemTab-ruby").click();
       // Stable fixture: five verses long enough for the final five-word exercise.
       const random=Math.random;let seed=9;
       try{Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);element(".knowledge-stage-tile").click()}finally{Math.random=random}
@@ -979,7 +957,8 @@
       equal(element("#rubyChipText").textContent,"0");
       element(".gem-knowledge-sheet .fclose").click();
       const stageTiles=()=>[...document.querySelectorAll(".knowledge-stage-tile")];
-      equal(stageTiles()[1].querySelector(".knowledge-stage-amount").textContent,"5");
+      equal(element("#gemTab-ruby").getAttribute("aria-selected"),"true");
+      equal(stageTiles()[1].querySelector("small").textContent,"2. Огранка · 5 стихов");
       stageTiles()[1].click();
     function checkAnswerContrast(){
       const field=element(".knowledge-answer-input"),style=getComputedStyle(field);
@@ -1048,13 +1027,74 @@
     equal(app.getState().gems.n,35);
     element("#gemChip").click();
     try{
-      equal(Number(element(".knowledge-stage-amount").textContent)>0,true);
+      element("#gemTab-ruby").click();
+      equal(element(".knowledge-stage-tile").disabled,false);
       element(".knowledge-stage-tile").click();
       const round=app.getState().verseKnowledge.progress.verses;
       equal(round.every(v=>v.book==="Мф."&&v.readingCycle===1&&parseInt(v.cv)<=10),true);
       element(".gem-knowledge-sheet .fclose").click();
       equal(element("#rubyChipText").textContent,"1");
     }finally{document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));window.ogSetPage("home")}
+  });
+
+  await run("Сокровища: вкладки с клавиатуры, условия доступа и шкала наград", () => {
+    element("#gemNav").click();
+    try{
+      const diamond=element("#gemTab-diamond"),ruby=element("#gemTab-ruby");
+      const checkTab=(tab,other)=>{
+        equal(tab.getAttribute("aria-selected"),"true");
+        equal(tab.tabIndex,0);
+        equal(other.tabIndex,-1);
+        equal(element("#"+tab.getAttribute("aria-controls")).hidden,false);
+        equal(element("#"+other.getAttribute("aria-controls")).hidden,true);
+      };
+      checkTab(diamond,ruby);
+      equal(element(".gem-progress progress").max,10);
+      equal(element(".gem-prizes").querySelector("button"),null);
+      equal([...document.querySelectorAll(".gem-prizes tbody tr")].map(r=>[r.cells[0].textContent,r.cells[1].textContent]),
+        [["10 из 10","+5"],["9 из 10","+4"],["8 из 10","+3"],["7 из 10","+2"]]);
+      diamond.dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowRight"}));
+      checkTab(ruby,diamond);
+      equal(document.activeElement===ruby,true);
+      equal([...document.querySelectorAll(".knowledge-stage-tile")].map(b=>b.disabled),[true,true,true]);
+      equal([...document.querySelectorAll(".knowledge-stage-tile small")].map(el=>el.textContent.split(" · ")[0]),
+        ["1. Кристалл","2. Огранка","3. Полировка"]);
+      const next=app.getState();next.nt.read=Array.from({length:70},(_,i)=>i);
+      app.setState(next);
+      checkTab(ruby,diamond);
+      equal(element(".knowledge-stage-tile").disabled,false);
+      ruby.dispatchEvent(new KeyboardEvent("keydown",{key:"Home"}));
+      checkTab(diamond,ruby);
+    }finally{element(".gem-menu-modal .fclose").click();}
+  });
+
+  await run("Алмазы: отдельная кнопка начала и продолжения теста", () => {
+    element("#gemChip").click();
+    equal(element(".gem-start-test").textContent,"Начать тест");
+    equal(element(".gem-start-test").disabled,true);
+    element(".gem-diamond-section .gem-reading").click();
+    equal(document.querySelector(".gem-menu-modal"),null);
+    equal(document.body.dataset.page,"home");
+    const next=app.getState();
+    next.nt.read=Array.from({length:70},(_,i)=>i);
+    next.ot.read=Array.from({length:70},(_,i)=>i);
+    app.setState(next);
+    element("#gemChip").click();
+    equal(element(".gem-start-test").disabled,false);
+    equal(getComputedStyle(element(".gem-start-test"),"::after").content,"none");
+    element(".gem-start-test").click();
+    element(".gmodal .gtest");
+    const questions=app.getState().gems.active.qs.map(q=>q.id);
+    equal(questions.length,10);
+    element(".gmodal .fclose").click();
+    equal(element(".gem-start-test").textContent,"Продолжить тест");
+    equal(element(".gem-start-test").disabled,false);
+    equal(getComputedStyle(element(".gem-start-test"),"::after").content,"none");
+    element(".gem-start-test").click();
+    equal(app.getState().gems.active.qs.map(q=>q.id),questions);
+    element(".gmodal .gtest");
+    element(".gmodal .fclose").click();
+    element(".gem-menu-modal .fclose").click();
   });
 
   await run("Объёмный алмаз открывает меню, затем выбранный тест", () => {
@@ -1067,8 +1107,8 @@
     try{
       equal(!!document.querySelector(".gem-menu-modal"),true);
       equal(document.querySelector(".gmodal .gtest"),null);
-      equal(element("#gemsBody .gem-possible-reward").title,"Начать тест");
-      element("#gemsBody .gem-possible-reward").click();
+      equal(element("#gemsBody .gem-start-test").textContent,"Начать тест");
+      element("#gemsBody .gem-start-test").click();
       equal(document.querySelector(".gem-menu-modal"),null);
       equal(!!document.querySelector(".gmodal .gtest"),true);
       equal(app.getState().gems.active.qs.length,10);
@@ -1079,14 +1119,14 @@
     try{
       equal(!!document.querySelector(".gem-menu-modal"),true);
       equal(document.querySelector(".gmodal .gtest"),null);
-      equal(element("#gemsBody .gem-possible-reward").title,"Продолжить тест");
+      equal(element("#gemsBody .gem-start-test").textContent,"Продолжить тест");
       equal(element("#gemsBody").textContent.includes("Нажми на светящееся"),false);
-      element("#gemsBody .gem-possible-reward").click();
+      element("#gemsBody .gem-start-test").click();
       equal(!!document.querySelector(".gmodal .gtest"),true);
       document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));
       equal(!!document.querySelector(".gem-menu-modal"),true);
       equal(document.querySelector(".gmodal .gtest"),null);
-      equal(element("#gemsBody .gem-possible-reward").title,"Продолжить тест");
+      equal(element("#gemsBody .gem-start-test").textContent,"Продолжить тест");
     }finally{if(document.querySelector(".gmodal .gtest"))document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))}
   });
 
@@ -1919,7 +1959,8 @@
     equal(words.left>=number.right+9&&words.right<=element("#gemChip").getBoundingClientRect().left,true);
     equal(Math.round(words.height/parseFloat(getComputedStyle(element("#streakWord")).lineHeight)),2);
     for(const balance of element("#gemChip").querySelectorAll(".balance")){
-      equal(balance.lastElementChild.getBoundingClientRect().top>=balance.firstElementChild.getBoundingClientRect().bottom,true);
+      const count=balance.lastElementChild.getBoundingClientRect(),icon=balance.firstElementChild.getBoundingClientRect();
+      equal(count.left>=icon.right||count.top>=icon.bottom,true);
     }
     equal(hero.offsetHeight>=44,true);
     equal(getComputedStyle(document.documentElement).backgroundColor,getComputedStyle(element(".top")).backgroundColor);
