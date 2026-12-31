@@ -3263,8 +3263,20 @@ function mainRecoveryPlan(){
   const S=row.primary?SCHED:xS(row.id);if(!S||S.ms)return null;
   return {id:row.id+"@"+S.start,primary:row.primary,start:S.start,dates:S.dates,length:S.plan.length,keys:S.keys,hasPart:(k,p)=>dayParts(S.plan[p],k).length>0,progress:row.primary?state:(state.plans||{})[row.id]||{}};
 }
+// Keep the hero on the selected Bible schedule. A ministry book is not a
+// Bible plan; if it is selected, use the active Bible schedule instead.
+function heroBibleSchedule(rows){
+  const selected=mainSchedule(rows);
+  const bible=r=>{
+    if(!r||r.kind==="conf")return false;
+    const S=r.primary?SCHED:xS(r.id);
+    return !!S&&!S.ms;
+  };
+  if(selected?.kind==="conf"||bible(selected))return selected;
+  return rows.find(bible)||selected;
+}
 function mainFlameProgress(){
-  const row=flameSchedule(),empty={id:null,level:0,done:0,total:0,missing:[],name:""};
+  const row=heroBibleSchedule(schedRows().filter(r=>r.kind!=="group"&&!isGroupSchedule(r.id))),empty={id:null,level:0,done:0,total:0,missing:[],name:""};
   if(!row)return empty;
   const t=today();
   if(row.kind==="conf"){
@@ -3282,7 +3294,8 @@ function mainFlameProgress(){
   for(const k of S.keys){
     const track=progress[k]||{},read=new Set(track.read||[]);
     const todayRead=(track.log||[]).some(l=>l.d===t&&l.p!=null);
-    const coveredToday=scheduledP>=0&&scheduledP<S.plan.length&&read.has(scheduledP)&&dayParts(S.plan[scheduledP],k).length>0;
+    const coveredToday=scheduledP>=0&&scheduledP<S.plan.length&&dayParts(S.plan[scheduledP],k).length>0&&
+      (read.has(scheduledP)||(track.log||[]).some(l=>l.p===scheduledP&&l.d<=t));
     const fulfilled=todayRead||coveredToday;
     if(!fulfilled&&!S.plan.some((day,i)=>!read.has(i)&&dayParts(day,k).length))continue;
     total++;
