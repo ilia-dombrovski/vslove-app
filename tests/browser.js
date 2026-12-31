@@ -1683,6 +1683,22 @@
       }
       equal(element("#path .road-person.me img").getAttribute("src"),photo);
       equal(element("#path .road-person[title='Друг'] img").getAttribute("src"),photo);
+      const other=days[1].querySelector(".road-stop");
+      other.focus({preventScroll:true});
+      other.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,pointerType:"touch"}));
+      other.click();
+      const popup=element(".road-dialog[open]");
+      const dismissed=new Promise(resolve=>popup.addEventListener("close",resolve,{once:true}));
+      popup.querySelector(".page-close").click();
+      await dismissed;
+      equal(document.activeElement,other);
+      equal(getComputedStyle(other).outlineStyle,"none");
+      equal(document.querySelectorAll("#path .road-frame").length,1);
+      equal(getComputedStyle(badge.parentElement).boxShadow.includes("inset"),true);
+      other.dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowUp",bubbles:true}));
+      const next=days[2].querySelector(".road-stop");
+      equal(document.activeElement,next);
+      equal(getComputedStyle(next).outlineStyle,"solid");
       days.at(-1).querySelector(".road-stop").click();
       equal(document.querySelectorAll(".road-dialog[open] a.day-ref").length,1);
       element(".road-dialog[open]").close();
@@ -1768,7 +1784,7 @@
       const frame=element("#path .road-frame"), badge=element("#path .road-plan");
       const badgeWidth=badge.getBoundingClientRect().width;
       function checkPlanFrame(){
-        equal(getComputedStyle(frame).boxShadow,"none");
+        equal(getComputedStyle(frame).boxShadow.includes("inset"),true);
         const box=pb.getBoundingClientRect(), bounds=frame.getBoundingClientRect();
         equal(Math.abs(bounds.width-(pb.clientWidth-10))<2,true);
         equal(Math.abs(bounds.left-box.left-pb.clientLeft-5)<2,true);

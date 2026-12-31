@@ -100,6 +100,8 @@ body[data-page="home"] #pathCard .pzoom .pzbtn{font-size:1.25rem}
   background:linear-gradient(180deg,var(--divider),transparent 14%),var(--panel);overscroll-behavior:contain
 }
 #app #inviteCard .mycode{background:var(--panel)}
+.road-stop,.road-signs{-webkit-tap-highlight-color:transparent}
+#path.pointer-day :is(.road-stop,.road-signs):focus{outline:none}
 .road-stop:focus-visible{outline:3px solid var(--ink);border-radius:16px}
 .day-road{position:relative;margin-inline:auto}
 .road-line{position:absolute;inset:0;width:100%;height:100%;stroke:var(--line);stroke-width:7;stroke-linecap:round;opacity:.76}
@@ -128,6 +130,7 @@ body[data-page="home"] #pathCard .pzoom .pzbtn{font-size:1.25rem}
   display:block;position:sticky;left:5px;margin-left:5px;
   zoom:calc(1 / var(--scale));height:calc(var(--day-height) * var(--scale) - 4px);
   border-radius:16px;background:color-mix(in srgb,var(--plan-blue) 11%,transparent);
+  box-shadow:inset 0 0 0 3px var(--plan-blue)
 }
 .road-body{
   position:absolute;display:flex;align-items:center;gap:12px;inset:0 var(--extra);
