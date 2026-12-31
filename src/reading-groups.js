@@ -1,5 +1,6 @@
 /* ===== Костёр — группа «Читаем вместе» (до 4 человек) — ДЕМО: данные группы локально ===== */
 (function(){
+const groupIcon=key=>`<span class="rg-icon" aria-hidden="true">${window.OgonekIcons.iconSvg(key)}</span>`;
 const O=()=>window.Ogonek, GK="ogonek-fires-demo6";
 /* DEMO — только демо-страница (вымышленные друзья, всё в браузере). На сайте группы живут в Firestore (groups/{КОД}), сеть подключает auth.js через window.ogGroupsNet */
 const DEMO=!!window.__ogDemo;
@@ -185,15 +186,15 @@ function meetState(){const M=G.meet;if(!M||!(M.days||[]).length)return null;
   return null}
 function callHtml(){
   const L=callLive(),url=esc(roomUrl()||"#");
-  if(L&&!(L.in||[]).includes("me"))return `<a class="rgcall2 ring" href="${url}" target="_blank" rel="noopener" data-go="call">📞 Войти</a>`;
+  if(L&&!(L.in||[]).includes("me"))return `<a class="rgcall2 ring" href="${url}" target="_blank" rel="noopener" data-go="call">${groupIcon("phone")} Войти</a>`;
   if(L){const ins=L.in||[];return `<a class="rgcall2 live" href="${url}" target="_blank" rel="noopener" data-go="call"><span class="rgdot"></span>Звонок · ${ins.length}<span class="rgcallav">${ins.slice(0,4).map(id=>av(id)).join("")}</span></a>`}
-  const S=meetState();if(S&&S.now)return `<a class="rgcall2 ring" href="${url}" target="_blank" rel="noopener" data-go="call">📞 Общение сейчас</a>`;
-  return `<a class="rgcall2" href="${url}" target="_blank" rel="noopener" data-go="call">📞 Позвонить</a>`;
+  const S=meetState();if(S&&S.now)return `<a class="rgcall2 ring" href="${url}" target="_blank" rel="noopener" data-go="call">${groupIcon("phone")} Общение сейчас</a>`;
+  return `<a class="rgcall2" href="${url}" target="_blank" rel="noopener" data-go="call">${groupIcon("phone")} Позвонить</a>`;
 }
 function callNote(){
   const L=callLive();
   if(L&&L.by!=="me"&&!(L.in||[]).includes("me"))return `<div class="rgring"><span class="rgdot"></span><b>${esc(who(L.by).name)} зовёт читать вместе</b><span>сейчас</span></div>`;
-  const S=meetState();return S&&!L?`<div class="rgmeetline">🗓 ${esc(S.txt)} · ${esc(meetDays(G.meet))}</div>`:"";
+  const S=meetState();return S&&!L?`<div class="rgmeetline">${groupIcon("plan")} ${esc(S.txt)} · ${esc(meetDays(G.meet))}</div>`:"";
 }
 /* что видит друг, когда ему звонят: уведомление на телефоне + окно в приложении «В Слове» */
 function incoming(F,by){if(window.VSloveReaderMode?.isClassic())return;
@@ -204,7 +205,7 @@ function incoming(F,by){if(window.VSloveReaderMode?.isClassic())return;
   const open=()=>{n.remove();
     sheet("",`<div class="rgincall">${av(by)}<h3>${esc(who(by).name)} зовёт читать вместе</h3><p>Группа «${esc(F.name)}»${T.refs.length?" · сегодня "+esc(T.refs.join(", ")):""}</p>
       <div class="rgcallav big">${(F.live&&F.live.in||[by]).map(id=>av(id)).join("")}</div><small>${(F.live&&F.live.in||[by]).length} уже в звонке · ${esc(svcName(F.link))}</small></div>
-      <a class="rgbtn rggo" href="${esc(url)}" target="_blank" rel="noopener" data-join>📞 Войти в звонок</a>
+      <a class="rgbtn rggo" href="${esc(url)}" target="_blank" rel="noopener" data-join>${groupIcon("phone")} Войти в звонок</a>
       <button class="rgbtn sec" type="button" data-later>Не сейчас</button>`,(el,close)=>{
       el.querySelector("[data-join]").onclick=()=>{G=F;callAway={code:F.code};const L=F.live;if(L&&!L.in.includes("me")){L.in.push("me");put({"live.in":L.in.map(uidOf)})}store();close();render()};
       el.querySelector("[data-later]").onclick=close;})};
@@ -331,7 +332,7 @@ function cardHtml(){
   maybeCelebrate(all,streak);
   return `
    <div class="rgkind">Группа</div>
-   <div class="rgtop2">${campfire(n,Math.max(tot,1))}<div class="rgttl"><h2>${esc(G.name)}</h2><div class="rgbookln">📖 ${esc(planBook(G.plan))}</div></div>${callHtml()}</div>
+   <div class="rgtop2">${campfire(n,Math.max(tot,1))}<div class="rgttl"><h2>${esc(G.name)}</h2><div class="rgbookln">${groupIcon("readerClassic")} ${esc(planBook(G.plan))}</div></div>${callHtml()}</div>
    ${callNote()}
    ${G.inbox&&G.inbox.length&&!readOf(G.members.find(m=>m.id==="me")||{id:"me"})?G.inbox.map(x=>`<div class="rgcheerln">💬 <b>${esc(who(x.from).name)}:</b> «${esc(x.t)}»</div>`).join(""):""}
    ${planRow()}
@@ -497,7 +498,7 @@ function setup(edit){if(window.VSloveReaderMode?.isClassic())return;
     el.querySelectorAll("[data-sz]").forEach(b=>b.onclick=()=>{size=+b.dataset.sz;el.querySelectorAll("[data-sz]").forEach(x=>x.classList.toggle("on",x===b))});
     const MX=el.querySelector("[data-meet]");
     const drawMeet=()=>{
-      if(!meet){MX.innerHTML=`<button class="rgopt" type="button" data-mon><span>🗓</span><span><b>Общаться в определённое время</b><small>Например, по вторникам и четвергам в 21:00 — всем придёт напоминание</small></span><em>＋</em></button>`;return}
+      if(!meet){MX.innerHTML=`<button class="rgopt" type="button" data-mon>${groupIcon("plan")}<span><b>Общаться в определённое время</b><small>Например, по вторникам и четвергам в 21:00 — всем придёт напоминание</small></span><em>＋</em></button>`;return}
       MX.innerHTML=`<div class="rgbox"><div class="rgdays">${DOWN.map((d,i)=>`<button type="button" data-d="${i}" class="${meet.days.includes(i)?"on":""}">${d}</button>`).join("")}</div>
         <label class="rgtime">Во сколько <input type="time" id="rgMeetTime" value="${esc(meet.time)}"></label>
         <p class="rghint">За 10 минут всем в группе придёт напоминание, а на карточке появится «📞 Общение сейчас».</p>
@@ -517,7 +518,7 @@ function setup(edit){if(window.VSloveReaderMode?.isClassic())return;
       el.querySelectorAll("[data-k]").forEach(x=>x.classList.toggle("on",x.dataset.k===kind));
       if(!kind){W.innerHTML=`<p class="rghint">Выберите книги Библии или книгу служения — так же, как в своём расписании.</p>`;mk.disabled=true;return}
       const d=defs[kind];
-      if(!d){W.innerHTML=`<button class="rgopt" type="button" data-ed><span>${kind==="ms"?"📖":"📜"}</span><span><b>${kind==="ms"?"Выбрать книгу служения":"Выбрать книги Библии"}</b><small>Откроется окно, как при создании расписания</small></span><em>›</em></button>`;mk.disabled=true;return}
+      if(!d){W.innerHTML=`<button class="rgopt" type="button" data-ed>${groupIcon(kind==="ms"?"readerClassic":"scroll")}<span><b>${kind==="ms"?"Выбрать книгу служения":"Выбрать книги Библии"}</b><small>Откроется окно, как при создании расписания</small></span><em>›</em></button>`;mk.disabled=true;return}
       const p=window.ogPlanPreview?window.ogPlanPreview(d):null;
       const sel=`<div class="rgprev rgsel"><b>${esc(planDesc({kind,def:d}))}</b>${p?`<span>${esc(p.sum)}</span><span>Первый день: ${esc(p.first)}</span>`:""}<button class="rgre" type="button" data-ed>Изменить</button></div>`;
       const nameBox=`<label class="rglbl" for="rgName">Название группы</label><div class="rgname" data-nbox><input class="rginput" id="rgName" maxlength="30" placeholder="Например: Братья с Петроградки" value="${esc(bname)}"><small data-nh>Придумайте сами — его увидят друзья. Что читаете, будет написано ниже названия.</small></div>`;

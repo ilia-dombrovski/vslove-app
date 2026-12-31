@@ -742,15 +742,15 @@
       equal(Math.abs((r.left+r.right)-(m.left+m.right))<=2,true);
       equal(r.width<=520,true);
       equal(getComputedStyle(modal).display,"grid");
-      equal(getComputedStyle(element(".gem-section-copy h3")).color,"rgb(238, 240, 250)");
-      equal(getComputedStyle(element(".knowledge-stage-copy b")).color,"rgb(238, 240, 250)");
+      equal(getComputedStyle(element(".gem-section-copy h3")).color,"rgb(16, 41, 77)");
+      equal(getComputedStyle(element(".knowledge-stage-copy b")).color,"rgb(16, 41, 77)");
       const rubyHint=element(".ruby-stage-hint");
       equal(rubyHint.textContent,"Выучи стих: 1→2→3");
       equal(getComputedStyle(rubyHint).whiteSpace,"nowrap");
       equal(rubyHint.querySelector(".ruby-stage-sequence")!==null,true);
       equal(element(".ruby-stage-sequence").textContent,"1→2→3");
-      for(const number of modal.querySelectorAll(".ruby-stage-sequence b,.ruby-stage-number,.knowledge-stage-amount,.gem-four .lstep b,.gem-four .lstep>span"))equal(getComputedStyle(number).color,"rgb(238, 240, 250)");
-      equal([...modal.querySelectorAll(".ruby-sequence-arrow")].map(x=>getComputedStyle(x).color),["rgb(255, 255, 255)","rgb(255, 255, 255)"]);
+      for(const number of modal.querySelectorAll(".ruby-stage-sequence b,.ruby-stage-number,.knowledge-stage-amount,.gem-four .lstep b,.gem-four .lstep>span"))equal(getComputedStyle(number).color,"rgb(16, 41, 77)");
+      equal([...modal.querySelectorAll(".ruby-sequence-arrow")].map(x=>getComputedStyle(x).color),["rgb(17, 89, 137)","rgb(17, 89, 137)"]);
       const stages=[...modal.querySelectorAll(".knowledge-stage-tile")];
       equal(stages.map(b=>b.querySelector(".ruby-stage-number").textContent),["1.","2.","3."]);
       equal(stages.map(b=>b.getAttribute("aria-label").split(".")[0]),["Этап 1","Этап 2","Этап 3"]);
@@ -758,7 +758,7 @@
       equal(links.querySelectorAll(".ruby-stage-curve").length,2);
       equal(links.querySelectorAll(".ruby-stage-arrow").length,2);
       equal(getComputedStyle(links).pointerEvents,"none");
-      equal(getComputedStyle(links).stroke,"rgb(255, 255, 255)");
+      equal(getComputedStyle(links).stroke,"rgb(17, 89, 137)");
       const bounds=links.getBoundingClientRect(),view=links.viewBox.baseVal;
       for(const [i,curve] of [...links.querySelectorAll(".ruby-stage-curve")].entries()){
         const start=curve.getPointAtLength(0),end=curve.getPointAtLength(curve.getTotalLength());
@@ -770,7 +770,7 @@
       }
       const repeat=element(".gem-actions .gem-small-action");
       equal(repeat.textContent.includes("Повторить"),true);
-      equal(getComputedStyle(repeat).color,"rgb(238, 240, 250)");
+      equal(getComputedStyle(repeat).color,"rgb(16, 41, 77)");
     }finally{
       document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}));
       if(theme===null)root.removeAttribute("data-theme");else root.setAttribute("data-theme",theme);
@@ -1408,7 +1408,7 @@
     equal(document.querySelector("#quiz .qcard"),null);
     s.ot.read.push(2);s.quiz["ot-2"]={ok:true};app.setState(s);
     const id="3-ot|Быт.|1";
-    equal(element("#quizTitle").textContent,"Вопросы");
+    equal(element("#quizTitle").textContent,"Назовите главу");
     equal(element("#quiz .qtext").textContent,window.QCH["ot|Быт.|1"]);
     equal(element("#quizCount").textContent,"ещё 1");
     equal(document.querySelectorAll("#quiz .qopt").length,3);
@@ -1420,6 +1420,9 @@
   });
 
   await run("Викторина открывается после чтения и даёт XP за первую попытку", async () => {
+    equal(element("#quizCard").open,false);
+    element("#quizCard summary").click();
+    equal(element("#quizCard").open,true);
     equal(document.querySelectorAll("#quiz .qopt").length, 0);
     equal(element("#quizTitle").textContent,"Вопросы");
     equal(getComputedStyle(document.documentElement).fontSize,"17px");
@@ -1427,7 +1430,7 @@
     equal(element("#quizCount").hidden,true);
     mark(1);
     mark(2);
-    equal(element("#quizTitle").textContent,"Вопросы: "+app.refOfPlan("spb","nt",0));
+    equal(element("#quizTitle").textContent,app.refOfPlan("spb","nt",0));
     equal(document.querySelector("#quiz .qref"),null);
     const count=element("#quizCount"), title=element("#quizTitle"), heading=title.parentElement;
     equal(count.textContent,"ещё 2");
@@ -1450,7 +1453,7 @@
         root.setAttribute("data-theme",theme);
         const font=getComputedStyle(document.body).fontFamily;
         equal(font.includes("Alegreya"),true);
-        for(const target of ["#quizTitle","#quiz .qtext","#quiz .qopt","#pathCard h2","#pzMe","#testaments .reading-schedule-title"]){
+        for(const target of ["#quizTitle","#quiz .qtext","#quiz .qopt","#pathCard summary b","#pzMe","#testaments .reading-schedule-title"]){
           equal(getComputedStyle(element(target)).fontFamily,font);
         }
         equal(getComputedStyle(element("#quiz .qtext")).color,color);
@@ -1469,22 +1472,108 @@
     equal(app.getState().quiz["nt-0"].first, false);
     equal(app.getState().xp, xp);
     await new Promise(resolve => setTimeout(resolve, 2100));
-    equal(element("#quizTitle").textContent,"Вопросы: "+app.refOfPlan("spb","ot",0));
+    equal(element("#quizTitle").textContent,app.refOfPlan("spb","ot",0));
     answer("ot-0", questions.ot[1]);
     equal(app.getState().quiz["ot-0"].first, true);
     equal(app.getState().xp, xp + 5);
     answer("ot-0", questions.ot[1]);
     equal(app.getState().xp, xp + 5);
+    equal(element("#quizProgress").value,2);
+    element("#quizCard summary").click();
+    equal(element("#quizCard").open,false);
   });
 
-  await run("Путь центрируется при уменьшении и сохраняет прокрутку при увеличении", () => {
+  await run("Путь идёт вверх, показывает начало каждой книги и фото читателей", async () => {
+    const card=element("#pathCard");
+    const photo="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle cx="16" cy="16" r="16"/></svg>');
+    try{
+      window.testDay=28+7;
+      app.setMyPhoto(photo);
+      app.setPathPeople([{id:"friend",name:"Друг",photo,nt:0,ot:0}]);
+      const opened=new Promise(resolve=>card.addEventListener("toggle",resolve,{once:true}));
+      card.open=true;
+      await opened;
+      const days=[...document.querySelectorAll("#path .road-day")];
+      const {PLAN_SPB,BOOKS}=window.OgonekBibleSchedule;
+      const names=new Map(BOOKS.map(b=>[b.a,b.n]));
+      equal(days.length,PLAN_SPB.length);
+      equal(days[0].getBoundingClientRect().top<days.at(-1).getBoundingClientRect().top,true);
+      equal(document.querySelectorAll("#path .road-book").length,66);
+      equal(document.querySelectorAll("#path .road-week").length,Math.ceil(PLAN_SPB.length/7));
+      const planned=element("#path .plan-stop");
+      equal(planned.dataset.day,"8");
+      const badge=planned.querySelector(".road-frame > .road-plan");
+      equal(badge.textContent,"По плану");
+      equal(getComputedStyle(planned.querySelector(".road-coin")).outlineStyle,"none");
+      const badgeBox=badge.getBoundingClientRect(),dayBox=planned.getBoundingClientRect();
+      equal(Math.abs(badgeBox.left-dayBox.left)<10&&Math.abs(badgeBox.top-dayBox.top)<10,true);
+      equal(planned.querySelector(".road-week").textContent,"Неделя 2");
+      equal(element("#pathLegend").textContent,"По плану");
+      element("#pathLegend").click();
+      equal(planned.querySelector(".road-stop").tabIndex,0);
+      element("#pzMe").click();
+      equal(element("#path .my-stop").dataset.day,"1");
+      equal(element("#path .my-stop .road-stop").tabIndex,0);
+      equal(planned.querySelector(".road-stop").tabIndex,-1);
+      for(const [i,row] of days.reverse().entries()){
+        equal(Number(row.dataset.day),i+1);
+        const refs=[...row.querySelectorAll(".road-copy .road-ref")].map(node=>node.textContent);
+        equal(refs,["nt","ot"].map(k=>app.refOfPlan("spb",k,i)).filter(Boolean));
+        equal(!!row.querySelector(".road-week"),i%7===0);
+        for(const [col,kind] of [[0,"nt"],[2,"ot"]]){
+          const book=PLAN_SPB[i][col],first=!i||book!==PLAN_SPB[i-1][col];
+          equal(row.querySelector(".road-book."+kind+" b")?.textContent,first?names.get(book):undefined);
+        }
+      }
+      equal(element("#path .road-person.me img").getAttribute("src"),photo);
+      equal(element("#path .road-person[title='Друг'] img").getAttribute("src"),photo);
+      days.at(-1).querySelector(".road-stop").click();
+      equal(document.querySelectorAll(".road-dialog[open] a.day-ref").length,1);
+      element(".road-dialog[open]").close();
+      days[0].querySelector(".road-signs").click();
+      equal(element(".road-dialog[open] .day-reader img").getAttribute("src"),photo);
+    }finally{
+      document.querySelector(".road-dialog[open]")?.close();
+      const closed=new Promise(resolve=>card.addEventListener("toggle",resolve,{once:true}));
+      card.open=false;
+      window.testDay=28;app.setPathPeople([]);app.setMyPhoto("");
+      await closed;
+    }
+  });
+
+  await run("Путь центрируется при уменьшении и сохраняет прокрутку при увеличении", async () => {
+    equal(element("#pathCard").open,false);
+    const opened=new Promise(resolve=>element("#pathCard").addEventListener("toggle",resolve,{once:true}));
+    element("#pathCard summary").click();
+    await opened;
+    equal(document.querySelectorAll("#path .road-day").length,window.OgonekBibleSchedule.PLAN_SPB.length);
+    const stop=element("#path .my-stop .road-stop");
+    equal(document.querySelectorAll('#path .road-stop[tabindex="0"]').length,1);
+    stop.dispatchEvent(new KeyboardEvent("keydown",{key:"End",bubbles:true}));
+    equal(document.activeElement,element("#path .road-day:last-child .road-stop"));
+    stop.click();
+    equal(element(".road-dialog").open,true);
+    equal(document.querySelectorAll(".road-dialog a.day-ref").length,2);
+    element(".road-dialog .page-close").click();
     const pb=element("#pathBox");
     const level=element("#pzLevel");
     try {
       level.click();
-      for(let i=0;i<5;i++)element("#pzOut").click();
+      const frame=element("#path .road-frame"), badge=element("#path .road-plan");
+      const badgeWidth=badge.getBoundingClientRect().width;
+      function checkPlanFrame(){
+        const box=pb.getBoundingClientRect(), bounds=frame.getBoundingClientRect();
+        equal(Math.abs(bounds.width-(pb.clientWidth-10))<2,true);
+        equal(Math.abs(bounds.left-box.left-pb.clientLeft-5)<2,true);
+        equal(Math.abs(badge.getBoundingClientRect().width-badgeWidth)<2,true);
+        const row=frame.closest(".plan-stop"), coin=row.querySelector(".road-coin").getBoundingClientRect();
+        const pos=parseFloat(row.style.getPropertyValue("--pos"))/100;
+        equal(Math.abs(coin.left+coin.width/2-row.getBoundingClientRect().left-row.getBoundingClientRect().width*pos)<2,true);
+      }
+      checkPlanFrame();
+      for(let i=0;i<5;i++){element("#pzOut").click();checkPlanFrame()}
       equal(level.textContent,"50%");
-      const svg=element("#path > .pathsvg"), area=pb.getBoundingClientRect(), drawing=svg.getBoundingClientRect();
+      const svg=element("#path > .day-road"), area=pb.getBoundingClientRect(), drawing=svg.getBoundingClientRect();
       equal(drawing.width<area.width,true);
       equal(Math.abs((drawing.left+drawing.right)/2-(area.left+pb.clientLeft+pb.clientWidth/2))<2,true);
       equal(pb.scrollWidth<=pb.clientWidth+1,true);
@@ -1494,7 +1583,8 @@
       equal(pb.scrollWidth>pb.clientWidth,true);
       pb.scrollLeft=pb.scrollWidth;
       equal(pb.scrollLeft>0,true);
-    } finally {level.click()}
+      checkPlanFrame();
+    } finally {level.click();element("#pathCard summary").click()}
   });
 
   function singleBook(){
@@ -1958,11 +2048,15 @@
       const b=document.createElement("button");b.className="cheerbtn";b.textContent=sent?"Отправлено":"Воодушевить";b.disabled=sent;
       b.onclick=()=>{selected=p.id;sent=true;globe.setPeople([friend]);};return b;
     };
-    globe.open({people:[friend],friendAction});
+    globe.open({people:[friend,{...friend,id:"other",rel:"",note:""}],friendAction});
     try{
+      const filter=element('.gchip[data-filter="friends"]');
+      filter.click();
+      equal(filter.getAttribute("aria-pressed"),"true");
+      equal(element(".gstat").textContent.startsWith("Друзья: 1 ·"),true);
       [...document.querySelectorAll(".gchips .gchip")].find(b=>b.textContent.trim().includes("Стихи")).click();
       const action=element(".gcard .globe-friend-action");
-      equal(getComputedStyle(element(".gcard")).borderTopColor,"rgba(0, 0, 0, 0)");
+      equal(getComputedStyle(element(".gcard")).borderTopColor,getComputedStyle(element("#quizCard")).borderTopColor);
       equal(action.textContent,"Воодушевить");
       action.click();
       equal(selected,friend.id);
@@ -2186,18 +2280,13 @@
         root.setAttribute("data-theme",theme);
         window.ogSetPage("home");
         equal(invisible(element("#testaments")),true);
-        equal(invisible(element("#quizCard")),true);
         for(const section of [element("#quizCard"),element("#pathCard")]){
-          const style=getComputedStyle(section),divider=getComputedStyle(section,"::before");
-          equal(style.backgroundColor,"rgba(0, 0, 0, 0)");
-          equal(style.borderTopWidth,"0px");
-          equal(style.borderTopLeftRadius,"0px");
-          equal(divider.content.includes("~"),true);
-          equal(divider.backgroundImage.includes("linear-gradient"),true);
-          equal(divider.pointerEvents,"none");
+          equal(invisible(section),false);
+          equal(section.open,false);
+          equal(section.querySelector("summary").offsetHeight>=44,true);
+          equal(getComputedStyle(section).borderTopLeftRadius,"18px");
         }
         equal(getComputedStyle(element("#pathCard .pathbox")).overflowY,"auto");
-        equal(getComputedStyle(element("#pathCard .pathbox")).backgroundColor,"rgba(0, 0, 0, 0)");
         equal(getComputedStyle(element("#testaments")).borderTopLeftRadius,"16px");
         equal(invisible(fixture.querySelector(".rs-metric")),true);
         equal(invisible(fixture.querySelector(".grp")),true);
@@ -2211,8 +2300,8 @@
         equal(selected.backgroundColor,theme==="light"?"rgb(188, 223, 253)":"rgb(38, 76, 117)");
         equal(selected.boxShadow!=="none",true);
         window.ogSetPage("plan");
-        equal(invisible(element("#schedule")),true);
-        equal(invisible(element("#schedList .slcompact")),true);
+        equal(invisible(element("#schedule")),false);
+        equal(invisible(element("#schedList .slcompact")),false);
         equal(invisible(element("#schedList .sladd-action")),true);
         window.ogSetPage("awards");
         equal(invisible(element("#libraryInline .bcase")),false);

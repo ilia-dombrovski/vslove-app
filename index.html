@@ -187,31 +187,48 @@
     <span class="gbgo" aria-hidden="true">›</span>
   </button>
 
-  <section class="card" id="quizCard">
-    <div class="reading-head">
-      <h2 id="quizTitle">Вопросы</h2>
-      <span class="daynum" id="quizCount"></span>
+  <details class="activity" id="quizCard">
+    <summary>
+      <img src="styles/art/question.svg?v=1" alt="" width="50" height="46">
+      <span><b>Вопросы</b><small id="quizPreview"></small></span>
+      <i aria-hidden="true"></i>
+    </summary>
+    <div class="activity-body">
+      <progress id="quizProgress" aria-label="Ответы за сегодня" max="1" value="0"></progress>
+      <div class="reading-head">
+        <h2 id="quizTitle">Вопросы</h2>
+        <span class="daynum" id="quizCount"></span>
+      </div>
+      <div class="quizgrid" id="quiz" aria-live="polite"></div>
     </div>
-    <div class="quizgrid" id="quiz"></div>
-  </section>
+  </details>
 
-
-
-  <section class="card" id="pathCard">
+  <details class="activity" id="pathCard">
+    <summary>
+      <img src="styles/art/route.svg?v=1" alt="" width="50" height="46">
+      <span><b>Путь</b><small id="pathPreview"></small></span>
+      <i aria-hidden="true"></i>
+    </summary>
     <div class="pzoom">
-      <h2 class="pathtitle">Путь</h2><span id="pathSub" hidden></span>
       <button class="btn pme" id="pzMe" type="button" title="Прокрутить к себе">К себе</button>
+      <button class="btn" id="pathLegend" type="button">По плану</button>
       <button class="btn pzbtn" id="pzOut" type="button" aria-label="Отдалить">−</button>
       <button class="btn pzlevel" id="pzLevel" type="button" title="Сбросить масштаб">100%</button>
       <button class="btn pzbtn" id="pzIn" type="button" aria-label="Приблизить">+</button>
     </div>
-    <div class="pathbox" id="pathBox"><div id="path"></div></div>
-  </section>
+    <div class="pathbox" id="pathBox" role="region" aria-label="Путь чтения по дням" tabindex="0"><div id="path"></div></div>
+    <span id="pathSub" hidden></span>
+  </details>
 
   <section id="friendsCard" class="friends-page" hidden>
     <div class="friends-tabs" role="group" aria-label="Список читателей">
       <button id="friendsTab" type="button" aria-pressed="true">Друзья</button>
       <button id="friendsAll" type="button" aria-pressed="false">Все читатели</button>
+    </div>
+    <div id="friendFilters" hidden role="group" aria-label="Чтение сегодня">
+      <button type="button" data-filter="all" aria-pressed="true">Все <span></span></button>
+      <button type="button" data-filter="read" aria-pressed="false">Читали <span></span></button>
+      <button type="button" data-filter="waiting" aria-pressed="false">Ещё нет <span></span></button>
     </div>
     <div class="friends" id="friendsList"></div>
     <div id="friendsDirectory" hidden></div>
@@ -344,51 +361,58 @@
 </template>
 <template id="navIcons">
   <svg data-icon="home" viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path fill="#3286cc" d="M5 14 16 4l11 10v12q0 3-3 3H8q-3 0-3-3Z"/>
-    <path fill="#85cbfc" d="M5 15 16 6l11 9v4l-11-9-11 9Z"/>
-    <path d="M3 15 16 4l13 11" stroke="#f4b64d" fill="none" stroke-width="4"/>
-    <path fill="#ffe2a2" d="M12 29v-8a4 4 0 0 1 8 0v8Z"/>
+    <path d="M4 13 16 3l12 10v13q0 4-4 4H8q-4 0-4-4z" fill="#236597"/>
+    <path d="M4 13 16 3l12 10v10q0 4-4 4H8q-4 0-4-4z" fill="#509ee1"/>
+    <path d="m3 16 13-11 13 11" stroke="#d89132" stroke-width="5"/>
+    <path d="m3 14 13-11 13 11" stroke="#ffcc72" stroke-width="5"/>
+    <path d="M11 28v-7a5 5 0 0 1 10 0v7" fill="#ffe8b5"/>
+    <circle cx="18" cy="23" r="1" fill="#b77422"/>
   </svg>
-  <svg data-icon="friends" viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <g fill="#e9a43c">
-    <circle cx="22" cy="10" r="5.1"/>
-    <path d="M12 25a9 9 0 0 1 18 0q0 2-2 2H14Z"/>
-    </g>
-    <circle cx="11" cy="9" r="6" fill="#61b6f2"/>
-    <path fill="#2b82c9" d="M1 26a10 10 0 0 1 20 0q0 2-2 2H3q-2 0-2-2"/>
+  <svg data-icon="friends" viewBox="0 0 32 32">
+    <circle cx="23" cy="10" r="6" fill="#f3b551"/>
+    <path d="M14 24a9 9 0 0 1 18 0q0 3-3 3H14" fill="#e49a30"/>
+    <path d="M15 22a8.5 8.5 0 0 1 17 0q0 2-3 2H15" fill="#ffca68"/>
+    <circle cx="11" cy="9" r="7" fill="#50a9e7"/>
+    <path d="M1 26a10 10 0 0 1 20 0q0 3-3 3H4q-3 0-3-3" fill="#235e9d"/>
+    <path d="M1 24a10 9 0 0 1 20 0q0 2-3 2H4q-3 0-3-2" fill="#328bd0"/>
+    <path d="M7 8q1-3 4-3m9 4q.6-2 3-2" stroke="#ffffff99" stroke-width="2" fill="none" stroke-linecap="round"/>
   </svg>
-  <svg data-icon="globe" viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="16" cy="16" r="14" fill="#3289d2"/>
-    <path fill="#61c9b0" d="M3 11Q7 1 18 2l-1 5-5 1-2 4 4 4-2 5-5-3-2-6ZM19 15l4-4 5-1 2 6-4 4-3 7-4-3 1-4-3-2Z"/>
-    <path fill="none" stroke="#ffffff99" stroke-width="2" d="M6 13Q7 7 14 5"/>
+  <svg data-icon="globe" viewBox="0 0 32 32">
+    <circle cx="16" cy="16" r="15" fill="#24689e"/>
+    <ellipse cx="16" cy="14.5" rx="14.5" ry="13.5" fill="#44a7ec"/>
+    <path fill="#66d4ae" d="M2 11Q7 0 18 1l-1 6-5 1-2 4 4 4-2 5-5-3-2-6ZM19 15l4-4 6-1 1 6-4 4-3 7-4-3 1-4-3-2Z"/>
+    <path fill="none" stroke="#ffffffac" stroke-width="2.4" stroke-linecap="round" d="M6 13Q7 7 14 5"/>
   </svg>
-  <svg data-icon="lib" viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="3" y="6" width="7" height="22" rx="2" fill="#479fe4"/>
-    <rect x="11" y="3" width="7" height="25" rx="2" fill="#f3b551"/>
+  <svg data-icon="lib" viewBox="0 0 32 32" fill="none" stroke-linecap="round">
+    <rect x="1" y="6" width="9" height="23" rx="2.5" fill="#439be1"/>
+    <rect x="10" y="2" width="9" height="27" rx="2.5" fill="#f5b85e"/>
     <g transform="rotate(13 23 25)">
-    <rect x="20" y="7" width="7" height="21" rx="2" fill="#3ba8a2"/>
-    <path stroke="#baf4e9" stroke-width="2" d="M21 12h5"/>
+      <rect x="20" y="6" width="8" height="23" rx="2.5" fill="#34af99"/>
+      <path d="M22 11h4m-4 13h4" stroke="#a9f6e5" stroke-width="2"/>
     </g>
-    <path stroke="#fff1ce" stroke-width="2" d="M4 11h5m3 11h5"/>
+    <path stroke="#fff1ce" stroke-width="2" d="M3 11h5m-5 12h5m4-16h5m-5 14h5m-5 3h5"/>
+    <rect y="27" width="31" height="3" rx="1.5" fill="#2b6392"/>
   </svg>
-  <svg data-icon="gems" viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <svg data-icon="gems" viewBox="0 0 32 32">
     <g data-gem="diamond">
-    <path fill="#3489d7" d="M1 12 7 4h13l6 8-13 16Z"/>
-    <path fill="#87d6ff" d="m1 12 6-8h13l6 8Z"/>
-    <path fill="#c6f3ff" d="M8 12 13 4l6 8Z"/>
-    <path fill="#58baff" d="m8 12 5 16 6-16Z"/>
+      <path fill="#2776c3" d="M0 12 6 3h14l6 9-13 16Z"/>
+      <path fill="#87d6ff" d="M0 12 6 3h14l6 9Z"/>
+      <path fill="#c6f3ff" d="M7 12 13 3l6 9Z"/>
+      <path fill="#58baff" d="m7 12 6 16 6-16Z"/>
+      <path d="M0 12h7l6 16z" fill="#389de6"/>
     </g>
     <g data-gem="ruby">
-    <path fill="#cf4766" d="m17 20 4-5h7l4 5-8 10Z"/>
-    <path fill="#ff91a2" d="m17 20 4-5h7l4 5Z"/>
-    <path fill="#f45c7f" d="m21 20 3 10 4-10Z"/>
+      <path fill="#bd264f" d="m16 21 5-6h7l4 6-8 10Z"/>
+      <path fill="#ff94ac" d="m16 21 5-6h7l4 6Z"/>
+      <path fill="#f45c7f" d="m21 21 3 10 4-10Z"/>
     </g>
   </svg>
   <svg data-icon="plan" viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="3" y="6" width="26" height="23" rx="5" fill="#4497dc"/>
-    <path fill="#c2e6ff" d="M3 13h26v11q0 5-5 5H8q-5 0-5-5Z"/>
-    <path stroke="#ecad40" stroke-width="4" d="M10 4v5m12-5v5"/>
-    <path d="m10 21 4 3 8-7" stroke="#276fab" stroke-width="3" fill="none"/>
+    <rect x="2" y="6" width="28" height="25" rx="6" fill="#236597"/>
+    <rect x="2" y="4" width="28" height="24" rx="6" fill="#4497dc"/>
+    <path fill="#c2e6ff" d="M2 12h28v10q0 6-6 6H8q-6 0-6-6Z"/>
+    <path stroke="#f5b34a" stroke-width="4" d="M10 3v5m12-5v5"/>
+    <path d="m9 20 5 4 9-8" stroke="#2276af" stroke-width="3.5"/>
   </svg>
   <svg data-icon="classic-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
     <path d="M3.3 10.1 11 3a1.5 1.5 0 0 1 2 0l7.7 7.1v9.1a1.8 1.8 0 0 1-1.8 1.8H15v-7H9v7H5.1a1.8 1.8 0 0 1-1.8-1.8Z"/>
@@ -450,7 +474,7 @@
 <script src="data.js?v=1a82153e"></script>
 <script src="src/ministry-schedule.js?v=refactor2"></script>
 <script src="src/bible-schedule.js?v=20261212-balanced"></script>
-<script src="src/icons.js?v=20261205-statistics"></script>
+<script src="src/icons.js?v=20261231082600"></script>
 <script src="src/classic-plan.js?v=20261205-ministry-auto-icon"></script>
 <script src="src/dates.js?v=refactor4"></script>
 <script src="src/state-schema.js?v=20261221-book-celebration-cycles"></script>
@@ -463,16 +487,16 @@
 <script src="src/reading-progress.js?v=20261228231500"></script>
 <script src="src/important-verses.js?v=20261214-complete-1185"></script>
 <link rel="stylesheet" href="styles/reading-statistics.css?v=20261222-bible-cycle">
-<link rel="stylesheet" href="styles/design-system.css?v=20261230004712">
+<link rel="stylesheet" href="styles/design-system.css?v=20261231082600">
 <script src="src/reading-statistics.js?v=20261205-statistics"></script>
 <script src="src/verse-knowledge.js?v=20261230202000"></script>
-<script src="src/app.js?v=20261230202000"></script>
-<script src="src/reading-groups.js?v=20261222-instant-group-undo"></script>
-<script src="globe.js?v=20261229203200"></script>
-<script type="module" src="auth.js?v=20261230102737" onerror="window.finishLoading()"></script>
+<script src="src/app.js?v=20261231082600"></script>
+<script src="src/reading-groups.js?v=20261231082600"></script>
+<script src="globe.js?v=20261231082600"></script>
+<script type="module" src="auth.js?v=20261231082600" onerror="window.finishLoading()"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20261230234240";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20261231082600";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
@@ -597,7 +621,8 @@ body[data-page="home"]{--reading-gain:#56ff94}
   body[data-page="home"] .scroll-mark-actions>.tbtn.armed{animation:armpulse 1s ease-in-out infinite}
 }
 </style>
-<link rel="stylesheet" href="styles/home.css?v=20261230231202">
+<link rel="stylesheet" href="styles/home.css?v=20261231082600">
 <link rel="stylesheet" href="styles/menu-pages.css?v=20261230005219">
+<link rel="stylesheet" href="styles/sections.css?v=20261231082600">
 </body>
 </html>
