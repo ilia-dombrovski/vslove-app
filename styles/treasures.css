@@ -66,7 +66,7 @@ body .gmodal.gem-practice-modal .fsheet{
 }
 .gem-menu-sheet>*{flex:none}
 .gem-menu-head{justify-content:space-between;align-items:center}
-.gem-menu-head h2{margin:0;font:700 clamp(1.25rem,5.6vw,1.56rem)/1.2 var(--body);letter-spacing:-.03em;outline:none}
+.gem-menu-head h2{font:700 var(--ui-page-title-size)/1.1 var(--body);letter-spacing:-.025em;outline:none}
 .gem-menu-sheet .gem-menu-head .fclose{margin:0;align-self:center;line-height:1;background:var(--surface);color:var(--ink)}
 /* Both balances stay visible as the activity below them changes. */
 .gem-balances{
@@ -90,20 +90,20 @@ body .gmodal.gem-practice-modal .fsheet{
 .gem-balance-label{font-size:1rem;font-weight:600;line-height:1.15;color:var(--muted)}
 .gem-tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;background:var(--surface);border-radius:17px}
 .gem-tab{
-  min-height:45px;padding:6px 4px;color:var(--muted);background:none;
-  border-radius:13px;font:600 .98rem/1.2 var(--body);
+  min-height:var(--ui-control-min-size);padding:6px 4px;color:var(--muted);background:none;
+  border-radius:13px;font:600 var(--ui-action-size)/1.2 var(--body);
 }
 .gem-tab[aria-selected="true"]{background:var(--reading-today);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink)}
 .gem-menu-sheet :is(button,summary):focus-visible{outline:2px solid var(--gem-link);outline-offset:1px}
 .gem-panel{--shift:-6px;display:grid;gap:20px;min-width:0}
 .gem-ruby-section{--shift:6px}
 .gem-intro{margin:0;text-align:center;text-wrap:balance}
-.gem-intro h3{margin:0 0 4px;font:700 1.16rem/1.2 var(--body);color:var(--ink)}
+.gem-intro h3{margin:0 0 4px;font:700 var(--ui-subheading-size)/1.2 var(--body);color:var(--ink)}
 .gem-intro p{margin:0}
 .gem-intro,.gem-notice{font-size:.92rem;line-height:1.45;color:var(--muted)}
-.gem-start-test,.gem-secondary{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px;min-height:52px;border-radius:15px;font:700 1.03rem var(--body);color:light-dark(white,#071930);background:light-dark(#155d90,#a5cfef)}
+.gem-start-test,.gem-secondary{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px;min-height:52px;border-radius:15px;font:700 var(--ui-primary-action-size)/1.2 var(--body);color:light-dark(white,#071930);background:light-dark(#155d90,#a5cfef)}
 .gem-start-test:disabled{background:light-dark(#bfd9ed,#243858);color:light-dark(#38566f,#b8d5ef);cursor:default}
-.gem-secondary{background:var(--surface);color:var(--ink);min-height:46px;font-size:.94rem;font-weight:600}
+.gem-secondary{background:var(--surface);color:var(--ink);min-height:var(--ui-control-min-size);font-size:var(--ui-action-size);font-weight:600}
 .gem-reading{background:transparent;margin-top:-10px}
 .gem-progress{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;font-size:.87rem}
 .gem-progress b{color:var(--gem-link)}
@@ -119,7 +119,7 @@ body .gmodal.gem-practice-modal .fsheet{
 .gem-prize b{min-width:32px;font-size:1.04rem}
 .gem-prize .gem-art{width:23px;height:23px}
 .gem-maximum{color:var(--gem-link);background:#78cdff0d}
-.gem-help summary{display:flex;align-items:center;justify-content:space-between;padding:0 2px;min-height:44px;list-style:none;cursor:pointer;font-size:.94rem;font-weight:600}
+.gem-help summary{display:flex;align-items:center;justify-content:space-between;padding:0 2px;min-height:var(--ui-control-min-size);list-style:none;cursor:pointer;font-size:var(--ui-action-size);font-weight:600}
 .gem-chevron{display:block;width:13px;height:13px;border:solid currentColor;border-width:3px 3px 0 0;border-radius:2px;transform:rotate(45deg);color:var(--link);margin-right:4px}
 .gem-help .gem-chevron{transform:rotate(135deg)}
 .gem-help[open]>summary .gem-chevron{transform:rotate(-45deg)}
@@ -150,7 +150,6 @@ body .gmodal.gem-practice-modal .fsheet{
 .gem-lock{position:relative;width:14px;height:12px;border:1.8px solid var(--muted);border-radius:3px;margin-top:5px}
 .gem-lock::before{content:"";position:absolute;inset:-8px 1px auto;height:6px;border:inherit;border-bottom:none;border-radius:6px 6px 0 0}
 @media(max-width:370px){
-  .gem-tab{font-size:.9rem}
   .knowledge-stage-tile{padding:10px;gap:10px;min-height:76px}
   .knowledge-stage-menu li+li::before{left:34px}
   .knowledge-stage-copy b{font-size:.9rem}

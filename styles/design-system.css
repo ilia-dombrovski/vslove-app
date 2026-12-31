@@ -5,6 +5,12 @@
   /* A single type family for headings, body copy, controls and SVG labels. */
   --body: "Alegreya", Georgia, "Times New Roman", serif;
   --display: var(--body);
+  --ui-page-title-size:clamp(1.4rem,6.6vw,1.55rem);
+  --ui-section-title-size:1.35rem;
+  --ui-subheading-size:1.15rem;
+  --ui-action-size:.93rem;
+  --ui-primary-action-size:1rem;
+  --ui-control-min-size:44px;
   --ui-question: #85520d;
   --ui-card-radius: 16px;
   --ui-control-radius: 12px;
