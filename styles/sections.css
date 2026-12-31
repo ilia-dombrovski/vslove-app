@@ -63,8 +63,8 @@ body :is(.onb,.conf,.rgmodal,.rgsheet,.npcard) :is(.ocard,.ogsex,.rgopt,.rgdays 
 .activity>summary b{font-size:1.18rem;display:block}
 .activity>summary small{display:block;margin-top:3px;color:var(--muted);font-size:.89rem}
 .activity>summary i{height:10px;width:10px;flex:none;border:solid var(--link);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);margin:0 4px 4px}
-.activity[open]>summary i{transform:rotate(225deg);margin-bottom:-4px}
-#app .activity[open]>summary{background:var(--sky);border-radius:17px 17px 0 0}
+.activity[open]:not(.closing)>summary i{transform:rotate(225deg);margin-bottom:-4px}
+#app .activity[open]:not(.closing)>summary{background:var(--sky);border-radius:17px 17px 0 0}
 #app .activity-body{padding:15px;display:grid;grid-template-columns:100%;gap:12px}
 #quizProgress{appearance:none;display:block;width:100%;height:9px;border:none;border-radius:6px;overflow:hidden;background:var(--sky);accent-color:#20956c}
 #quizProgress::-webkit-progress-bar{background:var(--sky)}
@@ -208,8 +208,8 @@ body[data-page="home"] #pathCard .pzoom .pzbtn{font-size:1.25rem}
   body[data-page="home"] #pathCard .pzoom .btn{min-width:33px;padding-inline:5px;font-size:.81rem}
 }
 @media(prefers-reduced-motion:no-preference){
-  #app .activity>summary{transition:background-color .25s,border-radius .25s}
-  .activity>summary i{transition:transform .28s,margin .28s}
+  #app .activity>summary{transition:background-color .32s,border-radius .32s}
+  .activity>summary i{transition:transform .36s cubic-bezier(.33,0,.22,1),margin-bottom .36s}
   .activity>summary img,.road-coin,body :is(.btn-main,.sladd-action,.qopt,.friend,.reader-row,.umitem){transition:transform .16s,translate .16s,background-color .16s}
   .road-stop:active .road-coin{translate:0 3px}
   @media(hover:hover){

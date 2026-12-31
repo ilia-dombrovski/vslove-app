@@ -346,22 +346,41 @@
       equal(!!board().querySelector(".shelf-next-hint"),true);
       equal(localStorage.getItem(key),"2");localStorage.removeItem(key);
     });
-    await run("Вопросы и путь плавно растут от заголовка до полной высоты", async () => {
+    await run("Вопросы и путь плавно открываются, закрываются и меняют направление",async()=>{
       for(const id of ["quizCard","pathCard"]){
-        const card=element("#"+id);
+        const card=element("#"+id),summary=card.querySelector("summary");
+        const motion=()=>card.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.height));
+        const halfway=()=>{
+          const animation=motion();
+          animation.pause();
+          animation.currentTime=animation.effect.getTiming().duration/2;
+          return card.offsetHeight;
+        };
+        const finish=async()=>{
+          const animation=motion();
+          animation.finish();
+          await animation.finished;
+        };
         const closed=card.offsetHeight;
-        card.open=true;
+        summary.click();
         await Promise.resolve();
-        const reveal=card.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.height));
-        equal(!!reveal,true);
-        reveal.pause();
-        reveal.currentTime=reveal.effect.getTiming().duration/3;
-        const middle=card.offsetHeight;
-        reveal.finish();
-        equal(closed<middle&&middle<card.offsetHeight,true);
-        card.open=false;
-        await Promise.resolve();
+        const opening=halfway();
+        await finish();
+        const full=card.offsetHeight;
+        equal(closed<opening&&opening<full,true);
+        summary.click();
+        const closing=halfway();
+        equal(closed<closing&&closing<full,true);
+        equal(card.querySelector(".activity-body, #pathBox").offsetHeight>0,true);
+        summary.click();
+        equal(Math.abs(card.offsetHeight-closing)<=1,true);
+        await finish();
+        equal(card.offsetHeight,full);
+        summary.click();
+        await finish();
+        equal(card.open,false);
         equal(card.offsetHeight,closed);
+        equal(motion(),undefined);
       }
     });
     finishReport();

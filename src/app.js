@@ -808,27 +808,56 @@ for(const ev of ["wheel","touchstart","pointerdown","keydown"])$("pathBox").addE
 // independent, and never scroll the page on an automatic expansion.
 function setupReadingActivities(){
   const cards=[$("quizCard"),$("pathCard")],automatic=new Set(),manual=new Set();
+  const animations=new Map();
+  const still=()=>matchMedia("(prefers-reduced-motion: reduce)").matches||reduceMotion();
+  const closing=card=>card.classList.contains("closing");
+  function stop(card){
+    animations.get(card)?.cancel();
+    animations.delete(card);
+    card.classList.remove("closing");
+  }
+  function slide(card,expand){
+    // Keep details open while shrinking. A second tap starts at the visible height.
+    const current=card.getBoundingClientRect().height;
+    const interrupted=animations.has(card);
+    stop(card);
+    if(!current||still()||!card.animate){if(!expand)card.open=false;return}
+    const full=interrupted?card.getBoundingClientRect().height:current;
+    const closed=card.querySelector("summary").getBoundingClientRect().height+card.offsetHeight-card.clientHeight;
+    const from=expand&&!interrupted?closed:current,to=expand?full:closed;
+    if(full<=closed||Math.abs(to-from)<1){if(!expand)card.open=false;return}
+    card.classList.toggle("closing",!expand);
+    const distance=Math.min(1,Math.abs(to-from)/(full-closed));
+    const duration=(card.id==="pathCard"?480:400)*(expand?1:.85)*Math.sqrt(distance);
+    const animation=card.animate([
+      {height:from+"px",overflow:"hidden"},
+      {height:to+"px",overflow:"hidden"}
+    ],{duration,easing:"cubic-bezier(.33,0,.22,1)",fill:"both"});
+    animations.set(card,animation);
+    animation.finished.then(()=>{
+      if(animations.get(card)!==animation)return;
+      if(!expand)card.open=false;
+      stop(card);
+    },()=>{}); // Cancellation is expected when reversing direction.
+  }
   for(const card of cards){
-    card.querySelector("summary").addEventListener("click",()=>{
+    card.querySelector("summary").addEventListener("click",event=>{
       automatic.delete(card);
       manual.add(card);
+      if(card.open){
+        event.preventDefault();
+        slide(card,closing(card));
+      }
     });
     // Measure after rendering the path, before the browser paints the open details.
-    let reveal;
     const observer=new MutationObserver(()=>{
-      reveal?.cancel();
-      if(!card.open)return;
+      if(!card.open){stop(card);return}
       if(card.id==="pathCard"){delete $("pathBox").dataset.touched;renderPath()}
-      const manualOpen=!automatic.has(card);
-      if(manualOpen)manual.add(card);
-      const still=matchMedia("(prefers-reduced-motion: reduce)").matches||reduceMotion();
-      if(manualOpen)card.scrollIntoView({block:"nearest",behavior:still?"instant":"smooth"});
-      if(still||!card.animate||!card.offsetHeight)return;
-      const collapsed=card.querySelector("summary").offsetHeight+card.offsetHeight-card.clientHeight;
-      reveal=card.animate([
-        {height:collapsed+"px",overflow:"hidden"},
-        {height:card.offsetHeight+"px",overflow:"hidden"}
-      ],{duration:card.id==="pathCard"?360:300,easing:"cubic-bezier(.22,.7,.25,1)"});
+      if(!automatic.has(card)){
+        manual.add(card);
+        card.scrollIntoView({block:"nearest",behavior:still()?"instant":"smooth"});
+      }
+      slide(card,true);
     });
     observer.observe(card,{attributes:true,attributeFilter:["open"]});
   }
@@ -839,21 +868,24 @@ function setupReadingActivities(){
       if(!card.offsetHeight)continue;
       const head=card.querySelector("summary").getBoundingClientRect();
       if(down){
-        if(card.open||manual.has(card)||head.bottom>bottom-8||head.top<0)continue;
+        if((card.open&&!closing(card))||manual.has(card)||head.bottom>bottom-8||head.top<0)continue;
         // Opening an earlier card must not push an already open section away.
         if(card===cards[0]&&cards[1].open)continue;
         automatic.add(card);
-        card.open=true;
+        if(closing(card))slide(card,true);else card.open=true;
       }else if(automatic.has(card)&&(scrollY<=0||head.top>bottom-30)&&!card.querySelector(":focus-visible")){
         automatic.delete(card);
-        card.open=false;
+        slide(card,false);
       }
     }
     if(!down&&scrollY<=0)manual.clear();
   }
   let last=Math.max(0,scrollY);
   window.addEventListener("vslove:section-page",()=>{
-    for(const card of automatic)card.open=false;
+    for(const card of cards){
+      if(automatic.has(card)||closing(card))card.open=false;
+      stop(card);
+    }
     automatic.clear();manual.clear();last=0;
   });
   window.addEventListener("scroll",()=>{
