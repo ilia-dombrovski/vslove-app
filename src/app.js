@@ -273,7 +273,7 @@ function renderReadingSchedule(grid,S,primary){
     }else head.append(status);
     card.append(page);
     const scheduledDate=p=>primary?planDate(p):add(S.start,p);
-    const x=passage(view.shown),done=view.doneToday||view.finished;
+    const x=passage(view.shown);
     const btn=el("button","tbtn",readLabel());btn.type="button";
     if(!view.finished){
       if(scheduledDate(view.shown)<=today()){
@@ -318,13 +318,6 @@ function renderReadingSchedule(grid,S,primary){
       btn.classList.add("nextmark");
     }
     mountReadingActions(page,view,btn,previous===null?"":refStr(passage(previous)),()=>primary?undoMark(k,view.last):xUndo(id,k));
-    if(S.ms&&!primary&&!done&&np<xCut(id,S)){
-      const n=position.late;
-      if(n>1){
-        const jump=el("button","linkbtn xjump","Пропустить "+n+" и читать по расписанию");
-        jump.type="button";confirmTap(jump,"Нажмите ещё раз",()=>xJump(id,k));page.append(jump);
-      }
-    }
     const snap=readingPageTurns.get(key);readingPageTurns.delete(key);
     if(!snap||reduceMotion())continue;
     page.classList.add("reading-page-turn");
@@ -785,14 +778,70 @@ function showPathDay(i,label,readers){
   document.body.append(dialog);dialog.showModal();
 }
 for(const ev of ["wheel","touchstart","pointerdown","keydown"])$("pathBox").addEventListener(ev,()=>$("pathBox").dataset.touched="1",{passive:true});
-for(const id of ["pathCard","quizCard"]){
-  const card=$(id);
-  card.addEventListener("toggle",()=>{
-    if(!card.open)return;
-    if(id==="pathCard"){delete $("pathBox").dataset.touched;renderPath()}
-    card.scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+// Reveal the activities as the reader reaches them. Keep native summary controls
+// independent, and never scroll the page on an automatic expansion.
+function setupReadingActivities(){
+  const cards=[$("quizCard"),$("pathCard")],automatic=new Set(),manual=new Set();
+  for(const card of cards){
+    card.querySelector("summary").addEventListener("click",()=>{
+      automatic.delete(card);
+      manual.add(card);
+    });
+    card.addEventListener("toggle",()=>{
+      if(!card.open)return;
+      if(card.id==="pathCard"){delete $("pathBox").dataset.touched;renderPath()}
+      if(!automatic.has(card)){
+        // A programmatic opening can also move the viewport, e.g. when focus returns.
+        manual.add(card);
+        card.scrollIntoView({block:"nearest",behavior:reduceMotion()?"instant":"smooth"});
+      }
+    });
+  }
+  function update(down){
+    if(document.body.dataset.page!=="home"||window.VSloveReaderMode?.isClassic()||document.querySelector("dialog[open],.fmodal:not([hidden])"))return;
+    const bottom=$("botNav")?.getBoundingClientRect().top||innerHeight;
+    for(const card of cards){
+      if(!card.offsetHeight)continue;
+      const head=card.querySelector("summary").getBoundingClientRect();
+      if(down){
+        if(card.open||manual.has(card)||head.bottom>bottom-8||head.top<0)continue;
+        // Opening an earlier card must not push an already open section away.
+        if(card===cards[0]&&cards[1].open)continue;
+        automatic.add(card);
+        card.open=true;
+      }else if(automatic.has(card)&&(scrollY<=0||head.top>bottom-30)&&!card.querySelector(":focus-visible")){
+        automatic.delete(card);
+        card.open=false;
+      }
+    }
+    if(!down&&scrollY<=0)manual.clear();
+  }
+  let last=Math.max(0,scrollY);
+  window.addEventListener("vslove:section-page",()=>{
+    for(const card of automatic)card.open=false;
+    automatic.clear();manual.clear();last=0;
   });
+  window.addEventListener("scroll",()=>{
+    const y=Math.max(0,scrollY);
+    if(y===last||y>0&&Math.abs(y-last)<12&&y+innerHeight<document.documentElement.scrollHeight-1)return;
+    update(y>last);
+    last=y;
+  },{passive:true});
+  // On large screens the collapsed page can fit without a scrollbar.
+  function startScroll(event,delta){
+    if(scrollY>0||event.target.closest?.(".reading-map-scroll,#pathBox"))return;
+    if(delta>0&&document.documentElement.scrollHeight<=innerHeight)update(true);
+    else if(delta<0&&automatic.size)update(false);
+  }
+  window.addEventListener("wheel",e=>{if(!e.ctrlKey)startScroll(e,e.deltaY)},{passive:true});
+  let startY;
+  window.addEventListener("touchstart",e=>{startY=e.touches[0].clientY},{passive:true});
+  window.addEventListener("touchmove",e=>{
+    const delta=startY-e.touches[0].clientY;
+    if(e.touches.length===1&&Math.abs(delta)>16)startScroll(e,delta);
+  },{passive:true});
 }
+setupReadingActivities();
 function renderPath(){let cm=false;try{cm=pathModeConf()}catch(e){}if(cm){$("pathPreview").textContent="Конференция";return renderConfPath()}try{confPathChrome(false)}catch(e){}return renderDayPath()}
 function renderBiblePath(){
   const box=$("path"); if(!box)return;
@@ -3128,7 +3177,7 @@ function xmapEl(id,onlyKey){
       const pw=el("div","xmpages");
       su.parts.forEach(q=>{const g=rng(q),have=PG[q.p]||[];
         const pages=g.length?g:[null];
-        pages.forEach(n=>{const on=q.done||(n!=null&&have.includes(n)),c=el("button","xmpgc"+(on?" on":""),n!=null?String(n):(q.x.ref||"ч."));c.type="button";
+        pages.forEach(n=>{const on=q.done||(n!=null&&have.includes(n)),c=el("button","xmpgc"+(on?" on":q.p<lc&&!skp.has(q.p)?" late":""),n!=null?String(n):(q.x.ref||"ч."));c.type="button";
           c.setAttribute("aria-pressed",String(on));
           if(n!=null)c.setAttribute("aria-label","Страница "+n);
           c.addEventListener("click",e=>{e.stopPropagation();

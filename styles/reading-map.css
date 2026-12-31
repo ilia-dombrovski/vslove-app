@@ -6,9 +6,8 @@
 .home-plan .xmap{
   display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:var(--ui-card-radius);
   background:var(--surface);color:var(--ink);border:1px solid var(--divider);
-  --late-ink:light-dark(#813b0c,#ffcb92);--late-bg:light-dark(#ffe5c7,#57341e)
+  --late-ink:light-dark(#554288,#e1d8ff);--late-bg:light-dark(#e8e2fb,#393866)
 }
-.xjump{font-size:.78rem;margin-top:6px;padding:0;text-align:left}
 
 /* Сообщения и страницы */
 .xmsum{display:flex;align-items:baseline;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;font-size:.92rem;color:var(--muted)}
@@ -30,7 +29,7 @@
 .xmap .part{background:var(--bg);box-shadow:inset 0 -4px var(--success)}
 .xmap .late{background:var(--late-bg);color:var(--late-ink);border-color:transparent}
 .xmap .held{border:1px dashed var(--muted);background:none;color:var(--muted)}
-.xmap :is(.xmc,.xmleg i).now{border:2px solid var(--bronze)}
+.xmap :is(.xmc,.xmleg i).now{border:2px solid var(--link)}
 .xmap .xmc.sel{outline:2px solid var(--link);outline-offset:1px}
 .xmap .xm-scroll{padding:4px 10px 4px 4px;max-height:min(36vh,300px)}
 .xmleg{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:4px}
@@ -57,8 +56,8 @@
 .cmhead span{text-align:center}
 .cmday{display:flex;flex-direction:column;align-items:center;line-height:1.05;color:var(--muted);font-size:.75rem;font-weight:600}
 .cmday b{font-size:1.1rem;color:var(--ink);font-variant-numeric:lining-nums tabular-nums}
-.cmap .cmrow.now{background:light-dark(#ffedcf,#463523)}
-.cmrow.now .cmday,.cmrow.now .cmday b{color:var(--late-ink)}
+.cmap .cmrow.now{background:var(--reading-today)}
+.cmrow.now .cmday,.cmrow.now .cmday b{color:var(--link)}
 .cmrow.now .cmday span:first-child{font-size:.65rem}
 .cmap .cmrow .sref{
   justify-content:center;min-height:44px;padding:4px 0;overflow-wrap:anywhere;
@@ -71,7 +70,9 @@
   color:transparent;--ring:color-mix(in srgb,var(--link) 65%,var(--surface));--fill:var(--surface)
 }
 .cmap .scheck svg{width:28px;height:28px;padding:4px;border-radius:50%;border:2px solid var(--ring);background:var(--fill)}
-#app .cmap .scheck[aria-pressed=true]{color:var(--success);--ring:var(--success);--fill:var(--success-bg)}
+#app .cmap .scheck[aria-pressed=true]{color:white;--ring:light-dark(#13765a,#46d992);--fill:var(--reading-check)}
+.cmap .sdone .scheck svg{padding:2px}
+.cmap .sdone .scheck path{stroke-width:2.5}
 #app .cmap .scheck.past{--ring:color-mix(in srgb,var(--late-ink) 66%,var(--surface));--fill:transparent}
 #app .cmap .scheck.armed{--ring:var(--bronze);--fill:var(--action);color:var(--navy)}
 .cmap :is(a,button):focus-visible,.xmap .xmc:focus-visible{outline:2px dashed var(--link);outline-offset:-3px}
@@ -81,7 +82,7 @@
 }
 @media(hover:hover){
   .xmap :is(.xmc,.xmpgc):hover{border-color:var(--link)}
-  .xmap :is(.sref,.xmread):hover{text-decoration:underline;text-underline-offset:3px}
+  .xmap .xmread:hover{text-decoration:underline;text-underline-offset:3px}
   .cmap .scheck:not(.past,.locked):hover svg{border-color:var(--link)}
 }
 .reading-head .xmapbtn{margin-left:auto}

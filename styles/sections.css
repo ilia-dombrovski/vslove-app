@@ -301,8 +301,9 @@ body .umwho small{font-size:.98rem}
 #schedList .slcompact-mainmark{color:var(--bronze)}
 #schedList .slsection-title{font-size:1rem}
 #app .srow,.rgsheet .rgbox,.fsheet .pitem:not(.on){background:var(--panel);border:1px solid var(--divider);border-radius:14px}
-#app .srow.snext{border-color:var(--link)}
-#app .scheck[aria-pressed=true],#app .cal .cell.both{color:var(--success);background:var(--success-bg)}
+#app .srow.snext{border-color:var(--link);background:var(--reading-today)}
+#app .srow .scheck[aria-pressed=true]{color:white;background:var(--reading-check);border-color:light-dark(#13765a,#46d992);opacity:1}
+#app .cal .cell.both{color:var(--success);background:var(--success-bg)}
 #app .weeknav .btn,#app .bsbtn{background:var(--sky);color:var(--link)}
 body :is(.rgsheet,.fsheet) :is(.rgbtn:not(.sec),.rgseg .on,.rgdays .on,.rgpace .on,.pact.on,.pday.on,.wopt.on){background:var(--action);color:var(--navy);border-color:var(--action-edge)}
 body .rgmodal .rgbtn.sec{background:var(--sky);color:var(--link)}

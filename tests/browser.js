@@ -1453,6 +1453,29 @@
     equal(app.getState().gems.used,[]);
   });
 
+  await run("Прокрутка раскрывает вопросы и путь, возврат к чтению сворачивает их",async()=>{
+    const quiz=element("#quizCard"),path=element("#pathCard");
+    const scroll=async top=>{
+      window.scrollTo({top,behavior:"instant"});
+      window.dispatchEvent(new Event("scroll"));
+      await new Promise(resolve=>setTimeout(resolve,80));
+    };
+    const bottom=()=>document.documentElement.scrollHeight;
+    equal([quiz.open,path.open],[false,false]);
+    await scroll(bottom());
+    equal(quiz.open,true);
+    await scroll(bottom());
+    equal(path.open,true);
+    equal(!!path.querySelector(".my-stop"),true);
+    await scroll(0);
+    equal([quiz.open,path.open],[false,false]);
+    await scroll(bottom());
+    quiz.querySelector("summary").click();
+    await scroll(bottom());
+    equal(quiz.open,false);
+    await scroll(0);
+  });
+
   await run("Викторина открывается после чтения и даёт XP за первую попытку", async () => {
     equal(element("#quizCard").open,false);
     element("#quizCard summary").click();
@@ -1567,7 +1590,12 @@
       days[0].querySelector(".road-signs").click();
       equal(element(".road-dialog[open] .day-reader img").getAttribute("src"),photo);
     }finally{
-      document.querySelector(".road-dialog[open]")?.close();
+      const dialog=document.querySelector(".road-dialog[open]");
+      if(dialog){
+        const dismissed=new Promise(resolve=>dialog.addEventListener("close",resolve,{once:true}));
+        dialog.close();
+        await dismissed;
+      }
       const closed=new Promise(resolve=>card.addEventListener("toggle",resolve,{once:true}));
       card.open=false;
       window.testDay=28;app.setPathPeople([]);app.setMyPhoto("");
@@ -2340,6 +2368,7 @@
     const id="test-full-ministry-map";
     window.ogPlanAdd({id,name:"Жизнеизучение Бытия",ms:160,start:"2026-09-01",by:"pages",amount:1});
     const card=()=>element('[data-schedule-id="'+id+'"]');
+    equal(card().querySelector(".xjump"),null);
     const lateCount=card().querySelector(".xmapbtn").textContent.match(/\d+/)[0];
     card().querySelector(".xmapbtn").click();
     equal(card().querySelector(".xmlate").textContent.match(/\d+/)[0],lateCount);
@@ -2357,6 +2386,7 @@
     equal([...card().querySelectorAll(".xmall")].some(btn=>btn.textContent.startsWith("Показать все")),false);
     cells[0].click();
     equal(!!card().querySelector(".xmdet"),true);
+    equal(!!card().querySelector('.xmpgc.late[aria-pressed=false]'),true);
     equal(card().querySelector(".xmc").getAttribute("aria-expanded"),"true");
     const defer=card().querySelector(".xmjump");defer.click();defer.click();
     equal(!!card().querySelector(".xmc.held"),true);
