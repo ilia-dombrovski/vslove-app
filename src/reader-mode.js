@@ -9,6 +9,7 @@
     if(changed){
       if(v==="classic"){
         window.OgonekGlobe?.close();
+        document.getAnimations?.().forEach(animation=>animation.cancel());
         document.querySelectorAll(".sparks").forEach(n=>n.remove());
         const chest=document.getElementById?.("chest");if(chest)chest.hidden=true;
       }
