@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>В Слове · Три варианта карточек чтения</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@400;500;600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}
+:root{--body:"Alegreya",Georgia,serif;--navy:#10183c;--gold:#f5b85e;--blue:#549aca;font-size:17px}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 1rem/1.25 var(--body)}
+button{cursor:pointer;background:none;border:0;padding:0;color:inherit;font:inherit}
+button,a{touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:2px solid var(--link);outline-offset:1px}
+a{color:var(--link)}
+/* Shared reading palette. Keep the system and manual theme choices in sync. */
+:root:has(body[data-page]){
+  color-scheme:light;
+  --bg:light-dark(#d6eafa,var(--navy));
+  --ink:light-dark(#10294d,#eef0fa);
+  --link:light-dark(#115989,#93d4ff);
+  --current-paper:light-dark(#e4f3ff,#1c2b54);
+  --surface:var(--current-paper);
+  --muted:light-dark(#415d77,#bacfe8);
+  --line:light-dark(#8cbce2,#3b527a);
+  --sky:light-dark(#bcdef8,#233e66);
+  --bronze:light-dark(#814b05,var(--gold));
+  --s-nt:light-dark(var(--blue),#87cbf7);
+  --s-ot:light-dark(#ac640b,var(--gold));
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]):has(body[data-page]){color-scheme:dark}
+}
+:root[data-theme="dark"]:has(body[data-page]){color-scheme:dark}
+body[data-page="home"] #app{
+  --schedule-heading-size:1.22rem;
+  --home-gap:clamp(8px,2.7vw,14px);
+}
+#app .home-plan .scroll-page{
+  position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px var(--home-gap);
+  width:100%;align-items:stretch
+}
+.home-plan .passage-tile{
+  min-width:0;position:relative;overflow:hidden;border-radius:15px;
+  background:var(--sky);border:1px solid transparent;display:flex
+}
+.home-plan .passage-tile.current{background:var(--current-paper);border-color:var(--line)}
+#app .passage-tile :is(.scroll-ink,.passage-preview){
+  position:static;display:flex;align-items:stretch;min-width:0;width:100%;padding:0;
+  text-align:left;color:var(--ink);font:500 1rem/1.2 var(--body)
+}
+#app .passage-tile :is(.scroll-ref,.passage-ref){
+  display:flex;flex:1;align-items:flex-start;justify-content:center;flex-direction:column;
+  gap:4px;padding:11px clamp(9px,3vw,16px);min-width:0;overflow-wrap:anywhere;
+  border:0;background:none;text-decoration:none;box-shadow:none
+}
+#app .passage-tile :is(.name,.reading-segment-link){
+  display:block;width:100%;padding:0;text-decoration:none;color:var(--ink);text-align:left;
+  font:700 clamp(1.2rem,5.7vw,1.5rem)/1.14 var(--body);letter-spacing:-.025em
+}
+#app .passage-tile .name::after,#app .passage-tile .reading-segment-link::after{display:none}
+.passage-book{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.passage-arrow{width:1.2rem;height:1.2rem;flex:none;color:var(--link)}
+.passage-range{display:block;color:var(--link);margin-top:3px;font-size:clamp(1rem,4.6vw,1.18rem);letter-spacing:-.01em}
+.home-plan .passage-date{margin-top:auto;padding-top:5px;font:500 .875rem/1.25 var(--body);color:var(--muted)}
+#app .passage-tile .ministry-link .name{display:flex;font-size:clamp(1rem,4.6vw,1.18rem);color:var(--link)}
+#app .passage-tile .reading-segment-link+.reading-segment-link{margin-top:6px}
+#app .home-plan .scroll-page .scroll-mark-actions{grid-row:2;grid-column:1;width:100%}
+#app .home-plan .reading-book-page .scroll-mark-actions.paired-actions{
+  width:100%;grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--home-gap)
+}
+#app .home-plan .paired-actions>.tbtn{grid-area:1/2}
+#app .home-plan .scroll-mark-actions>.passage-done{
+  grid-area:1/1;display:flex;align-items:center;justify-content:center;position:relative;
+  min-width:0;width:100%;padding:4px;overflow:visible;text-decoration:none;opacity:1;
+  background:light-dark(#c2e6df,#46d992);color:light-dark(#16554e,#082f24);--edge:light-dark(#83b9af,#1a8255)
+}
+#app .home-plan .reading-book-page .scroll-mark-actions>.tbtn:not(.armed):not(:disabled){
+  background:light-dark(#f6cb84,var(--gold));color:var(--navy);--edge:light-dark(#d49d50,#ad6922)
+}
+#app .home-plan .reading-book-page .scroll-mark-actions>.tbtn.armed{
+  background:light-dark(var(--navy),#194e79);color:white;--edge:#082f50
+}
+#app .home-plan .reading-book-page .scroll-mark-actions>:is(.tbtn,.passage-done){
+  min-height:48px;border:0;border-radius:12px;animation:none;box-shadow:none;
+  font:700 clamp(.9rem,4.4vw,1.02rem)/1.15 var(--body)
+}
+body[data-reader-mode="advanced"] #app .home-plan .reading-book-page .scroll-mark-actions>button:not(:disabled){
+  box-shadow:0 3px 0 var(--edge);transition:transform .15s,filter .15s
+}
+body[data-reader-mode="advanced"] #app .home-plan .reading-book-page .scroll-mark-actions>button:not(:disabled):active{
+  transform:translateY(3px);box-shadow:none
+}
+#app .home-plan .passage-tile.is-read{
+  --classic-paper:#d3e2ef;
+  background:light-dark(#d3e2ef,#18223e);border-color:light-dark(transparent,#273554)
+}
+#app .home-plan .passage-tile.is-read :is(.name,.reading-segment-link,.passage-range,.passage-date){
+  color:light-dark(#53647a,#a0aec8);font-weight:500
+}
+#app .home-plan .passage-tile.is-read :is(.name,.reading-segment-link){font-weight:600}
+.reading-check{display:inline-block;width:1.04em;height:1.04em;flex:none;vertical-align:-.17em}
+#app .passage-done .reading-check{
+  width:1.32em;height:1.32em;margin-right:6px;stroke-width:3.4;box-sizing:border-box;
+  background:light-dark(#13765a,#09513b);color:white;border-radius:50%;padding:3px
+}
+#app .home-plan .reading-undo-btn{display:grid;place-items:center;position:absolute;grid-area:1/1/2/2;bottom:0;right:2px;z-index:2;width:44px;height:44px;border-radius:12px;padding:0;box-shadow:none;background:none;color:light-dark(#687480,#a0a9b5);-webkit-tap-highlight-color:transparent}
+.reading-undo-btn::before{content:"";position:absolute;inset:8px;border-radius:50%;background:light-dark(#ffffff30,#ffffff08);border:1px solid light-dark(#64738440,#c1cbd838);z-index:-1}
+.reading-undo-btn svg{width:17px;height:17px}
+.reading-undo-btn:focus-visible{outline:2px solid currentColor}
+.reading-undo-btn:active svg{transform:scale(.88)}
+#app .passage-tile .ministry-entry{
+  display:flex;flex-direction:column;align-items:flex-start;min-width:0;width:100%;
+  padding:4px clamp(9px,3vw,16px) 10px;text-align:left;overflow-wrap:anywhere;container-type:inline-size
+}
+.ministry-link{display:flex;align-items:center;min-height:44px;width:100%;text-decoration:none}
+#app .passage-tile .page-picker{
+  display:flex;align-items:center;gap:6px;min-height:44px;
+  width:100%;padding:4px 0;text-align:left;background:none;border:0;box-shadow:none;
+  color:var(--ink);font:700 clamp(1rem,14cqi,1.5rem)/1.14 var(--body);letter-spacing:-.025em
+}
+#app .passage-tile .page-picker.long-section{font-size:clamp(.92rem,13.5cqi,1.5rem);gap:4px}
+#app .passage-tile.is-read .page-picker{color:light-dark(#465c76,#bacfe8)}
+#app .passage-tile .ministry-link .passage-arrow{width:1em;height:1em}
+#app .ministry-entry :is(a,button):focus-visible{outline-offset:0;border-radius:4px}
+.page-picker i{flex:none;color:var(--link);width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);margin-right:3px}
+.page-count{color:light-dark(#11623f,#85edbf);white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
+.ministry-entry .passage-date{display:flex;justify-content:space-between;align-items:baseline;gap:4px;flex-wrap:wrap;width:100%;margin-top:auto}
+.page-dialog{
+  width:min(356px,92vw);max-height:88vh;max-height:88dvh;overscroll-behavior:contain;
+  margin:auto;padding:21px;border:1px solid var(--line);border-radius:22px;
+  color:var(--ink);background:var(--surface);font-family:var(--body);box-shadow:0 14px 40px #001c3740
+}
+.page-dialog::backdrop{background:#061a3270}
+.page-dialog small{display:block;color:var(--muted);font-size:.9rem;line-height:1.32}
+.page-dialog h2{display:block;margin:5px 0;font:700 1.4rem/1.15 var(--body)}
+.page-dialog .page-close{float:right;margin:-10px -9px 0 6px;width:44px;height:44px;padding:0;background:transparent;color:var(--muted);font:400 25px/1 system-ui}
+.page-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:18px 0 10px;font-weight:600}
+.page-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:7px}
+.page-grid button{
+  position:relative;min-width:0;min-height:46px;padding:4px 1px;
+  border:1px solid var(--line);border-radius:11px;color:var(--ink);background:var(--bg);
+  font:600 1rem/1 var(--body);font-variant-numeric:lining-nums tabular-nums
+}
+.page-grid button[aria-pressed=true]{color:light-dark(#115938,#98f3c8);background:light-dark(#dff7e9,#123e38);border-color:light-dark(#249462,#40cc8c)}
+.page-grid button[aria-pressed=false] svg{display:none}
+.page-grid .reading-check{position:absolute;top:2px;right:3px;width:12px;height:12px}
+.page-dialog .page-apply{position:sticky;bottom:0;margin:20px 0 3px;width:100%;min-height:46px;background:var(--gold);color:var(--navy);border-radius:12px;font:700 1rem var(--body)}
+body[data-reader-mode="advanced"] .page-dialog .page-apply:not(:active){box-shadow:0 3px #ad6922}
+
+main{max-width:1180px;margin:0 auto;padding:32px 32px 36px}
+header,nav,.options{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;padding-bottom:24px;border-bottom:1px solid var(--line)}
+h1,h2,p{margin:0}
+h1{font-size:1.75rem;line-height:1.1;letter-spacing:-.02em}
+h2{font-size:1.18rem;line-height:1.2;margin-bottom:16px;display:flex;gap:9px;align-items:baseline}
+h2 span{color:var(--link);font-size:.92em;font-variant-numeric:lining-nums}
+.options{gap:4px;padding:4px;background:var(--sky);border-radius:13px}
+nav button{min-height:40px;padding:6px 12px;color:var(--link);font-size:.92rem;font-weight:600;border-radius:10px}
+nav button[aria-pressed=true]{color:var(--ink);background:var(--surface)}
+#theme{min-width:44px;min-height:44px;display:grid;place-items:center}
+#theme svg{width:24px;height:24px}
+#examples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px;margin-top:28px}
+#app .scroll-mark-actions{display:grid}
+#app .home-plan{--home-gap:10px;min-width:0}
+#app .home-plan .passage-tile{overflow:visible}
+#app .passage-tile .ministry-entry{padding:5px 12px 10px}
+#app .passage-tile .ministry-link .name{font:700 clamp(1.05rem,15.2cqi,1.35rem)/1.1 var(--body);letter-spacing:-.02em}
+#app .home-plan .passage-tile.is-read .name{color:light-dark(#465c76,#bacfe8)}
+#app .passage-tile .ministry-link .passage-arrow{width:.9em;height:.9em}
+#app .passage-tile .page-picker{min-height:52px}
+#app .ministry-entry .passage-date{padding-top:8px;line-height:1.2}
+#app .reading-undo-btn{isolation:isolate}
+#app .home-plan .scroll-mark-actions .tbtn{width:100%;display:flex;align-items:center;justify-content:center;min-width:0;padding:4px}
+#app .middle .page-picker{justify-content:center;flex-direction:column;gap:7px;line-height:1.05;text-align:center}
+#app .middle .page-picker i{margin:0;width:9px;height:9px}
+#app .middle .ministry-link .name{justify-content:center;gap:8px}
+#app .middle .passage-date:has(.page-count){justify-content:space-around}
+#app .band .page-picker{background:var(--sky);border-radius:10px;min-height:44px;margin-block:4px;justify-content:space-between;padding:6px 9px;gap:3px;font-size:clamp(.94rem,12.9cqi,1.22rem)}
+#app .band .page-picker.long-section{font-size:clamp(.9rem,11.8cqi,1.15rem)}
+#app .band .is-read .page-picker{background:light-dark(#e4f3ff99,#263857)}
+#app .band .page-picker i{margin-right:2px}
+#app .band .ministry-entry{padding-inline:7px}
+#app .band :is(.ministry-link,.passage-date){padding-inline:5px}
+#app .home-plan .scroll-page:has(.reading-undo-btn) .is-read .passage-date{padding-right:34px}
+footer{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:30px;color:var(--muted);font-size:.95rem}
+footer button{color:var(--link);text-decoration:underline;text-underline-offset:3px;white-space:nowrap;min-height:44px}
+@media(hover:hover){
+ #app .page-picker:hover span,.ministry-link:hover .name{text-decoration:underline;text-underline-offset:3px}
+ #app .tbtn:hover,nav button:hover{filter:brightness(.94)}
+}
+@media(max-width:1040px){
+ main{max-width:446px;padding:22px max(16px,5vw) 32px}
+ header{gap:16px;padding-bottom:16px}
+ #examples{grid-template-columns:1fr;gap:32px;margin-top:20px}
+ h2{margin-bottom:10px}h1{font-size:1.47rem}
+ nav{width:100%;justify-content:space-between;gap:4px}
+ nav button{padding-inline:8px}
+ footer{flex-direction:column;gap:4px}
+}
+@media(max-width:370px){
+ #app .passage-tile .ministry-entry{padding-inline:8px}
+ #app .band .ministry-entry{padding-inline:4px}
+ #app .home-plan .scroll-mark-actions>:is(.tbtn,.passage-done){font-size:.91rem}
+ .options{gap:0}nav button{padding-inline:5px;font-size:.84rem}
+}
+</style>
+<body data-page="home" data-reader-mode="advanced">
+<main id="app">
+<header>
+<h1>Жизнеизучение Бытия</h1>
+<nav aria-label="Примеры">
+<div class="options">
+<button data-example="0">Без отметки</button>
+<button data-example="1" aria-pressed="true">Частично</button>
+<button data-example="2">№ 101</button>
+</div>
+<button id="theme" aria-label="Сменить тему"></button>
+</nav>
+</header>
+<div id="examples"></div>
+<footer><p>Нажмите на сообщение, чтобы отметить страницы во всех трёх макетах.</p><button id="reset">Сбросить</button></footer>
+</main>
+<dialog class="page-dialog" aria-labelledby="heading">
+<button class="page-close" aria-label="Закрыть">×</button>
+<small>Жизнеизучение Бытия</small><h2 id="heading"></h2>
+<div class="page-heading">Страницы <b class="page-count" aria-live="polite"></b></div>
+<div class="page-grid"></div>
+<button class="page-apply">Готово</button>
+</dialog>
+<script>
+const $=s=>document.querySelector(s);
+const svg=(d,cls='')=>'<svg aria-hidden="true" class="'+cls+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
+const check=svg('M4 13l5 5L20 6','reading-check'),arrow=svg('M5 19 19 5M6 5h13v13','passage-arrow'),undo=svg('M9 4 3 10l6 6M3 10h11a7 7 0 0 1 7 7v2');
+const layouts=[['inline','Стрелка рядом'],['middle','Стрелка снизу'],['band','Отдельная кнопка']];
+const plan=[[2,1],[5,1],[8,1],[10,2],[13,2],[16,3],[19,3],[22,3],[23,4],[26,4],[28,5],[31,5],[34,5],[35,6],[38,6],[41,6],[42,7],[45,7],[48,7],[49,8],[52,8],[55,8],[56,9],[59,9],[62,10],[65,10],[68,10],[69,11],[72,11],[75,11],[76,12],[79,12],[82,13],[85,13],[87,14],[90,14],[92,15],[95,15],[98,15],[99,16],[102,16],[105,16],[108,17],[111,17],[114,18],[117,18],[120,18],[122,19],[125,19],[128,19],[129,20],[132,20],[135,21],[138,21],[141,21],[143,22],[146,22],[149,23],[152,23],[155,23],[157,24],[160,24],[163,24],[164,25],[167,25],[170,25],[172,26],[175,26],[177,27],[180,27],[182,28],[185,28],[188,29],[191,29],[194,30],[197,30],[199,31],[202,31],[204,32],[207,32],[210,32],[212,33],[215,33],[216,34],[219,34],[222,35],[225,35],[228,35],[229,36],[232,36],[235,36],[237,37],[240,37],[243,37],[244,38],[247,38],[250,38],[251,39],[254,39],[256,40],[259,40],[260,41],[263,41],[266,42],[269,42],[271,43],[274,43],[276,44],[279,44],[282,45],[285,45],[287,46],[290,46],[292,47],[295,47],[298,48],[301,48],[303,49],[306,49],[308,50],[311,50],[313,51],[316,51],[317,52],[320,52],[322,53],[325,53],[328,53],[329,54],[332,54],[335,55],[338,56],[341,56],[344,56],[347,57],[350,57],[353,58],[356,58],[357,59],[360,59],[361,60],[364,60],[367,60],[368,61],[371,61],[374,61],[375,62],[378,62],[380,63],[383,63],[385,64],[388,64],[391,65],[394,65],[396,66],[399,66],[401,67],[404,67],[405,68],[408,68],[409,69],[412,69],[415,70],[418,71],[421,71],[422,72],[425,72],[426,73],[429,73],[431,74],[434,74],[435,75],[438,75],[440,76],[443,76],[445,77],[448,77],[450,78],[453,78],[456,78],[457,79],[460,79],[463,80],[466,80],[467,81],[470,81],[471,82],[474,82],[476,83],[479,83],[482,84],[485,84],[488,85],[491,85],[494,86],[497,86],[498,87],[501,87],[502,88],[505,88],[506,89],[509,89],[512,90],[515,90],[517,91],[520,91],[523,92],[526,92],[529,92],[530,93],[533,93],[534,94],[537,94],[539,95],[542,95],[544,96],[547,96],[548,97],[551,97],[553,98],[556,98],[559,99],[562,99],[565,100],[568,100],[571,100],[573,101],[576,101],[579,102],[582,102],[585,102],[587,103],[590,103],[593,103],[594,104],[597,104],[599,105],[602,105],[605,105],[606,106],[609,106],[610,107],[613,107],[616,108],[619,108],[622,109],[625,109],[627,110],[630,110],[633,110],[636,111],[639,111],[641,112],[644,112],[647,113],[650,113],[653,114],[656,114],[659,115],[662,115],[663,116],[666,116],[669,117],[672,117],[675,118],[678,118],[679,119],[682,119],[685,119],[686,120],[689,120],[692,120],[693,0]];
+let mode=1,selected,index,undoStack=[],draft;
+const range=(i=index)=>Array.from({length:plan[i+1][0]-plan[i][0]},(_,j)=>plan[i][0]+j);
+function setMode(n){
+ mode=n;index=plan.findIndex(([p])=>p===(n===2?579:82));undoStack=[];selected=new Set(n===1?[82]:[]);
+ document.querySelectorAll('[data-example]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.example===mode));
+ render();
+}
+function tile(previous){
+ const i=index-Number(previous);
+ const [first,n]=plan[i],last=plan[i+1][0]-1;
+ const start=previous?first:range().find(p=>!selected.has(p))||first;
+ const date=undoStack.length?(previous?'Сегодня':'Завтра'):(previous?'Вчера':'Сегодня');
+ return `<div class="passage-tile ${previous?'is-read':'current'}"><div class="ministry-entry">
+ <a class="ministry-link" target="_blank" rel="noopener" href="https://ministrybooks.online/?mb=160&part=${start}" aria-label="Читать со страницы ${start}"><span class="name passage-book">стр. ${first}${last>first?'–'+last:''}${previous?'':arrow}</span></a>
+ <button class="page-picker ${n>99?'long-section':''}" aria-haspopup="dialog" data-previous="${+previous}"><span>Сообщение ${n}</span><i></i></button>
+ <span class="passage-date">${date}${!previous&&selected.size>0&&selected.size<range().length?'<b class="page-count">'+selected.size+' из 3</b>':''}</span>
+ </div></div>`;
+}
+function render(){
+ $('#examples').innerHTML=layouts.map(([style,name],i)=>`<section class="home-plan ${style}"><h2><span>0${i+1}</span>${name}</h2>
+ <div class="reading-book-page scroll-page">${tile(true)}${tile(false)}
+ <button class="reading-undo-btn" aria-label="Отменить отметку">${undo}</button>
+ <div class="scroll-mark-actions paired-actions"><div class="passage-done">${check}Прочитано</div>
+ <button class="tbtn">Отметить</button></div></div></section>`).join('');
+}
+function advance(){
+ if(index===plan.length-2){setMode(mode);return}
+ undoStack.push([index,selected]);index++;selected=new Set();render();
+}
+function back(){
+ if(undoStack.length){[index,selected]=undoStack.pop()}else if(index>1){index--;selected=new Set()}
+ render();
+}
+const dlg=$('dialog');
+function pages(prev){
+ const i=index-Number(prev),nums=range(i);draft=prev?new Set(nums):new Set(selected);
+ $('#heading').textContent='Сообщение '+plan[i][1];
+ function update(){
+  $('.page-heading b').innerHTML=draft.size===nums.length?check+' Прочитано':draft.size?draft.size+' из '+nums.length:'';
+  $('.page-grid').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',draft.has(+b.textContent)));
+ }
+ $('.page-grid').innerHTML=nums.map(n=>'<button>'+n+check+'</button>').join('');
+ $('.page-grid').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const n=+b.textContent;draft.has(n)?draft.delete(n):draft.add(n);update();
+ };
+ $('.page-apply').onclick=()=>{
+  dlg.close();
+  if(prev&&draft.size===nums.length)return;
+  if(prev)back();
+  if(draft.size===nums.length)advance();else{selected=draft;render()}
+ };
+ update();dlg.showModal();
+}
+$('.page-close').onclick=()=>dlg.close();
+$('#examples').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.matches('.page-picker'))pages(!!+b.dataset.previous);
+ if(b.matches('.reading-undo-btn'))back();
+ if(b.matches('.tbtn')){
+  if(b.classList.contains('armed')){advance();return}
+  b.classList.add('armed');b.textContent='Нажмите ещё раз';
+  setTimeout(()=>{b.classList.remove('armed');b.textContent='Отметить'},4000);
+ }
+};
+document.querySelectorAll('[data-example]').forEach(b=>b.onclick=()=>setMode(+b.dataset.example));
+$('#reset').onclick=()=>setMode(mode);
+function theme(dark){
+ document.documentElement.dataset.theme=dark?'dark':'light';
+ $('#theme').innerHTML=dark?svg('M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0'):svg('M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z');
+}
+$('#theme').onclick=()=>theme(document.documentElement.dataset.theme!=='dark');
+theme(false);setMode(1);
+</script>
+</body></html>
