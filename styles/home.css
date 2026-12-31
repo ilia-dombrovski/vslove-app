@@ -9,6 +9,9 @@
   --muted:light-dark(#415d77,#bacfe8);
   --line:light-dark(#8cbce2,#3b527a);
   --sky:light-dark(#bcdef8,#233e66);
+  --late-ink:light-dark(#554288,#e1d8ff);--late-bg:light-dark(#e8e2fb,#393866);
+  --reading-today:light-dark(#c5e5fc,#24466e);
+  --reading-check:light-dark(#13765a,#09513b);
   --bronze:light-dark(#814b05,var(--gold));
   --s-nt:light-dark(var(--blue),#87cbf7);
   --s-ot:light-dark(#ac640b,var(--gold));
@@ -141,7 +144,7 @@ body[data-page="home"] #app .home-plan.reading-schedule-grid{
 #app .home-plan .xmapbtn:focus:not(:focus-visible){outline:none}
 #app .home-plan .xmapbtn:focus-visible{outline:2px dashed var(--bronze);outline-offset:1px}
 #app .home-plan .xmapbtn.today{--status-bg:light-dark(#b2d8f6,var(--blue))}
-#app .home-plan .xmapbtn.behind{color:light-dark(#8b3600,#ffbf81);--status-bg:light-dark(#ffdfbe,#583019)}
+#app .home-plan .xmapbtn.behind{color:var(--late-ink);--status-bg:var(--late-bg)}
 #app .home-plan .xmapbtn.done{color:light-dark(#16554e,#80efb5);--status-bg:light-dark(#c2e6df,#123f37)}
 #app .home-plan .xmapbtn.ahead{color:light-dark(#07554f,#7ce6da);--status-bg:light-dark(#b7ede7,#133c48)}
 #app .home-plan .scroll-page{
@@ -221,7 +224,7 @@ body[data-reader-mode="advanced"] #app .home-plan .scroll-status::before{
   position:static;flex:none;width:9px;height:9px;border-radius:50%;background:var(--dot)
 }
 body[data-reader-mode="advanced"] #app .home-plan .scroll-status.today{--dot:light-dark(#2784c6,#83ccff);color:var(--link)}
-body[data-reader-mode="advanced"] #app .home-plan .scroll-status.behind{--dot:light-dark(#cf650f,#ffae67)}
+body[data-reader-mode="advanced"] #app .home-plan .scroll-status.behind{--dot:light-dark(#7650b2,#c6afff)}
 body[data-reader-mode="advanced"] #app .home-plan .scroll-status.done{--dot:light-dark(#18845d,#65dca3)}
 body[data-reader-mode="advanced"] #app .home-plan .scroll-status.ahead{--dot:light-dark(#048885,#62d9d4)}
 @media(prefers-reduced-motion:no-preference){
@@ -310,7 +313,6 @@ body[data-reader-mode="classic"] #app .home-plan .reading-schedule-icon{display:
 @keyframes readingSettle{from{background-color:var(--current-paper)}}
 @media(hover:hover){
   #app .home-plan .xmapbtn:hover::before,#app .home-plan .scroll-mark-actions>button:enabled:hover{filter:brightness(.94)}
-  #app .home-plan .passage-tile:hover{border-color:var(--link)}
 }
 @media(max-width:360px){
   #app .home-plan .passage-heading h3{font-size:.97rem}
@@ -338,7 +340,7 @@ body[data-reader-mode="classic"] #app .home-plan .reading-schedule-icon{display:
 .reading-check{display:inline-block;width:1.04em;height:1.04em;flex:none;vertical-align:-.17em}
 #app .passage-done .reading-check{
   width:1.32em;height:1.32em;margin-right:6px;stroke-width:3.4;box-sizing:border-box;
-  background:light-dark(#13765a,#09513b);color:white;border-radius:50%;padding:3px
+  background:var(--reading-check);color:white;border-radius:50%;padding:3px
 }
 #app .home-plan .passage-tile.is-read:not(.read-earlier) .passage-range{color:light-dark(#11634f,#80efb5);font-weight:700}
 #app .home-plan .passage-tile.read-earlier .passage-range{font-weight:600}
@@ -359,7 +361,6 @@ body[data-reader-mode="classic"] #app .home-plan .reading-schedule-icon{display:
 #app .home-plan .boundary{border:1.5px dashed var(--line);background:transparent;align-items:center;justify-content:center;text-align:center;padding:8px;color:var(--muted);font-size:17px}
 #app .home-plan .boundary.end{background:light-dark(#c2e6df,#123f37);color:light-dark(#16554e,#80efb5);border:none}
 
-#app .home-plan .xjump{grid-column:1/-1}
 #app .passage-tile .ministry-entry{
   display:flex;flex-direction:column;align-items:flex-start;min-width:0;width:100%;
   padding:4px clamp(9px,3vw,16px) 10px;text-align:left;overflow-wrap:anywhere;container-type:inline-size
