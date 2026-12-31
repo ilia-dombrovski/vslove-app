@@ -1653,14 +1653,13 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 .fmodal.gem-knowledge-modal{place-items:center;background:var(--bg);color:var(--ink)}
 .gmodal .gem-knowledge-sheet .fhead{min-height:34px}
 .gmodal .gem-knowledge-sheet .fhead h2{font-size:1.15rem}
-.gmodal .gem-knowledge-sheet .gem-match-board{grid-template-columns:minmax(62px,.82fr) minmax(0,3.15fr);column-gap:13px;row-gap:4px}
+.gmodal .gem-knowledge-sheet .gem-match-board{grid-template-columns:minmax(62px,.82fr) minmax(0,3.15fr);column-gap:clamp(41px,13%,64px);row-gap:7px}
 .gmodal .gem-knowledge-sheet .gem-match-board .gem-match-ref{font-size:.77rem;min-height:41px;padding:4px 2px}
 .gmodal .gem-knowledge-sheet .gem-match-board .gem-match-verse{min-height:41px;font-size:var(--knowledge-font);line-height:1.19;padding:5px 6px}
 .gmodal .gem-knowledge-sheet .btn-main{min-height:40px;padding:7px 10px}
 .gem-knowledge-sheet .gem-knowledge-info{min-height:24px}
 @media(min-width:560px){.gmodal .gem-knowledge-sheet{--knowledge-font:15px}}
 .gem-knowledge-info,.gem-knowledge-result{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.85rem;line-height:1.35;color:var(--muted)}
-.gem-knowledge-balance,.gem-knowledge-gain{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:var(--ink);white-space:nowrap}
 .gem-knowledge-result{padding:3px 1px;border:0;color:var(--ink);flex-wrap:wrap}
 .gmodal .gem-knowledge-sheet .gem-match-verse{flex-direction:column;align-items:flex-start;justify-content:center}
 .gem-knowledge-correction{display:block;color:var(--ok);font-weight:700;margin-top:3px;font-size:.8rem}
@@ -1716,10 +1715,8 @@ body[data-reader-mode="classic"] .reading-spark-flight{display:none!important}
 .knowledge-card-correct .knowledge-single-check{background:var(--ok);color:#fff;border-color:var(--ok)}
 
 /* Full-width borderless verse matching with a wider connection corridor. */
-.gmodal .gem-knowledge-sheet:has(.gem-match-board){background:var(--bg);border:0!important;box-shadow:none!important;border-radius:0!important;width:100%!important;max-width:560px;padding:8px 2px 10px!important}
+.gmodal .gem-knowledge-sheet:has(.gem-match-board){background:var(--bg);border:0!important;box-shadow:none!important;border-radius:0!important;width:100%!important;max-width:560px;padding:var(--match-padding,8px 2px 10px)!important}
 .gmodal.gem-knowledge-modal:has(.gem-match-board){padding-inline:8px!important}
-.gmodal .gem-knowledge-sheet .gem-match-board{grid-template-columns:minmax(62px,.82fr) minmax(0,3.15fr);column-gap:30px!important}
-@media(max-width:350px){.gmodal .gem-knowledge-sheet .gem-match-board{column-gap:24px!important}}
 
 /* Личная коллекция выученных стихов под книжной полкой. */
 .library-verses{width:100%;min-width:0;box-sizing:border-box;border:1px solid var(--line);border-radius:18px;background:var(--surface);scroll-margin-top:12px;overflow:hidden}

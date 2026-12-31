@@ -2,7 +2,7 @@
 .gem-art{display:inline-block;flex:none;background:center/contain no-repeat;width:24px;height:24px}
 .gem-art-diamond{background-image:url("gem-header-3d.svg?v=20261211-simple-gem");background-position:0 50%;background-size:4900% 100%}
 .gem-art-ruby,.home-ruby,.knowledge-reward-icon{background:center/contain no-repeat url("ruby.svg?v=20261231221500")}
-.home-ruby{position:relative;width:24px;height:26px;transform:rotate(8deg);transform-style:preserve-3d}
+.home-ruby{position:relative;width:24px;height:26px;transform-style:preserve-3d}
 .home-ruby .gem-art-ruby{position:absolute;inset:0;width:100%;height:100%;transform:translateZ(3px);transform-style:preserve-3d}
 .home-ruby .gem-art-ruby::before{content:"";position:absolute;inset:0;background:inherit;transform:translateZ(-6px) rotateY(180deg)}
 .home-ruby .gem-art-ruby::after,.home-ruby::before{
@@ -10,27 +10,55 @@
   background:linear-gradient(115deg,#ffdfb8,#dc7250 26%,#c83830 27%,#7d201a 70%,#dc7150 71%);border-radius:40%;
 }
 .home-ruby .gem-art-ruby::after{transform:translateZ(-3px) rotateY(90deg) translateZ(8px)}
-.home-ruby::after{content:"";position:absolute;top:-3px;left:-3px;width:9px;height:9px;background:#fff2cb;opacity:0;clip-path:polygon(50% 0,62% 39%,100% 50%,62% 61%,50% 100%,38% 61%,0 50%,38% 39%)}
+.home-ruby::after{content:"";position:absolute;top:-2px;left:0;width:10px;height:10px;background:#fff8df;opacity:0;clip-path:polygon(50% 0,62% 39%,100% 50%,62% 61%,50% 100%,38% 61%,0 50%,38% 39%)}
 @keyframes ruby-turn{
-  0%{transform:rotate(8deg) rotateY(0);animation-timing-function:ease-in}
-  12%{transform:rotate(-6deg) rotateY(180deg);animation-timing-function:ease-out}
-  24%,100%{transform:rotate(8deg) rotateY(360deg)}
+  0%{transform:rotateY(0);animation-timing-function:ease-in}
+  12%{transform:rotateY(180deg);animation-timing-function:ease-out}
+  24%,100%{transform:rotateY(360deg)}
 }
 @keyframes ruby-shine{
-  0%,18%,26%,100%{opacity:0;transform:translateZ(4px) scale(.4)}
+  0%,12%,32%,100%{opacity:0;transform:translateZ(4px) scale(.4)}
   22%{opacity:1;transform:translateZ(4px) scale(1)}
 }
 
-/* The bottom navigation remains available while the menu is open. */
-.fmodal.gmodal.gem-menu-modal{
+/* One opaque page above the bottom navigation, including questions and results. */
+.fmodal.gmodal:is(.gem-menu-modal,.gem-practice-modal){
   display:grid;place-items:stretch center;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);
   bottom:var(--navh,70px);padding:max(12px,env(safe-area-inset-top,0px)) 0 0;
   background:var(--bg);color:var(--ink);
-  --bg:light-dark(#d6eafa,#090c1d);--surface:light-dark(#edf6fd,#141a31);
-  --muted:light-dark(#415d77,#acb6d2);--line:light-dark(#a6c8e3,#2b324d);
-  --gem-link:light-dark(#115989,#a1c8e8);
+  --gem-link:var(--link);
 }
-body.globe-open .gmodal.gem-menu-modal{padding-bottom:0!important}
+body.globe-open .gmodal:is(.gem-menu-modal,.gem-practice-modal){padding-bottom:0!important}
+body .gmodal.gem-practice-modal .fsheet{
+  height:100%;width:100%;max-height:none;min-height:0;margin:0;
+  padding:4px clamp(14px,5vw,24px) 24px;border:0;border-radius:0;background:var(--bg);color:var(--ink);
+}
+.gem-practice-modal .fsheet>*{flex:none}
+.gem-practice-modal .gresult{justify-content:safe center}
+.gem-practice-modal .fhead{align-items:center}
+.gem-practice-modal .fhead h2{margin:0}
+.gem-practice-modal .fhead .fclose{margin-left:auto;align-self:center;color:var(--ink);background:var(--surface)}
+.gem-practice-modal .gtest:not(.gem-match-sheet,.gem-knowledge-sheet){gap:18px}
+.gem-practice-modal .qopts{gap:12px}
+.gem-practice-modal .qopts .qopt{min-height:56px;border-radius:15px}
+.gem-practice-modal .qopts .qmark,.gem-practice-modal .qmark svg{width:28px;height:28px}
+.gem-practice-modal .knowledge-answer-card:not(.knowledge-card-correct){background:var(--surface)}
+.gem-practice-modal .knowledge-answer-card input:not(.knowledge-answer-right){background:var(--panel)}
+.gem-practice-modal .knowledge-card-correct .knowledge-single-check{
+  display:flex;align-items:center;justify-content:center;gap:4px;background:var(--reading-check);color:white;
+}
+.knowledge-single-check svg{width:26px;height:26px;flex:none}
+.gem-practice-modal .knowledge-single-status.is-correct{color:var(--success)}
+.gem-knowledge-sheet .gem-match-board{
+  --pair-0:light-dark(#2479b3,#73bdf3);--pair-1:light-dark(#168279,#53cebe);
+  --pair-2:light-dark(#7462b3,#bcafff);--pair-3:light-dark(#b27624,#ffc570);--pair-4:light-dark(#465c94,#94aaff);
+}
+.gmodal .gem-knowledge-sheet .gem-match-board .qopt{border-width:2px}
+.gmodal .gem-knowledge-sheet .gem-match-board .gem-match-ref{padding-right:5px}
+.gmodal .gem-knowledge-sheet .gem-match-board .gem-match-verse{padding-left:9px}
+.gem-knowledge-sheet .gem-match-ref[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--link)}
+.gem-path-edge{fill:none;stroke:var(--bg);stroke-width:8}
+.gem-path-stop{fill:var(--panel);stroke-width:3}
 .gem-menu-modal .gem-menu-sheet,body.globe-open .gem-menu-modal .gem-menu-sheet{
   margin-inline:auto;max-height:none;min-height:0;height:100%;width:100%;max-width:520px;
   padding:4px clamp(16px,5vw,24px) 24px;gap:16px;
@@ -45,7 +73,7 @@ body.globe-open .gmodal.gem-menu-modal{padding-bottom:0!important}
   display:flex;align-items:center;justify-content:center;gap:7px;min-height:45px;padding:6px 4px;
   color:var(--muted);background:none;border-radius:13px;font:600 .94rem var(--body);
 }
-.gem-tab[aria-selected="true"]{background:light-dark(#c3e1f8,#2b354e);box-shadow:inset 0 0 0 1px light-dark(#91bcdc,#414e6a);color:var(--ink)}
+.gem-tab[aria-selected="true"]{background:var(--reading-today);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink)}
 .gem-section-total{color:inherit;font-weight:700;font-variant-numeric:tabular-nums}
 .gem-tab .gem-art-ruby{width:20px;height:22px}
 .gem-menu-sheet :is(button,summary):focus-visible{outline:2px solid var(--gem-link);outline-offset:1px}
@@ -73,7 +101,7 @@ body.globe-open .gmodal.gem-menu-modal{padding-bottom:0!important}
 .gem-prize .gem-art{width:23px;height:23px}
 .gem-maximum{color:var(--gem-link);background:#78cdff0d}
 .gem-help summary{display:flex;align-items:center;justify-content:space-between;padding:0 2px;min-height:44px;list-style:none;cursor:pointer;font-size:.94rem;font-weight:600}
-.gem-chevron{display:block;width:9px;height:9px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);color:var(--muted);margin-right:4px}
+.gem-chevron{display:block;width:13px;height:13px;border:solid currentColor;border-width:3px 3px 0 0;border-radius:2px;transform:rotate(45deg);color:var(--link);margin-right:4px}
 .gem-help .gem-chevron{transform:rotate(135deg)}
 .gem-help[open]>summary .gem-chevron{transform:rotate(-45deg)}
 .gem-help-body .hint{font-size:.9rem;line-height:1.5;text-align:left;color:var(--muted)}
@@ -88,11 +116,18 @@ body.globe-open .gmodal.gem-menu-modal{padding-bottom:0!important}
 .knowledge-stage-copy{display:grid;gap:6px;line-height:1.3}
 .knowledge-stage-copy b{font-size:.98rem;font-weight:600}
 .knowledge-stage-copy small{color:var(--muted);font-size:.82rem;font-weight:500}
-.knowledge-stage-tile:disabled{cursor:default;background:light-dark(#e2effa,#10152a);color:var(--ink)}
-.knowledge-stage-tile:disabled .gem-art{filter:saturate(.55);opacity:.8}
+.knowledge-stage-tile:disabled{cursor:default;background:var(--surface);color:var(--ink)}
 .knowledge-stage-tile .gem-art{width:46px;height:46px;justify-self:center}
-.gem-art-cut-1,.gem-art-cut-2{background:left center/200% 100% no-repeat url("ruby-cuts.svg?v=20261231221500")}
-.gem-art-cut-2{background-position:right}
+.gem-art-cut-1,.gem-art-cut-2{background:left center/200% 100% no-repeat url("ruby-cuts.svg?v=20261231233338")}
+.gem-art-cut-2{background-position:right;filter:drop-shadow(0 1px 5px #fa5c294d)}
+.knowledge-stage-tile .gem-art-ruby{filter:drop-shadow(0 0 4px #ffbd5b99) drop-shadow(0 1px 8px #f43e183b)}
+.knowledge-stage-tile :is(.gem-art-cut-2,.gem-art-ruby){position:relative}
+.knowledge-stage-tile :is(.gem-art-cut-2,.gem-art-ruby)::after,.knowledge-stage-tile .gem-art-ruby::before{
+  content:"";position:absolute;right:2px;top:3px;width:11px;height:11px;
+  background:light-dark(#dd8c22,#ffe6a3);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
+}
+.knowledge-stage-tile .gem-art-ruby::after{right:-2px;top:-2px;width:16px;height:16px}
+.knowledge-stage-tile .gem-art-ruby::before{left:-3px;top:30px}
 .gem-lock{position:relative;width:14px;height:12px;border:1.8px solid var(--muted);border-radius:3px;margin-top:5px}
 .gem-lock::before{content:"";position:absolute;inset:-8px 1px auto;height:6px;border:inherit;border-bottom:none;border-radius:6px 6px 0 0}
 @media(max-width:370px){
@@ -103,6 +138,16 @@ body.globe-open .gmodal.gem-menu-modal{padding-bottom:0!important}
   .knowledge-stage-copy b{font-size:.9rem}
   .gem-prize .gem-art{width:16px}
 }
+#gemKnowledgeTitle{margin-bottom:5px}
+@media(max-height:520px){
+  .gem-knowledge-sheet.gem-match-sheet #gemKnowledgeTitle{display:none}
+  .gmodal .gem-knowledge-sheet.gem-match-sheet{gap:4px;--match-padding:1px 2px 4px}
+}
+@media(max-height:620px){
+  .fmodal.gmodal.gem-knowledge-modal{padding-top:max(4px,env(safe-area-inset-top,0px))}
+  .gmodal .gem-knowledge-sheet .gem-match-board{row-gap:4px}
+  .gmodal .gem-knowledge-sheet .gem-match-board .gem-match-verse{padding-block:3px}
+}
 @media(max-height:730px){
   .gem-menu-modal .gem-menu-sheet,body.globe-open .gem-menu-modal .gem-menu-sheet,.gem-panel{gap:10px}
   .gem-prizes td{height:38px}
@@ -110,7 +155,7 @@ body.globe-open .gmodal.gem-menu-modal{padding-bottom:0!important}
 @keyframes gem-panel-in{from{opacity:.45;transform:translateX(var(--shift))}}
 @media(prefers-reduced-motion:no-preference){
   .home-ruby{animation:ruby-turn 7.8s 2.5s ease-in-out infinite}
-  .home-ruby::after{animation:ruby-shine 7.8s 2.5s ease-in-out infinite}
+  .home-ruby::after{animation:ruby-shine 2.6s .6s ease-in-out infinite}
   .gem-panel{animation:gem-panel-in .16s ease-out}
   .gem-menu-sheet button{transition:filter .15s,transform .15s}
   .gem-menu-sheet button:enabled:active{transform:scale(.985)}
