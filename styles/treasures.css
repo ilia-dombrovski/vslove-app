@@ -98,6 +98,8 @@ body .gmodal.gem-practice-modal .fsheet{
 .gem-panel{--shift:-6px;display:grid;gap:20px;min-width:0}
 .gem-ruby-section{--shift:6px}
 .gem-intro{margin:0;text-align:center;text-wrap:balance}
+.gem-intro h3{margin:0 0 4px;font:700 1.16rem/1.2 var(--body);color:var(--ink)}
+.gem-intro p{margin:0}
 .gem-intro,.gem-notice{font-size:.92rem;line-height:1.45;color:var(--muted)}
 .gem-start-test,.gem-secondary{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px;min-height:52px;border-radius:15px;font:700 1.03rem var(--body);color:light-dark(white,#071930);background:light-dark(#155d90,#a5cfef)}
 .gem-start-test:disabled{background:light-dark(#bfd9ed,#243858);color:light-dark(#38566f,#b8d5ef);cursor:default}

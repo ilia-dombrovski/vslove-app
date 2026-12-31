@@ -1073,7 +1073,7 @@
     try{
       const diamond=element("#gemTab-diamond"),ruby=element("#gemTab-ruby");
       equal(diamond.textContent,"Тест по Библии");
-      equal(ruby.textContent,"Огранка рубина");
+      equal(ruby.textContent,"Заучивание стихов");
       const summary=element(".gem-balances");
       const checkTab=(tab,other)=>{
         equal(element(".gem-balances")===summary,true);
@@ -1092,6 +1092,7 @@
       diamond.dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowRight"}));
       checkTab(ruby,diamond);
       equal(document.activeElement===ruby,true);
+      equal(element("#gemPanel-ruby h3").textContent,"Огранка рубина");
       equal([...document.querySelectorAll(".knowledge-stage-tile")].map(b=>b.disabled),[true,true,true]);
       equal([...document.querySelectorAll(".knowledge-stage-tile small")].map(el=>el.textContent.split(" · ")[0]),
         ["1. Кристалл","2. Огранка","3. Полировка"]);
