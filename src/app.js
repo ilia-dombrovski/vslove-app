@@ -610,7 +610,7 @@ function renderDayPath(){
     // The first day is at the bottom. Leave space below each new book for its sign.
     const steps=sv("svg",{preserveAspectRatio:"none",class:"road-line","aria-hidden":"true"});
     road.append(steps);
-    const signHeight=74, weekHeight=44;
+    const signHeight=74, weekHeight=44, faceLimit=6;
     let top=0, previousY=0, line="";
     for(let i=DAYS-1;i>=0;i--){
       const books=[];
@@ -621,8 +621,10 @@ function renderDayPath(){
       const readers=groups.get(i)||[];
       const week=i%7===0?i/7+1:0;
       const stage=i===0?"Старт":i===DAYS-1?"Финиш":i===364?"Второй год":"";
-      const dayHeight=(readers.length?128:100)+(i===tp?28:0);
-      const y=top+dayHeight/2, mid=(previousY+y)/2;
+      // A full row of portraits sits below both the readings and the day coin.
+      const crowded=readers.length>=3;
+      const dayHeight=(crowded?156:readers.length?128:100)+(i===tp?28:0);
+      const y=top+dayHeight/2-(crowded?26:0), mid=(previousY+y)/2;
       line+=i===DAYS-1?`M${x(i)} ${y}`:` C${x(i+1)} ${mid} ${x(i)} ${mid} ${x(i)} ${y}`;
       previousY=y;
       const height=dayHeight+books.length*signHeight+(week||stage?weekHeight:0);
@@ -637,6 +639,7 @@ function renderDayPath(){
       row.dataset.day=i+1;
       row.classList.toggle("road-left",x(i)>50);
       row.dataset.done=complete?2:done;
+      if(crowded)row.classList.add("road-crowded");
       if(i===mine)row.classList.add("my-stop");
       if(i===tp){
         row.classList.add("plan-stop");
@@ -652,7 +655,9 @@ function renderDayPath(){
       const refs=readings.map(([k])=>refStr(part(k,i)));
       const boundary=[stage,week?"Неделя "+week:""].filter(Boolean).join(" · ");
       const heading=[boundary,i===tp?"По плану":"",label].filter(Boolean).join(". ");
-      button.setAttribute("aria-label",heading+milestone+". "+refs.join(", ")+(SCHED.spb?". Прочитано "+done+" из "+readings.length:""));
+      const progress=SCHED.spb?". Прочитано "+done+" из "+readings.length:"";
+      const count=readers.length?". Читателей: "+readers.length:"";
+      button.setAttribute("aria-label",heading+milestone+". "+refs.join(", ")+progress+count);
       button.setAttribute("aria-haspopup","dialog");
       const coin=el("span","road-coin",complete?"":String(i+1));
       if(complete)coin.innerHTML=CHECK_SVG;
@@ -686,22 +691,27 @@ function renderDayPath(){
       row.append(button);
       if(readers.length){
         const faces=el("div","road-faces");
-        for(const [j,person] of readers.slice(0,3).entries()){
-          const more=j===2&&readers.length>3;
+        for(const person of readers.slice(0,faceLimit)){
           const face=el("button","road-person");
           face.type="button";
           face.tabIndex=-1;
-          face.title=more?"Все читатели дня":person.name+(person.ref?" · "+person.ref:"");
+          face.title=person.name+(person.ref?" · "+person.ref:"");
           face.setAttribute("aria-label",face.title);
-          if(more)face.textContent="+"+(readers.length-2);
-          else{
-            face.append(pathAvatar(person));
-            if(person.me)face.classList.add("me");
-            if(person.me||readers.length===1)face.append(el("span","road-name",person.name.split(" ")[0]));
-          }
-          if(!more&&freshNotes(person).length)face.classList.add("with-note");
-          face.addEventListener("click",()=>more||!window.Ogonek.onPersonClick?showPathDay(i,label,readers):window.Ogonek.onPersonClick(person.id));
+          face.append(pathAvatar(person));
+          if(person.me)face.classList.add("me");
+          if(person.me||readers.length===1)face.append(el("span","road-name",person.name.split(" ")[0]));
+          if(freshNotes(person).length)face.classList.add("with-note");
+          face.addEventListener("click",()=>window.Ogonek.onPersonClick?window.Ogonek.onPersonClick(person.id):button.click());
           faces.append(face);
+        }
+        if(readers.length>faceLimit){
+          const more=el("button","road-more","+"+(readers.length-faceLimit));
+          more.type="button";
+          more.title="Показать всех читателей за день";
+          more.setAttribute("aria-label",more.title+" · "+label+" · "+readers.length);
+          more.setAttribute("aria-haspopup","dialog");
+          more.onclick=()=>showPathDay(i,label,readers,true);
+          faces.append(more);
         }
         row.append(faces);
       }
@@ -745,13 +755,15 @@ function centerRoadDay(row,smooth){
     left:pb.scrollLeft+coin.left+coin.width/2-bounds.left-pb.clientWidth/2,
     behavior:smooth&&!matchMedia("(prefers-reduced-motion: reduce)").matches?"smooth":"instant"});
 }
-function showPathDay(i,label,readers){
+function showPathDay(i,label,readers,readersOnly=false){
   const dialog=el("dialog","page-dialog road-dialog"), close=el("button","page-close","×");
-  dialog.setAttribute("aria-label",label);
+  const title=readersOnly?"Читатели · "+readers.length:label;
+  dialog.setAttribute("aria-label",readersOnly?title+" · "+label:label);
   close.setAttribute("aria-label","Закрыть");
   close.onclick=()=>dialog.close();
-  dialog.append(close,el("small",null,"Неделя "+(1+Math.floor(i/7))+" · День "+(i+1)),el("h3",null,label));
-  for(const k of ["nt","ot"]){
+  const subtitle=readersOnly?"День "+(i+1)+" · "+label:"Неделя "+(1+Math.floor(i/7))+" · День "+(i+1);
+  dialog.append(close,el("small",null,subtitle),el("h3",null,title));
+  if(!readersOnly)for(const k of ["nt","ot"]){
     if(!PLAN_SPB[i][k==="nt"?0:2])continue;
     const passage=rowPassage(PLAN_SPB[i],k);
     const link=readingLeaf(passage,"day-ref");
@@ -759,18 +771,20 @@ function showPathDay(i,label,readers){
     link.append(el("small",null,(k==="nt"?"Новый Завет":"Ветхий Завет")+(done?" · Прочитано":"")),...leafRefs(passage,false));
     dialog.append(link);
   }
+  const list=readersOnly?el("div","day-readers"):dialog;
+  if(readersOnly)dialog.append(list);
   for(const p of readers){
     const open=el("button","day-reader"), name=el("span",null,p.name);
     open.append(pathAvatar(p),name);
     open.disabled=!window.Ogonek.onPersonClick;
     open.onclick=()=>{dialog.close();window.Ogonek.onPersonClick(p.id)};
     if(p.ref)name.append(el("small",null,p.ref));
-    dialog.append(open);
+    list.append(open);
     const notes=freshNotes(p);
     if(notes.length){
       const note=el("button","day-note",notes[0].v);
       note.onclick=()=>{dialog.close();openNotes(p.name,notes)};
-      dialog.append(note);
+      list.append(note);
     }
   }
   dialog.onclose=()=>dialog.remove();

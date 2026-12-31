@@ -181,9 +181,22 @@ body[data-page="home"] #pathCard .pzoom .pzbtn{font-size:1.25rem}
 .road-name{position:absolute;left:calc(100% + 8px);width:max-content;max-width:clamp(48px,calc(50vw - 120px),86px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.86rem;color:var(--ink)}
 .road-left .road-person:not(.me) .road-name{left:auto;right:calc(100% + 8px)}
 .road-person.me .road-name{border-radius:8px;left:auto;top:calc(100% - 7px);background:var(--action);color:var(--navy);padding:1px 5px}
-.road-dialog .day-reader{display:flex;align-items:center;gap:12px}
+.road-crowded .road-coin{margin-bottom:52px}
+.road-crowded .road-faces{
+  inset:calc(var(--day-height)/2 + 10px) 12px auto;justify-content:center;gap:0
+}
+.road-crowded .road-person{max-width:16%;aspect-ratio:1;height:auto}
+.road-more{
+  margin-left:4px;flex:none;min-width:40px;height:40px;padding:0 7px;border-radius:22px;
+  background:var(--plan-blue);color:var(--plan-text);font:700 .86rem var(--body)
+}
+.road-dialog[open]:has(.day-readers){display:flex;flex-direction:column}
+.road-dialog:has(.day-readers) .page-close{position:absolute;top:20px;right:20px}
+.road-dialog:has(.day-readers)>small{margin-right:32px}
+.road-dialog .day-readers{overflow-y:auto;overscroll-behavior:contain}
+.road-dialog .day-reader{display:flex;align-items:center;gap:12px;overflow-wrap:anywhere}
 .day-reader small{display:block}
-.road-person.with-note::after{content:"❞";position:absolute;right:-4px;top:-7px;color:var(--navy);background:var(--gold);width:16px;border-radius:50%}
+.road-person.with-note::after{z-index:1;content:"❞";position:absolute;right:-4px;top:-7px;color:var(--navy);background:var(--gold);width:16px;border-radius:50%}
 .road-dialog .day-ref,.day-reader,.day-note{display:block;width:100%;background:var(--panel);border-radius:12px;padding:10px 12px;margin-top:9px;text-align:left;color:var(--link);font-weight:700;text-decoration:none}
 .day-ref .name,.day-ref .reading-segment-link{display:flex;justify-content:space-between;align-items:center}
 .day-ref .passage-book{gap:6px}
