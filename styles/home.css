@@ -252,12 +252,12 @@ body[data-reader-mode="advanced"] #app .home-plan .scroll-status.ahead{--dot:lig
 /* Keep the peaks at 360 and 1080 ms and the last ring fading out at 1850 ms. */
 @keyframes readingSoftPulse{
   0%,36%,74%,100%{transform:none}
-  18%,54%{transform:translateY(-1px)}
+  18%,54%{transform:translateY(-1.5px)}
 }
 @keyframes readingSoftRing{
   0%{opacity:0;transform:scale(1)}
-  17.5%{opacity:.44;transform:scale(1.02,1.05)}
-  56.5%,100%{opacity:0;transform:scale(1.064,1.16)}
+  17.5%{opacity:.44;transform:scale(1.03,1.075)}
+  56.5%,100%{opacity:0;transform:scale(1.085,1.21)}
 }
 @keyframes readingDoublePulse{
   0%,19%,37%,100%{transform:none}
