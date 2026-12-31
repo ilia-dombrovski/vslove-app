@@ -1,0 +1,142 @@
+/* Shared artwork for the home balance and the two collections. */
+.gem-art{display:inline-block;flex:none;background:center/contain no-repeat;width:24px;height:24px}
+.gem-art-diamond{background-image:url("gem-header-3d.svg?v=20261211-simple-gem");background-position:0 50%;background-size:4900% 100%}
+.gem-art-ruby,.home-ruby,.knowledge-reward-icon{background:center/contain no-repeat url("ruby.svg?v=20261231221500")}
+.home-ruby{position:relative;width:24px;height:26px;transform:rotate(8deg);transform-style:preserve-3d}
+.home-ruby .gem-art-ruby{position:absolute;inset:0;width:100%;height:100%;transform:translateZ(3px);transform-style:preserve-3d}
+.home-ruby .gem-art-ruby::before{content:"";position:absolute;inset:0;background:inherit;transform:translateZ(-6px) rotateY(180deg)}
+.home-ruby .gem-art-ruby::after,.home-ruby::before{
+  content:"";position:absolute;inset:1px 8px;transform:rotateY(90deg) translateZ(-8px);
+  background:linear-gradient(115deg,#ffdfb8,#dc7250 26%,#c83830 27%,#7d201a 70%,#dc7150 71%);border-radius:40%;
+}
+.home-ruby .gem-art-ruby::after{transform:translateZ(-3px) rotateY(90deg) translateZ(8px)}
+.home-ruby::after{content:"";position:absolute;top:-3px;left:-3px;width:9px;height:9px;background:#fff2cb;opacity:0;clip-path:polygon(50% 0,62% 39%,100% 50%,62% 61%,50% 100%,38% 61%,0 50%,38% 39%)}
+@keyframes ruby-turn{
+  0%{transform:rotate(8deg) rotateY(0);animation-timing-function:ease-in}
+  12%{transform:rotate(-6deg) rotateY(180deg);animation-timing-function:ease-out}
+  24%,100%{transform:rotate(8deg) rotateY(360deg)}
+}
+@keyframes ruby-shine{
+  0%,18%,26%,100%{opacity:0;transform:translateZ(4px) scale(.4)}
+  22%{opacity:1;transform:translateZ(4px) scale(1)}
+}
+
+/* The bottom navigation remains available while the menu is open. */
+.fmodal.gmodal.gem-menu-modal{
+  display:grid;place-items:stretch center;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+  bottom:var(--navh,70px);padding:max(12px,env(safe-area-inset-top,0px)) 0 0;
+  background:var(--bg);color:var(--ink);
+  --bg:light-dark(#d6eafa,#090c1d);--surface:light-dark(#edf6fd,#141a31);
+  --muted:light-dark(#415d77,#acb6d2);--line:light-dark(#a6c8e3,#2b324d);
+  --gem-link:light-dark(#115989,#a1c8e8);
+}
+body.globe-open .gmodal.gem-menu-modal{padding-bottom:0!important}
+.gem-menu-modal .gem-menu-sheet,body.globe-open .gem-menu-modal .gem-menu-sheet{
+  margin-inline:auto;max-height:none;min-height:0;height:100%;width:100%;max-width:520px;
+  padding:4px clamp(16px,5vw,24px) 24px;gap:16px;
+  border:none;border-radius:0;background:transparent;box-shadow:none;color:var(--ink);
+}
+.gem-menu-sheet>*{flex:none}
+.gem-menu-head{justify-content:space-between;align-items:center}
+.gem-menu-head h2{margin:0;font:700 clamp(1.25rem,5.6vw,1.56rem)/1.2 var(--body);letter-spacing:-.03em;outline:none}
+.gem-menu-sheet .gem-menu-head .fclose{margin:0;align-self:center;line-height:1;background:var(--surface);color:var(--ink)}
+.gem-tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;background:var(--surface);border-radius:17px}
+.gem-tab{
+  display:flex;align-items:center;justify-content:center;gap:7px;min-height:45px;padding:6px 4px;
+  color:var(--muted);background:none;border-radius:13px;font:600 .94rem var(--body);
+}
+.gem-tab[aria-selected="true"]{background:light-dark(#c3e1f8,#2b354e);box-shadow:inset 0 0 0 1px light-dark(#91bcdc,#414e6a);color:var(--ink)}
+.gem-section-total{color:inherit;font-weight:700;font-variant-numeric:tabular-nums}
+.gem-tab .gem-art-ruby{width:20px;height:22px}
+.gem-menu-sheet :is(button,summary):focus-visible{outline:2px solid var(--gem-link);outline-offset:1px}
+.gem-panel{--shift:-6px;display:grid;gap:20px;min-width:0}
+.gem-ruby-section{--shift:6px}
+.gem-intro{padding:10px 0 0}
+.gem-intro h3{margin:0 0 6px;font:600 1.22rem/1.25 var(--body);letter-spacing:-.02em;color:var(--ink)}
+.gem-intro p,.gem-notice{font-size:.92rem;line-height:1.45;color:var(--muted)}
+.gem-start-test,.gem-secondary{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px;min-height:52px;border-radius:15px;font:700 1.03rem var(--body);color:light-dark(white,#071930);background:light-dark(#155d90,#a5cfef)}
+.gem-start-test:disabled{background:light-dark(#bfd9ed,#243858);color:light-dark(#38566f,#b8d5ef);cursor:default}
+.gem-secondary{background:var(--surface);color:var(--ink);min-height:46px;font-size:.94rem;font-weight:600}
+.gem-reading{background:transparent;margin-top:-10px}
+.gem-progress{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;font-size:.87rem}
+.gem-progress b{color:var(--gem-link)}
+.gem-progress progress{grid-column:1/-1;width:100%;height:6px;border:0;border-radius:5px;overflow:hidden;appearance:none;background:var(--line)}
+.gem-progress progress::-webkit-progress-bar{background:var(--line)}
+.gem-progress progress::-webkit-progress-value{background:var(--gem-link)}
+.gem-progress progress::-moz-progress-bar{background:var(--gem-link)}
+.gem-prizes{border-collapse:collapse;width:100%;font-size:.94rem}
+.gem-prizes th,.gem-prizes td{height:50px;padding:0 2px;text-align:left;font-weight:500;border-bottom:1px solid var(--line)}
+.gem-prizes th{color:var(--muted);font-size:.84rem;font-weight:500;height:36px}
+.gem-prizes :is(th,td):last-child{text-align:right}
+.gem-prize{display:inline-flex;align-items:center;vertical-align:middle;gap:6px;color:var(--ink)}
+.gem-prize b{min-width:32px;font-size:1.04rem}
+.gem-prize .gem-art{width:23px;height:23px}
+.gem-maximum{color:var(--gem-link);background:#78cdff0d}
+.gem-help summary{display:flex;align-items:center;justify-content:space-between;padding:0 2px;min-height:44px;list-style:none;cursor:pointer;font-size:.94rem;font-weight:600}
+.gem-chevron{display:block;width:9px;height:9px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);color:var(--muted);margin-right:4px}
+.gem-help .gem-chevron{transform:rotate(135deg)}
+.gem-help[open]>summary .gem-chevron{transform:rotate(-45deg)}
+.gem-help-body .hint{font-size:.9rem;line-height:1.5;text-align:left;color:var(--muted)}
+.knowledge-stage-menu{display:grid;gap:18px;padding:0;margin:2px 0;list-style:none}
+.knowledge-stage-menu li{position:relative}
+.knowledge-stage-menu li+li::before{content:"";position:absolute;left:40px;bottom:100%;height:18px;border-left:1.5px dashed var(--muted)}
+.knowledge-stage-tile{
+  display:grid;align-items:center;grid-template-columns:48px minmax(0,1fr) 14px;gap:14px;
+  width:100%;min-height:90px;padding:14px 16px;border-radius:16px;border:1px solid var(--line);
+  text-align:left;color:var(--ink);background:var(--surface);
+}
+.knowledge-stage-copy{display:grid;gap:6px;line-height:1.3}
+.knowledge-stage-copy b{font-size:.98rem;font-weight:600}
+.knowledge-stage-copy small{color:var(--muted);font-size:.82rem;font-weight:500}
+.knowledge-stage-tile:disabled{cursor:default;background:light-dark(#e2effa,#10152a);color:var(--ink)}
+.knowledge-stage-tile:disabled .gem-art{filter:saturate(.55);opacity:.8}
+.knowledge-stage-tile .gem-art{width:46px;height:46px;justify-self:center}
+.gem-art-cut-1,.gem-art-cut-2{background:left center/200% 100% no-repeat url("ruby-cuts.svg?v=20261231221500")}
+.gem-art-cut-2{background-position:right}
+.gem-lock{position:relative;width:14px;height:12px;border:1.8px solid var(--muted);border-radius:3px;margin-top:5px}
+.gem-lock::before{content:"";position:absolute;inset:-8px 1px auto;height:6px;border:inherit;border-bottom:none;border-radius:6px 6px 0 0}
+@media(max-width:370px){
+  .gem-tab{font-size:.83rem;gap:4px}
+  .gem-tab .gem-art{width:17px}
+  .knowledge-stage-tile{padding:10px;gap:10px;min-height:76px}
+  .knowledge-stage-menu li+li::before{left:34px}
+  .knowledge-stage-copy b{font-size:.9rem}
+  .gem-prize .gem-art{width:16px}
+}
+@media(max-height:730px){
+  .gem-menu-modal .gem-menu-sheet,body.globe-open .gem-menu-modal .gem-menu-sheet,.gem-panel{gap:10px}
+  .gem-prizes td{height:38px}
+}
+@keyframes gem-panel-in{from{opacity:.45;transform:translateX(var(--shift))}}
+@media(prefers-reduced-motion:no-preference){
+  .home-ruby{animation:ruby-turn 7.8s 2.5s ease-in-out infinite}
+  .home-ruby::after{animation:ruby-shine 7.8s 2.5s ease-in-out infinite}
+  .gem-panel{animation:gem-panel-in .16s ease-out}
+  .gem-menu-sheet button{transition:filter .15s,transform .15s}
+  .gem-menu-sheet button:enabled:active{transform:scale(.985)}
+}
+@media(hover:hover){.gem-menu-sheet button:enabled:hover{filter:brightness(1.12)}}
+
+/* Large celebratory ruby: visual-only, never blocks the next answer. */
+.ruby-earned-overlay{position:fixed;inset:0;z-index:9200;display:grid;place-items:center;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at center,#141a2bee 0%,#0b1120cc 48%,#090e1baa 100%);animation:rubyEarnOverlay 2.85s both;color:#fffaf4}
+.ruby-earned-scene{position:relative;display:grid;justify-items:center;align-content:center;isolation:isolate;width:min(92vw,440px);padding:24px 12px;text-align:center;animation:rubyEarnScene 2.85s both}
+.ruby-earned-halo{position:absolute;z-index:-1;top:44%;left:50%;width:min(90vw,390px);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,#e9b46b30 0%,#bc64372c 17%,#a6442822 46%,transparent 72%);animation:rubyEarnHalo 2.7s ease-out both}
+.ruby-earned-art{height:clamp(124px,38vw,180px);width:clamp(124px,38vw,180px);position:relative;display:grid;place-items:center;perspective:500px;animation:rubyEarnArt 2.6s cubic-bezier(.16,.76,.25,1) both}
+.ruby-earned-stone{display:grid;place-items:center;width:100%;height:100%;filter:drop-shadow(0 6px 12px #080b1855)}
+.ruby-earned-stone .knowledge-reward-icon{width:64%;height:64%}
+.ruby-earned-glint{position:absolute;top:10%;right:18%;font-size:clamp(20px,7vw,32px);line-height:1;color:#fff9de;text-shadow:0 0 10px #ffde9a80;animation:rubyEarnGlint 2.6s both}
+.ruby-earned-title{margin-top:15px;font-size:clamp(24px,6.8vw,36px);line-height:1.15;font-weight:800}
+.ruby-earned-count{margin-top:8px;font-size:clamp(33px,10vw,54px);line-height:1.08;font-weight:800;color:#ffcf77;font-variant-numeric:tabular-nums}
+.ruby-earned-particles{position:absolute;z-index:-1;top:38%;left:50%;width:0;height:0;overflow:visible}
+.ruby-earned-particle{position:absolute;width:7px;height:11px;border-radius:2px;background:var(--spark);box-shadow:0 0 7px var(--spark);opacity:0;animation:rubyEarnSpark 1.65s var(--delay) cubic-bezier(.16,.6,.4,1) both}
+.ruby-earned-particle:nth-child(3n){width:8px;height:8px;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+@keyframes rubyEarnOverlay{0%{opacity:0}12%,80%{opacity:1}100%{opacity:0}}
+@keyframes rubyEarnScene{0%{transform:scale(.88);opacity:0}15%,82%{transform:scale(1);opacity:1}100%{transform:scale(.96);opacity:0}}
+@keyframes rubyEarnArt{0%{transform:scale(.28) rotate(-24deg)}18%{transform:scale(1.13) rotate(7deg)}33%{transform:scale(1) rotate(-3deg)}52%,82%{transform:scale(1) rotate(0)}100%{transform:scale(.97)}}
+@keyframes rubyEarnHalo{0%{opacity:0;transform:translate(-50%,-50%) scale(.35)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}56%{opacity:.75;transform:translate(-50%,-50%) scale(.92)}100%{opacity:.2;transform:translate(-50%,-50%) scale(1.12)}}
+@keyframes rubyEarnGlint{0%,100%{opacity:0;transform:scale(.1)}18%{opacity:1;transform:scale(1.2) rotate(12deg)}38%,70%{opacity:.82;transform:scale(.85)}82%{opacity:.9;transform:scale(1.05)}}
+@keyframes rubyEarnSpark{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}14%{opacity:1}68%{opacity:.9}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--spin)) scale(.55)}}
+.ruby-earned-static,.ruby-earned-static *{animation:none!important}
+.ruby-earned-static .ruby-earned-glint{opacity:1}
+@media(prefers-reduced-motion:reduce){.ruby-earned-overlay,.ruby-earned-overlay *{animation:none!important}}
+@media(max-height:400px){.ruby-earned-art{width:105px;height:105px}.ruby-earned-title{margin-top:8px;font-size:23px}.ruby-earned-count{font-size:32px}}

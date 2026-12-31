@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 52">
+  <!-- Rough crystal, then the preform with the table and first bevels. -->
+  <path fill="#68212a" d="M5 34 9 16 15 13 19 6 35 4 44 14 47 30 41 40 24 48 10 42Z"/>
+  <path fill="#91333b" d="M9 16 15 13 19 6 35 4 30 14 19 20Z"/>
+  <path fill="#b34c53" d="M9 16 19 20 13 31 5 34Z"/>
+  <path fill="#c45d66" d="M19 6 35 4 23 10 15 13Z"/>
+  <path fill="#9d3038" d="M19 20 30 14 39 19 35 32 21 38 13 31Z"/>
+  <path fill="#b64043" d="M19 20 30 14 26 23 13 31Z"/>
+  <path fill="#84262d" d="M30 14 35 4 44 14 39 19Z"/>
+  <path fill="#782933" d="M5 34 13 31 21 38 10 42Z"/>
+  <path fill="#4a1b23" d="M21 38 35 32 41 40 24 48Z"/>
+  <path fill="#842b33" d="M35 32 47 30 41 40Z"/>
+  <path fill="#aa4445" d="M39 19 44 14 47 30Z"/>
+  <g transform="translate(52)">
+    <path fill="#811c22" d="M15 4H36L47 16V35L36 48H16L5 36V17Z"/>
+    <path fill="#d65556" d="M15 4H36L32 10H19Z"/>
+    <path fill="#e56b76" d="M5 17 15 4 19 10 11 19Z"/>
+    <path fill="#b73d3d" d="M5 17 11 19V33L5 36Z"/>
+    <path fill="#75191f" d="M5 36 11 33 19 41 16 48Z"/>
+    <path fill="#a8282e" d="M16 48 19 41H32L36 48Z"/>
+    <path fill="#60171f" d="M36 48 32 41 41 33 47 35Z"/>
+    <path fill="#911e22" d="M41 19 47 16V35L41 33Z"/>
+    <path fill="#b93334" d="M36 4 47 16 41 19 32 10Z"/>
+    <path fill="#b52a2f" d="M19 10H32L41 19V33L32 41H19L11 33V19Z"/>
+    <path fill="#c33839" d="M19 10H32L11 33V19Z"/>
+  </g>
+</svg>
