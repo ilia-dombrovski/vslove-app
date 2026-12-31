@@ -346,6 +346,24 @@
       equal(!!board().querySelector(".shelf-next-hint"),true);
       equal(localStorage.getItem(key),"2");localStorage.removeItem(key);
     });
+    await run("Вопросы и путь плавно растут от заголовка до полной высоты", async () => {
+      for(const id of ["quizCard","pathCard"]){
+        const card=element("#"+id);
+        const closed=card.offsetHeight;
+        card.open=true;
+        await Promise.resolve();
+        const reveal=card.getAnimations().find(a=>a.effect.getKeyframes().some(k=>k.height));
+        equal(!!reveal,true);
+        reveal.pause();
+        reveal.currentTime=reveal.effect.getTiming().duration/3;
+        const middle=card.offsetHeight;
+        reveal.finish();
+        equal(closed<middle&&middle<card.offsetHeight,true);
+        card.open=false;
+        await Promise.resolve();
+        equal(card.offsetHeight,closed);
+      }
+    });
     finishReport();
     return;
   }
@@ -2201,38 +2219,39 @@
     }finally{globe.close()}
   });
 
-  await run("Счётчики глобуса относятся к вкладкам и не дублируют читателей двух Заветов", () => {
+  await run("Сводка над глобусом учитывает читателя двух Заветов один раз и не дублирует числа на вкладках", () => {
     const globe=window.OgonekGlobe, day=app.today();
     const me={id:"me",rel:"me",seen:day,spots:[{b:0,l:true},{b:39,l:true}],note:"Мф. 1:1",nd:day};
     const friend={id:"second",name:"Друг",rel:"friend",seen:day,spots:[{b:1,l:false},{b:40,l:true}]};
     const other={id:"third",name:"Ещё один",rel:"friend",b:2,note:"Быт. 1:1",nd:"2026-09-27"};
     const tab=f=>element('.gchips [data-filter="'+f+'"]');
-    const counts=()=>[...document.querySelectorAll(".gchips .gcount")].map(x=>x.textContent);
+    const value=()=>element(".gstat-value").textContent;
     globe.open({people:[me],loading:true});
     try{
       equal(element(".gstat").textContent,"Загружаю читателей…");
-      equal(counts(),["","","",""]);
       globe.setPeople([me,friend,other]);
-      equal(counts(),["3","2","2","1"]);
-      equal(tab("fire").getAttribute("aria-label"),"Читали сегодня · 2");
-      equal(tab("me").querySelector(".gcount"),null);
-      for(const f of ["friends","fire","verse","me","all"]){
+      equal(element(".gstat").nextElementSibling.className,"gstage");
+      equal(element(".gstat").getBoundingClientRect().bottom<=element(".gstage").getBoundingClientRect().top,true);
+      equal(value(),"2 из 3");
+      equal(tab("fire").textContent.trim(),"Пламенеют");
+      for(const [f,n] of [["friends","1 из 2"],["fire","2 из 3"],["verse","1"],["me","2 из 2"],["all","2 из 3"]]){
         tab(f).click();
         equal(tab(f).getAttribute("aria-pressed"),"true");
-        equal(element(".gstat").hidden,true);
-        equal(counts(),["3","2","2","1"]);
-        if(f==="friends")equal(element(".ghint").textContent,"С огоньком сегодня — 1 из 2");
+        equal(/\d/.test(element(".gchips").textContent),false);
+        equal(value(),n);
         if(f==="verse")equal(element(".gvtop b").textContent,me.note);
         if(f==="me")equal(element(".gcard .gname").textContent,"Вы");
       }
-      globe.setPeople([]);
-      equal(counts(),["0","0","0","0"]);
-      tab("friends").click();
-      equal(element(".ghint").textContent,"На глобусе пока нет друзей");
-      tab("fire").click();
-      equal(element(".ghint").textContent,"Сегодня пока нет отметок");
+      globe.setPeople([me,{...other,nd:day}]);
       tab("verse").click();
-      equal(element(".gcard .gmuted").textContent.includes("Сегодня стихов пока нет"),true);
+      equal(value(),"2 из 2");
+      tab("verse").click();
+      equal(value(),"1 из 2");
+      globe.setPeople([]);
+      tab("friends").click();
+      equal(element(".gstat-label").textContent,"На глобусе пока нет друзей");
+      tab("verse").click();
+      equal(element(".gstat-label").textContent,"Сегодня стихов пока нет");
     }finally{globe.close()}
   });
 
@@ -2249,7 +2268,7 @@
       const filter=element('.gchip[data-filter="friends"]');
       filter.click();
       equal(filter.getAttribute("aria-pressed"),"true");
-      equal(filter.querySelector(".gcount").textContent,"1");
+      equal(element(".gstat-value").textContent,"0 из 1");
       [...document.querySelectorAll(".gchips .gchip")].find(b=>b.textContent.trim().includes("Стихи")).click();
       const action=element(".gcard .globe-friend-action");
       equal(getComputedStyle(element(".gcard")).borderTopColor,getComputedStyle(element("#quizCard")).borderTopColor);
@@ -2272,13 +2291,13 @@
     globe.open({people:[user]});
     try {
       [...document.querySelectorAll(".gchips .gchip")].find(b => b.textContent.trim() === "Я").click();
-      equal(element('.gchip[data-filter="fire"] .gcount').textContent,"0");
+      equal(element(".gstat-label").textContent,"Сегодня пока без отметки");
       equal(element(".gcard .gfl").title, "Сегодня ещё не читала");
       globe.setPeople([{...user,lit:today,seen:today}]);
-      equal(element('.gchip[data-filter="fire"] .gcount').textContent,"1");
+      equal(element(".gstat-label").textContent,"Сегодня прочитано");
       equal(element(".gcard .gfl").title, "Сегодня уже прочитала");
       globe.setPeople([{...user,gender:undefined,lit:"",seen:yesterday}]);
-      equal(element('.gchip[data-filter="fire"] .gcount').textContent,"0");
+      equal(element(".gstat-label").textContent,"Сегодня пока без отметки");
       equal(element(".gcard .gfl").title, "Сегодня ещё не прочитано");
     } finally {globe.close();}
   });
@@ -2316,9 +2335,9 @@
       element(".gisl").click();
       equal(element(".gcard .gname").textContent, "Выбирают расписание");
       const filter = label => [...document.querySelectorAll(".gchips .gchip")]
-        .find(button => button.querySelector(".glabel").textContent === label);
+        .find(button => button.textContent.trim() === label);
       filter("Все").click();
-      filter("Читали сегодня").click();
+      filter("Пламенеют").click();
       filter("Я").click();
       equal(element(".gcard .gname").textContent, "Руслан (вы)");
       equal(element(".gcard .gline:last-child").textContent, name);
@@ -2480,6 +2499,18 @@
     cells[0].click();
     equal(!!card().querySelector(".xmdet"),true);
     equal(!!card().querySelector('.xmpgc.late[aria-pressed=false]'),true);
+    const root=document.documentElement, theme=root.getAttribute("data-theme");
+    try{
+      for(const mode of ["light","dark"]){
+        root.dataset.theme=mode;
+        const message=getComputedStyle(card().querySelector(".xmc.late"));
+        const page=getComputedStyle(card().querySelector(".xmpgc.late"));
+        equal(page.color,message.color);
+        equal(page.backgroundColor,message.backgroundColor);
+        equal(page.color,getComputedStyle(card().querySelector(".xmlate")).color);
+        equal(page.color,mode==="light"?"rgb(167, 67, 32)":"rgb(255, 180, 161)");
+      }
+    }finally{if(theme===null)root.removeAttribute("data-theme");else root.dataset.theme=theme}
     equal(card().querySelector(".xmc").getAttribute("aria-expanded"),"true");
     const defer=card().querySelector(".xmjump");defer.click();defer.click();
     equal(!!card().querySelector(".xmc.held"),true);

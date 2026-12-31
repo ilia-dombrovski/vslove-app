@@ -9,7 +9,8 @@
   --muted:light-dark(#415d77,#bacfe8);
   --line:light-dark(#8cbce2,#3b527a);
   --sky:light-dark(#bcdef8,#233e66);
-  --late-ink:light-dark(#554288,#e1d8ff);--late-bg:light-dark(#e8e2fb,#393866);
+  --late-ink:light-dark(#a74320,#ffb4a1);--late-bg:light-dark(#ffe4d5,#512f3b);
+  --late-dot:light-dark(#dd582f,#ff9682);
   --reading-today:light-dark(#c5e5fc,#24466e);
   --reading-check:light-dark(#13765a,#09513b);
   --bronze:light-dark(#814b05,var(--gold));
@@ -224,7 +225,7 @@ body[data-reader-mode="advanced"] #app .home-plan .scroll-status::before{
   position:static;flex:none;width:9px;height:9px;border-radius:50%;background:var(--dot)
 }
 body[data-reader-mode="advanced"] #app .home-plan .scroll-status.today{--dot:light-dark(#2784c6,#83ccff);color:var(--link)}
-body[data-reader-mode="advanced"] #app .home-plan .scroll-status.behind{--dot:light-dark(#7650b2,#c6afff)}
+body[data-reader-mode="advanced"] #app .home-plan .scroll-status.behind{--dot:var(--late-dot)}
 body[data-reader-mode="advanced"] #app .home-plan .scroll-status.done{--dot:light-dark(#18845d,#65dca3)}
 body[data-reader-mode="advanced"] #app .home-plan .scroll-status.ahead{--dot:light-dark(#048885,#62d9d4)}
 @media(prefers-reduced-motion:no-preference){
