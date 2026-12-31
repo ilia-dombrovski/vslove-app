@@ -128,7 +128,7 @@ const {bibleReadDates,datesOf,keyHasPart,activeKeys,bothSet,repaidDays,streakGap
 
 /* ---------- render ---------- */
 const $=id=>document.getElementById(id);
-const {FLAME,reduceMotion,vibrate,burst,ignite,readingSparkSource,flyReadingSparks,cancelReadingSparks}=window.OgonekProgressVisual;
+const {FLAME,reduceMotion,reduceReadingMotion,vibrate,burst,ignite,readingSparkSource,flyReadingSparks,cancelReadingSparks}=window.OgonekProgressVisual;
 const {fireSound}=window.OgonekSounds;
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 
@@ -159,8 +159,13 @@ function readingPageState(next,total,todays){
   const last=todays.length?todays[todays.length-1].p:null;
   return {finished,last,doneToday:last!==null,shown:finished?(last??Math.max(0,total-1)):next};
 }
+function skipReadingPageTurn(){
+  return reduceReadingMotion() ||
+    (!!window.VSloveReaderMode?.isClassic() &&
+     (document.body.dataset.page!=="home" || matchMedia("(prefers-reduced-motion: reduce)").matches));
+}
 function snapshotReadingPage(id,k,from,reverse){
-  if(reduceMotion())return;
+  if(skipReadingPageTurn())return;
   const key=id+"|"+k;
   const old=[...document.querySelectorAll(".reading-book-page")].find(p=>p.dataset.readingKey===key);
   if(!old||(!reverse&&Number(old.dataset.shown)!==from))return;
@@ -331,7 +336,7 @@ function renderReadingSchedule(grid,S,primary){
     }
     mountReadingActions(page,view,btn,previous===null?"":refStr(passage(previous)),()=>primary?undoMark(k,view.last):xUndo(id,k));
     const snap=readingPageTurns.get(key);readingPageTurns.delete(key);
-    if(!snap||reduceMotion())continue;
+    if(!snap||skipReadingPageTurn())continue;
     page.classList.add("reading-page-turn");
     if(snap.reverse)page.classList.add("reading-page-reverse");
     else if(snap.outgoing.length){
@@ -1092,8 +1097,15 @@ function confirmTap(btn,armedText,fn){
   });
 }
 function markOnTap(btn,armedText,mark){
-  if(window.VSloveReaderMode?.isClassic())btn.addEventListener("click",mark,{once:true});
-  else confirmTap(btn,armedText,mark);
+  if(!window.VSloveReaderMode?.isClassic()){
+    confirmTap(btn,armedText,mark);
+    return;
+  }
+  btn.addEventListener("click",function applyMark(){
+    if(btn.closest(".reading-page-turn"))return;
+    btn.removeEventListener("click",applyMark);
+    mark();
+  });
 }
 /* undo: restores the exact state from before the last mark */
 let undoSnap=null;

@@ -275,7 +275,7 @@
       equal(app.getState().markButtonUses,10);
       equal(pulse(main),"readingSoftPulse");
     });
-    await run("Классический режим показывает плоские кнопки без вспышки и сдвига отрывков",()=>{
+    await run("Классический режим перелистывает карточки без вспышки кнопок и огонька",async()=>{
       const mode=window.VSloveReaderMode;
       const page=()=>element("#testaments .tcard:first-of-type .reading-book-page");
       const button=()=>page().querySelector(".tbtn");
@@ -289,13 +289,20 @@
         equal(getComputedStyle(element("#gemChip")).display,"none");
         mark(1);
         equal(app.getState().nt.read,[0]);
-        equal(page().classList.contains("reading-page-turn"),false);
+        equal(page().classList.contains("reading-page-turn"),true);
+        equal(getComputedStyle(page().querySelector(".is-read")).animationName,"readingToLeft");
+        equal(getComputedStyle(button()).animationName,"readingEnter");
         equal(getComputedStyle(page().querySelector(".passage-done")).boxShadow,"none");
         equal(document.querySelector(".reading-spark-flight,.mark-spark,canvas.sparks"),null);
-        mark(1);equal(app.getState().nt.read,[0,1]);
-        page().querySelector(".undolink").click();
-        equal(page().classList.contains("reading-page-turn"),false);
+        button().click();
         equal(app.getState().nt.read,[0]);
+        await new Promise(resolve=>setTimeout(resolve,1550));
+        equal(page().classList.contains("reading-page-turn"),false);
+        page().querySelector(".undolink").click();
+        equal(page().classList.contains("reading-page-reverse"),true);
+        equal(getComputedStyle(page().querySelector(".current")).animationName,"readingToRight");
+        equal(app.getState().nt.read,[]);
+        equal(getComputedStyle(element("#heroFlame")).animationName,"none");
       }finally{mode.apply("advanced")}
     });
     await run("Страницы книг используют тот же переход, что и отрывки, в обоих режимах",async()=>{
@@ -308,18 +315,18 @@
           const page=()=>element('[data-schedule-id="'+id+'"] .reading-book-page');
           const ref=()=>page().querySelector(".current .ministry-link").href;
           const before=ref();
-          const btn=page().querySelector(".tbtn");btn.click();btn.click();
-          equal(page().classList.contains("reading-page-turn"),reader==="advanced");
+          const btn=page().querySelector(".tbtn");
+          btn.click();
+          if(reader==="advanced")btn.click();
+          equal(page().classList.contains("reading-page-turn"),true);
           equal(ref()!==before,true);
           equal(page().querySelector(".passage-preview .ministry-link").href,before);
-          if(reader==="advanced"){
-            equal(getComputedStyle(page().querySelector(".current")).animationName,"readingEnter");
-            equal(getComputedStyle(page().querySelector(".is-read")).animationName,"readingToLeft");
-            await new Promise(resolve=>setTimeout(resolve,1550));
-            equal(page().classList.contains("reading-from-right"),false);
-          }
+          equal(getComputedStyle(page().querySelector(".current")).animationName,"readingEnter");
+          equal(getComputedStyle(page().querySelector(".is-read")).animationName,"readingToLeft");
+          await new Promise(resolve=>setTimeout(resolve,1550));
+          equal(page().classList.contains("reading-from-right"),false);
           page().querySelector(".reading-undo-btn").click();
-          equal(page().classList.contains("reading-page-reverse"),reader==="advanced");
+          equal(page().classList.contains("reading-page-reverse"),true);
           equal(ref(),before);
           equal(app.getState().plans[id].nt.read,[]);
         }
@@ -859,6 +866,8 @@
       mode.apply("classic");
       equal(icons(),["classic-home","classic-friends","classic-lib","classic-plan"]);
       equal(document.querySelector("#botNav .bnglobe"),null);
+      equal([...document.querySelectorAll("#botNav .bnl")].every(label=>getComputedStyle(label).display==="none"),true);
+      equal(element('#botNav [data-nav-page="friends"]').getAttribute("aria-label"),"Друзья");
       const current=element('#botNav [aria-current="page"]');
       equal(current.dataset.navPage,"home");
       equal(current.querySelector("svg").getAttribute("stroke"),"currentColor");
