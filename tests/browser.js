@@ -231,6 +231,40 @@
       equal(page().classList.contains("reading-page-turn"), false);
       equal(page().classList.contains("reading-from-right"),false);
     });
+    await run("Десятая подтверждённая отметка смягчает пульс во всех расписаниях",()=>{
+      window.testDay=40;
+      const id="test-soft-pulse";
+      window.ogPlanAdd({id,name:"Притчи",books:["Притч."],start:"2026-09-28",by:"chapters",amount:1});
+      const track=n=>({read:Array.from({length:n},(_,i)=>i),log:Array.from({length:n},(_,p)=>({p,d:"2026-09-29"}))});
+      const old=app.getState();
+      old.nt=track(4);old.ot=track(3);old.plans[id].nt=track(2);
+      app.setState(old);
+      const main=()=>element("#testaments .reading-nt-card .tbtn");
+      const extra=()=>element('[data-schedule-id="'+id+'"] .tbtn');
+      const pulse=button=>getComputedStyle(button()).animationName;
+      equal([pulse(main),pulse(extra)],["readingDoublePulse","readingDoublePulse"]);
+      main().click();
+      equal(pulse(extra),"readingDoublePulse");
+      equal(app.getState().markButtonUses,undefined);
+      main().click();
+      equal(app.getState().markButtonUses,10);
+      equal(pulse(extra),"readingSoftPulse");
+      equal(getComputedStyle(extra()).animationDuration,"4s");
+      equal(getComputedStyle(extra(),"::before").animationName,"readingSoftRing");
+      equal(getComputedStyle(extra(),"::after").animationDelay,"0.72s");
+      element("#testaments .reading-nt-card .undolink").click();
+      app.setState(JSON.parse(localStorage.getItem("ogonek-rv-year1")));
+      equal(app.getState().nt.log.length,4);
+      equal(pulse(main),"readingSoftPulse");
+      // Older cloud snapshots have no counter. Restore the threshold from the logs alone.
+      old.plans[id].nt=track(3);app.setState(old);
+      equal(pulse(main),"readingSoftPulse");
+      extra().click();
+      equal(getComputedStyle(extra(),"::before").animationName,"none");
+      extra().click();
+      equal(app.getState().markButtonUses,10);
+      equal(pulse(main),"readingSoftPulse");
+    });
     await run("Классический режим показывает плоские кнопки без вспышки и сдвига отрывков",()=>{
       const mode=window.VSloveReaderMode;
       const page=()=>element("#testaments .tcard:first-of-type .reading-book-page");

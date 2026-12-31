@@ -55,11 +55,12 @@ const build=new Function("writes","cards","timers","notices","isFail","getReady"
      localPending:()=>lsGet(progressPendingKey(me.uid))};
 `);
 const pub=build(writes,cards,timers,notices,()=>fail,()=>cloudProfileReady,()=>friendPreviews);
-const privateProgress={v:3,schedDef:{id:"spb"},nt:{read:[0],log:[]},ot:{read:[0,1],log:[]}};
+const privateProgress={v:3,markButtonUses:10,schedDef:{id:"spb"},nt:{read:[0],log:[]},ot:{read:[0,1],log:[]}};
 const checkRefs=batch=>{
   assert.deepEqual(batch.map(x=>x.ref),["users/reader","profiles/reader","globe/reader"]);
   assert.deepEqual(batch.map(x=>x.op),["set","set","set"]);
   assert.deepEqual(batch[0].data,privateProgress);
+  assert.ok(batch.slice(1).every(write=>!("markButtonUses" in write.data)));
   assert.deepEqual(batch[1].data.fof,friendPreviews);
   assert.equal(batch[1].data.globeSchedule.passages[0].ref,"Исх. 2:1–25");
   assert.equal(batch[2].data.refs[0],"Ветхий Завет: Исх. 2:1–25");
