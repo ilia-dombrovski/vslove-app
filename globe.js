@@ -325,7 +325,8 @@ body.globe-open .toast{z-index:45}
   function goTo(y1, p1, z1, ms) { p1 = Math.max(-1.45, Math.min(1.45, p1)); z1 = Math.max(0.8, Math.min(maxGlobeZoom(), z1)); vx = vy = 0; fly = false;
     anim = { t0: performance.now(), d: ms || 1100, y0: yaw, p0: pitch, z0: zoom, y1: yaw + sh(y1 - yaw), p1, z1 }; }
   function flyTo(lat, lon) { ty = yaw + sh(-lon - yaw); tp = Math.max(-1.45, Math.min(1.45, lat)); vx = vy = 0; fly = true; }
-  const match = (p) => filt === "fire" ? p.fire : filt === "verse" ? hasVerse(p) : filt === "new" ? (p.rel === "" || p.rel === "req") : true;
+  const visibleReader = p => filt !== "friends" || p.rel === "friend";
+  const match = (p) => filt === "friends" ? p.rel === "friend" : filt === "fire" ? p.fire : filt === "verse" ? hasVerse(p) : filt === "new" ? (p.rel === "" || p.rel === "req") : true;
   const lit = (c) => 0.55 + 0.45 * Math.max(0, dot(c, L));
 
   // раскладываем людей по их книгам
@@ -518,9 +519,9 @@ body.globe-open .toast{z-index:45}
     }
     if (fly && Math.abs(ty - yaw) < 0.002 && Math.abs(tp - pitch) < 0.002) fly = false;
     cyw = Math.cos(yaw); syw = Math.sin(yaw); cp = Math.cos(pitch); sp = Math.sin(pitch);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = "#05071a"; ctx.fillRect(0, 0, W, H);
-    [[0.12, 0.18, 0.55, "rgba(120,70,210,.20)"], [0.92, 0.88, 0.6, "rgba(255,110,60,.10)"]].forEach((n) => { const g = ctx.createRadialGradient(W * n[0], H * n[1], 0, W * n[0], H * n[1], W * n[2]); g.addColorStop(0, n[3]); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); });
-    drawStars(ctx, W, H, yaw, pitch, t);
+    const night=document.getElementById("guestTheme").getAttribute("aria-pressed")==="true";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = night?"#10183c":"#d6eafa"; ctx.fillRect(0, 0, W, H);
+    if(night)drawStars(ctx, W, H, yaw, pitch, t);
     // размер окна меняется (карточка внизу появилась/скрылась) — глобус подстраивается плавно, без рывка
     // высоту карточки меряем не каждый кадр (это заставляло браузер пересчитывать вёрстку 60 раз в секунду), а раз в 200 мс
     if (!frame.oT || ts - frame.oT > 200) { frame.oT = ts; const cdv = root && root.querySelector(".gcard"); frame.occ = cdv && !cdv.hidden ? Math.min(H * 0.5, cdv.offsetHeight + 6) : 0; }
@@ -528,7 +529,7 @@ body.globe-open .toast{z-index:45}
     OS += (occ - OS) * 0.12; if (Math.abs(occ - OS) < 0.5) OS = occ;
     const R = Math.min(W, H - OS) * 0.42 * zoom, cx = W / 2, cy = (H - OS) / 2, lx = cx + L[0] * R * 0.55, ly = cy - L[1] * R * 0.55;
     let g = ctx.createRadialGradient(cx, cy, R * 0.92, cx, cy, R * 1.22); g.addColorStop(0, "rgba(90,160,255,.45)"); g.addColorStop(1, "rgba(90,160,255,0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R * 1.22, 0, TAU); ctx.fill();
-    g = ctx.createRadialGradient(lx, ly, R * 0.05, cx, cy, R); g.addColorStop(0, "#3b86e8"); g.addColorStop(0.55, "#164a9e"); g.addColorStop(1, "#061433"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill();
+    g = ctx.createRadialGradient(lx, ly, R * 0.05, cx, cy, R); g.addColorStop(0, "#71ccff"); g.addColorStop(0.55, "#2378bf"); g.addColorStop(1, "#0b3165"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill();
     ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.clip();
     if (globeMode === 'localities') { ctx.restore(); drawLocalities(cx,cy,R); return; }
     const ap = new Path2D(); if (ring(ap, ANT, cx, cy, R)) { ctx.fillStyle = "#dde6f0"; ctx.fill(ap); }
@@ -563,7 +564,7 @@ body.globe-open .toast{z-index:45}
     people.forEach((p) => {
       if (!p.o) { p.z = -1; return; }
       const v = rot(p.v); p.z = v[2]; p.sx = cx + v[0] * R; p.sy = cy - v[1] * R;
-      if (!p.fire || v[2] < 0) return;
+      if (!p.fire || v[2] < 0 || !visibleReader(p)) return;
       const k = Math.floor(p.sx / GS) + "," + Math.floor(p.sy / GS); let b = gl.get(k); if (!b) gl.set(k, b = { x: 0, y: 0, z: 0, n: 0, m: 0, ph: p.ph }); b.x += p.sx; b.y += p.sy; b.z += v[2]; b.n++; if (match(p)) b.m++;
     });
     gl.forEach((b) => {
@@ -574,12 +575,12 @@ body.globe-open .toast{z-index:45}
     });
     ctx.globalCompositeOperation = "source-over"; ctx.restore();
     ctx.strokeStyle = "rgba(140,190,255,.55)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke();
-    if (ICE.path && ICE.z > 0.1 && ICE.people.length) {
+    if (ICE.path && ICE.z > 0.1 && ICE.people.some(visibleReader)) {
       const ph = (t % 1.8) / 1.8, rr = R * 0.075 + 8 + ph * 10;
       ctx.globalAlpha = Math.min(1, ICE.z * 2) * (0.9 - ph * 0.7); ctx.strokeStyle = "#2fc4a8"; ctx.lineWidth = 2.5; ctx.setLineDash([5, 5]);
       ctx.beginPath(); ctx.arc(ICE.sx, ICE.sy, rr, 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
     }
-    if (otherPlans.people.length) {
+    if (otherPlans.people.some(visibleReader)) {
       const c = rot(otherPlans.c);
       otherPlans.z = c[2]; otherPlans.sx = cx + c[0] * R; otherPlans.sy = cy - c[1] * R;
       otherPlans.radius = Math.max(7, R * 0.085);
@@ -596,9 +597,10 @@ body.globe-open .toast{z-index:45}
     const taken = [];
     const named = books.filter((o) => o.path && o.z > 0.35);
     if (ICE.path && ICE.z > 0.35) named.push(ICE);
-    if (otherPlans.people.length && otherPlans.z > 0.35) named.push(otherPlans);
+    if (otherPlans.people.some(visibleReader) && otherPlans.z > 0.35) named.push(otherPlans);
     named.sort((a, b) => (b === ICE) - (a === ICE) || (b === selB) - (a === selB) || b.cells.length - a.cells.length).forEach((o) => {
       const oy = o === ICE || o === otherPlans ? o.sy + R * 0.085 : o.sy, w = ctx.measureText(o.name).width + 6, x0 = o.sx - w / 2, y0 = oy + 2, r = [x0, y0, x0 + w, y0 + fs + 4];
+      if (r[0]<0 || r[2]>W || (o!==selB && Math.hypot(Math.abs(o.sx-cx)+w/2,oy+fs/2-cy)>R*1.04)) return;
       if (taken.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) return;
       taken.push(r);
       const a = Math.min(1, (o.z - 0.35) / 0.35); ctx.lineWidth = 2.4; ctx.strokeStyle = "rgba(4,8,30," + (0.7 * a) + ")"; ctx.strokeText(o.name, o.sx, oy + fs + 2); ctx.fillStyle = o === ICE ? "rgba(191,243,232," + a + ")" : "rgba(240,244,255," + a + ")"; ctx.fillText(o.name, o.sx, oy + fs + 2);
@@ -668,12 +670,12 @@ body.globe-open .toast{z-index:45}
       return;
     }
     let best = null, bd = 22;
-    people.forEach((p) => { if (!(p.z > 0.05) || !p.solo) return; const d = Math.hypot(p.sx - x, p.sy - 6 - y); if (d < bd) { bd = d; best = p; } });
+    people.forEach((p) => { if (!(p.z > 0.05) || !p.solo || (filt==="friends"&&!match(p)&&p.rel!=="me")) return; const d = Math.hypot(p.sx - x, p.sy - 6 - y); if (d < bd) { bd = d; best = p; } });
     if (best) return pick(best);
     // костёр: приближаемся к нему; на самом близком расстоянии — список людей книги
     let bc = null, cd0 = 26; clusters.forEach((c) => { const d = Math.hypot(c.x + 6 - x, c.y - 2 - y); if (d < cd0) { cd0 = d; bc = c; } });
     if (bc) { const p = bc.lead; if (zoom < ZMAX * 0.7) { sel = selB = null; card(); return goTo(-p.lon, p.lat, Math.min(ZMAX, Math.max(zoom * 2.4, 2.2)), 700); } return pickB(p.o, zoom); }
-    if (otherPlans.people.length && otherPlans.z > 0.1 &&
+    if (otherPlans.people.some(visibleReader) && otherPlans.z > 0.1 &&
         Math.hypot(otherPlans.sx - x, otherPlans.sy - y) <= Math.max(12, otherPlans.radius)) {
       return pickB(otherPlans, zoom);
     }
@@ -751,9 +753,9 @@ body.globe-open .toast{z-index:45}
     }
     if (selB === ICE) {
       cd.append(el("div", "gname", "🏝 Выбирают"));
-      cd.append(el("p", "gmuted", ICE.people.length ? "Здесь те, кто уже в приложении «В Слове», но ещё не выбрал расписание. Позовите их читать вместе!" : "Сейчас здесь никого нет — все уже выбрали расписание."));
+      cd.append(el("p", "gmuted", filt==="friends"?"Друзья, которые ещё выбирают расписание.":ICE.people.length ? "Здесь те, кто уже в приложении «В Слове», но ещё не выбрал расписание. Позовите их читать вместе!" : "Сейчас здесь никого нет — все уже выбрали расписание."));
       const box = el("div", "gppl");
-      ICE.people.filter((p) => !p.twin).slice(0, 40).forEach((p) => { const b = btn(p.rel === "me" ? (p.name || "Вы") + " (вы)" : (p.name || "Читатель")); b.prepend(stkEl("flameOff", 16)); b.addEventListener("click", () => pick(p)); box.append(b); });
+      ICE.people.filter((p) => !p.twin && visibleReader(p)).slice(0, 40).forEach((p) => { const b = btn(p.rel === "me" ? (p.name || "Вы") + " (вы)" : (p.name || "Читатель")); b.prepend(stkEl("flameOff", 16)); b.addEventListener("click", () => pick(p)); box.append(b); });
       cd.append(box); return;
     }
     if (selB) {
@@ -762,7 +764,7 @@ body.globe-open .toast{z-index:45}
       if (!o.people.length) return;
       const box = el("div", "gppl");
       const rk = (p) => (p.rel === "friend" || p.rel === "me" ? 4 : 0) + (hasVerse(p) ? 2 : 0) + (p.fire ? 1 : 0);
-      const readers = o.people.slice().sort((a, b) => rk(b) - rk(a));
+      const readers = o.people.filter(visibleReader).sort((a, b) => rk(b) - rk(a));
       const appendReader = (p) => { const b = btn(p.name || "Читатель"); b.prepend(stkEl(p.fire ? "flame" : "flameOff", 16)); b.addEventListener("click", () => pick(p)); box.append(b); };
       readers.slice(0, 6).forEach(appendReader);
       if (readers.length > 6) {
@@ -801,9 +803,9 @@ body.globe-open .toast{z-index:45}
       return;
     }
     // считаем всех читателей, даже тех, кого пока некуда поставить на карте (иначе число «прыгало» по мере загрузки)
-    people.forEach((p) => { ids.add(p.id); if (p.o ? p.fire : p.lit === t0) lit.add(p.id); });
-    s.textContent = opts && opts.loading ? "Загружаю читателей…" : "«В Слове»: " + ids.size + " · пламенеют: " + lit.size;
-    const n = new Set(ICE.people.map((p) => p.id)).size, ic = root.querySelector(".gisl");
+    people.forEach((p) => { if(!visibleReader(p))return; ids.add(p.id); if (p.o ? p.fire : p.lit === t0) lit.add(p.id); });
+    s.textContent = opts && opts.loading ? "Загружаю читателей…" : (filt==="friends"?"Друзья: ":"«В Слове»: ") + ids.size + " · пламенеют: " + lit.size;
+    const n = new Set(ICE.people.filter(visibleReader).map((p) => p.id)).size, ic = root.querySelector(".gisl");
     if (ic) { ic.hidden = !n; ic.lastChild.textContent = "Выбирают · " + n; }
     // Другие расписания доступны прямо на карте, без отдельной кнопки сверху.
   }
@@ -828,13 +830,24 @@ body.globe-open .toast{z-index:45}
     const topb = el("div", "gtop"); topb.append(el("h2", null, "Глобус"));
 
     const chips = el("div", "gchips");
-    [["all", "Все", "globe"], ["fire", "Пламенеют", "flame"], ["verse", "Стихи", ""], ["me", "Я", "pin"]].forEach(([f, txt, ic]) => {
-      const c = el("button", "gchip" + (f === "all" ? " on" : "")); c.type = "button"; c.append(ic ? stkEl(ic, 20) : el("span", "gvchip", "❞"), el("span", null, txt));
+    function selectChip(button,value){
+      filt=value;
+      root.querySelectorAll(".gchip").forEach(chip=>{
+        chip.classList.toggle("on",chip===button);
+        chip.setAttribute("aria-pressed",String(chip===button));
+      });
+      stat();
+    }
+    [["all", "Все", "globe"], ["friends", "Друзья", "friends"], ["fire", "Пламенеют", "flame"], ["verse", "Стихи", ""], ["me", "Я", "pin"]].forEach(([f, txt, ic]) => {
+      const c = el("button", "gchip" + (f === "all" ? " on" : "")); c.type = "button"; c.dataset.filter=f;c.setAttribute("aria-pressed",String(f==="all"));
+      const icon=ic==="friends"?document.querySelector("#navIcons").content.querySelector('[data-icon="friends"]').cloneNode(true):null;
+      if(icon){icon.setAttribute("width","20");icon.setAttribute("height","20")}
+      c.append(icon || (ic ? stkEl(ic, 20) : el("span", "gvchip", "❞")), el("span", null, txt));
       if (f === "verse") c.title = "Стихи, которые затронули сегодня и вчера. Нажимайте ещё — покажет следующий";
       if (f === "new") c.title = "Те, кто не у вас в друзьях. Нажимайте ещё — покажет следующего";
       c.addEventListener("click", () => {
-        if (f === "me") { const m = people.find((p) => p.rel === "me"); if (m) { root.querySelectorAll(".gchip").forEach((z) => z.classList.toggle("on", z === c)); filt = "all"; pick(m, 2.5); } return; }
-        filt = f; root.querySelectorAll(".gchip").forEach((z) => z.classList.toggle("on", z === c));
+        if (f === "me") { const m = people.find((p) => p.rel === "me"); if (m) { selectChip(c,"all"); pick(m, 2.5); } return; }
+        selectChip(c,f);
         if (f === "new") nextNew();
         else if (f === "verse") nextVerse();
         // «Все» и «Пламенеют» — снова вся планета: отдаляемся, карточку закрываем
@@ -843,7 +856,7 @@ body.globe-open .toast{z-index:45}
       chips.append(c);
     });
     const ic = el("button", "gchip gisl"); ic.type = "button"; ic.hidden = true; ic.append(el("span", null, "🏝"), el("span", null, "Выбирают"));
-    ic.addEventListener("click", () => { filt = "all"; root.querySelectorAll(".gchip").forEach((z) => z.classList.toggle("on", z === ic)); pickB(ICE, 5); });
+    ic.addEventListener("click", () => { selectChip(ic,"all"); pickB(ICE, 5); });
     topb.append(ic); // «Выбирают» в строке заголовка глобуса, а не среди фильтров
     const stage = el("div", "gstage"); cv = document.createElement("canvas"); stage.append(cv);
     const zm = el("div", "gzoom"), zi = el("button", null, "+"), zo = el("button", null, "−");

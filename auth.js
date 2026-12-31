@@ -204,7 +204,7 @@ async function main() {
     write: (day, section) => F.setDoc(F.doc(db, "section_counts", day), { [section]: F.increment(1) }, { merge: true })
   });
   const refreshPathCount = watchPathCard({
-    counts: sectionCounts, card: $("pathCard"),
+    counts: sectionCounts, card: $("pathBox"),
     isSignedIn: () => !!auth.currentUser,
     isGlobeOpen: () => !!window.OgonekGlobe?.isOpen()
   });
@@ -835,12 +835,12 @@ async function main() {
   }
   function friendRow(d, isMe, uid) {
     const t = O().today(), row = el("div", "friend" + (isMe ? " me" : ""));
-    const av = el("div", "favatar");
-    if (d.photo) { const img = document.createElement("img"); img.loading = "lazy"; img.decoding = "async"; img.src = d.photo; img.alt = ""; img.referrerPolicy = "no-referrer"; img.width = 40; img.height = 40; av.append(img); }
-    else av.textContent = (d.name || "?").trim().charAt(0).toUpperCase();
+    const av = avatarEl(d.name,d.photo,40);
     const mid = el("div"); mid.style.minWidth = "0";
     mid.append(el("div", "fname", isMe ? "Вы" : (d.name || "Читатель")));
     const lit = profileReadToday(d, isMe ? me.uid : uid, t);
+    if (!d.privacy?.activity && lit) row.classList.add("read-today");
+    if (d.privacy?.activity) mid.append(el("small","hint","Чтение скрыто"));
     if(!d.privacy?.activity)fKeys(d).forEach((k) => {
       const line = el("div", "fline");
       const readToday = d[k + "Last"] === t;
@@ -865,8 +865,9 @@ async function main() {
       mid.tabIndex = 0; mid.setAttribute("role", "button"); mid.setAttribute("aria-label", title + " · " + (d.name || "Читатель"));
       mid.addEventListener("keydown", (e) => { if(e.key === "Enter" || e.key === " "){e.preventDefault();open();} });
       const side = el("div", "friend-cheer-side");
-      right.replaceWith(side);
-      side.append(right, action);
+      row.append(side);
+      if(!d.privacy?.streak) side.append(right);
+      side.append(action);
     } else {
       row.tabIndex = 0; row.setAttribute("role", "button");
       row.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
@@ -898,6 +899,7 @@ async function main() {
     if (tag === "button") av.type = "button";
     if (photo) { const img = document.createElement("img"); img.loading = "lazy"; img.decoding = "async"; img.src = photo; img.alt = ""; img.referrerPolicy = "no-referrer"; img.width = size; img.height = size; if (hq) img.dataset.hq = hq; av.append(img); }
     else av.textContent = (name || "?").trim().charAt(0).toUpperCase();
+    if (!photo) av.dataset.tint = String(Array.from(name||"?").reduce((n,c)=>n+c.codePointAt(0),0)%5);
     return av;
   }
   const profileNavigation = createProfileNavigation();
@@ -1353,6 +1355,7 @@ async function main() {
     $("friendsTab").setAttribute("aria-pressed", String(!showReaders));
     $("friendsAll").setAttribute("aria-pressed", String(showReaders));
     $("friendsList").hidden = showReaders;
+    $("friendFilters").hidden = showReaders || !myFriends.length;
     const directory = $("friendsDirectory");
     directory.hidden = !showReaders;
     if (showReaders && me) {
@@ -1876,8 +1879,18 @@ async function main() {
     icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="10.5" cy="10.5" r="6.25" stroke="currentColor" stroke-width="1.9"/><path d="m15 15 5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
     const clr = el("button", "fsclear", "×"); clr.type = "button"; clr.hidden = true; clr.setAttribute("aria-label", "Очистить");
     const res = el("div", "fsres"); res.id = "fsRes"; res.hidden = true;
-    const row = el("div", "fsbar"); row.append(icon, inp, clr); wrap.append(row, res);
-    $("friendsList").before(wrap);
+    const row = el("div", "fsbar"); row.append(icon, inp, clr);
+    const invite=el("button","friend-invite");
+    invite.type="button";invite.setAttribute("aria-label","Пригласить друга");
+    invite.innerHTML='<svg viewBox="0 0 32 32" width="26" height="26" fill="currentColor" aria-hidden="true"><circle cx="11" cy="10" r="6"/><path d="M1 26a10 10 0 0 1 20 0q0 2-2 2H3q-2 0-2-2"/><path d="M25 9v10m-5-5h10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+    invite.onclick=()=>{
+      const card=$("inviteCard");
+      card.open=true;
+      card.scrollIntoView({block:"center"});
+      card.querySelector("summary").focus({preventScroll:true});
+    };
+    wrap.append(row,invite,res);
+    $("friendFilters").before(wrap);
     const run = () => { clr.hidden = !inp.value; clearTimeout(fsTimer); fsTimer = setTimeout(() => fsSearch(inp.value), 250); };
     inp.addEventListener("input", run);
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(fsTimer); fsSearch(inp.value, true); inp.blur(); } });
@@ -1958,6 +1971,13 @@ async function main() {
     return rq;
   }
 
+  let friendFilter="all";
+  $("friendFilters").addEventListener("click",event=>{
+    const button=event.target.closest("[data-filter]");
+    if (!button || !me) return;
+    friendFilter=button.dataset.filter;
+    renderFriendPanel($("friendsList"),false);
+  });
   function renderFriendPanel(host, full) {
     if (!host || !me) return;
     const reqs = pendingRequests(), cardsReady = requestsReady(reqs), phase = friendPhase();
@@ -1969,8 +1989,22 @@ async function main() {
     }
     host.dataset.friendReady = "1"; host.setAttribute("aria-busy","false");
     const entries = [];
-    if (full || reqs.length) entries.push(["requests",requestSection(reqs)]);
-    const rows = sortedRows();
+    if (full || (reqs.length && friendFilter==="all")) entries.push(["requests",requestSection(reqs)]);
+    let rows = sortedRows();
+    if (!full) {
+      const filters=$("friendFilters"), day=O().today();
+      filters.hidden=!rows.length;
+      const visible=rows.filter(r=>!r.pending&&!r.d.privacy?.activity);
+      const read=visible.filter(r=>profileReadToday(r.d,r.uid,day));
+      const lists={all:rows,read,waiting:visible.filter(r=>!profileReadToday(r.d,r.uid,day))};
+      for(const button of filters.querySelectorAll("button")){
+        const key=button.dataset.filter;
+        button.setAttribute("aria-pressed",String(key===friendFilter));
+        button.querySelector("span").textContent=lists[key].length;
+      }
+      rows=lists[friendFilter];
+      if (!rows.length && myFriends.length) entries.push(["no-match",el("p","hint","Нет друзей с таким статусом.")]);
+    }
     // Render all friends in place; keep stable order during live updates.
     for(const r of rows) entries.push(["friend:"+r.uid,friendListRow(r)]);
     if(!myFriends.length) entries.push(["empty",el("p","hint",full?"Пока нет друзей.":"Пока нет друзей. Отправьте другу приглашение или введите его код — он получит заявку.")]);
@@ -2323,19 +2357,12 @@ async function main() {
     }
     who.append($("menuBook").content.cloneNode(true), initial, el("strong", "", name), el("small", "", "Открыть профиль"));
     who.onclick = () => { closeUserMenu(); openProfile("me", true); };
-    const paths = {
-      stats: "M4 20v-7m8 7V4m8 16V9",
-      bell: "M18 9a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8M10 20q2 3 4 0",
-      mode: "M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 0-4 0 2 2 0 1 0 4 0m8 10a2 2 0 1 0-4 0 2 2 0 1 0 4 0",
-      moon: "M20.5 14A9 9 0 0 1 10 3a9 9 0 1 0 10.5 11Z",
-      privacy: "M12 2l8 3v6q0 7-8 11-8-4-8-11V5Z M8.5 11.5l2.5 2.5 4.5-5",
-      exit: "M10 3H4v18h6m-1-9h12m-5-5 5 5-5 5"
-    };
     const item = (cls, icon, text) => {
       const button = el("button", "umitem" + cls);
       button.type = "button";
       const i = el("span", "umi");
-      i.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[icon]}"/></svg>`;
+      i.innerHTML = window.OgonekIcons.iconSvg(icon);
+      i.setAttribute("aria-hidden","true");
       button.append(i, el("span", "umt", text));
       return button;
     };
@@ -2545,6 +2572,7 @@ async function main() {
     friendsLoaded = false; lastPathPeople = ""; lastFof = ""; friendPreviews = Object.create(null); friendUnavailable.clear();
     clearTimeout(friendLoadTimer); friendLoadExpired = false; friendOrder = []; ownProgressSettled = false;
     requestCardsReady.clear(); requestCardsWaiting.clear();
+    friendFilter="all";$("friendFilters").hidden=true;
     const friendHost = $("friendsList"); friendHost.replaceChildren(); delete friendHost.dataset.friendReady;
     $("friendsDirectory").replaceChildren();
     inlineTab = "friends"; $("friendsTab").setAttribute("aria-pressed","true"); $("friendsAll").setAttribute("aria-pressed","false");
@@ -2568,7 +2596,7 @@ async function main() {
       clearTimeout(pubTimer); presenceSequence++; presencePending = false;
       progressVerified = false; profileReady = false;
       progressRecoveryBusy = false; profileRecoveryBusy = false;
-      me = null; readerMode()?.apply("advanced"); O().setRemote(null); O().onSave = null; O().onPersonClick = null; O().setPathPeople([]); closeProfile();
+      me = null; readerMode()?.apply("advanced"); O().setRemote(null); O().onSave = null; O().onPersonClick = null; O().setMyPhoto(""); O().setPathPeople([]); closeProfile();
       $("friendsCard").hidden = true; $("inviteCard").hidden = true;
       { const fe = $("friendsEmpty"); if (fe) fe.hidden = false; }
       window.ogRefresh();

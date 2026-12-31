@@ -1,10 +1,11 @@
-/* Reading home only. Keep the system and manual theme choices in sync. */
-:root:has(body[data-page="home"]){
+/* Shared reading palette. Keep the system and manual theme choices in sync. */
+:root:has(body[data-page]){
   color-scheme:light;
   --bg:light-dark(#d6eafa,var(--navy));
   --ink:light-dark(#10294d,#eef0fa);
   --link:light-dark(#115989,#93d4ff);
-  --current-paper:light-dark(#e4f3ff,var(--surface));
+  --current-paper:light-dark(#e4f3ff,#1c2b54);
+  --surface:var(--current-paper);
   --muted:light-dark(#415d77,#bacfe8);
   --line:light-dark(#8cbce2,#3b527a);
   --sky:light-dark(#bcdef8,#233e66);
@@ -13,9 +14,9 @@
   --s-ot:light-dark(#ac640b,var(--gold));
 }
 @media(prefers-color-scheme:dark){
-  :root:not([data-theme="light"]):has(body[data-page="home"]){color-scheme:dark}
+  :root:not([data-theme="light"]):has(body[data-page]){color-scheme:dark}
 }
-:root[data-theme="dark"]:has(body[data-page="home"]){color-scheme:dark}
+:root[data-theme="dark"]:has(body[data-page]){color-scheme:dark}
 body[data-page="home"] #app{
   --schedule-heading-size:1.22rem;
   --home-gap:clamp(8px,2.7vw,14px);

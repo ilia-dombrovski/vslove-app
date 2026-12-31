@@ -468,11 +468,17 @@ function renderQuiz(){
   if(!state.quiz)state.quiz={};
   const box=$("quiz"), items=pendingQuiz();
   const count=$("quizCount");
+  const day=today(),answered=Object.values(state.quiz).filter(r=>r?.ok&&r.d===day).length;
+  const progress=$("quizProgress");
+  progress.max=Math.max(1,answered+items.length);
+  progress.value=answered;
+  progress.hidden=!items.length&&!answered;
+  $("quizPreview").textContent=items.length?items.length+" "+plural(items.length,"вопрос","вопроса","вопросов")+" по чтению":answered?"На сегодня всё":"По прочитанным отрывкам";
   count.textContent=items.length?"ещё "+items.length:"";
   count.hidden=!items.length;
   count.setAttribute("aria-label","Осталось вопросов: "+items.length);
   const cur=quizPinned||items[0];
-  $("quizTitle").textContent=cur&&!cur.chap?"Вопросы: "+refStr(part(cur.k,cur.p)):"Вопросы";
+  $("quizTitle").textContent=cur?(cur.chap?"Назовите главу":refStr(part(cur.k,cur.p))):"Вопросы";
   const key=cur?.id||"none";
   const fresh=box.dataset.cur!==key; box.dataset.cur=key; box.textContent="";
   if(!cur){const any=state.nt.read.length+state.ot.read.length;box.append(el("p","hint",any?"Все вопросы отвечены. Новый вопрос появится после следующего прочитанного отрывка.":"Вопросы появятся после того, как вы прочитаете отрывок."));return}
@@ -503,6 +509,7 @@ function answerQuiz(item,pick){
 }
 
 /* ---------- path: everyone walks the same zigzag trail of plan days ---------- */
+let myPathPhoto="";
 let pathPeople=[]; // friends: {id,name,photo,gender,nt,ot}
 let pathZoom=1, pathKeep=null; const pathOpen=new Set();
 try{pathZoom=Math.min(3,Math.max(0.5,Number(localStorage.getItem("ogonek-path-zoom"))||1))}catch(e){}
@@ -520,20 +527,35 @@ function spbDayOfRef(s){const m=/^(.*\S)\s+(\d[\d:–—\-]*)$/.exec(s||"");if(!
   return null}
 const RU_DF={1:new Intl.DateTimeFormat("ru-RU",{day:"numeric",month:"short"}),2:new Intl.DateTimeFormat("ru-RU",{weekday:"short",day:"numeric",month:"long"})},RU_DC=new Map();
 function ruFmt(ds,kind){const key=kind+ds;let v=RU_DC.get(key);if(v===undefined){v=RU_DF[kind].format(parse(ds));if(kind===2)v=v.charAt(0).toUpperCase()+v.slice(1);RU_DC.set(key,v)}return v}
+function pathAvatar(person){
+  const avatar=el("span","road-avatar");
+  avatar.setAttribute("aria-hidden","true");
+  avatar.style.backgroundColor=hashCol(person.id);
+  const placeholder=()=>{
+    avatar.innerHTML='<svg viewBox="0 0 32 32" fill="currentColor"><circle cx="16" cy="11" r="6"/><path d="M4 29a12 11 0 0 1 24 0Z"/></svg>';
+  };
+  if(person.photo){
+    const img=el("img");
+    img.alt="";img.referrerPolicy="no-referrer";
+    img.onerror=placeholder;
+    img.src=person.photo;
+    avatar.append(img);
+  }else placeholder();
+  return avatar;
+}
 function renderDayPath(){
   const box=$("path"); if(!box)return;
   // путь всегда идёт по общему расписанию церкви (как раньше), даже если вы сейчас читаете по своему
-  const P=PLAN_SPB, DAYS=P.length, PLAN_START=SPB_START;
+  const P=PLAN_SPB, DAYS=P.length;
   const planDate=i=>add(SPB_START,i), todayP=()=>dayNo(today())-dayNo(SPB_START);
   const shortDay=i=>ruFmt(planDate(i),1);
   const dayLabel=i=>ruFmt(planDate(i),2);
   const part=(k,i)=>{const d=P[Math.max(0,Math.min(i,DAYS-1))],bi=k==="nt"?0:2;return {book:d[bi],ref:d[bi+1]}};
-  const BOOKSTARTS=[];["nt","ot"].forEach(k=>{const bi=k==="nt"?0:2;P.forEach((d,i)=>{if(!i||P[i-1][bi]!==d[bi])BOOKSTARTS.push({i,k,book:d[bi]})})});
   const readSet=k=>SCHED.spb?new Set(state[k].read):new Set();
   let myRef="";
   const mePos=SCHED.spb?Math.floor((nextP("nt")+nextP("ot"))/2):(()=>{const ps=[];KEYS.forEach(k=>{const np=nextP(k);if(np>=SCHED.plan.length)return;const r=refStr({book:PLAN[np][T[k].bi],ref:PLAN[np][T[k].ri]});myRef+=(myRef?" и ":"")+r;const x=spbDayOfRef(r);if(x!=null)ps.push(x)});return ps.length?Math.floor(ps.reduce((a,b)=>a+b,0)/ps.length):0})();
   // друзья на церковном расписании — по дню плана; на своём расписании — по книге и главе, которые они сейчас читают
-  const people=[{id:"me",name:"Вы",photo:state.photo||"",pos:mePos,me:true,ref:myRef}].concat(pathPeople.map(f=>{
+  const people=[{id:"me",name:"Вы",photo:myPathPhoto,pos:mePos,me:true,ref:myRef}].concat(pathPeople.map(f=>{
     if((f.plan||"spb")==="spb")return {id:f.id,name:f.name||"Друг",photo:f.photo||"",pos:Math.floor(((f.nt||0)+(f.ot||0))/2)};
     const ks=Array.isArray(f.keys)&&f.keys.length?f.keys:["nt","ot"], ps=[], refs=[];
     ks.forEach((k,j)=>{const r=f.refs&&f.refs[j];if(!r)return;refs.push(r);const p=spbDayOfRef(r);if(p!=null)ps.push(p)});
@@ -541,121 +563,219 @@ function renderDayPath(){
     return {id:f.id,name:f.name||"Друг",photo:f.photo||"",pos:Math.floor(ps.reduce((a,b)=>a+b,0)/ps.length),ref:refs.join(" и ")};
   }).filter(Boolean));
   const tp=Math.min(DAYS-1,Math.max(0,todayP()));
-  const lo=0, hi=DAYS-1; // весь путь года — можно пролистать и увидеть, где начинается каждая книга
-  const W=Math.max(280,box.clientWidth||320), gap=58, padT=40, padB=lo===0?160:40, n=hi-lo+1, H=padT+padB+(n-1)*gap, cx=W/2, A=Math.min(90,W*0.26);
-  const X=i=>cx+A*Math.sin((i-lo)*Math.PI/3.5), Y=i=>padT+(hi-i)*gap;
-  const posXY=pos=>{const a=Math.floor(pos),b=Math.min(hi,a+1),t=pos-a;return [X(a)+(X(b)-X(a))*t,Y(a)+(Y(b)-Y(a))*t]};
-  const rn=readSet("nt"),ro=readSet("ot");let rs=0;rn.forEach(x=>rs+=x+1);ro.forEach(x=>rs+=(x+1)*7);
-  const ckey=[W,H,tp,mePos,rn.size,ro.size,rs,lo,hi,DAYS].join("|"),PC=renderDayPath.c;let svg;
-  if(PC&&PC.k===ckey)svg=PC.svg.cloneNode(true);else{
-  svg=sv("svg",{width:W,height:H,viewBox:"0 0 "+W+" "+H,class:"pathsvg",role:"img","aria-label":"Путь чтения: где вы и ваши друзья по плану"});
-  let d="";for(let i=lo;i<=hi;i++)d+=(i===lo?"M":"L")+X(i).toFixed(1)+" "+Y(i).toFixed(1);
-  svg.append(sv("path",{d,fill:"none",stroke:"var(--trail)","stroke-width":8,"stroke-linecap":"round","stroke-linejoin":"round"}));
-  const doneTo=Math.min(hi,mePos);let dd="";for(let i=lo;i<=Math.floor(doneTo);i++)dd+=(i===lo?"M":"L")+X(i).toFixed(1)+" "+Y(i).toFixed(1);
-  if(doneTo>lo){const [ex,ey]=posXY(doneTo);dd+="L"+ex.toFixed(1)+" "+ey.toFixed(1);svg.append(sv("path",{d:dd,fill:"none",stroke:"var(--flame)","stroke-width":4,"stroke-linecap":"round","stroke-linejoin":"round","stroke-dasharray":"2 8"}))}
-  for(let i=lo;i<=hi;i++){
-    const both=rn.has(i)&&ro.has(i), one=rn.has(i)||ro.has(i);
-    const g=sv("g",{class:"pnode"+(both?" both":one?" one":"")});
-    g.append(sv("circle",{cx:X(i),cy:Y(i),r:15}));
-    if(i!==tp)g.append(sv("text",{x:X(i),y:Y(i)+4,"text-anchor":"middle"},String(parse(planDate(i)).getDate()))); // у дня «по плану» дата подписана справа
-    // подсказка <title> у каждого из 728 дней убрана: на телефоне её не видно, а это ~800 лишних элементов
-    svg.append(g);
-    if(i%7===0){const left=X(i)<=cx;{const wt=sv("text",{x:left?X(i)-22:X(i)+22,y:Y(i)-28,"text-anchor":left?"end":"start",class:"pweek"});wt.append(sv("tspan",{x:left?X(i)-22:X(i)+22},"Неделя "+(i/7+1)),sv("tspan",{x:left?X(i)-22:X(i)+22,dy:13,class:"pweekd"},shortDay(i)));svg.append(wt)}}
+  const card=$("pathCard"),pb=$("pathBox");
+  const mine=Math.min(mePos,DAYS-1);
+  const preview=mePos>=DAYS?"Путь пройден":"День "+(mine+1)+" из "+DAYS;
+  $("pathPreview").textContent=preview+(people.length>1?" · "+(people.length-1)+" "+plural(people.length-1,"друг","друга","друзей"):"");
+  if(!card.open||!pb.clientWidth)return;
+
+  // Keep the same path for all plans. Only redraw when readings or friends change.
+  const groups=new Map();
+  for(const person of people){
+    const i=Math.max(0,Math.min(person.pos,DAYS-1));
+    if(!groups.has(i))groups.set(i,[]);
+    groups.get(i).push(person);
   }
-  if(DAYS>364&&hi>=363&&lo<=363)svg.append(sv("text",{x:X(363),y:Y(363)-24,"text-anchor":"middle",class:"pweek"},"Конец 1-го года · дальше 2-й год"));if(hi>=DAYS-1)svg.append(sv("text",{x:X(DAYS-1),y:Y(DAYS-1)-24,"text-anchor":"middle",class:"pweek"},DAYS>364?"Финиш · вся Библия прочитана":"Конец 1-го года · дальше 2-й год"));
-  // книги Библии: табличка там, где начинается новая книга
-  {const byDay={};BOOKSTARTS.forEach(b=>{(byDay[b.i]=byDay[b.i]||[]).push(b)});
-   Object.entries(byDay).forEach(([di,list])=>{
-     const i=+di, nx=X(i), right=nx<=cx, fs=W<360?11.5:12.5;
-     const bwOf=b=>{const name=FULL[b.book]||b.book,lab=b.k==="nt"?"Новый Завет":"Ветхий Завет";return Math.ceil(Math.max(name.length*fs*0.56,lab.length*5.6)+40)};
-     const tot=list.reduce((a,b)=>a+bwOf(b),0)+8*(list.length-1); let x0=(W-tot)/2;
-     list.forEach((b,j)=>{
-       const name=FULL[b.book]||b.book, lab=b.k==="nt"?"Новый Завет":"Ветхий Завет";
-       const bw=Math.ceil(Math.max(name.length*fs*0.56,lab.length*5.6)+40), bh=36;
-       const first=i===0; // первые книги — под флажком «Старт», рядом друг с другом
-       const by=first?Y(0)+102:Y(i)-bh/2+(i===tp?-40:0);
-       const bx=first?x0:(right?W-8-bw:8); if(first)x0+=bw+8;
-       const g=sv("g",{class:"pbook "+b.k});g.style.setProperty("--c","var(--s-"+b.k+")");
-       if(!first)g.append(sv("line",{x1:right?bx:bx+bw,y1:by+bh/2,x2:nx+(right?17:-17),y2:Y(i),class:"pbookln"}));
-       g.append(sv("rect",{x:bx,y:by,width:bw,height:bh,rx:10}));
-       g.append(sv("rect",{x:bx+8,y:by+8,width:6,height:bh-16,rx:2,class:"pbookspine"}));
-       g.append(sv("text",{x:bx+22,y:by+14,class:"pbooklab"},lab));
-       g.append(sv("text",{x:bx+22,y:by+29,class:"pbookname","font-size":fs},name));
-       g.append(sv("title",{},"С "+shortDay(i)+" — "+name+" ("+lab+")"));
-       svg.append(g);
-     });
-   });}
-  // старт: все начинают читать в один день
-  if(lo===0){const sx=X(0), sy=Y(0), g=sv("g",{class:"pstart"}), tx=Math.min(W-95,Math.max(95,sx));
-    g.append(sv("line",{x1:sx,y1:sy+36,x2:sx,y2:sy+60}));
-    g.append(sv("path",{d:"M"+sx+" "+(sy+36)+"h22l-6 6 6 6h-22z"}));
-    g.append(sv("text",{x:tx,y:sy+76,"text-anchor":"middle"},"Старт · "+parse(PLAN_START).toLocaleDateString("ru-RU",{day:"numeric",month:"long"})));
-    g.append(sv("text",{x:tx,y:sy+90,"text-anchor":"middle",class:"pstartsub"},"все начинают отсюда"));
-    svg.append(g)}
-  renderDayPath.c={k:ckey,svg:svg.cloneNode(true)}}
-  // где по плану нужно быть сегодня: пунктир через весь путь и флажок
-  {const ty=Y(tp), tx=X(tp), left=tx>cx;
-   svg.insertBefore(sv("line",{x1:6,x2:W-6,y1:ty,y2:ty,class:"pplanline"}),svg.firstChild);
-   svg.append(sv("circle",{cx:tx,cy:ty,r:20,class:"pplanring"}));
-    // подпись — в левом верхнем углу окна пути (на линии её закрывали люди); нажатие — к линии
-    const pb0=$("pathBox");let lg=$("pathLegend");
-    if(pb0&&!lg){lg=el("div","plegend");lg.id="pathLegend";const b=el("button","plegbtn");b.type="button";b.append(el("i"),el("span"));lg.append(b);pb0.before(lg)}
-    if(lg){lg.hidden=false;const b=lg.querySelector("button");{const sp=b.querySelector("span");sp.textContent="";sp.append(el("b",null,"По плану"),el("small",null,shortDay(tp)))}b.setAttribute("aria-label","По плану сегодня — "+shortDay(tp)+". Показать на пути");
-      b.onclick=()=>{const pb=$("pathBox");if(pb){pb.dataset.touched="1";pb.scrollTo({top:Math.max(0,ty*pathZoom-pb.clientHeight/2),behavior:"smooth"})}}}}
-  let psig="";try{psig=ckey+"#"+pathZoom+"#"+[...pathOpen].join(",")+"#"+JSON.stringify(people.map(p=>{let v="";try{v=(freshNotes(p)[0]||{}).v||""}catch(e){}return [p.id,p.pos,p.photo,p.name,p.ref,v]}))}catch(e){}
-  if(psig&&renderDayPath.s===psig&&renderDayPath.el&&box.firstChild===renderDayPath.el&&!pathKeep)return;
-  renderDayPath.s=psig;
-  // people: grouped by position so avatars on the same spot sit side by side
-  const groups={};people.forEach(pp=>{const k=pp.pos.toFixed(2);(groups[k]=groups[k]||[]).push(pp)});
-  let meY=0;
-  const drawPerson=(pp,x,y,j,crowd)=>{
-    const col=pp.me?"var(--flame)":hashCol(pp.id), cid="pc"+pp.id.replace(/[^a-zA-Z0-9]/g,"")+j;
-    const g=sv("g",{class:"pperson"+(pp.me?" me":"")});
-    g.append(sv("circle",{cx:x,cy:y,r:16,fill:col,stroke:"var(--surface)","stroke-width":3}));
-    if(pp.photo){const cp=sv("clipPath",{id:cid});cp.append(sv("circle",{cx:x,cy:y,r:13}));g.append(cp);
-      g.append(sv("image",{href:pp.photo,x:x-13,y:y-13,width:26,height:26,"clip-path":"url(#"+cid+")",preserveAspectRatio:"xMidYMid slice",referrerpolicy:"no-referrer"}))}
-    else g.append(sv("text",{x,y:y+5,"text-anchor":"middle",class:"pinit"},(pp.name||"?").trim().charAt(0).toUpperCase()));
-    // в толпе имена показываются при приближении (от 150%), иначе только по наведению
-    if(!crowd||pathZoom>=1.5){let nm=pp.me?"Вы":(pp.name||"").split(" ")[0];if(crowd&&nm.length>7)nm=nm.slice(0,6)+"…";g.append(sv("text",{x,y:y+30,"text-anchor":"middle",class:"pname"+(crowd?" small":"")},nm))}
-    g.append(sv("title",{},(pp.me?"Вы":pp.name)+" · "+(pp.ref?(pp.me?"ваше расписание, читаете ":"своё расписание, читает ")+pp.ref:dayLabel(Math.min(DAYS-1,Math.floor(pp.pos))))));
-    if(window.Ogonek&&window.Ogonek.onPersonClick){g.style.cursor="pointer";g.addEventListener("click",()=>window.Ogonek.onPersonClick(pp.me?"me":pp.id))}
-    try{noteBadge(g,pp,x,y)}catch(e){}
-    svg.append(g); if(pp.me)meY=y;
-  };
-  Object.entries(groups).forEach(([key,gr])=>{
-    gr.sort((a,b)=>(b.me?1:0)-(a.me?1:0)); // «Вы» first
-    const [nx,by]=posXY(gr[0].pos), dir=nx>cx?-1:1; // stand next to the day node, toward the middle
-    const space=dir>0?W-nx-34:nx-34, perRow=Math.max(1,Math.floor(space/36));
-    const open=pathOpen.has(key), maxShow=open?gr.length:Math.min(gr.length,perRow*2+1);
-    const shown=gr.length>maxShow?maxShow-1:maxShow;
-    const crowd=gr.length>1, rowH=crowd&&pathZoom<1.5?38:46;
-    // первый человек стоит прямо в кружке дня, остальные — рядом
-    drawPerson(gr[0],nx,by,0,crowd);
-    for(let j=1;j<shown;j++){const q=j-1,r=Math.floor(q/perRow),c=q%perRow;drawPerson(gr[j],nx+dir*(34+c*36),by+r*rowH,j,crowd)}
-    if(shown<gr.length){ // too many on one day: a "+N" bubble opens the whole group
-      const q=shown-1,r=Math.floor(q/perRow),c=q%perRow,x=nx+dir*(34+c*36),y=by+r*rowH;
-      const g=sv("g",{class:"pmore",tabindex:0,role:"button"});
-      g.append(sv("circle",{cx:x,cy:y,r:16}));g.append(sv("text",{x,y:y+5,"text-anchor":"middle"},"+"+(gr.length-shown)));
-      g.append(sv("title",{},gr.slice(shown).map(pp=>pp.name).join(", ")));
-      const openIt=()=>{pathOpen.add(key);renderPath()};g.addEventListener("click",openIt);g.addEventListener("keydown",e=>{if(e.key==="Enter")openIt()});
-      svg.append(g);
-    }else if(open&&gr.length>perRow*2+1){
-      const r=Math.ceil((gr.length-1)/perRow),x=nx+dir*34,y=by+r*rowH-8;
-      const t=sv("text",{x,y,"text-anchor":dir>0?"start":"end",class:"pless"},"свернуть");
-      t.addEventListener("click",()=>{pathOpen.delete(key);renderPath()});svg.append(t);
+  const rn=readSet("nt"),ro=readSet("ot");
+  const signature=JSON.stringify([tp,[...rn],[...ro],people,people.map(p=>freshNotes(p))]);
+  const width=pb.clientWidth;
+  let road=box.querySelector(".day-road");
+  if(!road||renderDayPath.signature!==signature){
+    renderDayPath.signature=signature;
+    road=el("div","day-road");
+    // One Tab stop for the whole plan. The day dialog also lists every reader.
+    road.setAttribute("role","group");
+    road.setAttribute("aria-label","Дни чтения. Перемещайтесь стрелками вверх и вниз.");
+    road.addEventListener("keydown",event=>{
+      const current=event.target.closest(".road-day");
+      if(!current||event.altKey||event.metaKey||event.ctrlKey)return;
+      const next={ArrowDown:current.nextElementSibling,ArrowUp:current.previousElementSibling,
+        Home:road.querySelector(".road-day"),End:road.lastElementChild}[event.key];
+      if(!next?.classList?.contains("road-day"))return;
+      event.preventDefault();
+      centerRoadDay(next,false);
+      next.querySelector(".road-stop").focus({preventScroll:true});
+    });
+    const pattern=[50,34,26,34,50,66,74,66];
+    const x=i=>pattern[i%pattern.length];
+    // The first day is at the bottom. Leave space below each new book for its sign.
+    const steps=sv("svg",{preserveAspectRatio:"none",class:"road-line","aria-hidden":"true"});
+    road.append(steps);
+    const signHeight=74, weekHeight=44;
+    let top=0, previousY=0, line="";
+    for(let i=DAYS-1;i>=0;i--){
+      const books=[];
+      for(const col of [0,2]){
+        const book=P[i][col];
+        if(book&&(!i||P[i-1][col]!==book))books.push({name:FULL[book]||book,nt:col===0});
+      }
+      const readers=groups.get(i)||[];
+      const week=i%7===0?i/7+1:0;
+      const stage=i===0?"Старт":i===DAYS-1?"Финиш":i===364?"Второй год":"";
+      const dayHeight=(readers.length?128:100)+(i===tp?28:0);
+      const y=top+dayHeight/2, mid=(previousY+y)/2;
+      line+=i===DAYS-1?`M${x(i)} ${y}`:` C${x(i+1)} ${mid} ${x(i)} ${mid} ${x(i)} ${y}`;
+      previousY=y;
+      const height=dayHeight+books.length*signHeight+(week||stage?weekHeight:0);
+      top+=height;
+      const readings=[["nt",rn],["ot",ro]].filter(([k])=>part(k,i).book);
+      const done=readings.filter(([,read])=>read.has(i)).length;
+      const complete=done===readings.length;
+      const row=el("div","road-day"), button=el("button","road-stop");
+      row.style.setProperty("--pos",x(i)+"%");
+      row.style.setProperty("--day-height",dayHeight+"px");
+      row.style.height=height+"px";
+      row.dataset.day=i+1;
+      row.classList.toggle("road-left",x(i)>50);
+      row.dataset.done=complete?2:done;
+      if(i===mine)row.classList.add("my-stop");
+      if(i===tp){
+        row.classList.add("plan-stop");
+        button.setAttribute("aria-current","date");
+        const frame=el("span","road-frame");
+        frame.append(el("span","road-plan","По плану"));
+        button.append(frame);
+      }
+      button.type="button";
+      button.tabIndex=i===mine?0:-1;
+      const label=dayLabel(i);
+      const milestone=books.length?". Начало чтения: "+books.map(b=>b.name).join(", "):"";
+      const refs=readings.map(([k])=>refStr(part(k,i)));
+      const boundary=[stage,week?"Неделя "+week:""].filter(Boolean).join(" · ");
+      const heading=[boundary,i===tp?"По плану":"",label].filter(Boolean).join(". ");
+      button.setAttribute("aria-label",heading+milestone+". "+refs.join(", ")+(SCHED.spb?". Прочитано "+done+" из "+readings.length:""));
+      button.setAttribute("aria-haspopup","dialog");
+      const coin=el("span","road-coin",complete?"":String(i+1));
+      if(complete)coin.innerHTML=CHECK_SVG;
+      const copy=el("span","road-copy");
+      copy.append(el("b",null,shortDay(i)));
+      for(const ref of refs)copy.append(el("small","road-ref",ref));
+      if(i===tp){
+        const body=el("span","road-body");
+        body.append(coin,copy);
+        button.append(body);
+      }else button.append(coin,copy);
+      if(boundary){
+        const divider=el("div","road-boundary");
+        divider.style.height=weekHeight+"px";
+        divider.append(el("span",week?"road-week":"road-stage",boundary));
+        row.append(divider);
+      }
+      if(books.length){
+        const signs=el("button","road-signs");
+        signs.type="button";signs.tabIndex=-1;
+        signs.style.height=books.length*signHeight+"px";
+        signs.onclick=()=>button.click();
+        for(const book of books){
+          const sign=el("span","road-book "+(book.nt?"nt":"ot"));
+          sign.append(el("small",null,book.nt?"Начало · Новый Завет":"Начало · Ветхий Завет"),el("b",null,book.name));
+          signs.append(sign);
+        }
+        row.append(signs);
+      }
+      button.addEventListener("click",()=>showPathDay(i,label,readers));
+      row.append(button);
+      if(readers.length){
+        const faces=el("div","road-faces");
+        for(const [j,person] of readers.slice(0,3).entries()){
+          const more=j===2&&readers.length>3;
+          const face=el("button","road-person");
+          face.type="button";
+          face.tabIndex=-1;
+          face.title=more?"Все читатели дня":person.name+(person.ref?" · "+person.ref:"");
+          face.setAttribute("aria-label",face.title);
+          if(more)face.textContent="+"+(readers.length-2);
+          else{
+            face.append(pathAvatar(person));
+            if(person.me)face.classList.add("me");
+            if(person.me||readers.length===1)face.append(el("span","road-name",person.name.split(" ")[0]));
+          }
+          if(!more&&freshNotes(person).length)face.classList.add("with-note");
+          face.addEventListener("click",()=>more||!window.Ogonek.onPersonClick?showPathDay(i,label,readers):window.Ogonek.onPersonClick(person.id));
+          faces.append(face);
+        }
+        row.append(faces);
+      }
+      road.append(row);
     }
-  });
-  // zoom: scale the whole drawing; the box scrolls both ways
-  svg.setAttribute("width",Math.round(W*pathZoom));svg.setAttribute("height",Math.round(H*pathZoom));
-  box.textContent="";box.append(svg);renderDayPath.el=svg;
-  const lead=people.slice().sort((a,b)=>b.pos-a.pos)[0];
-  $("pathSub").textContent="";
-  const pb=$("pathBox");
-  if(pb&&pathKeep){pb.scrollLeft=pathKeep.x*pb.scrollWidth-pb.clientWidth/2;pb.scrollTop=pathKeep.y*pb.scrollHeight-pb.clientHeight/2;pathKeep=null}
-  else if(pb&&!pb.dataset.touched){pb.scrollTop=Math.max(0,meY*pathZoom-pb.clientHeight/2);pb.scrollLeft=(pb.scrollWidth-pb.clientWidth)/2}
-  if(pb&&!pb.dataset.bound){pb.dataset.bound="1";["wheel","touchstart","pointerdown"].forEach(ev=>pb.addEventListener(ev,()=>{pb.dataset.touched="1"},{passive:true}))}
+    steps.setAttribute("viewBox","0 0 100 "+top);
+    steps.append(sv("path",{d:line,fill:"none","vector-effect":"non-scaling-stroke"}));
+    box.replaceChildren(road);
+  }
+  road.style.width=width+"px";
+  road.style.zoom=pathZoom;
+  // Keep the frame at viewport width even when the path scales or pans.
+  const frame=road.querySelector(".road-frame");
+  frame.style.setProperty("--scale",pathZoom);
+  frame.style.width=(width-10)+"px";
+  frame.parentElement.style.setProperty("--extra",Math.max(0,(width/pathZoom-width)/2)+"px");
+  $("pathLegend").title="Перейти к дню по плану · "+dayLabel(tp);
+  $("pathLegend").onclick=()=>{
+    pb.dataset.touched="1";
+    centerRoadDay(road.querySelector(".plan-stop"),true);
+  };
+  if(pathKeep){
+    pb.scrollLeft=pathKeep.x*pb.scrollWidth-pb.clientWidth/2;
+    pb.scrollTop=pathKeep.y*pb.scrollHeight-pb.clientHeight/2;
+    pathKeep=null;
+  }else if(!pb.dataset.touched)centerRoadDay(road.querySelector(".my-stop"),false);
 }
-function renderPath(){let cm=false;try{cm=pathModeConf()}catch(e){}if(cm)return renderConfPath();try{confPathChrome(false)}catch(e){}return renderDayPath()}
+function centerRoadDay(row,smooth){
+  if(!row)return;
+  const stop=row.querySelector(".road-stop");
+  if(stop.tabIndex!==0){
+    const previous=row.parentElement.querySelector('.road-stop[tabindex="0"]');
+    if(previous)previous.tabIndex=-1;
+    stop.tabIndex=0;
+  }
+  const pb=$("pathBox"),bounds=pb.getBoundingClientRect();
+  const coin=row.querySelector(".road-coin").getBoundingClientRect();
+  pb.scrollTo({top:pb.scrollTop+coin.top+coin.height/2-bounds.top-pb.clientHeight/2,
+    left:pb.scrollLeft+coin.left+coin.width/2-bounds.left-pb.clientWidth/2,
+    behavior:smooth&&!matchMedia("(prefers-reduced-motion: reduce)").matches?"smooth":"instant"});
+}
+function showPathDay(i,label,readers){
+  const dialog=el("dialog","page-dialog road-dialog"), close=el("button","page-close","×");
+  dialog.setAttribute("aria-label",label);
+  close.setAttribute("aria-label","Закрыть");
+  close.onclick=()=>dialog.close();
+  dialog.append(close,el("small",null,"Неделя "+(1+Math.floor(i/7))+" · День "+(i+1)),el("h3",null,label));
+  for(const k of ["nt","ot"]){
+    if(!PLAN_SPB[i][k==="nt"?0:2])continue;
+    const passage=rowPassage(PLAN_SPB[i],k);
+    const link=readingLeaf(passage,"day-ref");
+    const done=SCHED.spb&&state[k].read.includes(i);
+    link.append(el("small",null,(k==="nt"?"Новый Завет":"Ветхий Завет")+(done?" · Прочитано":"")),...leafRefs(passage,false));
+    dialog.append(link);
+  }
+  for(const p of readers){
+    const open=el("button","day-reader"), name=el("span",null,p.name);
+    open.append(pathAvatar(p),name);
+    open.disabled=!window.Ogonek.onPersonClick;
+    open.onclick=()=>{dialog.close();window.Ogonek.onPersonClick(p.id)};
+    if(p.ref)name.append(el("small",null,p.ref));
+    dialog.append(open);
+    const notes=freshNotes(p);
+    if(notes.length){
+      const note=el("button","day-note",notes[0].v);
+      note.onclick=()=>{dialog.close();openNotes(p.name,notes)};
+      dialog.append(note);
+    }
+  }
+  dialog.onclose=()=>dialog.remove();
+  dialog.setAttribute("closedby","any");
+  document.body.append(dialog);dialog.showModal();
+}
+for(const ev of ["wheel","touchstart","pointerdown","keydown"])$("pathBox").addEventListener(ev,()=>$("pathBox").dataset.touched="1",{passive:true});
+for(const id of ["pathCard","quizCard"]){
+  const card=$(id);
+  card.addEventListener("toggle",()=>{
+    if(!card.open)return;
+    if(id==="pathCard"){delete $("pathBox").dataset.touched;renderPath()}
+    card.scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+  });
+}
+function renderPath(){let cm=false;try{cm=pathModeConf()}catch(e){}if(cm){$("pathPreview").textContent="Конференция";return renderConfPath()}try{confPathChrome(false)}catch(e){}return renderDayPath()}
 function renderBiblePath(){
   const box=$("path"); if(!box)return;
   // путь — вся Библия от Бытия до Откровения; каждый стоит там, где сейчас читает (по любому расписанию)
@@ -674,7 +794,7 @@ function renderBiblePath(){
   // книги: кружок в начале книги и табличка с названием
   const done=new Set(booksSummary().map(x=>x[0]));
   const people=[];
-  KEYS.forEach(k=>{const np=nextP(k);if(np>=DAYS)return;const x=part(k,np);const vv=vOf(x.book,x.ref);if(vv!=null)people.push({id:"me",key:"me-"+k,name:"Вы",photo:state.photo||"",v:vv,me:true,ref:refStr(x)})});
+  KEYS.forEach(k=>{const np=nextP(k);if(np>=DAYS)return;const x=part(k,np);const vv=vOf(x.book,x.ref);if(vv!=null)people.push({id:"me",key:"me-"+k,name:"Вы",photo:myPathPhoto,v:vv,me:true,ref:refStr(x)})});
   const reading=new Set(people.map(p=>parseRef(p.ref)&&parseRef(p.ref).book));
   const fs=W<360?11:12;
   geo.forEach(g=>{
@@ -759,9 +879,7 @@ function renderBiblePath(){
 $("pzIn").addEventListener("click",()=>setPathZoom(pathZoom*1.25));
 $("pzOut").addEventListener("click",()=>setPathZoom(pathZoom/1.25));
 $("pzLevel").addEventListener("click",()=>setPathZoom(1));
-$("pzMe").addEventListener("click",()=>{const pb=$("pathBox"),me=document.querySelector("#path .pperson.me circle");if(!pb||!me)return;
-  const y=Number(me.getAttribute("cy"))*pathZoom, x=Number(me.getAttribute("cx"))*pathZoom;
-  pb.scrollTo({top:Math.max(0,y-pb.clientHeight/2),left:Math.max(0,x-pb.clientWidth/2),behavior:"smooth"})});
+$("pzMe").addEventListener("click",()=>pathCenterMe(true));
 $("pzLevel").textContent=Math.round(pathZoom*100)+"%";
 (function(){ // Ctrl+колесо и щипок двумя пальцами
   const pb=$("pathBox"), pts=new Map(); let d0=0,z0=1;
@@ -4434,7 +4552,7 @@ function renderConfPath(){
     sv("text",{x:fp.x,y:fp.y+46,"text-anchor":"middle",class:"cpft"},"Конференция · 29 октября"));svg.append(g0);
   svg.append(sv("text",{x:X(-0.6),y:H-8,"text-anchor":"middle",class:"cpst"},"Старт · все начинают отсюда"));
   // люди: стоят прямо в кружке своей строфы
-  const people=[];if(c.joined)people.push({id:"me",name:"Вы",me:true,photo:state.photo||"",gender:profileGender(),node:myNode,lit:c.log.some(x=>x.d===today()),pct:myPct()});
+  const people=[];if(c.joined)people.push({id:"me",name:"Вы",me:true,photo:myPathPhoto,gender:profileGender(),node:myNode,lit:c.log.some(x=>x.d===today()),pct:myPct()});
   (pathPeople||[]).forEach(f=>{const q=f.conf;if(q&&q.j)people.push({id:f.id,name:(f.name||"Друг").split(" ")[0],photo:f.photo||"",gender:f.gender,node:cpNode(q.u||0),lit:q.d===today(),pct:q.pct||0})});
   const at={};people.forEach(pp=>{const k=Math.min(pp.node,N);(at[k]=at[k]||[]).push(pp)});
   // узлы (без цифр): пройденные — зелёные; подпись — сбоку
@@ -4640,6 +4758,7 @@ function pagesSetup(){
 }
 // путь по умолчанию показывает меня: при открытии главной и смене вкладок
 function pathCenterMe(smooth){const pb=$("pathBox");if(!pb||!pb.offsetParent)return;
+  const row=pb.querySelector(".my-stop");if(row)return centerRoadDay(row,smooth);
   const me=document.querySelector("#path .pperson.me circle");
   if(!me){if(pathModeConf())pb.scrollTop=pb.scrollHeight;return}
   const y=Number(me.getAttribute("cy"))*pathZoom,x=Number(me.getAttribute("cx"))*pathZoom;
@@ -4647,7 +4766,7 @@ function pathCenterMe(smooth){const pb=$("pathBox");if(!pb||!pb.offsetParent)ret
 function pathFocusSoon(){const pb=$("pathBox");if(pb){delete pb.dataset.touched;delete pb.dataset.ctouched}
   requestAnimationFrame(()=>requestAnimationFrame(()=>pathCenterMe(false)));setTimeout(()=>pathCenterMe(false),250)}
 function setPage(p){if(window.VSloveReaderMode?.isClassic()&&p==="friends")p="home";const previous=curPage;if(p==="plan"){schedView="";schedGroupView="";const draftCard=$("scheduleDraftCard");if(draftCard)draftCard.open=false;}
-  curPage=p;try{sessionStorage.setItem("ogonek-page",p)}catch(e){}applyPage();window.scrollTo({top:0});if(p==="home"){pathFocusSoon();positionReadingMaps(document)}
+  curPage=p;try{sessionStorage.setItem("ogonek-page",p)}catch(e){}applyPage();window.scrollTo({top:0});if(p==="home"){if($("pathCard").open)renderPath();pathFocusSoon();positionReadingMaps(document)}
   if(previous!==curPage)window.dispatchEvent(new CustomEvent("vslove:section-page",{detail:curPage}));
 }
 
@@ -5337,7 +5456,7 @@ window.Ogonek={
   setPathPeople(list){pathPeople=list||[];renderPath();try{renderConfFriendsCard();renderChallenges()}catch(e){}},
   onPersonClick:null,
   medal(id,size){const a=AWARDS.find(x=>x.id===id);return a?{svg:medalSvg(a,size||40),name:a.name,desc:a.desc}:null},
-  setMyPhoto(url){state.photo=url||"";renderPath()},
+  setMyPhoto(url){myPathPhoto=url||"";renderPath()},
   fresh, score,
   getState:()=>JSON.parse(JSON.stringify(state)),
   setState(s){state=migrate(s);initSeen();try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
