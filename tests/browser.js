@@ -1613,6 +1613,51 @@
     }
   });
 
+  await run("Путь показывает шесть читателей и открывает весь список по кнопке +N", async () => {
+    const card=element("#pathCard"), previous=app.onPersonClick;
+    let selected;
+    const friends=Array.from({length:35},(_,i)=>({id:"friend"+i,name:"Друг "+i,nt:0,ot:0}));
+    try{
+      app.onPersonClick=id=>{selected=id};
+      app.setPathPeople(friends.slice(0,5));
+      const opened=new Promise(resolve=>card.addEventListener("toggle",resolve,{once:true}));
+      card.open=true;
+      await opened;
+      const faces=()=>element("#path .my-stop .road-faces");
+      equal(faces().children.length,6);
+      equal(faces().querySelectorAll(".road-avatar").length,6);
+      equal(faces().firstChild.classList.contains("me"),true);
+      faces().lastChild.click();
+      equal(selected,"friend4");
+
+      app.setPathPeople([...friends,{id:"other",name:"Другой день",nt:1,ot:1}]);
+      equal(faces().querySelectorAll(".road-avatar").length,6);
+      const more=element("#path .my-stop .road-more");
+      equal(more.textContent,"+30");
+      const row=faces().closest(".road-day").getBoundingClientRect();
+      for(const face of faces().children){
+        const bounds=face.getBoundingClientRect();
+        equal(bounds.left>=row.left&&bounds.right<=row.right&&bounds.width>0,true);
+      }
+      more.click();
+      const dialog=element(".road-dialog[open]");
+      const list=dialog.querySelector(".day-readers");
+      equal([...list.querySelectorAll(".day-reader")].map(b=>b.textContent),["Вы",...friends.map(f=>f.name)]);
+      equal(list.scrollHeight>list.clientHeight,true);
+      const closed=new Promise(resolve=>dialog.addEventListener("close",resolve,{once:true}));
+      list.lastChild.click();
+      await closed;
+      equal(selected,"friend34");
+    }finally{
+      document.querySelector(".road-dialog[open]")?.close();
+      app.onPersonClick=previous;
+      const closed=new Promise(resolve=>card.addEventListener("toggle",resolve,{once:true}));
+      card.open=false;
+      app.setPathPeople([]);
+      await closed;
+    }
+  });
+
   await run("Путь центрируется при уменьшении и сохраняет прокрутку при увеличении", async () => {
     equal(element("#pathCard").open,false);
     const opened=new Promise(resolve=>element("#pathCard").addEventListener("toggle",resolve,{once:true}));
