@@ -803,6 +803,13 @@ function showPathDay(i,label,readers,readersOnly=false){
   dialog.setAttribute("closedby","any");
   document.body.append(dialog);dialog.showModal();
 }
+// A dialog can restore :focus-visible to the day even after a tap.
+$("path").addEventListener("pointerdown",event=>{
+  if(event.target.closest(".road-stop,.road-signs"))$("path").classList.add("pointer-day");
+});
+document.addEventListener("keydown",event=>{
+  if(event.key==="Tab"||$("path").contains(event.target))$("path").classList.remove("pointer-day");
+},true);
 for(const ev of ["wheel","touchstart","pointerdown","keydown"])$("pathBox").addEventListener(ev,()=>$("pathBox").dataset.touched="1",{passive:true});
 // Reveal the activities as the reader reaches them. Keep native summary controls
 // independent, and never scroll the page on an automatic expansion.
