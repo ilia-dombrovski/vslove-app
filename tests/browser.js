@@ -1454,7 +1454,7 @@
     st.finished=[{id,def,name:def.name,start:app.today(),end:app.today(),cel:true}];
     app.setState(st);window.ogSetPage("plan");
     const row=[...document.querySelectorAll("#schedList .slrow")].find(b=>b.querySelector(".slcompact-title")?.textContent===def.name);
-    equal(!!row,true);row.click();equal(!!document.querySelector("#schedList .slwrap.open .ssw"),true);
+    equal(!!row,true);row.click();equal(!!document.querySelector("#schedList .slwrap.open .plan-visibility"),true);
     window.ogSetPage("home");
     element('#xCards [data-schedule-id="'+id+'"] .xfin-dismiss').click();
     equal(document.querySelector('#xCards [data-schedule-id="'+id+'"]'),null);
@@ -2772,6 +2772,58 @@
     const st=app.getState();st.plans[id].nt=ahead;
     window.testDay=29;app.setState(st);equal(flame(),2);
     window.testDay=30;app.setState(st);equal(flame(),0);
+  });
+
+  await run("Порядок, скрытие и удаление личных расписаний",()=>{
+    for(const id of ["one","two"])window.ogPlanAdd({id,name:id,books:["Притч."],start:app.today(),by:"chapters",amount:1});
+    window.ogSetPage("plan");
+    const order=()=>[...document.querySelectorAll("#schedList .slcompact-title")].map(b=>b.firstChild.textContent);
+    element(".plan-sort").click();
+    element(".order-item:nth-child(2) .move-up").click();
+    element(".schedule-dialog[open] .btn-main").click();
+    equal(order(),["one","Расписание церкви СПб","two"]);
+    window.ogSetPage("home");
+    equal([...document.querySelectorAll(".reading-main-shell,.xcard")].map(e=>e.dataset.scheduleId),["one","spb","two"]);
+    window.ogSetPage("plan");element("#schedList .slrow").click();
+    element(".plan-visibility").click();
+    equal(document.querySelector('[data-schedule-id="one"]'),null);
+    element(".plan-visibility").click();
+    equal(!!document.querySelector('[data-schedule-id="one"]'),true);
+    element(".plan-remove").click();element(".schedule-dialog[open] .btn").click();
+    equal(app.getState().extra.one,true);
+    element(".plan-remove").click();element("dialog[open] .btn-main").click();
+    equal(!!app.getState().plans.one,false);equal(!!app.getState().myScheds.one,false);
+    equal(!!app.getState().extra.two,true);
+  });
+
+  await run("Свободная книга без дат и отставания, произвольная отметка",()=>{
+    window.ogPlanAdd({id:"free-test",name:"Книга",custom:true,ms:160,by:"free",start:"2020-01-01"});
+    const root='#xCards [data-schedule-id="free-test"] ';
+    equal(element(root+".scroll-status").textContent,"Свободно");
+    equal(element(root+".passage-date").textContent,"");
+    element(root+".scroll-status").click();
+    equal(document.querySelector(root+".late"),null);
+    element(root+".xmc:nth-child(3)").click();
+    element(root+".xmpgc").click();
+    equal(!!app.getState().plans["free-test"].nt.pg?.[2]?.length||app.getState().plans["free-test"].nt.read.includes(2),true);
+    equal(app.getState().plans["free-test"].nt.read.includes(0),false);
+  });
+
+  await run("Смена темпа книги на свободный сохраняет отмеченные страницы",()=>{
+    const def={id:"free-convert",name:"Книга",custom:true,ms:160,by:"pages",ppd:1,start:app.today()};
+    window.ogPlanAdd(def);
+    window.ogPlanMark(def.id);
+    window.ogSetPage("plan");
+    const row=[...document.querySelectorAll("#schedList .slrow")].find(b=>b.querySelector(".slcompact-title").textContent===def.name);
+    row.click();
+    [...document.querySelectorAll("#schedDet .btn")].find(b=>b.textContent==="Изменить").click();
+    element(".msby button:last-child").click();
+    equal(element(".mswd").hidden,true);
+    element(".msform .btn-main").click();
+    const saved=app.getState().plans[def.id];
+    equal(saved.def.by,"free");
+    equal(saved.nt.pg[0],[2]);
+    window.ogSetPage("home");
   });
 
   await run("Главное расписание первым на главной, у каждого есть название и эмблема", () => {
