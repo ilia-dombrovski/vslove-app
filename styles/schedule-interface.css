@@ -526,7 +526,13 @@ body[data-reader-mode] .fmodal.plans .psheet .btn-main.warn:enabled{background:v
 .plans .wopt .ptxt{flex:1;line-height:1.28;gap:4px}
 .plans .wopt:not(:disabled)::after{content:"";width:8px;height:8px;border:solid var(--link);border-width:2px 2px 0 0;transform:rotate(45deg);margin-right:5px}
 .plans .psheet > button.wopt:is(:focus-visible,:active){background:var(--link-soft);border-color:var(--link)}
-.plans .book-picker summary{cursor:pointer;color:var(--link);font-weight:700;padding:11px 0}
+.plans .book-picker summary{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;
+  min-height:54px;cursor:pointer;color:var(--link);font-weight:700;line-height:1.2
+}
+.plans .book-picker summary::-webkit-details-marker{display:none}
+.plans .book-picker .chev{background:var(--sky)}
+.plans .book-picker[open] .chev{transform:rotate(180deg)}
 .plans .book-picker input{width:100%;margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--ui-control-radius);font:inherit}
 .plans .pbgrp{display:block}
 .plans .pbsec{writing-mode:horizontal-tb;transform:none;min-height:42px;border:0;color:var(--link);font-size:.87rem;text-transform:none;white-space:normal;letter-spacing:normal}
@@ -535,7 +541,7 @@ body[data-reader-mode] .fmodal.plans .psheet .btn-main.warn:enabled{background:v
 .plans .pradio{border:1px solid transparent}
 .plans .pbooks{max-height:42dvh;overflow:auto;padding:3px}
 .plans .msdates .pfield{max-width:none}
-.plans .prow{grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr))}
+.plans .prow{grid-template-columns:repeat(auto-fit,minmax(min(9rem,100%),1fr));gap:10px}
 .plans .pfield input,.plans .msfrom{width:100%;min-width:0;min-height:44px}
 body select,body input:is([type=date],[type=time]),body #wkSel{
   appearance:auto;accent-color:var(--link);font:inherit;font-size:max(16px,1rem);color:var(--ink);
@@ -543,21 +549,24 @@ body select,body input:is([type=date],[type=time]),body #wkSel{
   padding:9px 10px;max-width:100%;min-height:44px;min-width:0;text-overflow:ellipsis
 }
 body select :is(option,optgroup){color:var(--ink);background:var(--surface)}
-.plans .psheet h2{font-size:clamp(1.15rem,5.6vw,1.4rem)}
+.plans .psheet h2{font-size:var(--ui-page-title-size)}
 .plans .mstabs:not(.msau){display:grid;grid-template-columns:1.35fr 1fr}
 .plans .mstab{padding:7px;line-height:1.15}
 /* Keep all three pace options visible and keyboard accessible. */
 .plans .plan-pace{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:16px;background:var(--bg)}
-.plans .plan-pace .pradio{position:relative;justify-content:center;text-align:center;padding:6px 2px;min-height:44px;font-size:clamp(.8rem,3.8vw,.94rem);font-weight:700;line-height:1.15;color:var(--muted)}
+.plans .plan-pace .pradio{position:relative;justify-content:center;text-align:center;padding:6px 2px;min-height:44px;font-size:var(--ui-action-size);font-weight:700;line-height:1.15;color:var(--muted)}
 .plans .plan-pace input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.plans .plan-pace .pradio:has(:checked),.plans .msby .pbook-c.on,.plans .mstab.on{
+.plans .plan-pace .pradio:has(:checked),.plans .msby .pbook-c.on{
+  background:var(--action);color:var(--navy);border-color:transparent;box-shadow:0 2px 0 var(--action-edge)
+}
+.plans .mstab.on{
   background:var(--link);color:var(--surface);border-color:transparent
 }
 .plans .plan-pace .pradio:has(:focus-visible){outline:2px solid var(--link);outline-offset:2px}
 .plans .psheet>*{flex-shrink:0;min-width:0}
 .plans .psheet{max-height:92dvh}
 .plans .psheet .msh{margin-top:4px}
-.plans .msdates .msh{counter-increment:none;font-size:.87rem;line-height:1.15;gap:6px}
+.plans .msdates .msh{counter-increment:none;font-size:var(--ui-action-size);line-height:1.15;gap:6px}
 .plans .msdates .msh::before{display:none}
 .plans .msform .msby button{padding:8px 4px;line-height:1.18}
 .plans .msform .msgrid,.plans .msform .pfield{min-width:0}
@@ -565,3 +574,41 @@ body select :is(option,optgroup){color:var(--ink);background:var(--surface)}
 .plans .pprev,.plans .msinfo{background:var(--panel);border:1px solid var(--line);padding:12px;gap:5px}
 .plans .msform .msh::before{background:var(--action);color:var(--navy)}
 .plans .psheet .pfield input{font-size:max(16px,1rem)}
+
+/* Shared reading scale and selection states. */
+.plans .plan-section,.plans .psheet .plab{font-size:1.06rem;color:var(--ink);font-weight:700}
+.plans .psheet .wopt b{font-size:var(--ui-subheading-size)}
+.plans .wopt .ptxt>span:not(.wtag),.plans .pfield,.plans .psheet .hint,
+.plans .psheet .pchip,.plans .psheet .pbook-c,.plans .pprev,.plans .msinfo{font-size:var(--ui-action-size)}
+.plans .psheet .pchip,.plans .psheet .pbook-c{min-height:var(--ui-control-min-size)}
+.plans .plan-books-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 8px}
+.plans .pcnt{font-size:1rem;font-weight:700;color:var(--link);font-variant-numeric:lining-nums}
+.plans .pbooks .pbook-c.on::before,.plans .pchip.on::before{
+  content:"";display:inline-block;width:.32em;height:.6em;border:solid currentColor;
+  border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 .55em .08em 0
+}
+.plans .pprev.needs-books{
+  background:color-mix(in srgb,var(--action) 13%,var(--surface));border-color:var(--action);
+  color:var(--ink);font-size:1rem;text-align:center;padding:14px 10px
+}
+.plans .plan-date{
+  display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;
+  width:100%;min-width:0;min-height:48px;box-sizing:border-box;
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--ui-control-radius);
+  color:var(--ink);font:700 var(--ui-action-size)/1.2 var(--body);font-variant-numeric:lining-nums
+}
+.plans .plan-date-text{display:flex;align-items:center;gap:7px;white-space:nowrap;pointer-events:none}
+.plans .plan-date-text::before{
+  content:"";width:18px;height:18px;background:var(--link);
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' stroke-width='2' fill='none' stroke-linecap='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M7 3v4m10-4v4M3 10h18M8 15h2'/%3E%3C/svg%3E") center/contain no-repeat
+}
+.plans .psheet .plan-date input[type=date]{
+  position:absolute;inset:0;opacity:0;width:100%;height:100%;max-width:100%;min-width:0;
+  margin:0;padding:0;border:0;cursor:pointer;accent-color:var(--action)
+}
+.plans .plan-date input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}
+.plans .plan-date:focus-within{outline:2px solid var(--link);outline-offset:2px}
+@media (pointer:fine){
+  .plans .psheet .plan-date input:focus-visible{opacity:1;padding-inline:5px}
+  .plans .plan-date input:focus-visible::-webkit-calendar-picker-indicator{position:static;width:auto;height:auto}
+}
