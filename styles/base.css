@@ -322,9 +322,9 @@ textarea{width:100%;min-height:90px;font:inherit;padding:12px;border:1px solid v
 .qverdict.no{background:#d64545}
 .qvicon svg{width:22px;height:22px;display:block}
 @keyframes verdict{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}25%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
-.qcard.flash-ok{animation:flashok .9s ease}
+:is(.qcard,.gem-match-board).flash-ok{animation:flashok .9s ease}
 @keyframes flashok{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 60%,transparent)}100%{box-shadow:0 0 0 18px transparent}}
-.qcard.shake{animation:shake .45s ease}
+:is(.qcard,.gem-match-board).shake{animation:shake .45s ease}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
 .qres.ok{color:var(--ok)}
 .qres.no{color:var(--muted)}
@@ -398,7 +398,7 @@ textarea{width:100%;min-height:90px;font:inherit;padding:12px;border:1px solid v
 @supports not (grid-template-rows:subgrid){.tcol{display:flex;flex-direction:column}.tcol .tlink,.tcol .nextlink{min-height:92px}}
 .nextlink.later{opacity:.65;border-style:dashed;box-shadow:none}
 @media (max-width:360px){.tcols{grid-template-columns:1fr}}
-.qcard.qin{animation:qin .35s ease}
+:is(.qcard,.gem-match-board).qin{animation:qin .35s ease}
 @keyframes qin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .myids{flex-basis:100%;font-size:.78rem;color:var(--muted);overflow-wrap:anywhere}
 .myids b{font-size:.8rem;letter-spacing:0}

@@ -165,14 +165,9 @@ body .gmodal.gem-practice-modal .fsheet{
 .gem-practice-modal h2[tabindex="-1"]{outline:none}
 .gmodal .gem-question-title{font-variant-numeric:lining-nums tabular-nums}
 .gem-prompt{display:grid;align-items:center;min-height:24px}
-.gem-prompt>*{grid-area:1/1}
-.gem-prompt .qref,.gem-knowledge-info,.gem-knowledge-result{
+.gem-prompt.qref,.gem-knowledge-info,.gem-knowledge-result{
   color:var(--muted);text-transform:none;letter-spacing:normal;font:500 .94em/1.3 var(--body);
 }
-.gem-prompt:has(.gem-verdict) .qref{visibility:hidden}
-.gem-verdict{display:flex;align-items:center;gap:6px;font-weight:700;line-height:1.2}
-.gem-verdict.is-right{color:var(--success)}
-.gem-verdict.is-wrong{color:var(--danger)}
 .gmodal .gtest .qtext{font:600 1.2em/1.25 var(--body);color:var(--ui-question);margin:4px 0}
 .gmodal .qcard{padding:15px 15px 18px;gap:12px}
 .gmodal .qopts{counter-reset:option;gap:10px}
@@ -270,13 +265,11 @@ body .gem-practice-modal .fsheet.gem-match-sheet{padding:4px 10px 12px;gap:7px}
 }
 @media(min-width:481px){.fmodal.gmodal:is(.gem-menu-modal,.gem-practice-modal){--gap:16px}}
 @media(min-width:700px){.gem-help summary{min-height:84px}}
-@keyframes gem-mark-in{from{opacity:0;transform:scale(.6)}70%{transform:scale(1.12)}}
 @keyframes gem-shine{0%,55%,100%{opacity:0;transform:scale(.4) rotate(-12deg)}75%{opacity:1;transform:scale(1.05) rotate(12deg)}}
 @media(prefers-reduced-motion:no-preference){
   .home-ruby{animation:ruby-turn 7.8s 2.5s ease-in-out infinite}
   .home-ruby::after{animation:ruby-shine 2.6s .6s ease-in-out infinite}
   :where(.fmodal).gmodal .btn-main{transition:transform .12s,box-shadow .12s}
-  .gmodal .qmark svg,.gem-verdict .qvicon{animation:gem-mark-in .25s ease-out}
   .gem-reward-art .gem-art{animation:headerGemTurn 4.8s steps(48,end) infinite}
   .gem-glint{animation:gem-shine 2.4s -1.35s ease-in-out infinite}
   .gem-reward-art::after{animation:gem-shine 2.4s -.2s ease-in-out infinite}
