@@ -32,7 +32,7 @@ body :is(.fsheet,.rgsheet,.gsheet) :is(.fclose,.rgclose,.gclose){
 body :is(.fsheet,.rgsheet,.gsheet,.onb,.card) :is(input:not([type=checkbox],[type=radio]),select,textarea){
   border-color:var(--line);background:var(--panel);color:var(--ink)
 }
-body :is(.fsheet,.rgsheet,.gsheet) :is(.fstat,.freading,.fabout,.frel,.rs-metric,.rs-section,.rs-history,.rgbox,.rgbook,.ntgroup,.badge,.ntmain,.nt-social,.reader-mode-choice,.privacy-fields){
+body :is(.fsheet,.rgsheet,.gsheet) :is(.fstat,.freading,.fabout,.frel,.rs-metric,.rs-section,.rs-history,.rgbox,.rgbook,.ntgroup,.ntmain,.nt-social,.reader-mode-choice,.privacy-fields){
   border-radius:15px;background:var(--panel);border-color:var(--divider)
 }
 body .usermenu{--um-paper:var(--panel);--um-wash:var(--sky);--um-line:var(--divider)}
