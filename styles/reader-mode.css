@@ -109,7 +109,7 @@ body[data-reader-mode="classic"] #inviteCard .myids{display:none}
 body[data-reader-mode="classic"] #inviteCard .addfriend{margin-top:10px}
 body[data-reader-mode="classic"] #inviteCard input::placeholder{color:var(--muted);opacity:1}
 
-/* Use the reading palette for selection and the shortcut to plan settings. */
+/* Week navigation and schedule controls. */
 body[data-reader-mode="classic"] .weeknav .navbtn{
   flex:0 0 var(--ui-control-min-size);
   min-height:var(--ui-control-min-size);
@@ -124,13 +124,6 @@ body[data-reader-mode="classic"] #wkSel{
   text-align:center;
 }
 body[data-reader-mode="classic"] .plans :is(.pchip,.pbook-c){min-height:38px;border-radius:var(--ui-control-radius)}
-body[data-reader-mode="classic"] .plans :is(.pchip,.pbook-c,.pbsec).on,
-body[data-reader-mode="classic"] .plans .msh::before,
-body[data-reader-mode="classic"] .plans .plan-scroll-guide{
-  background:var(--action);color:var(--navy);border-color:transparent;box-shadow:none;
-}
-body[data-reader-mode="classic"] .plans .pbsec:not(.on){color:var(--link);border-color:var(--line)}
-body[data-reader-mode="classic"] .plans .pbsec.some{background:var(--sky)}
 body[data-reader-mode="classic"] .plans .wopt .ico{width:28px;height:28px}
 body[data-reader-mode="classic"] .plans .church-option .church-status{color:var(--success)}
 body[data-reader-mode="classic"]:not([data-page="home"]) #app .top:has(#loginTop:not(.user)) h1{font-size:clamp(1.05rem,5.5vw,var(--ui-page-title-size))}

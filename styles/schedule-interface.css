@@ -299,15 +299,6 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 /* Initial choice must not recommend any schedule by its border or background. */
 .welcome .wsheet .wopt{border-color:var(--line);background:var(--surface)}
 
-/* A right-side vertical pointer, outside the scrolling content and above it. */
-.plans .psheet.plan-guide-editor{box-sizing:border-box;padding-right:42px}
-.plans .plan-scroll-guide{position:absolute;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;width:32px;padding:9px 5px;border:1px solid #ff9a3c;border-radius:12px;background:#ff8a32;color:#171321;box-shadow:0 3px 12px #0005;font:inherit;font-weight:700;cursor:pointer;touch-action:manipulation}
-.plans .plan-scroll-guide[hidden]{display:none!important}
-.plans .plan-scroll-label{writing-mode:vertical-rl;font-size:12px;line-height:1.15;white-space:nowrap}
-.plans .plan-scroll-icon{display:block;width:21px;height:25px;flex:none}
-.plans .plan-scroll-icon svg{display:block;width:100%;height:100%}
-.plans .plan-scroll-guide:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-
 /* Compact Bible schedule status: same flame as the testament cards. */
 .xcard .xreading-title{display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}
 .xcard .xreading-title .flame{width:26px;height:32px;flex:none}
@@ -481,15 +472,6 @@ body[data-page="home"] .app>.top .loginTop{min-width:0;max-width:min(9em,33vw)}
 .bkcel.bk-static .bklight{opacity:1}
 body:has(.bkcel) .sparks{z-index:9100}
 
-/* Keep both schedule choices visibly tappable before selection. */
-.plans .psheet > button.wopt:is(.bib,.msb){
-  border:1px solid var(--link);
-  background:color-mix(in srgb,var(--link) 6%,var(--surface));
-}
-.plans .psheet > button.wopt:is(.bib,.msb):is(:active,:focus-visible){
-  background:color-mix(in srgb,var(--link) 16%,var(--surface));
-}
-
 /* Personal schedule controls */
 .plan-hidden{display:none!important}
 #schedList .plan-sort,.plan-controls button,.order-item button{
@@ -517,3 +499,44 @@ body:has(.bkcel) .sparks{z-index:9100}
 .msform .msby{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .msform .msby button{font-size:.9rem;min-height:42px}
 .msform [hidden]{display:none!important}
+
+/* Schedule setup shares the reader's blue controls in both modes. */
+.plans,.welcome,#schedList .slcompact-add{
+  --action:var(--link-soft);--action-edge:var(--line);
+  --flame:var(--link);--flame-soft:var(--link-soft);
+}
+body #app #schedList .sladd-action,body .fmodal.plans .psheet .btn-main,body .fmodal.welcome .wsheet .btn-main{
+  background:var(--link);color:var(--surface);box-shadow:none
+}
+body :is(.plans,.welcome) .psheet .fclose{color:var(--link);background:var(--link-soft)}
+body .fmodal.plans .psheet .btn-main.warn{background:var(--danger)}
+.plans .plan-section{margin:4px 0 -4px;font-size:.95rem;color:var(--muted)}
+.plans .psheet > button.wopt{
+  margin:0;align-items:center;padding:14px 12px;border:1px solid var(--line);background:var(--panel);
+}
+.plans .wopt .ptxt{flex:1;line-height:1.28;gap:4px}
+.plans .wopt:not(:disabled)::after{content:"";width:8px;height:8px;border:solid var(--link);border-width:2px 2px 0 0;transform:rotate(45deg);margin-right:5px}
+.plans .psheet > button.wopt:is(:focus-visible,:active){background:var(--link-soft);border-color:var(--link)}
+.plans .book-picker summary{cursor:pointer;color:var(--link);font-weight:700;padding:11px 0}
+.plans .book-picker input{width:100%;margin:0 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--ui-control-radius);font:inherit}
+.plans .pbgrp{display:block}
+.plans .pbsec{writing-mode:horizontal-tb;transform:none;min-height:42px;border:0;color:var(--link);font-size:.87rem;text-transform:none;white-space:normal;letter-spacing:normal}
+.plans .pbook-c,.plans .pchip,.plans .pradio{min-height:42px;border-radius:var(--ui-control-radius);background:var(--bg)}
+.plans .pbook-c.on,.plans .pchip.on,.plans .pradio:has(:checked){background:var(--link-soft);color:var(--link);border:1px solid var(--link);font-weight:700}
+.plans .pradio{border:1px solid transparent}
+.plans .pbooks{max-height:42dvh;overflow:auto;padding:3px}
+.plans .msform .msh::before{background:var(--link-soft);color:var(--link)}
+.plans .msdates .pfield{max-width:none}
+.plans .prow{grid-template-columns:repeat(auto-fit,minmax(min(158px,100%),1fr))}
+.plans .pfield input,.plans .msfrom{width:100%;min-width:0;min-height:44px}
+body select,body input:is([type=date],[type=time]),body #wkSel{
+  appearance:auto;accent-color:var(--link);font:inherit;font-size:max(16px,1rem);color:var(--ink);
+  border:1px solid var(--line);border-radius:var(--ui-control-radius);background:var(--panel);
+  padding:9px 10px;max-width:100%;min-height:44px;min-width:0;text-overflow:ellipsis
+}
+body select :is(option,optgroup){color:var(--ink);background:var(--surface)}
+.plans .psheet h2{font-size:clamp(1.15rem,5.6vw,1.4rem)}
+.plans .mstabs:not(.msau){display:grid;grid-template-columns:1.35fr 1fr}
+.plans .mstab{padding:7px;line-height:1.15}
+.plans .plan-pace{width:100%}
+.plans .psheet .pfield input{font-size:max(16px,1rem)}

@@ -2244,6 +2244,49 @@
     window.ogSetPage("home");
   });
 
+  await run("Добавление расписания в обоих режимах — поиск книг, встроенные списки и даты",()=>{
+    const change=(node,value,type="change")=>{node.value=value;node.dispatchEvent(new Event(type))};
+    const mode=window.VSloveReaderMode;
+    const original=mode.isClassic()?"classic":"advanced";
+    try{
+      for(const name of ["classic","advanced"]){
+        mode.apply(name);
+        window.ogSetPage("plan");
+        equal(element("#schedList .sladd-action span:last-child").textContent,"Добавить расписание");
+        element("#schedList .sladd-action").click();
+        element(".plans .wopt.bib").click();
+        element(".plans summary").click();
+        const search=element(".plans input[type=search]");
+        change(search,"притч","input");
+        element(".plans .pbooks .pbook-c").click();
+        change(search,"","input");
+        equal(document.querySelectorAll(".plans .pbooks .on").length,1);
+        change(element(".plans select.plan-pace"),"end");
+        const [start,end]=document.querySelectorAll(".plans input[type=date]");
+        change(start,"2026-10-10");
+        equal(end.min,"2026-10-11");
+        change(end,start.value);
+        equal(element(".plans .btn-main").disabled,true);
+        change(end,"2026-11-10");
+        equal(element(".plans .btn-main").disabled,false);
+        element(".plans .pback").click();
+        element(".plans .wopt.msb").click();
+        const study=element(".plans .msgrid select");
+        equal(study.querySelectorAll("optgroup").length,2);
+        const next=[...study.options].find(o=>!o.disabled&&!o.selected);
+        change(study,next.value);
+        equal(study.value,next.value);
+        equal(element(".plans .pfield select").selectedIndex,0);
+        element(".plans .msby button:nth-child(3)").click();
+        equal(document.querySelectorAll(".plans .msdates input[type=date]").length,2);
+        element(".plans .fclose").click();
+      }
+    }finally{
+      document.querySelector(".plans .fclose")?.click();
+      mode.apply(original);window.ogSetPage("home");
+    }
+  });
+
   await run("Оба варианта добавления расписания имеют видимую рамку",()=>{
     window.ogSetPage("plan");
     element("#schedList .sladd-action").click();
