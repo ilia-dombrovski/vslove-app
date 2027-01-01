@@ -456,7 +456,7 @@ body .reader-globe .gstage{box-shadow:none}
 }
 
 /* Native selects retain the platform picker where customizable select is unavailable. */
-body select,body #wkSel,body :is(.fsheet,.rgsheet,.gsheet,.onb,.card,.menu-page) select{
+body select,body :is(.fsheet,.rgsheet,.gsheet,.onb,.card,.menu-page) select{
   appearance:none;
   padding:10px 38px 10px 12px;
   background:linear-gradient(45deg,transparent 48%,var(--link) 50% 70%,transparent 72%) right 19px center / 8px 8px no-repeat,
@@ -465,7 +465,7 @@ body select,body #wkSel,body :is(.fsheet,.rgsheet,.gsheet,.onb,.card,.menu-page)
   color:var(--ink);font:600 max(16px,1rem)/1.3 var(--body);min-height:46px;cursor:pointer;
 }
 @supports (appearance:base-select){
-  body select,body #wkSel,body :is(.fsheet,.rgsheet,.gsheet,.onb,.card,.menu-page) select{
+  body select,body :is(.fsheet,.rgsheet,.gsheet,.onb,.card,.menu-page) select{
     appearance:base-select;background:var(--panel);padding-inline:12px;align-items:center;gap:10px;
   }
   select::picker-icon{
@@ -492,20 +492,44 @@ body[data-page="plan"] #app .top #loginTop:not(.user){
   body[data-page="plan"] #app .top:has(#loginTop:not(.user)) .brand h1{font-size:clamp(1rem,5vw,var(--ui-page-title-size))}
 }
 
-/* Keep the actual select as the tap and keyboard target on iOS, too. */
-.plans .ms-chapter{
-  display:flex;position:relative;align-items:center;gap:12px;min-width:0;
-  min-height:54px;padding:10px 12px;border:1px solid var(--line);
-  border-radius:var(--ui-control-radius);background:var(--panel);color:var(--ink)
+/* Schedule dropdowns use the same controls in Safari and desktop browsers. */
+.plans .schedule-picker,body #wkSel.schedule-picker{
+  appearance:none;display:flex;align-items:center;gap:8px;min-width:0;
+  min-height:46px;padding:8px 10px 8px 12px;border:1px solid var(--line);
+  border-radius:var(--ui-control-radius);background:var(--panel);color:var(--ink);
+  text-align:left;font:600 1rem/1.3 var(--body);cursor:pointer
 }
-.ms-chapter-value{flex:1;min-width:0;overflow-wrap:anywhere;font:600 1rem/1.3 var(--body)}
-.ms-chapter .chev{background:var(--sky)}
-.ms-chapter:focus-within{outline:2px solid var(--link);outline-offset:2px}
-.ms-chapter:has(select:open) .chev{transform:rotate(180deg)}
-.plans .ms-chapter select.msfrom{
-  position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;
-  color:transparent;background:transparent;border:0;outline:none
+.plans .ms-chapter{min-height:54px}
+.schedule-value{flex:1;min-width:0;overflow-wrap:anywhere}
+.schedule-picker .chev{background:var(--sky);transform:none}
+.schedule-picker .chev::before{border-color:var(--link)}
+.schedule-picker[aria-expanded=true] .chev{transform:rotate(180deg)}
+.plans .schedule-picker[aria-expanded=true],body #wkSel[aria-expanded=true]{border-color:var(--link);background:var(--sky)}
+.msf-row .schedule-picker,body #wkSel.schedule-picker{gap:6px;padding-inline:8px;font-size:var(--ui-action-size)}
+.msf-row .schedule-picker{flex:1}
+.msf-row .schedule-picker .chev,#wkSel .chev{width:20px;height:20px;background:none}
+body #wkSel.schedule-picker{flex:1;text-align:center}
+.schedule-menu{
+  position:fixed;inset:auto;margin:0;box-sizing:border-box;max-width:none;overflow:auto;
+  overscroll-behavior:contain;border:1px solid var(--line);border-radius:var(--ui-card-radius);
+  background:var(--surface);color:var(--ink);padding:6px;box-shadow:0 8px 28px #06173430
 }
-.ms-chapter select::picker-icon{display:none}
-.ms-chapter select::picker(select){margin-block:5px}
-.ms-chapter select option:checked{background:var(--action);color:var(--navy)}
+.schedule-menu::backdrop{background:rgb(6 23 52 / 22%);touch-action:none}
+.schedule-group{padding:10px 12px 6px;font:700 var(--ui-action-size)/1.2 var(--body);color:var(--link)}
+.schedule-menu button{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  width:100%;min-height:var(--ui-control-min-size);padding:10px 12px;cursor:pointer;
+  background:transparent;color:inherit;border:0;border-radius:var(--ui-control-radius);
+  font:600 1rem/1.3 var(--body);text-align:left;overflow-wrap:anywhere
+}
+.schedule-menu button[aria-selected=true]{background:var(--action);color:var(--navy);font-weight:700}
+.schedule-menu button[aria-selected=true]::after{
+  content:"";flex:none;width:7px;height:13px;border:solid currentColor;
+  border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);margin-right:4px
+}
+.schedule-menu button:disabled{color:var(--muted);opacity:.65;cursor:default}
+.schedule-menu.by-pointer button:focus-visible{outline:none}
+.schedule-menu button:enabled[aria-selected=false]:is(:focus-visible,:active){background:var(--sky)}
+@media(hover:hover){
+  .schedule-menu button:enabled[aria-selected=false]:hover{background:var(--sky)}
+}

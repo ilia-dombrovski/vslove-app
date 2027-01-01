@@ -1038,13 +1038,124 @@ $("pzLevel").textContent=Math.round(pathZoom*100)+"%";
 })();
 
 /* ---------- schedule ---------- */
+/* Список поверх прокручиваемой формы, включая Safari на iPhone. */
+function schedulePicker(button,label,items,value,change){
+  const text=el("span","schedule-value"),chevron=el("span","chev");
+  chevron.setAttribute("aria-hidden","true");
+  button.type="button";
+  button.classList.add("schedule-picker");
+  button.setAttribute("aria-haspopup","dialog");
+  button.setAttribute("aria-expanded","false");
+  button.replaceChildren(text,chevron);
+  function setValue(next){
+    const item=items.find(i=>i.value===next);
+    value=next;
+    text.textContent=item?.title||"";
+    button.setAttribute("aria-label",label+", "+text.textContent);
+  }
+  setValue(value);
+  button.onclick=e=>openScheduleMenu(button,label,items,value,e.detail>0,next=>{
+    if(next===value)return;
+    setValue(next);
+    change(next);
+  });
+  return setValue;
+}
+function openScheduleMenu(button,label,items,value,byPointer,choose){
+  const menu=el("dialog","schedule-menu"),list=el("div");
+  menu.classList.toggle("by-pointer",byPointer);
+  menu.setAttribute("aria-label",label);
+  list.setAttribute("role","listbox");
+  list.setAttribute("aria-label",label);
+  menu.append(list);
+  function close(item){
+    window.visualViewport?.removeEventListener("resize",place);
+    window.removeEventListener("resize",place);
+    menu.close();
+    menu.remove();
+    button.setAttribute("aria-expanded","false");
+    if(item)choose(item.value);
+    button.focus({preventScroll:true});
+  }
+  const enabled=[];
+  let group=list,groupLabel,active;
+  for(const item of items){
+    if(item.group!==groupLabel){
+      groupLabel=item.group;
+      group=el("div");
+      group.setAttribute("role","group");
+      group.setAttribute("aria-label",groupLabel);
+      group.append(el("div","schedule-group",groupLabel));
+      list.append(group);
+    }
+    const option=el("button",null,item.title);
+    option.type="button";
+    option.setAttribute("role","option");
+    option.setAttribute("aria-selected",String(item.value===value));
+    option.disabled=!!item.disabled;
+    option.tabIndex=-1;
+    if(!option.disabled){
+      enabled.push(option);
+      if(item.value===value)active=option;
+    }
+    option.onclick=()=>close(item);
+    group.append(option);
+  }
+  active=active||enabled[0];
+  if(!active)return;
+  active.tabIndex=0;
+  active.autofocus=true;
+  menu.oncancel=e=>{e.preventDefault();close()};
+  menu.onclick=e=>{if(e.target===menu)close()};
+  let prefix="",typedAt=0;
+  menu.onkeydown=e=>{
+    menu.classList.remove("by-pointer");
+    if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close();return}
+    const index=enabled.indexOf(active);
+    let next={ArrowDown:index+1,ArrowUp:index-1,Home:0,End:enabled.length-1}[e.key];
+    if(e.key.length===1&&e.key!==" "&&!e.metaKey&&!e.ctrlKey&&!e.altKey){
+      prefix=(e.timeStamp-typedAt<800?prefix:"")+e.key.toLowerCase();
+      typedAt=e.timeStamp;
+      next=enabled.findIndex(o=>o.textContent.toLowerCase().startsWith(prefix));
+    }
+    if(next==null)return;
+    e.preventDefault();
+    if(!enabled[next])return;
+    active.tabIndex=-1;
+    active=enabled[next];
+    active.tabIndex=0;
+    active.focus({preventScroll:true});
+    active.scrollIntoView({block:"nearest"});
+  };
+  function place(){
+    const r=button.getBoundingClientRect(),view=window.visualViewport;
+    const top=(view?.offsetTop||0)+12,bottom=top+(view?.height||innerHeight)-24;
+    const left=(view?.offsetLeft||0)+12,width=(view?.width||innerWidth)-24;
+    const above=r.top-top-6,below=bottom-r.bottom-6;
+    menu.style.width=Math.min(width,Math.max(260,r.width))+"px";
+    menu.style.left=Math.max(left,Math.min(r.left,left+width-menu.offsetWidth))+"px";
+    menu.style.maxHeight=Math.min(420,(bottom-top)*.55,Math.max(above,below,120))+"px";
+    const y=below>=menu.offsetHeight||below>=above?r.bottom+6:r.top-6-menu.offsetHeight;
+    menu.style.top=Math.max(top,Math.min(y,bottom-menu.offsetHeight))+"px";
+    menu.scrollTop=active.offsetTop-(menu.clientHeight-active.offsetHeight)/2;
+  }
+  button.setAttribute("aria-expanded","true");
+  document.body.append(menu);
+  menu.showModal();
+  place();
+  window.addEventListener("resize",place);
+  window.visualViewport?.addEventListener("resize",place);
+}
+
 let selWeek=null;
-const sel=$("wkSel");
-for(let w=1;w<=Math.ceil(DAYS/7);w++){const o=el("option",null,shortDay((w-1)*7)+" – "+shortDay(Math.min(DAYS-1,w*7-1)));o.value=w;sel.append(o)}
+const weeks=Array.from({length:Math.ceil(DAYS/7)},(_,i)=>({
+  value:i+1,title:shortDay(i*7)+" – "+shortDay(Math.min(DAYS-1,i*7+6))
+}));
+const showWeek=schedulePicker($("wkSel"),"Неделя плана",weeks,currentWeek(),w=>{selWeek=w;renderSchedule()});
 function currentWeek(){return Math.floor(Math.min(Math.max(0,todayP()),DAYS-1)/7)+1}
 function renderSchedule(){
   const w=selWeek||currentWeek(), max=Math.ceil(DAYS/7);
-  sel.value=String(w); $("wkPrev").disabled=w<=1; $("wkNext").disabled=w>=max;
+  showWeek(w); $("wkPrev").disabled=w<=1; $("wkNext").disabled=w>=max;
   const box=$("sched");box.textContent="";
   const rs=Object.fromEntries(KEYS.map(k=>[k,readSet(k)]));
   for(let i=0;i<7;i++){
@@ -1066,7 +1177,6 @@ function renderSchedule(){
     box.append(row);
   }
 }
-sel.addEventListener("change",()=>{selWeek=Number(sel.value);renderSchedule()});
 $("wkPrev").addEventListener("click",()=>{selWeek=Math.max(1,(selWeek||currentWeek())-1);renderSchedule()});
 $("wkNext").addEventListener("click",()=>{selWeek=Math.min(Math.ceil(DAYS/7),(selWeek||currentWeek())+1);renderSchedule()});
 
@@ -2366,7 +2476,6 @@ function openPlans(start,E){
   const close=()=>{modal.remove();document.removeEventListener("keydown",esc);setTimeout(()=>{window.__planPick=null;if(window.__planPickClosed){const f=window.__planPickClosed;window.__planPickClosed=null;f()}},0)};
   const esc=e=>{
     if(e.key!=="Escape"||e.defaultPrevented)return;
-    if(CSS.supports("selector(select:open)")&&sheet.querySelector("select:open"))return;
     close();
   };
   modal.addEventListener("click",e=>{if(e.target===modal)close()});document.addEventListener("keydown",esc);
@@ -2587,15 +2696,12 @@ function openPlans(start,E){
     };
     const tLs=tabBtn("ls","Жизнеизучение Библии"),tOt=tabBtn("other","Другие книги");
     const grid=el("div","pbchips msgrid"),info=el("div","msinfo");
-    const study=el("select","msfrom");study.setAttribute("aria-label","Книга Жизнеизучения");
+    const study=el("button","msfrom");
     let lastStudy=f.tab==="ls"?f.ms:160;
-    const groups=["Ветхий Завет","Новый Завет"].map(label=>{
-      const group=el("optgroup");group.label=label;study.append(group);return group;
-    });
-    MSB.ls.forEach(([id,n,ok],i)=>{
-      const option=new Option(n,id);option.disabled=!ok;groups[i<18?0:1].append(option);
-    });
-    study.addEventListener("change",()=>{lastStudy=+study.value;pickBook(lastStudy)});
+    const books=MSB.ls.map(([id,title,ok],i)=>({
+      value:id,title,disabled:!ok,group:i<18?"Ветхий Завет":"Новый Завет"
+    }));
+    schedulePicker(study,"Книга Жизнеизучения",books,lastStudy,id=>{lastStudy=id;pickBook(id)});
     const PAGE_SIZE=30;
     let bookMatches=[],bookShown=0,lastBookCat=-1,bookSentinel=null;
     function appendBookPage(){
@@ -2617,7 +2723,7 @@ function openPlans(start,E){
       if(fromList)setTimeout(()=>{info.scrollIntoView({behavior:reduceMotion()?"instant":"smooth",block:"start"})},60)}
     function drawBooks(){grid.textContent="";grid.scrollTop=0;bookSentinel=null;tLs.classList.toggle("on",f.tab==="ls");tOt.classList.toggle("on",f.tab==="other");
       tLs.setAttribute("aria-pressed",String(f.tab==="ls"));tOt.setAttribute("aria-pressed",String(f.tab==="other"));
-      if(f.tab==="ls"){study.value=f.ms;grid.append(study);bookMatches=[];bookShown=0}
+      if(f.tab==="ls"){grid.append(study);bookMatches=[];bookShown=0}
       else{
         // поиск по ~430 книгам: название, автор, раздел и размер книги
         const w=(f.oq||"").trim().toLowerCase(),size=f.osize||"";
@@ -2684,14 +2790,16 @@ function openPlans(start,E){
     const oFilters=el("div","msf-row");
     const oSection=el("label","msf-field");
     oSection.append(el("span","msf-label","Раздел"));
-    const oC=el("select","msfrom");oC.setAttribute("aria-label","Раздел");const o0=el("option",null,"Все разделы");o0.value="";oC.append(o0);MSB.cats.forEach((c,i)=>{const o=el("option",null,c+" ("+MSB.other.filter(r=>r[3]===i).length+")");o.value=i;oC.append(o)});
-    oC.addEventListener("change",()=>{f.oc=oC.value===""?null:+oC.value;drawBooks()});
+    const oC=el("button","msfrom");
+    const sections=MSB.cats.map((c,i)=>({value:i,title:c+" ("+MSB.other.filter(r=>r[3]===i).length+")"}));
+    sections.unshift({value:null,title:"Все разделы"});
+    schedulePicker(oC,"Раздел",sections,null,v=>{f.oc=v;drawBooks()});
     oSection.append(oC);oFilters.append(oSection);
     const oSize=el("label","msf-field");
     oSize.append(el("span","msf-label","Размер"));
-    const oZ=el("select","msfrom mssize");oZ.setAttribute("aria-label","Размер книги");
-    [["Все размеры",""],["До 5 глав","short"],["6–15 глав","medium"],["16–30 глав","large"],["Больше 30 глав","xlarge"]].forEach(([t,v])=>{const o=el("option",null,t);o.value=v;oZ.append(o)});
-    oZ.addEventListener("change",()=>{f.osize=oZ.value;drawBooks()});
+    const oZ=el("button","msfrom mssize");
+    const sizes=[["Все размеры",""],["До 5 глав","short"],["6–15 глав","medium"],["16–30 глав","large"],["Больше 30 глав","xlarge"]];
+    schedulePicker(oZ,"Размер книги",sizes.map(([title,value])=>({title,value})),"",v=>{f.osize=v;drawBooks()});
     oSize.append(oZ);oFilters.append(oSize);oCtl.append(oFilters);
     oCtl.hidden=true;
     grid.addEventListener("scroll",()=>{
@@ -2700,16 +2808,17 @@ function openPlans(start,E){
     });
     bookBox.append(tabs,oCtl,grid,info);
     // с какого сообщения
-    const fromSel=el("select","msfrom");
-    const fromControl=el("span","ms-chapter"),fromText=el("span","ms-chapter-value"),chevron=el("span","chev");
-    fromText.setAttribute("aria-hidden","true");chevron.setAttribute("aria-hidden","true");
-    fromControl.append(fromText,chevron,fromSel);
-    function showChapter(){fromText.textContent=fromSel.selectedOptions[0]?.textContent||""}
-    fromSel.addEventListener("change",()=>{f.from=+fromSel.value||1;showChapter();upd()});
+    const fromControl=el("button","ms-chapter");
     // уже прочитанное до знакомства с «В Слове» (например, в бумажной книге) — сразу на книжную полку
     const papL=el("label","pradio mspaper"),papI=el("input"),papT=el("span");papI.type="checkbox";papI.checked=f.paper;papI.addEventListener("change",()=>{f.paper=papI.checked});papL.append(papI,papT);
-    function drawFrom(){fromSel.textContent="";const B=msBook(f.ms);msUnits(B).forEach(u=>{const o=el("option",null,u.n+". "+u.title);o.value=u.n;if(u.n===f.from)o.selected=true;fromSel.append(o)});showChapter()}
-    const fromF=el("label","pfield");const fromL=el("span","msh","Начать с");fromF.append(fromL,fromControl);
+    const fromF=el("label","pfield"),fromL=el("span","msh");
+    fromF.append(fromL,fromControl);
+    function drawFrom(){
+      const B=msBook(f.ms);
+      fromL.textContent=B.k==="ls"?"Начать с сообщения":"Начать с главы";
+      const units=msUnits(B).map(u=>({value:u.n,title:u.n+". "+u.title}));
+      schedulePicker(fromControl,fromL.textContent,units,f.from,v=>{f.from=v;upd()});
+    }
     // темп
     const paceBox=el("div","psecs"),paceL=el("span","plab msh","Сообщений в неделю"),pw=el("div","mspw");
     // дни недели, в которые читаем
@@ -2732,7 +2841,7 @@ function openPlans(start,E){
     const def=()=>({id:E?E.id:"ms-"+Date.now().toString(36),custom:true,ms:f.ms,from:f.by==="free"?1:f.from,...(f.by==="free"?{by:"free"}:{pw:f.pw}),...(f.by==="pages"?{by:"pages",ppd:f.ppd}:f.by==="end"&&f.end?{by:"end",end:f.end}:{}),...(f.by==="free"||f.wd.every(Boolean)?{}:{wd:f.wd.map(x=>x?1:0)}),...(f.by!=="free"&&f.from>1&&f.paper?{paper:true}:{}),name:f.name,emb:f.emb,start:f.start});
     function upd(){
       if(go.dataset.arm){delete go.dataset.arm;go.classList.remove("warn");go.textContent=E?"Сохранить изменения":"Создать и начать читать"}
-      const B=msBook(f.ms),isLs=B.k==="ls";paceL.textContent=isLs?"Сообщений в неделю":"Глав в неделю";const one=B.m.length<2;fromF.hidden=one;paceL.hidden=one||f.by!=="week";pw.hidden=one||f.by!=="week";ppdL.hidden=ppdRow.hidden=f.by!=="pages";endF.hidden=f.by!=="end";endI.value=f.end||"";syncDate(endI);endI.min=add(f.start,1);byBtns.forEach(([v,b])=>b.classList.toggle("on",f.by===v));ppdBtns.forEach(([n,b])=>b.classList.toggle("on",f.ppd===n));fromL.textContent=isLs?"Начать с сообщения":"Начать с главы";fromSel.setAttribute("aria-label",fromL.textContent);
+      const B=msBook(f.ms),isLs=B.k==="ls";paceL.textContent=isLs?"Сообщений в неделю":"Глав в неделю";const one=B.m.length<2;fromF.hidden=one;paceL.hidden=one||f.by!=="week";pw.hidden=one||f.by!=="week";ppdL.hidden=ppdRow.hidden=f.by!=="pages";endF.hidden=f.by!=="end";endI.value=f.end||"";syncDate(endI);endI.min=add(f.start,1);byBtns.forEach(([v,b])=>b.classList.toggle("on",f.by===v));ppdBtns.forEach(([n,b])=>b.classList.toggle("on",f.ppd===n));
       const free=f.by==="free";
       wdL.hidden=wdRow.hidden=wdHint.hidden=msDates.hidden=weekNote.hidden=free;
       byBtns.forEach(([v,b])=>b.setAttribute("aria-pressed",String(f.by===v)));

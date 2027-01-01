@@ -251,7 +251,7 @@
       <div id="schedWeek">
       <div class="weeknav">
         <button class="btn navbtn" id="wkPrev" type="button" aria-label="Предыдущая неделя">‹</button>
-        <select id="wkSel" aria-label="Неделя плана"></select>
+        <button id="wkSel" type="button" aria-label="Неделя плана"></button>
         <button class="btn navbtn" id="wkNext" type="button" aria-label="Следующая неделя">›</button>
       </div>
       <p class="hint" style="margin:0">Выберите любой день: нажмите на отрывок, чтобы открыть его, и на кружок, чтобы отметить прочитанным.</p>
@@ -495,13 +495,13 @@
 <link rel="stylesheet" href="styles/design-system.css?v=20270101131742">
 <script src="src/reading-statistics.js?v=20261205-statistics"></script>
 <script src="src/verse-knowledge.js?v=20261230202000"></script>
-<script src="src/app.js?v=20270101233124"></script>
+<script src="src/app.js?v=20270101234535"></script>
 <script src="src/reading-groups.js?v=20261231163504"></script>
 <script src="globe.js?v=20261231153424"></script>
 <script type="module" src="auth.js?v=20270101133000" onerror="window.finishLoading()"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20270101233124";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20270101234535";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
@@ -616,7 +616,7 @@ body[data-page="home"]{--reading-gain:#56ff94}
 </style>
 <link rel="stylesheet" href="styles/home.css?v=20270101133000">
 <link rel="stylesheet" href="styles/menu-pages.css?v=20270101131742">
-<link rel="stylesheet" href="styles/sections.css?v=20270101175600">
+<link rel="stylesheet" href="styles/sections.css?v=20270101234535">
 <link rel="stylesheet" href="styles/treasures.css?v=20270101233124">
 </body>
 </html>
