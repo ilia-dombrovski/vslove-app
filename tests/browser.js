@@ -782,9 +782,9 @@
     equal(document.querySelector("#gemsBody"),null);
     chip.click();
     try{
-      equal(element(".gem-menu-sheet").getAttribute("role"),"dialog");
+      equal(element(".gem-menu-sheet").getAttribute("role"),"region");
       equal(element("#gemMenuTitle").textContent,"Драгоценные камни");
-      equal(element(".gem-menu-modal .fclose").getAttribute("aria-label"),"Закрыть");
+      equal(document.querySelector(".gem-menu-modal .fclose"),null);
       const balances=element(".gem-balances");
       equal(balances.nextElementSibling===element(".gem-tabs"),true);
       equal(balances.querySelectorAll(".gem-balance .gem-art").length,2);
@@ -991,7 +991,7 @@
       equal(element(".gem-knowledge-sheet .gain").textContent,"+1 рубин");
     }finally{
       document.querySelector(".gem-knowledge-sheet .fclose")?.click();
-      document.querySelector(".gem-menu-modal .fclose")?.click();
+      element("#botNav [data-nav-page=home]").click();
     }
   });
 
@@ -1136,6 +1136,12 @@
       };
       checkTab(diamond,ruby);
       equal(element(".gem-progress progress").max,10);
+      const help=element(".gem-help");
+      equal(help.open,false);
+      equal(help.contains(element(".gem-prizes")),true);
+      help.querySelector("summary").click();
+      equal(help.open,true);
+      equal(help.querySelectorAll(".gem-bonuses li").length,3);
       equal(element(".gem-prizes").querySelector("button"),null);
       equal([...document.querySelectorAll(".gem-prizes tbody tr")].map(r=>[r.cells[0].textContent,r.cells[1].textContent]),
         [["10 из 10","+5"],["9 из 10","+4"],["8 из 10","+3"],["7 из 10","+2"]]);
@@ -1152,7 +1158,7 @@
       equal(element(".knowledge-stage-tile").disabled,false);
       ruby.dispatchEvent(new KeyboardEvent("keydown",{key:"Home"}));
       checkTab(diamond,ruby);
-    }finally{element(".gem-menu-modal .fclose").click();}
+    }finally{element("#botNav [data-nav-page=home]").click();}
   });
 
   await run("Алмазы: отдельная кнопка начала и продолжения теста", () => {
@@ -1186,11 +1192,72 @@
     element(".gtest .qopts .qopt").click();
     element(".gmodal .fclose").click();
     equal(element(".gem-start-test").textContent,"Продолжить тест");
+    equal(getComputedStyle(element(".gem-start-test")).boxShadow.includes("0px 3px"),true);
     equal(element(".gem-progress progress").value,1);
     element(".gem-start-test").click();
     equal(app.getState().gems.active.res.length,1);
     element(".gmodal .fclose").click();
-    element(".gem-menu-modal .fclose").click();
+    element("#botNav [data-nav-page=home]").click();
+  });
+
+  await run("Алмазы: ответ, награда с бонусом и повторение ошибок", () => {
+    const next=app.getState();
+    next.nt.read=next.ot.read=Array.from({length:70},(_,i)=>i);
+    next.gems.lastScore=7;
+    app.setState(next);
+    element("#gemNav").click();
+    try{
+      element(".gem-start-test").click();
+      const first=app.getState().gems.active.qs[0];
+      const choose=answer=>[...document.querySelectorAll(".gtest .qopt")].find(b=>b.textContent===answer).click();
+      equal(element(".gem-question-title").textContent,"Вопрос 1 из 10");
+      equal(document.querySelector(".gtest .gprog"),null);
+      choose(first.q[2]);
+      element(".gtest .wrong .qmark svg");
+      element(".gtest .right .qmark svg");
+      equal(getComputedStyle(element(".gtest")).animationName,"none");
+      element(".gtest .fclose").click();
+      element(".gem-review p");
+      // Restore a completed test just before it pays out.
+      const state=app.getState(),run=state.gems.active;
+      run.res=[false,false,...Array(8).fill(true)];
+      state.gems.review[run.qs[1].id]=run.qs[1];
+      app.setState(state);
+      element(".gem-start-test").click();
+      equal(element(".gresult h2").textContent,"Вы получили 4 алмаза");
+      equal(element(".gresult .score").textContent,"Вы ответили верно на 8 из 10 вопросов.");
+      element(".gresult .gem-art-diamond");
+      equal(document.querySelector(".gresult details"),null);
+      equal(element(".gresult button").textContent,"Готово");
+      equal(app.getState().gems.n,4);
+      element(".gem-result-secondary").click();
+      choose(first.q[1]);
+      element(".gem-verdict.is-right");
+      equal(app.getState().gems.n,5);
+      equal(app.getState().gems.review[first.id],undefined);
+    }finally{element("#botNav [data-nav-page=home]").click()}
+  });
+
+  await run("Алмазы: после четвёртой ошибки нет награды", () => {
+    const next=app.getState();
+    next.nt.read=next.ot.read=Array.from({length:70},(_,i)=>i);
+    app.setState(next);
+    element("#gemNav").click();
+    try{
+      element(".gem-start-test").click();
+      element(".gtest .fclose").click();
+      const state=app.getState(),run=state.gems.active;
+      run.res=[false,false,false,false];
+      state.gems.review=Object.fromEntries(run.qs.slice(0,4).map(q=>[q.id,q]));
+      app.setState(state);
+      element(".gem-start-test").click();
+      equal(element(".gresult h2").textContent,"Тест завершён");
+      equal(document.querySelector(".gresult .gem-reward-art"),null);
+      equal(element(".gresult button").textContent,"Готово");
+      equal(app.getState().gems.n,0);
+      element(".gresult .btn-main").click();
+      equal(element(".gem-review button").textContent,"Повторить ошибки · 4");
+    }finally{element("#botNav [data-nav-page=home]").click()}
   });
 
   await run("Объёмный алмаз открывает меню, затем выбранный тест", () => {

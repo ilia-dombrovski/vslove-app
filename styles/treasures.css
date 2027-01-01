@@ -26,22 +26,16 @@
   display:grid;place-items:stretch center;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);
   bottom:var(--navh,70px);padding:max(12px,env(safe-area-inset-top,0px)) 0 0;
   background:var(--bg);color:var(--ink);
-  --gem-link:var(--link);
+  --gap:10px;
 }
 body.globe-open .gmodal:is(.gem-menu-modal,.gem-practice-modal){padding-bottom:0!important}
 body .gmodal.gem-practice-modal .fsheet{
   height:100%;width:100%;max-height:none;min-height:0;margin:0;
-  padding:4px clamp(14px,5vw,24px) 24px;border:0;border-radius:0;background:var(--bg);color:var(--ink);
+  padding:4px 24px 24px;max-width:520px;gap:var(--gap);animation:none;border:0;border-radius:0;background:var(--bg);color:var(--ink);
 }
 .gem-practice-modal .fsheet>*{flex:none}
-.gem-practice-modal .gresult{justify-content:safe center}
 .gem-practice-modal .fhead{align-items:center}
 .gem-practice-modal .fhead h2{margin:0}
-.gem-practice-modal .fhead .fclose{margin-left:auto;align-self:center;color:var(--ink);background:var(--surface)}
-.gem-practice-modal .gtest:not(.gem-match-sheet,.gem-knowledge-sheet){gap:18px}
-.gem-practice-modal .qopts{gap:12px}
-.gem-practice-modal .qopts .qopt{min-height:56px;border-radius:15px}
-.gem-practice-modal .qopts .qmark,.gem-practice-modal .qmark svg{width:28px;height:28px}
 .gem-practice-modal .knowledge-answer-card:not(.knowledge-card-correct){background:var(--surface)}
 .gem-practice-modal .knowledge-answer-card input:not(.knowledge-answer-right){background:var(--panel)}
 .gem-practice-modal .knowledge-card-correct .knowledge-single-check{
@@ -49,25 +43,20 @@ body .gmodal.gem-practice-modal .fsheet{
 }
 .knowledge-single-check svg{width:26px;height:26px;flex:none}
 .gem-practice-modal .knowledge-single-status.is-correct{color:var(--success)}
-.gem-knowledge-sheet .gem-match-board{
+.gem-match-board{
   --pair-0:light-dark(#2479b3,#73bdf3);--pair-1:light-dark(#168279,#53cebe);
   --pair-2:light-dark(#7462b3,#bcafff);--pair-3:light-dark(#b27624,#ffc570);--pair-4:light-dark(#465c94,#94aaff);
 }
-.gmodal .gem-knowledge-sheet .gem-match-board .qopt{border-width:2px}
-.gmodal .gem-knowledge-sheet .gem-match-board .gem-match-ref{padding-right:5px}
-.gmodal .gem-knowledge-sheet .gem-match-board .gem-match-verse{padding-left:9px}
-.gem-knowledge-sheet .gem-match-ref[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--link)}
 .gem-path-edge{fill:none;stroke:var(--bg);stroke-width:8}
 .gem-path-stop{fill:var(--panel);stroke-width:3}
 .gem-menu-modal .gem-menu-sheet,body.globe-open .gem-menu-modal .gem-menu-sheet{
   margin-inline:auto;max-height:none;min-height:0;height:100%;width:100%;max-width:520px;
-  padding:4px clamp(16px,5vw,24px) 24px;gap:16px;
-  border:none;border-radius:0;background:transparent;box-shadow:none;color:var(--ink);
+  padding:4px 24px 24px;gap:var(--gap);
+  border:none;border-radius:0;background:var(--bg);box-shadow:none;color:var(--ink);
 }
 .gem-menu-sheet>*{flex:none}
 .gem-menu-head{justify-content:space-between;align-items:center}
 .gem-menu-head h2{font:700 var(--ui-page-title-size)/1.1 var(--body);letter-spacing:-.025em;outline:none}
-.gem-menu-sheet .gem-menu-head .fclose{margin:0;align-self:center;line-height:1;background:var(--surface);color:var(--ink)}
 /* Both balances stay visible as the activity below them changes. */
 .gem-balances{
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));position:relative;
@@ -91,51 +80,72 @@ body .gmodal.gem-practice-modal .fsheet{
 .gem-tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;background:var(--surface);border-radius:17px}
 .gem-tab{
   min-height:var(--ui-control-min-size);padding:6px 4px;color:var(--muted);background:none;
-  border-radius:13px;font:600 var(--ui-action-size)/1.2 var(--body);
+  border-radius:13px;font:600 1rem/1.2 var(--body);
 }
 .gem-tab[aria-selected="true"]{background:var(--reading-today);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink)}
-.gem-menu-sheet :is(button,summary):focus-visible{outline:2px solid var(--gem-link);outline-offset:1px}
-.gem-panel{--shift:-6px;display:grid;gap:20px;min-width:0}
-.gem-ruby-section{--shift:6px}
-.gem-intro{margin:0;text-align:center;text-wrap:balance}
-.gem-intro h3{margin:0 0 4px;font:700 var(--ui-subheading-size)/1.2 var(--body);color:var(--ink)}
-.gem-intro p{margin:0}
-.gem-intro,.gem-notice{font-size:.92rem;line-height:1.45;color:var(--muted)}
-.gem-start-test,.gem-secondary{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px;min-height:52px;border-radius:15px;font:700 var(--ui-primary-action-size)/1.2 var(--body);color:light-dark(white,#071930);background:light-dark(#155d90,#a5cfef)}
-.gem-start-test:disabled{background:light-dark(#bfd9ed,#243858);color:light-dark(#38566f,#b8d5ef);cursor:default}
-.gem-secondary{background:var(--surface);color:var(--ink);min-height:var(--ui-control-min-size);font-size:var(--ui-action-size);font-weight:600}
-.gem-reading{background:transparent;margin-top:-10px}
-.gem-progress{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;font-size:.87rem}
-.gem-progress b{color:var(--gem-link)}
-.gem-progress progress{grid-column:1/-1;width:100%;height:6px;border:0;border-radius:5px;overflow:hidden;appearance:none;background:var(--line)}
-.gem-progress progress::-webkit-progress-bar{background:var(--line)}
-.gem-progress progress::-webkit-progress-value{background:var(--gem-link)}
-.gem-progress progress::-moz-progress-bar{background:var(--gem-link)}
-.gem-prizes{border-collapse:collapse;width:100%;font-size:.94rem}
-.gem-prizes th,.gem-prizes td{height:50px;padding:0 2px;text-align:left;font-weight:500;border-bottom:1px solid var(--line)}
-.gem-prizes th{color:var(--muted);font-size:.84rem;font-weight:500;height:36px}
+:where(.fmodal).gmodal .btn-main,.gem-secondary,.gem-result-secondary{
+  display:flex;align-items:center;justify-content:center;min-height:52px;padding:12px;
+  font:700 var(--ui-primary-action-size)/1.15 var(--body);border-radius:var(--ui-control-radius);
+}
+:where(.fmodal).gmodal .btn-main{background:var(--action);color:var(--navy);box-shadow:0 3px 0 var(--action-edge);margin-bottom:3px}
+:where(.fmodal).gmodal .btn-main:enabled:active{transform:translateY(3px);box-shadow:none}
+:where(.fmodal).gmodal .btn-main:disabled{background:var(--sky);color:var(--muted);box-shadow:none;cursor:default}
+.gem-secondary{color:var(--ink);background:var(--panel);border:1px solid var(--line);min-height:46px}
+.gem-secondary:active{background:var(--sky)}
+.gem-panel{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);min-width:0}
+.gem-test-card,.gem-help,.knowledge-stage-tile,.gmodal .qcard{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--ui-card-radius);box-shadow:var(--lift);
+}
+.gem-test-card{display:grid;gap:14px;padding:16px}
+.gem-intro h3{margin:0 0 4px;font-size:var(--ui-section-title-size)}
+.gem-intro p,.gem-notice,.gem-review p{line-height:1.35;color:var(--muted)}
+.gem-test-card .gem-intro{padding-left:60px;display:flex;align-items:center;min-height:46px;font-weight:600;font-size:1.15rem;text-wrap:balance;background:left center/46px 46px no-repeat url("art/question.svg?v=20270101233124")}
+.gem-progress{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;line-height:1.25}
+.gem-progress b{font-variant-numeric:lining-nums tabular-nums}
+.gem-progress progress{grid-column:1/-1;width:100%;height:9px;border:0;border-radius:6px;overflow:hidden;appearance:none;background:var(--sky)}
+.gem-progress progress::-webkit-progress-bar{background:var(--sky)}
+.gem-progress progress::-webkit-progress-value{background:var(--link);border-radius:6px}
+.gem-progress progress::-moz-progress-bar{background:var(--link)}
+.gem-review{display:grid;gap:9px;border-top:1px solid var(--divider);padding-top:14px}
+.gem-review p{font-size:.94em}
+.gem-help{border-radius:18px}
+.gem-help summary{
+  display:flex;align-items:center;gap:14px;min-height:76px;padding:10px 16px;
+  list-style:none;cursor:pointer;line-height:1.15;border-radius:17px;
+}
+.gem-help summary .gem-art{width:46px;height:46px;flex:none}
+.gem-chevron{display:block;flex:none;width:10px;height:10px;border:solid var(--link);border-width:2px 2px 0 0;transform:rotate(45deg);margin-right:4px}
+.gem-help[open]>summary{background:var(--sky);border-radius:17px 17px 0 0}
+.gem-help[open] .gem-chevron{transform:rotate(-45deg)}
+.gem-help-body{padding:15px;display:grid;gap:12px;line-height:1.4}
+.gem-prizes{border-collapse:collapse;width:100%;font-variant-numeric:lining-nums tabular-nums}
+.gem-prizes th,.gem-prizes td{padding:7px 6px;text-align:left;font-weight:600;border-bottom:1px solid var(--divider)}
+.gem-prizes th{color:var(--muted);font-size:.94em}
 .gem-prizes :is(th,td):last-child{text-align:right}
-.gem-prize{display:inline-flex;align-items:center;vertical-align:middle;gap:6px;color:var(--ink)}
-.gem-prize b{min-width:32px;font-size:1.04rem}
-.gem-prize .gem-art{width:23px;height:23px}
-.gem-maximum{color:var(--gem-link);background:#78cdff0d}
-.gem-help summary{display:flex;align-items:center;justify-content:space-between;padding:0 2px;min-height:var(--ui-control-min-size);list-style:none;cursor:pointer;font-size:var(--ui-action-size);font-weight:600}
-.gem-chevron{display:block;width:13px;height:13px;border:solid currentColor;border-width:3px 3px 0 0;border-radius:2px;transform:rotate(45deg);color:var(--link);margin-right:4px}
-.gem-help .gem-chevron{transform:rotate(135deg)}
-.gem-help[open]>summary .gem-chevron{transform:rotate(-45deg)}
-.gem-help-body .hint{font-size:.9rem;line-height:1.5;text-align:left;color:var(--muted)}
+.gem-prize{display:inline-flex;align-items:center;vertical-align:middle;gap:4px;white-space:nowrap;color:var(--link)}
+.gem-maximum{background:var(--sky)}
+.gem-bonuses{list-style:none;padding:0;margin:0}
+.gem-bonuses li{display:grid;grid-template-columns:1fr auto;gap:4px 8px}
+.gem-bonuses li+li{border-top:1px solid var(--divider);margin-top:12px;padding-top:12px}
+.gem-bonuses :is(p,small,.gem-review-links){grid-column:1/-1}
+.gem-bonuses p{color:var(--muted)}
+.gem-bonuses small{color:var(--link);font-weight:600;font-size:.94em}
+.gem-review-links{display:flex;flex-wrap:wrap;gap:4px}
+.gem-review-links a{display:flex;align-items:center;min-height:var(--ui-control-min-size);color:var(--link)}
+
+/* Ruby stages */
+.gem-ruby-section .gem-intro{margin:8px 0 4px}
 .knowledge-stage-menu{display:grid;gap:18px;padding:0;margin:2px 0;list-style:none}
 .knowledge-stage-menu li{position:relative}
-.knowledge-stage-menu li+li::before{content:"";position:absolute;left:40px;bottom:100%;height:18px;border-left:1.5px dashed var(--muted)}
+.knowledge-stage-menu li+li::before{content:"";position:absolute;left:40px;bottom:100%;height:15px;border-left:2px dashed var(--line)}
 .knowledge-stage-tile{
   display:grid;align-items:center;grid-template-columns:48px minmax(0,1fr) 14px;gap:14px;
-  width:100%;min-height:90px;padding:14px 16px;border-radius:16px;border:1px solid var(--line);
-  text-align:left;color:var(--ink);background:var(--surface);
+  width:100%;min-height:90px;padding:14px 16px;text-align:left;color:var(--ink);
 }
-.knowledge-stage-copy{display:grid;gap:6px;line-height:1.3}
-.knowledge-stage-copy b{font-size:.98rem;font-weight:600}
-.knowledge-stage-copy small{color:var(--muted);font-size:.82rem;font-weight:500}
-.knowledge-stage-tile:disabled{cursor:default;background:var(--surface);color:var(--ink)}
+.knowledge-stage-copy{display:grid;gap:5px;line-height:1.2}
+.knowledge-stage-copy b{font-size:var(--ui-subheading-size)}
+.knowledge-stage-copy small{color:var(--muted);font-size:.94em;font-weight:500}
+.knowledge-stage-tile:disabled{cursor:default;box-shadow:none;color:var(--ink);background:color-mix(in srgb,var(--surface) 55%,var(--bg))}
 .knowledge-stage-tile .gem-art{width:46px;height:46px;justify-self:center}
 .gem-art-cut-1,.gem-art-cut-2{background:left center/200% 100% no-repeat url("ruby-cuts.svg?v=20261231233730")}
 .gem-art-cut-2{background-position:right;filter:drop-shadow(0 1px 5px #fa5c294d)}
@@ -149,38 +159,129 @@ body .gmodal.gem-practice-modal .fsheet{
 .knowledge-stage-tile .gem-art-ruby::before{left:-3px;top:30px}
 .gem-lock{position:relative;width:14px;height:12px;border:1.8px solid var(--muted);border-radius:3px;margin-top:5px}
 .gem-lock::before{content:"";position:absolute;inset:-8px 1px auto;height:6px;border:inherit;border-bottom:none;border-radius:6px 6px 0 0}
+
+/* Question and answer styles follow the reading quiz in dev. */
+:where(.fmodal).gmodal .fclose{background:var(--action);color:var(--navy);font-size:1.45em}
+.gem-practice-modal h2[tabindex="-1"]{outline:none}
+.gmodal .gem-question-title{font-variant-numeric:lining-nums tabular-nums}
+.gem-prompt{display:grid;align-items:center;min-height:24px}
+.gem-prompt>*{grid-area:1/1}
+.gem-prompt .qref,.gem-knowledge-info,.gem-knowledge-result{
+  color:var(--muted);text-transform:none;letter-spacing:normal;font:500 .94em/1.3 var(--body);
+}
+.gem-prompt:has(.gem-verdict) .qref{visibility:hidden}
+.gem-verdict{display:flex;align-items:center;gap:6px;font-weight:700;line-height:1.2}
+.gem-verdict.is-right{color:var(--success)}
+.gem-verdict.is-wrong{color:var(--danger)}
+.gmodal .gtest .qtext{font:600 1.2em/1.25 var(--body);color:var(--ui-question);margin:4px 0}
+.gmodal .qcard{padding:15px 15px 18px;gap:12px}
+.gmodal .qopts{counter-reset:option;gap:10px}
+.gmodal .qopt{
+  background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:var(--lift);
+  min-height:52px;padding:9px 11px;justify-content:flex-start;font:600 1em/1.23 var(--body);overflow-wrap:anywhere;
+}
+.gmodal .qopts .qopt::before{
+  counter-increment:option;content:counter(option);display:grid;place-items:center;
+  height:26px;width:26px;flex:none;background:var(--sky);color:var(--link);border-radius:8px;
+}
+.gmodal .qopt .qmark{margin-left:auto;color:inherit}
+.gmodal .qopt:disabled{opacity:1}
+.gmodal .qopt.right{background:var(--success-bg);color:var(--success);border-color:currentColor;box-shadow:none}
+.gmodal .qopt.wrong{background:color-mix(in srgb,var(--danger) 9%,var(--panel));color:var(--danger);border-color:currentColor;text-decoration:none;box-shadow:none}
+.gmodal .qopts .qopt:is(.right,.wrong)::before{background:transparent;color:inherit}
+
+/* One matching board for both collections. Keep the text readable and allow scrolling. */
+body .gem-practice-modal .fsheet.gem-match-sheet{padding:4px 10px 12px;gap:7px}
+.gem-match-board{
+  position:relative;display:grid;grid-template-columns:minmax(72px,.86fr) minmax(0,3.15fr);
+  column-gap:clamp(41px,13%,64px);row-gap:7px;align-items:center;min-width:0;margin-bottom:4px;
+}
+.gem-match-column{display:contents}
+.gem-match-board .qopt{border-width:2px;min-width:0;width:100%;min-height:var(--ui-control-min-size)}
+.gem-match-board .gem-match-ref{
+  grid-column:1;padding:5px 5px 5px 2px;justify-content:center;text-align:center;font-size:var(--knowledge-font,.94em);
+  touch-action:none;user-select:none;-webkit-user-select:none;
+}
+.gem-match-board .gem-match-verse{
+  grid-column:2;padding:5px 6px 5px 9px;flex-direction:column;align-items:flex-start;justify-content:center;
+  font-size:var(--knowledge-font,1em);font-weight:500;line-height:1.2;gap:3px;
+}
+.gem-match-board [aria-pressed=true]:enabled{background:var(--sky);box-shadow:0 0 0 1px var(--link)}
+.gem-knowledge-correction{color:var(--success);font-weight:700;font-size:.94em}
+.gmodal .knowledge-steps span{font-size:.875em;line-height:1.2;opacity:1;color:var(--muted);border-color:var(--line)}
+.gmodal .knowledge-steps .current{color:var(--ink);background:var(--sky)}
+.gmodal .knowledge-steps .complete,.gmodal .knowledge-single-status.is-correct{color:var(--success)}
+:where(.fmodal).gmodal .hint,.gmodal .knowledge-answer-result{margin:0;font-size:1em;line-height:1.4}
+.gmodal .knowledge-answer-card{background:var(--surface);border-color:var(--line)}
+.gmodal .knowledge-answer-prompt,.gmodal .knowledge-answer-input,.gmodal .knowledge-learned-text{font-size:1em}
+.gmodal .knowledge-answer-input{background:var(--panel)}
+.gmodal :is(.knowledge-single-check,.knowledge-answer-number,.knowledge-single-status,.knowledge-word-counter){font-size:var(--ui-action-size)}
+.gmodal .knowledge-single-status{color:var(--danger)}
+.gmodal .knowledge-card-correct,.gmodal .knowledge-word-counter.complete{background:var(--success-bg);border-color:var(--success);color:var(--success)}
+:where(.fmodal).gmodal .linkbtn{color:var(--link);min-height:var(--ui-control-min-size)}
+
+/* The amount is the headline. Only a paid reward gets the rotating stone. */
+.gresult{text-align:center}
+.gem-result-content{margin-block:auto;padding-block:clamp(4px,4dvh - 20px,12px)}
+.gem-result-content .gain{display:block;color:var(--link);font-size:1.85em;font-weight:800;line-height:1.1;margin-top:3px;font-variant-numeric:lining-nums}
+.gem-result-content .score{font-size:1.08em;line-height:1.35;color:var(--muted);max-width:20em;margin:14px auto 0;text-wrap:balance}
+.gem-result-actions{display:grid;gap:8px}
+.gem-result-actions .btn-main{margin:0}
+.gem-result-secondary{background:transparent;color:var(--link);min-height:var(--ui-control-min-size)}
+.gem-reward-art{
+  position:relative;display:grid;place-items:center;margin:0 auto 8px;isolation:isolate;
+  width:min(100%,32dvh,268px);aspect-ratio:1;
+  background:radial-gradient(circle,var(--panel),var(--sky) 42%,transparent 71%);
+}
+.gem-reward-art::before{
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:repeating-conic-gradient(from 6deg,var(--panel) 0deg 9deg,transparent 9deg 24deg);
+  mask-image:radial-gradient(circle,#000 15%,transparent 68%);
+}
+.gem-reward-art .gem-art{width:69%;height:69%;filter:drop-shadow(0 9px 6px color-mix(in srgb,var(--link) 20%,transparent))}
+.gem-reward-art::after,.gem-glint{
+  content:"";position:absolute;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 61%,50% 100%,38% 61%,0 50%,38% 38%);
+  background:var(--gold);aspect-ratio:1;
+}
+.gem-reward-art::after{width:12%;left:10%;top:48%}
+.gem-glint{width:16%;top:20%;right:19%;background:white}
 @media(max-width:370px){
+  .gem-test-card,.gmodal .qcard{padding:12px}
+  .gem-help summary{gap:9px;padding:9px}
   .knowledge-stage-tile{padding:10px;gap:10px;min-height:76px}
   .knowledge-stage-menu li+li::before{left:34px}
-  .knowledge-stage-copy b{font-size:.9rem}
-  .gem-prize .gem-art{width:16px}
 }
-#gemKnowledgeTitle{margin-bottom:5px}
-@media(max-height:520px){
-  .gem-knowledge-sheet.gem-match-sheet #gemKnowledgeTitle{display:none}
-  .gmodal .gem-knowledge-sheet.gem-match-sheet{gap:4px;--match-padding:1px 2px 4px}
+@media(max-height:730px){
+  .gem-balances{--gem-size:58px;padding:0}
+  .gem-balance-count{font-size:1.8rem}
+  .gem-balance-label{font-size:.9rem}
 }
 @media(max-height:620px){
   .fmodal.gmodal.gem-knowledge-modal{padding-top:max(4px,env(safe-area-inset-top,0px))}
   .gmodal .gem-knowledge-sheet .gem-match-board{row-gap:4px}
   .gmodal .gem-knowledge-sheet .gem-match-board .gem-match-verse{padding-block:3px}
 }
-@media(max-height:730px){
-  .gem-balances{--gem-size:58px;padding:0}
-  .gem-balance-count{font-size:1.8rem}
-  .gem-balance-label{font-size:.9rem}
-  .gem-menu-modal .gem-menu-sheet,body.globe-open .gem-menu-modal .gem-menu-sheet,.gem-panel{gap:10px}
-  .gem-prizes td{height:38px}
+@media(max-height:520px){
+  body .gem-practice-modal .fsheet.gem-match-sheet{padding:0 2px 2px;gap:3px}
+  .gmodal .gem-knowledge-sheet .gem-match-board{row-gap:3px}
+  .gmodal .gem-knowledge-sheet .gem-match-board .gem-match-verse{padding-block:2px}
+  .gmodal .gem-knowledge-sheet .gem-knowledge-info{line-height:1.15}
+  .gmodal .gem-knowledge-sheet .btn-main{min-height:44px;padding-block:8px;margin-bottom:0}
 }
-@keyframes gem-panel-in{from{opacity:.45;transform:translateX(var(--shift))}}
+@media(min-width:481px){.fmodal.gmodal:is(.gem-menu-modal,.gem-practice-modal){--gap:16px}}
+@media(min-width:700px){.gem-help summary{min-height:84px}}
+@keyframes gem-mark-in{from{opacity:0;transform:scale(.6)}70%{transform:scale(1.12)}}
+@keyframes gem-shine{0%,55%,100%{opacity:0;transform:scale(.4) rotate(-12deg)}75%{opacity:1;transform:scale(1.05) rotate(12deg)}}
 @media(prefers-reduced-motion:no-preference){
   .home-ruby{animation:ruby-turn 7.8s 2.5s ease-in-out infinite}
   .home-ruby::after{animation:ruby-shine 2.6s .6s ease-in-out infinite}
-  .gem-panel{animation:gem-panel-in .16s ease-out}
-  .gem-menu-sheet button{transition:filter .15s,transform .15s}
-  .gem-menu-sheet button:enabled:active{transform:scale(.985)}
+  :where(.fmodal).gmodal .btn-main{transition:transform .12s,box-shadow .12s}
+  .gmodal .qmark svg,.gem-verdict .qvicon{animation:gem-mark-in .25s ease-out}
+  .gem-reward-art .gem-art{animation:headerGemTurn 4.8s steps(48,end) infinite}
+  .gem-glint{animation:gem-shine 2.4s -1.35s ease-in-out infinite}
+  .gem-reward-art::after{animation:gem-shine 2.4s -.2s ease-in-out infinite}
 }
-@media(hover:hover){.gem-menu-sheet button:enabled:hover{filter:brightness(1.12)}}
+@media(hover:hover){.gmodal .qopt:enabled:hover,.knowledge-stage-tile:enabled:hover{border-color:var(--link)}}
 
 /* Large celebratory ruby: visual-only, never blocks the next answer. */
 .ruby-earned-overlay{position:fixed;inset:0;z-index:9200;display:grid;place-items:center;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at center,#141a2bee 0%,#0b1120cc 48%,#090e1baa 100%);animation:rubyEarnOverlay 2.85s both;color:#fffaf4}
