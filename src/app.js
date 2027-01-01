@@ -2329,15 +2329,25 @@ function openPlans(start,E){
   let draftsOpen=false;
   function list(){
     sheet.textContent="";sheet.classList.remove("msform");sheet.append(head("Добавить расписание"));sheet.scrollTop=0;
-    const opt=(ic,title,sub,cls,fn)=>{const b=el("button","wopt "+cls);b.type="button";b.append(icoEl(ic));const t=el("span","ptxt");t.append(el("b",null,title),el("span",null,sub));b.append(t);b.addEventListener("click",fn);return b};
+    const opt=(ic,title,sub,cls,fn)=>{const b=el("button","wopt "+cls);b.type="button";b.append(icoEl(ic));const t=el("span","ptxt");t.append(el("b",null,title),el("span","wopt-sub",sub));b.append(t);b.addEventListener("click",fn);return b};
     sheet.append(el("h3","plan-section","Своё расписание"),
       opt("bible","Библия","Вся Библия, Завет или отдельные книги","bib",()=>custom()),
       opt("life-study","Жизнеизучение и книги служения","По дням недели или в свободном темпе","msb",()=>ms()),
       el("h3","plan-section","Готовые расписания"));
     {
       const active=churchOn();
-      const ch=opt("bible",SPB_NAME,"Вся Библия за 2 года · общий темп","spb church-option"+(active?" church-active":""),()=>{if(churchOn())return;close();enableChurch()});
-      if(active){ch.disabled=true;ch.querySelector(".ptxt").append(el("span","church-status","✓ Уже читаю"));}
+      const ch=opt("bible",SPB_NAME,"Вся Библия за 2 года","spb church-option"+(active?" church-active":""),()=>{if(churchOn())return;close();enableChurch()});
+      const copy=ch.querySelector(".ptxt");
+      const tags=el("span","wopt-tags");
+      const shared=el("span","wopt-tag");shared.append(uiIco("users"),el("span",null,"Совместное"));
+      const dates=el("span","wopt-tag");dates.append(uiIco("calendar"),el("span",null,"Общие даты"));
+      dates.title="Даты общие для всех читающих — выбрать свои нельзя";
+      tags.append(shared,dates);copy.append(tags);
+      if(active){
+        ch.disabled=true;
+        const status=el("span","church-status");status.append(uiIco("check"),el("span",null,"Уже читаю"));
+        copy.append(status);
+      }
       sheet.append(ch);
     }
     if(!confClosed()&&!(tracks().conf&&confSt().joined))sheet.append(opt("peak","Челлендж «Божья гора»","Исход 19–20 и Псалом 119 · до 28 октября · с друзьями","ch",()=>{close();state.planChosen=true;confJoin();render();toast("Вы в челлендже! Он на главной")}));

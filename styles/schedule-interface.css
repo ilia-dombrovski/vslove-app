@@ -232,9 +232,17 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 @media (prefers-reduced-motion:reduce){:root:not([data-desktop-motion]) .bntip,:root:not([data-desktop-motion]) .bn.need::before,:root:not([data-desktop-motion]) .pact.ptr,:root:not([data-desktop-motion]) .bsbtn.ptr,:root:not([data-desktop-motion]) .bsbtn.ptr::after{animation:none!important}}
 
 /* Ready-made church plan is always visible, including when already enabled. */
-.wopt.church-option{border-color:color-mix(in srgb,var(--ok) 55%,var(--line));align-items:center}
-.wopt.church-option.church-active{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 7%,var(--surface));opacity:1;cursor:default;box-shadow:none}
-.wopt.church-option .ptxt>.church-status{color:var(--ok);font-weight:700;font-size:.84rem;margin-top:3px}
+.wopt.church-option{border-color:color-mix(in srgb,var(--ok) 50%,var(--line));align-items:flex-start}
+.wopt.church-option.church-active{border-color:color-mix(in srgb,var(--ok) 60%,var(--line));background:color-mix(in srgb,var(--ok) 7%,var(--surface));opacity:1;cursor:default;box-shadow:none}
+.wopt.church-option .ptxt>.church-status{
+  display:inline-flex;align-items:center;gap:6px;width:max-content;max-width:100%;margin-top:4px;
+  padding:4px 10px 4px 5px;border-radius:999px;background:color-mix(in srgb,var(--ok) 13%,transparent);
+  color:var(--ok);font-size:.82rem;font-weight:700;line-height:1.2
+}
+.church-status .ui-ico{width:20px;height:20px;box-sizing:border-box;padding:3px;border-radius:50%;background:var(--status-color,var(--ok));color:#fff}
+.wopt-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}
+.wopt-tag{display:inline-flex;align-items:center;gap:4px;min-height:24px;padding:3px 9px;border-radius:999px;background:var(--sky);color:var(--link);font-size:.82rem;font-weight:600;line-height:1.15;white-space:nowrap}
+.wopt-tag .ui-ico{width:14px;height:14px}
 
 /* Compact schedule list: actions first, details only on demand. */
 #schedList .slcompact-add{display:grid;gap:8px;margin:0 0 16px}
@@ -540,11 +548,16 @@ body[data-reader-mode="advanced"] .fmodal:is(.plans,.welcome) .psheet .btn-main:
 body .fmodal.plans .psheet .btn-main:disabled{background:var(--bg);color:var(--muted);box-shadow:none;opacity:1}
 body .fmodal:is(.plans,.welcome) .psheet .fclose{color:#153761;background:#fbd48a}
 body[data-reader-mode] .fmodal.plans .psheet .btn-main.warn:enabled{background:var(--danger);color:var(--surface);box-shadow:none}
-.plans .plan-section{margin:4px 0 -4px;font-size:.95rem;color:var(--muted)}
+.plans .plan-section{margin:6px 2px -6px;font-size:.84rem;line-height:1.3;letter-spacing:.01em;color:var(--muted);font-weight:700}
 .plans .psheet > button.wopt{
-  margin:0;align-items:center;padding:14px 12px;border:1px solid var(--line);background:var(--panel);
+  margin:0;align-items:center;gap:14px;padding:14px;border:1px solid var(--line);background:var(--panel);
 }
-.plans .wopt .ptxt{flex:1;line-height:1.28;gap:4px}
+.plans .psheet > button.wopt.church-option{align-items:flex-start;gap:12px}
+.plans .wopt.church-option>.ico{width:40px;height:40px;margin-top:2px}
+.plans .wopt.church-option .ptxt{gap:4px;align-items:flex-start}
+.plans .wopt.church-option .ptxt>b{line-height:1.25;overflow-wrap:anywhere}
+.plans .psheet > button.wopt.church-option:not(:disabled)::after{align-self:center}
+.plans .wopt .ptxt{flex:1;line-height:1.3;gap:4px}
 .plans .wopt:not(:disabled)::after{content:"";width:8px;height:8px;border:solid var(--link);border-width:2px 2px 0 0;transform:rotate(45deg);margin-right:5px}
 .plans .psheet > button.wopt:is(:focus-visible,:active){background:var(--link-soft);border-color:var(--link)}
 .plans .book-picker summary{
@@ -597,9 +610,9 @@ body select :is(option,optgroup){color:var(--ink);background:var(--surface)}
 .plans .psheet .pfield input{font-size:max(16px,1rem)}
 
 /* Shared reading scale and selection states. */
-.plans .plan-section,.plans .psheet .plab{font-size:1.06rem;color:var(--ink);font-weight:700}
-.plans .psheet .wopt b{font-size:var(--ui-subheading-size)}
-.plans .wopt .ptxt>span:not(.wtag),.plans .pfield,.plans .psheet .hint,
+.plans .psheet .plab{font-size:1.06rem;color:var(--ink);font-weight:700}
+.plans .psheet .wopt b{font-size:var(--ui-subheading-size);line-height:1.25}
+.plans .wopt .wopt-sub,.plans .pfield,.plans .psheet .hint,
 .plans .psheet .pchip,.plans .psheet .pbook-c,.plans .pprev,.plans .msinfo{font-size:var(--ui-action-size)}
 .plans .psheet .pchip,.plans .psheet .pbook-c{min-height:var(--ui-control-min-size)}
 .plans .plan-books-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 8px}
