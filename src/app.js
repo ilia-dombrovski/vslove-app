@@ -339,9 +339,9 @@ function quizCard(k,p){
     opts.append(b);
   });
   card.append(opts);
-  const badge=el("div","qverdict");badge.hidden=true;card.append(badge);
   return card;
 }
+const QUIZ_VERDICT_MS=1800, QUIZ_ADVANCE_MS=2000;
 let quizPinned=null, quizTimer=null; // answered question stays 2 s, then the next one takes its place
 function pendingQuiz(){
   const items=[];
@@ -361,15 +361,16 @@ function renderQuiz(){
   if(!cur){const any=state.nt.read.length+state.ot.read.length;box.append(el("p","hint",any?"Все вопросы отвечены. Новый вопрос появится после следующего прочитанного отрывка.":"Вопросы появятся после того, как вы прочитаете отрывок."));return}
   const card=quizCard(cur.k,cur.p); if(fresh)card.classList.add("qin"); box.append(card);
 }
-function quizReaction(id,ok){
-  const card=document.querySelector('#quiz .qcard[data-id="'+id+'"]'); if(!card)return;
-  const v=card.querySelector(".qverdict");
-  v.className="qverdict "+(ok?"ok":"no");v.textContent="";
+function quizReaction(card,ok){
+  if(!card)return;
+  const v=el("div","qverdict "+(ok?"ok":"no"));
+  v.setAttribute("role","status");
   const ic=el("span","qvicon");ic.innerHTML=ok?CHECK_SVG:CROSS_SVG;
-  v.append(ic,el("span",null,ok?"Правильно!":"Неправильно"));v.hidden=false;
-  card.classList.remove("flash-ok","shake");void card.offsetWidth;card.classList.add(ok?"flash-ok":"shake");
+  v.append(ic,el("span",null,ok?"Правильно!":"Неправильно"));
+  card.append(v);
+  card.classList.add(ok?"flash-ok":"shake");
   if(ok){const r=card.getBoundingClientRect();burst(r.left+r.width/2,r.top+40,36)}
-  setTimeout(()=>{v.hidden=true},1800);
+  setTimeout(()=>v.remove(),QUIZ_VERDICT_MS);
 }
 function answerQuiz(k,p,pick,q){
   const id=k+"-"+p, prev=quizRes(id)||{ok:false,first:false,wrong:[]};
@@ -379,8 +380,8 @@ function answerQuiz(k,p,pick,q){
   state.quiz[id]=next;
   if(next.first)state.xp+=XP_QUIZ;
   vibrate(ok?[40,30,40]:[160]);
-  if(ok){clearTimeout(quizTimer);quizPinned={k,p};quizTimer=setTimeout(()=>{quizPinned=null;renderQuiz()},2000)}
-  save();render();quizReaction(id,ok);
+  if(ok){clearTimeout(quizTimer);quizPinned={k,p};quizTimer=setTimeout(()=>{quizPinned=null;renderQuiz()},QUIZ_ADVANCE_MS)}
+  save();render();quizReaction(document.querySelector('#quiz .qcard[data-id="'+id+'"]'),ok);
 
   checkAwards();
 }
@@ -1586,23 +1587,16 @@ function gemRefs(it){
   if(old){const d=PLAN_SPB[+old[2]],bi=old[1]==="nt"?0:2;if(d)return [{book:d[bi],ref:d[bi+1]}]}
   return [part(it.k,it.p)];
 }
-function gemFeedback(sheet,r){
+function gemQuestionMotion(card,r){
+  if(!r.feedback){card.classList.add("qin");return}
   const ok=r.feedback.ok;
-  // Same particle effect and shake as quizReaction in the regular reading quiz.
-  sheet.classList.remove("gem-flash-right","gem-flash-wrong");
-  void sheet.offsetWidth;
-  sheet.classList.add(ok?"gem-flash-right":"gem-flash-wrong");
-  if(ok){
-    const target=sheet.querySelector(".qopt.right")||sheet.querySelector(".gem-match-board")||sheet;
-    const rect=target.getBoundingClientRect();
-    try{burst(rect.left+rect.width/2,rect.top+Math.min(40,rect.height/2),36)}catch(e){}
-  }
+  quizReaction(card,ok);
   clearTimeout(gemFeedbackTimer);
   gemFeedbackTimer=setTimeout(()=>{
     if(gemRun!==r||!r.feedback)return;
     gemFeedbackTimer=null;delete r.feedback;delete r.matchDraft;delete r.optionDraft;
     if(gemFailed(r)||r.res.length===r.qs.length)finishGem();else{if(!r.review)save();drawGemQ()}
-  },ok?900:1800);
+  },ok?QUIZ_ADVANCE_MS:QUIZ_VERDICT_MS);
 }
 function gemAnswer(it,ok,answer,choice){
   const r=gemRun,g=state.gems;if(!r||r.done||r.feedback||r.res.length>=r.qs.length||r.qs[r.res.length].id!==it.id)return;
@@ -1619,7 +1613,7 @@ function gemAnswer(it,ok,answer,choice){
   vibrate(ok?[30]:[160]);drawGemQ()
 }
 function drawGemQ(){
-  stopKnowledgeSpeech();stopKnowledgeWordObserver();const sheet=document.querySelector(".fmodal.gmodal .fsheet");if(!sheet||!gemRun)return;if(gemMatchCleanup){gemMatchCleanup();gemMatchCleanup=null;}clearTimeout(gemFeedbackTimer);gemFeedbackTimer=null;sheet.classList.remove("gem-flash-right","gem-flash-wrong","gem-match-sheet","gem-knowledge-sheet");sheet.textContent="";sheet.scrollTop=0;
+  stopKnowledgeSpeech();stopKnowledgeWordObserver();const sheet=document.querySelector(".fmodal.gmodal .fsheet");if(!sheet||!gemRun)return;if(gemMatchCleanup){gemMatchCleanup();gemMatchCleanup=null;}clearTimeout(gemFeedbackTimer);gemFeedbackTimer=null;sheet.classList.remove("gem-match-sheet","gem-knowledge-sheet");sheet.textContent="";sheet.scrollTop=0;
   const r=gemRun,g=state.gems;
   if(gemFailed(r)&&!r.feedback){finishGem();return}
   // Knowledge matching checks the five pairs as one round without pushing to res.
@@ -1770,10 +1764,11 @@ function drawGemQ(){
     if(r.knowledge)fitKnowledge();
     const frame=requestAnimationFrame(resize);
     gemMatchCleanup=()=>{window.removeEventListener("resize",resize);if(r.knowledge)window.visualViewport?.removeEventListener("resize",resize);if(observer)observer.disconnect();cancelAnimationFrame(frame)};
-    if(answered&&!r.knowledge)gemFeedback(sheet,r);
+    if(!r.knowledge)gemQuestionMotion(board,r);
     return;
   }
-  sheet.append(el("div","qref",it.chap?"Номер главы":"Знание текста · Восстановительный перевод"),el("div","qtext",it.q[0]));
+  const card=el("div","qcard");sheet.append(card);
+  card.append(el("div","qref",it.chap?"Номер главы":"Знание текста · Восстановительный перевод"),el("div","qtext",it.q[0]));
   const opts=el("div","qopts");
   if(!r.optionDraft||r.optionDraft.id!==it.id)r.optionDraft={id:it.id,order:gemShuffle(it.q.slice(1))};
   r.optionDraft.order.forEach(o=>{
@@ -1785,7 +1780,9 @@ function drawGemQ(){
       else if(o===r.feedback.choice){b.classList.add("wrong");mark.innerHTML=CROSS_SVG;}
     }
     opts.append(b);
-  });sheet.append(opts);if(answered)gemFeedback(sheet,r)
+  });
+  card.append(opts);
+  gemQuestionMotion(card,r);
 }
 function finishGem(){
   const r=gemRun,g=state.gems,failed=gemFailed(r);

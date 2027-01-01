@@ -460,9 +460,11 @@
     const xp = app.getState().xp;
     const questions = window.QUIZ_D[0];
     answer("nt-0", questions.nt[2]);
+    element("#quiz .qcard.shake .qverdict.no");
     equal(app.getState().quiz["nt-0"].wrong, [questions.nt[2]]);
     equal(app.getState().xp, xp);
     answer("nt-0", questions.nt[1]);
+    element("#quiz .qcard.flash-ok .qverdict.ok");
     equal(app.getState().quiz["nt-0"].first, false);
     equal(app.getState().xp, xp);
     await new Promise(resolve => setTimeout(resolve, 2100));
@@ -983,9 +985,36 @@
     equal(element(".gem-start-test").disabled,false);
     element(".gem-start-test").click();
     equal(app.getState().gems.active.qs.map(q=>q.id),questions);
-    element(".gmodal .gtest");
+    element(".gtest .qcard.qin");
+    const first=app.getState().gems.active.qs[0];
+    [...document.querySelectorAll(".gtest .qopt")].find(b=>b.textContent===first.q[2]).click();
+    element(".gtest .qcard.shake .qverdict.no");
     element(".gmodal .fclose").click();
     element(".gem-menu-modal .fclose").click();
+  });
+
+  await run("Алмазы: при соединении стихов анимируется само задание", () => {
+    const next=app.getState();
+    next.nt.read=next.ot.read=Array.from({length:70},(_,i)=>i);
+    app.setState(next);
+    element("#gemNav").click();
+    try{
+      element(".gem-start-test").click();
+      element(".gtest .fclose").click();
+      const state=app.getState(),run=state.gems.active;
+      const index=run.qs.findIndex(q=>q.kind==="match");
+      run.res=Array(index).fill(true);
+      app.setState(state);
+      element(".gem-start-test").click();
+      element(".gem-match-board.qin");
+      run.qs[index].verses.forEach(({book,cv},j)=>{
+        [...document.querySelectorAll(".gem-match-ref")].find(b=>b.textContent===book+" "+cv).click();
+        element(`[data-gem-verse="${j}"]`).click();
+      });
+      element(".gem-match-sheet .btn-main").click();
+      element(".gem-match-board.flash-ok .qverdict.ok");
+      equal(getComputedStyle(element(".gem-match-sheet")).animationName,"none");
+    }finally{element("#botNav [data-nav-page=home]").click()}
   });
 
   await run("Рубины: гибкие ссылки, е/ё и диктовка без изменения алмазов", () => {
