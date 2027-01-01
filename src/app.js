@@ -2544,9 +2544,29 @@ function openPlans(start,E){
       if(!oFoot.hidden){const tot=grid.querySelectorAll(".msrowb").length;oFoot.textContent=tot>4?"↓ Листайте список · показано "+tot+(f.oN>tot?" из "+f.oN:""):"";oFoot.hidden=tot<=4}
       const B=msBook(f.ms);info.textContent="";info.classList.toggle("pick",f.tab==="other"&&!f.oopen);
       info.hidden=choosing;
-      if(B){const U=msUnits(B),P=U.reduce((x,u)=>x+u.pages,0);if(f.tab==="other"&&!f.oopen)info.append(el("span","msok","✓ Выбрано"));
-        const bookTitle=el("div","classic-plan-preview");bookTitle.append(icoEl(f.emb),el("b",null,B.t));info.append(bookTitle,el("span",null,(B.a||"автор не указан")+" · "+(U.length>1?U.length+" "+(B.k==="ls"?plural(U.length,"сообщение","сообщения","сообщений"):plural(U.length,"глава","главы","глав"))+" · ":"")+P+" стр. (~"+MS_MIN+" мин каждая)"));
-        if(f.tab==="other"&&!f.oopen){const ch=el("button","btn mschange","Сменить книгу");ch.type="button";ch.addEventListener("click",()=>{f.oopen=true;drawBooks();oCtl.scrollIntoView({behavior:reduceMotion()?"instant":"smooth",block:"start"})});info.append(ch,el("span","msnext","↓ Дальше — с чего начать, дни и темп"))}}}
+      if(!B||choosing)return;
+      const units=msUnits(B),pages=units.reduce((sum,u)=>sum+u.pages,0);
+      const meta=[B.a||"автор не указан"];
+      if(units.length>1){
+        const word=B.k==="ls"?plural(units.length,"сообщение","сообщения","сообщений"):plural(units.length,"глава","главы","глав");
+        meta.push(units.length+" "+word);
+      }
+      meta.push(pages+" стр.");
+      const bookTitle=el("div","classic-plan-preview");
+      bookTitle.append(icoEl(f.emb),el("b",null,B.t));
+      info.append(bookTitle,el("span",null,meta.join(" · ")));
+      if(f.tab==="other"){
+        const ch=el("button","btn mschange","Сменить книгу");ch.type="button";
+        const icon=el("span");
+        icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16l-4-4m4 14H4l4 4"/></svg>';
+        ch.prepend(icon);
+        ch.addEventListener("click",()=>{
+          f.oopen=true;drawBooks();
+          oCtl.scrollIntoView({behavior:reduceMotion()?"instant":"smooth",block:"start"});
+        });
+        info.append(ch);
+      }
+    }
     // поиск и фильтры для «Других книг» — создаются один раз, чтобы не терять фокус
     const oCtl=el("div","msoctl"),oS=el("input","nsearch msq");oS.type="search";oS.placeholder="Поиск: название или автор";oS.setAttribute("aria-label","Поиск книги");
     oS.addEventListener("input",()=>{f.oq=oS.value;f.oall=false;drawBooks()});
@@ -2558,12 +2578,16 @@ function openPlans(start,E){
     const oFoot=el("div","msfoot");oFoot.hidden=true;
     bookBox.append(tabs,oCtl,grid,oFoot,info);
     // с какого сообщения
-    const fromSel=el("select","msfrom");fromSel.setAttribute("aria-label","С какого сообщения начать");
-    fromSel.addEventListener("change",()=>{f.from=+fromSel.value||1;upd()});
+    const fromSel=el("select","msfrom");
+    const fromControl=el("span","ms-chapter"),fromText=el("span","ms-chapter-value"),chevron=el("span","chev");
+    fromText.setAttribute("aria-hidden","true");chevron.setAttribute("aria-hidden","true");
+    fromControl.append(fromText,chevron,fromSel);
+    function showChapter(){fromText.textContent=fromSel.selectedOptions[0]?.textContent||""}
+    fromSel.addEventListener("change",()=>{f.from=+fromSel.value||1;showChapter();upd()});
     // уже прочитанное до знакомства с «В Слове» (например, в бумажной книге) — сразу на книжную полку
     const papL=el("label","pradio mspaper"),papI=el("input"),papT=el("span");papI.type="checkbox";papI.checked=f.paper;papI.addEventListener("change",()=>{f.paper=papI.checked});papL.append(papI,papT);
-    function drawFrom(){fromSel.textContent="";const B=msBook(f.ms);msUnits(B).forEach(u=>{const o=el("option",null,u.n+". "+u.title);o.value=u.n;if(u.n===f.from)o.selected=true;fromSel.append(o)})}
-    const fromF=el("label","pfield");const fromL=el("span","msh","Начать с");fromF.append(fromL,fromSel);
+    function drawFrom(){fromSel.textContent="";const B=msBook(f.ms);msUnits(B).forEach(u=>{const o=el("option",null,u.n+". "+u.title);o.value=u.n;if(u.n===f.from)o.selected=true;fromSel.append(o)});showChapter()}
+    const fromF=el("label","pfield");const fromL=el("span","msh","Начать с");fromF.append(fromL,fromControl);
     // темп
     const paceBox=el("div","psecs"),paceL=el("span","plab msh","Сообщений в неделю"),pw=el("div","mspw");
     // дни недели, в которые читаем

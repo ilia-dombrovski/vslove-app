@@ -2297,6 +2297,21 @@
         equal(element(".plans .pfield select").selectedIndex,0);
         element(".plans .msby button:nth-child(3)").click();
         equal(document.querySelectorAll(".plans .msdates input[type=date]").length,2);
+        element(".plans .mstab:last-child").click();
+        change(element(".plans .msq"),"Основные принципы переживания жизни","input");
+        element(".plans .msrowb").click();
+        const info=element(".plans .msinfo");
+        equal(info.querySelector(":scope > span").textContent,"Уитнесс Ли · 18 глав · 66 стр.");
+        equal(info.querySelectorAll(":scope > span").length,1);
+        const chapter=element(".plans .ms-chapter select");
+        equal(chapter.getAttribute("aria-label"),"Начать с главы");
+        change(chapter,"3");
+        equal(element(".plans .ms-chapter-value").textContent,"3. Первое переживание жизни");
+        element(".plans button.mschange").click();
+        equal(element(".plans .msgrid").hidden,false);
+        element(".plans .msrowb").click();
+        equal(chapter.value,"1");
+        equal(element(".plans .ms-chapter-value").textContent,chapter.selectedOptions[0].textContent);
         element(".plans .fclose").click();
       }
     }finally{
