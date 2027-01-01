@@ -2329,6 +2329,35 @@
     window.ogSetPage("home");
   });
 
+  function openScheduleMenu(trigger){
+    trigger.click();
+    equal(trigger.getAttribute("aria-expanded"),"true");
+    const menu=element("dialog.schedule-menu[open]");
+    equal(menu.querySelectorAll('[aria-selected="true"]').length,1);
+    return menu;
+  }
+  function chooseScheduleOption(trigger,index){
+    const option=openScheduleMenu(trigger).querySelectorAll('[role="option"]')[index];
+    option.click();
+    equal(trigger.getAttribute("aria-expanded"),"false");
+    equal(trigger.textContent,option.textContent);
+  }
+
+  await run("Меню недель работает вместе со стрелками расписания",()=>{
+    window.ogSetPage("plan");
+    element("#schedList .slrow").click();
+    const week=element("#wkSel");
+    chooseScheduleOption(week,2);
+    const third=week.textContent;
+    element("#wkPrev").click();
+    equal(week.textContent!==third,true);
+    element("#wkNext").click();
+    equal(week.textContent,third);
+    chooseScheduleOption(week,0);
+    equal(element("#wkPrev").disabled,true);
+    window.ogSetPage("home");
+  });
+
   await run("Добавление расписания в обоих режимах — поиск книг, встроенные списки и даты",()=>{
     const change=(node,value,type="change")=>{node.value=value;node.dispatchEvent(new Event(type))};
     const mode=window.VSloveReaderMode;
@@ -2376,12 +2405,23 @@
         element(".plans .fclose").click();
         element("#schedList .sladd-action").click();
         element(".plans .wopt.msb").click();
-        const study=element(".plans .msgrid select");
-        equal(study.querySelectorAll("optgroup").length,2);
-        const next=[...study.options].find(o=>!o.disabled&&!o.selected);
-        change(study,next.value);
-        equal(study.value,next.value);
-        equal(element(".plans .pfield select").selectedIndex,0);
+        equal(document.querySelector(".plans select"),null);
+        const study=element(".plans .msgrid .schedule-picker");
+        const menu=openScheduleMenu(study);
+        equal(menu.querySelectorAll('[role="group"]').length,2);
+        const selected=element('.schedule-menu [aria-selected="true"]');
+        equal(selected.textContent,study.textContent);
+        selected.dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowDown",bubbles:true}));
+        const next=element('.schedule-menu button:enabled[aria-selected="false"]');
+        equal(document.activeElement===next,true);
+        next.click();
+        equal(study.textContent,next.textContent);
+        equal(document.activeElement===study,true);
+        const chapter=element(".plans .ms-chapter");
+        equal(chapter.textContent.startsWith("1. "),true);
+        openScheduleMenu(chapter).dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));
+        equal(document.querySelector(".schedule-menu"),null);
+        equal(document.activeElement===chapter,true);
         element(".plans .msby button:nth-child(3)").click();
         equal(document.querySelectorAll(".plans .msdates input[type=date]").length,2);
         element(".plans .mstab:last-child").click();
@@ -2397,28 +2437,30 @@
         list.scrollTop=list.scrollHeight;
         list.dispatchEvent(new Event("scroll"));
         equal(document.querySelectorAll(".plans .msrowb").length,60);
-        const filterSelects=document.querySelectorAll(".plans .msf-row select");
-        change(filterSelects[0],"16");
+        const filters=document.querySelectorAll(".plans .msf-row .schedule-picker");
+        chooseScheduleOption(filters[0],17);
         equal(document.querySelectorAll(".plans .msrowb").length,2);
-        change(filterSelects[0],"");
-        change(filterSelects[1],"xlarge");
+        chooseScheduleOption(filters[0],0);
+        chooseScheduleOption(filters[1],4);
         equal(document.querySelectorAll(".plans .msrowb").length,11);
-        change(filterSelects[1],"");
+        chooseScheduleOption(filters[1],0);
         equal(document.querySelectorAll(".plans .msrowb").length,30);
         change(element(".plans .msq"),"Основные принципы переживания жизни","input");
         element(".plans .msrowb").click();
         const info=element(".plans .msinfo");
         equal(info.querySelector(":scope > span").textContent,"Уитнесс Ли · 18 глав · 66 стр.");
         equal(info.querySelectorAll(":scope > span").length,1);
-        const chapter=element(".plans .ms-chapter select");
-        equal(chapter.getAttribute("aria-label"),"Начать с главы");
-        change(chapter,"3");
-        equal(element(".plans .ms-chapter-value").textContent,"3. Первое переживание жизни");
+        equal(chapter.getAttribute("aria-label").startsWith("Начать с главы"),true);
+        chooseScheduleOption(chapter,2);
+        equal(chapter.textContent,"3. Первое переживание жизни");
+        const reopened=openScheduleMenu(chapter);
+        equal(reopened.querySelector('[aria-selected=true]').textContent,chapter.textContent);
+        reopened.click();
+        equal(chapter.getAttribute("aria-expanded"),"false");
         element(".plans button.mschange").click();
         equal(element(".plans .msgrid").hidden,false);
         element(".plans .msrowb").click();
-        equal(chapter.value,"1");
-        equal(element(".plans .ms-chapter-value").textContent,chapter.selectedOptions[0].textContent);
+        equal(chapter.textContent.startsWith("1. "),true);
         element(".plans .fclose").click();
       }
     }finally{
