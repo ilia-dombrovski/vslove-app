@@ -454,3 +454,40 @@ body .reader-globe .gstage{box-shadow:none}
   .activity>summary img{width:53px}
   #app .activity>summary{min-height:84px}
 }
+
+/* Native selects retain the platform picker where customizable select is unavailable. */
+body select,body #wkSel,body :is(.fsheet,.rgsheet,.gsheet,.onb,.card,.menu-page) select{
+  appearance:none;
+  padding:10px 38px 10px 12px;
+  background:linear-gradient(45deg,transparent 48%,var(--link) 50% 70%,transparent 72%) right 19px center / 8px 8px no-repeat,
+             linear-gradient(-45deg,transparent 48%,var(--link) 50% 70%,transparent 72%) right 14px center / 8px 8px no-repeat,var(--panel);
+  border:1px solid var(--line);border-radius:var(--ui-control-radius);
+  color:var(--ink);font:600 max(16px,1rem)/1.3 var(--body);min-height:46px;cursor:pointer;
+}
+@supports (appearance:base-select){
+  body select,body #wkSel,body :is(.fsheet,.rgsheet,.gsheet,.onb,.card,.menu-page) select{
+    appearance:base-select;background:var(--panel);padding-inline:12px;align-items:center;gap:10px;
+  }
+  select::picker-icon{
+    content:"";width:8px;height:8px;flex:none;margin:0 4px 4px auto;
+    border:solid var(--link);border-width:0 2px 2px 0;transform:rotate(45deg)
+  }
+  select:open::picker-icon{transform:rotate(225deg);margin-block:4px 0}
+  select::picker(select){
+    appearance:base-select;background:var(--surface);color:var(--ink);border:1px solid var(--line);
+    border-radius:16px;padding:6px;box-sizing:border-box;width:anchor-size(width);max-width:calc(100vw - 24px);max-height:min(52dvh,420px);overscroll-behavior:contain;
+    box-shadow:0 8px 28px #06173430;font:1rem/1.3 var(--body)
+  }
+  body select option{min-height:44px;white-space:normal;overflow-wrap:anywhere;padding:10px;border-radius:10px}
+  body select option:checked{background:var(--link);color:var(--surface);font-weight:700}
+  body select option:not(:checked):is(:focus-visible,:hover){background:var(--sky)}
+  body select option:disabled{opacity:.55}
+}
+
+/* Leave space for the theme toggle and a long sign-in status. */
+body[data-page="plan"] #app .top #loginTop:not(.user){
+  max-width:43%;white-space:normal;line-height:1.15;padding-inline:8px;color:var(--surface);font-size:min(.94rem,4.6vw)
+}
+@media (max-width:440px){
+  body[data-page="plan"] #app .top:has(#loginTop:not(.user)) .brand h1{font-size:clamp(1rem,5vw,var(--ui-page-title-size))}
+}

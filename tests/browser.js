@@ -2261,7 +2261,13 @@
         element(".plans .pbooks .pbook-c").click();
         change(search,"","input");
         equal(document.querySelectorAll(".plans .pbooks .on").length,1);
-        change(element(".plans select.plan-pace"),"end");
+        equal(document.querySelectorAll(".plan-pace input[type=radio]").length,3);
+        change(element(".plans input[type=number]"),"3","input");
+        element('.plan-pace input[value="verses"]').click();
+        equal(element(".plans input[type=number]").value,"40");
+        element('.plan-pace input[value="chapters"]').click();
+        equal(element(".plans input[type=number]").value,"3");
+        element('.plan-pace input[value="end"]').click();
         const [start,end]=document.querySelectorAll(".plans input[type=date]");
         change(start,"2026-10-10");
         equal(end.min,"2026-10-11");
