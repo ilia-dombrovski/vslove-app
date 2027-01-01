@@ -125,7 +125,7 @@ body[data-reader-mode="classic"] #wkSel{
 }
 body[data-reader-mode="classic"] .plans :is(.pchip,.pbook-c){min-height:38px;border-radius:var(--ui-control-radius)}
 body[data-reader-mode="classic"] .plans .wopt .ico{width:28px;height:28px}
-body[data-reader-mode="classic"] .plans .church-option .church-status{color:var(--success)}
+body[data-reader-mode="classic"] .plans .church-option .church-status{--status-color:var(--success);color:var(--success)}
 body[data-reader-mode="classic"]:not([data-page="home"]) #app .top:has(#loginTop:not(.user)) h1{font-size:clamp(1.05rem,5.5vw,var(--ui-page-title-size))}
 @media(max-width:390px){
   body[data-reader-mode="classic"] #app .top .brand h1{overflow-wrap:anywhere;white-space:normal}

@@ -79,7 +79,10 @@ const uiPaths={
   trash:["M3 6h18","M8 6V4h8v2","M19 6l-1 14H6L5 6","M10 11v5M14 11v5"],
   filter:["M3 5h18l-7 8v6l-4 2v-8Z"],
   search:["M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Z","m20 20-3.5-3.5"],
-  grip:["M4 7h16M4 12h16M4 17h16"]
+  grip:["M4 7h16M4 12h16M4 17h16"],
+  check:["m5 12.5 4.5 4.5L19 7"],
+  users:["M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2","M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z","M22 21v-2a4 4 0 0 0-3-3.87","M16 3.13a4 4 0 0 1 0 7.75"],
+  calendar:["M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z","M3 10h18","M8 3v4M16 3v4"]
 };
 function uiIconSvg(key){
   const paths=uiPaths[key];if(!paths)return "";

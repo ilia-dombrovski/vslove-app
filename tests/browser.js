@@ -2228,8 +2228,26 @@
       checkIcon(row.querySelector(".ico"),key);
     }
     element("#schedList .sladd-action").click();
-    checkIcon(element(".plans .church-option>.ico"),"bible");
-    equal(element(".plans .church-option .ptxt b").textContent,"Расписание церкви СПб");
+    const church=element(".plans .church-option");
+    checkIcon(church.querySelector(":scope>.ico"),"bible");
+    equal(church.querySelector(".ptxt b").textContent,"Расписание церкви СПб");
+    equal(church.querySelector(".wopt-sub").textContent,"Вся Библия за 2 года");
+    equal(church.textContent.includes("общий темп"),false);
+    equal([...church.querySelectorAll(".wopt-tag")].map(x=>x.textContent),["Совместное","Общие даты"]);
+    equal(church.querySelectorAll(".wopt-tag svg").length,2);
+    equal(church.querySelector(".wopt-tag[title]").title,"Даты общие для всех читающих — выбрать свои нельзя");
+    const churchStatus=church.querySelector(".church-status");
+    equal(churchStatus.textContent,"Уже читаю");
+    equal(!!churchStatus.querySelector("svg"),true);
+    equal(church.textContent.includes("✓"),false);
+    equal(church.disabled,true);
+    const cardTitle=getComputedStyle(church.querySelector(".ptxt b"));
+    const cardSub=getComputedStyle(church.querySelector(".wopt-sub"));
+    const cardTag=getComputedStyle(church.querySelector(".wopt-tag"));
+    const cardStatus=getComputedStyle(churchStatus);
+    equal(parseFloat(cardTitle.fontSize)>parseFloat(cardSub.fontSize),true);
+    equal(parseFloat(cardSub.fontSize)>parseFloat(cardTag.fontSize),true);
+    equal(cardStatus.fontSize,cardTag.fontSize);
     element(".plans .wopt.bib").click();
     element(".plans .pt-nt").click();
     checkIcon(element(".classic-plan-preview"),"bible");
