@@ -17,7 +17,7 @@ const VARS = {
 // Не попадает на сайт. functions/ нельзя оставлять: это Firebase Functions, а не сайт.
 const SKIP = new Set([
   ".git", ".github", ".cloudflare", ".claude", "functions", "tests", "docs", "dist",
-  "node_modules", "CNAME", "AGENTS.md", "README.md", "firebase.json", "firebase.test.json", ".firebase", "firebase-debug.log", "firestore.rules"
+  "node_modules", "CNAME", "AGENTS.md", "README.md", "DESIGN.md", "firebase.json", "firebase.test.json", ".firebase", "firebase-debug.log", "firestore.rules"
 ]);
 
 const config = {};
