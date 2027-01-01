@@ -1,7 +1,8 @@
 (function(){
 const {PLAN_SPB,BOOKS,BOOK,STORE_KEY,SECTIONS,SECCOL,ALLSEC,OTSEC,NTSEC,TEMPLATES,SPB_START,SPB_NAME,sd,refOfSpan,splitBooks,chapParts,dayParts,readingDates,countDates,buildSched}=window.OgonekBibleSchedule;
-const {iconSvg}=window.OgonekIcons;
+const {iconSvg,uiIconSvg}=window.OgonekIcons;
 const icoEl=k=>{const s=el("span","ico");s.innerHTML=iconSvg(k);return s};
+const uiIco=k=>{const s=el("span","ui-ico");s.innerHTML=uiIconSvg(k);return s};
 // Старые планы хранят произвольный emb. Для показа достаточно вида книги.
 function scheduleBookKind(def){
   if(!def?.ms)return "bible";
@@ -2305,7 +2306,7 @@ function openPlans(start,E){
     close();
   };
   modal.addEventListener("click",e=>{if(e.target===modal)close()});document.addEventListener("keydown",esc);
-  const head=(title,back)=>{const h=el("div","fhead");if(back){const b=el("button","pback","‹");b.type="button";b.setAttribute("aria-label","Назад");b.addEventListener("click",back);h.append(b)}
+  const head=title=>{const h=el("div","fhead");
     h.append(el("h2",null,title));const x=el("button","fclose","×");x.type="button";x.setAttribute("aria-label","Закрыть");x.addEventListener("click",close);h.append(x);return h};
   // The native date control handles gestures, keyboard input and validation.
   // Its intrinsic width on iOS must not determine the width of the date row.
@@ -2355,7 +2356,7 @@ function openPlans(start,E){
     const simple=!!(window.VSloveClassicPlan&&!window.__planPick);
     const auto=window.VSloveClassicPlan;
     sheet.classList.remove("msform");sheet.classList.toggle("pickmode",!!window.__planPick);
-    sheet.textContent="";sheet.append(head(E?"Изменить расписание":"Библия",window.__planPick?()=>{close()}:E?()=>{close();openPlanEditor()}:noPlan()?()=>{close();openWelcome()}:list));sheet.scrollTop=0;
+    sheet.textContent="";sheet.append(head(E?"Изменить расписание":"Библия"));sheet.scrollTop=0;
     const f={name:E?(E.name||"Моё расписание"):"Моё расписание",start:today(),sec:ALLSEC.slice(),mode:"par",by:"end",end:add(today(),364),amount:3};
     if(simple&&!E){f.by="chapters";f.amount=1;f.mode="seq"}
     if(E){f.name=E.name||f.name;f.start=E.start||f.start;f.mode=E.mode||f.mode;f.by=E.by||f.by;if(E.end)f.end=E.end;if(E.amount)f.amount=E.amount}
@@ -2487,7 +2488,7 @@ function openPlans(start,E){
   // книга служения: Жизнеизучение или другая книга, темп — сообщений (глав) в неделю
   function ms(E){
     if(!state.msSeen){state.msSeen=true;save();try{applyPtr();renderSchedList()}catch(e){}}
-    sheet.textContent="";sheet.classList.add("msform");sheet.classList.toggle("pickmode",!!window.__planPick);sheet.append(head(E?"Изменить расписание":"Книга служения",window.__planPick?()=>{close()}:E?()=>{close();openPlanEditor()}:list));sheet.scrollTop=0;
+    sheet.textContent="";sheet.classList.add("msform");sheet.classList.toggle("pickmode",!!window.__planPick);sheet.append(head(E?"Изменить расписание":"Книга служения"));sheet.scrollTop=0;
     const f={ms:E?E.ms:160,from:E&&E.from||1,pw:E&&E.pw||2,rev:E?!!E.rev:true,start:E&&E.start||today(),tab:"ls",wd:E&&Array.isArray(E.wd)?E.wd.map(Boolean):[true,true,true,true,true,true,true],paper:E?!!E.paper:true,by:E&&E.by||"week",ppd:E&&E.ppd||5,end:E&&E.end||""};
     if(msBook(f.ms)&&msBook(f.ms).k!=="ls")f.tab="other";
     function updateMsIdentity(){
@@ -2521,27 +2522,52 @@ function openPlans(start,E){
       const option=new Option(n,id);option.disabled=!ok;groups[i<18?0:1].append(option);
     });
     study.addEventListener("change",()=>{lastStudy=+study.value;pickBook(lastStudy)});
+    const PAGE_SIZE=30;
+    let bookMatches=[],bookShown=0,lastBookCat=-1,bookSentinel=null;
+    function appendBookPage(){
+      if(bookShown>=bookMatches.length)return false;
+      const w=(f.oq||"").trim(),flat=!!w||f.oc!=null;
+      const batch=bookMatches.slice(bookShown,bookShown+PAGE_SIZE);
+      batch.forEach(([id,n,a,c])=>{
+        if(!flat&&c!==lastBookCat){grid.append(el("span","msdiv",MSB.cats[c]));lastBookCat=c}
+        const r=el("button","msrowb"+(f.ms===id?" on":""));r.type="button";r.append(el("b",null,n));
+        r.addEventListener("click",()=>pickBook(id));grid.append(r);
+      });
+      bookShown+=batch.length;
+      if(bookSentinel)bookSentinel.remove();
+      bookSentinel=null;
+      if(bookShown<bookMatches.length){bookSentinel=el("div","ms-sentinel");bookSentinel.setAttribute("aria-hidden","true");grid.append(bookSentinel)}
+      return true;
+    }
     function pickBook(id){const fromList=f.tab==="other"&&f.oopen;f.ms=id;f.from=1;updateMsIdentity();f.oopen=false;drawBooks();drawFrom();upd();
       if(fromList)setTimeout(()=>{info.scrollIntoView({behavior:reduceMotion()?"instant":"smooth",block:"start"})},60)}
-    function drawBooks(){grid.textContent="";tLs.classList.toggle("on",f.tab==="ls");tOt.classList.toggle("on",f.tab==="other");
+    function drawBooks(){grid.textContent="";grid.scrollTop=0;bookSentinel=null;tLs.classList.toggle("on",f.tab==="ls");tOt.classList.toggle("on",f.tab==="other");
       tLs.setAttribute("aria-pressed",String(f.tab==="ls"));tOt.setAttribute("aria-pressed",String(f.tab==="other"));
-      if(f.tab==="ls"){study.value=f.ms;grid.append(study)}
+      if(f.tab==="ls"){study.value=f.ms;grid.append(study);bookMatches=[];bookShown=0}
       else{
-        // поиск по ~430 книгам: название, автор, раздел
-        const w=(f.oq||"").trim().toLowerCase(),L=MSB.other.filter(([id,n,a,c])=>(f.oa==null||(a||"").includes(f.oa))&&(f.oc==null||c===f.oc)&&(!w||(n+" "+a).toLowerCase().includes(w)));
-        const lim=f.oall?L.length:40;let last=-1;f.oN=L.length;
-        L.slice(0,lim).forEach(([id,n,a,c])=>{if(!w&&f.oc==null&&c!==last){grid.append(el("span","msdiv",MSB.cats[c]));last=c}
-          const r=el("button","msrowb"+(f.ms===id?" on":""));r.type="button";r.append(el("b",null,n));
-          r.addEventListener("click",()=>pickBook(id));grid.append(r)});
-        if(!L.length)grid.append(el("p","hint","Ничего не нашлось. Попробуйте другое слово."));
-        else if(L.length>lim){const more=el("button","linkbtn msmore","Показать все — "+L.length);more.type="button";more.addEventListener("click",()=>{f.oall=true;drawBooks()});grid.append(more)}}
+        // поиск по ~430 книгам: название, автор, раздел и размер книги
+        const w=(f.oq||"").trim().toLowerCase(),size=f.osize||"";
+        bookMatches=MSB.other.filter(([id,n,a,c])=>{
+          if(f.oa!=null&&!(a||"").includes(f.oa))return false;
+          if(f.oc!=null&&c!==f.oc)return false;
+          if(size){
+            const chapters=MSB.toc[String(id)]?.m.length||0;
+            if(size==="short"&&chapters>5)return false;
+            if(size==="medium"&&(chapters<6||chapters>15))return false;
+            if(size==="large"&&(chapters<16||chapters>30))return false;
+            if(size==="xlarge"&&chapters<=30)return false;
+          }
+          return !w||(n+" "+(a||"")).toLowerCase().includes(w);
+        });
+        bookShown=0;lastBookCat=-1;
+        appendBookPage();
+        if(!bookMatches.length)grid.append(el("p","hint","Ничего не нашлось. Попробуйте другое слово."));
+      }
       const listOpen=f.tab!=="other"||f.oopen;oCtl.hidden=f.tab!=="other"||!f.oopen;grid.hidden=!listOpen;grid.classList.toggle("msolist",f.tab==="other");
       // пока книга не выбрана, остальные шаги не показываем
       const choosing=f.tab==="other"&&f.oopen;
       [paceBox,stF,prev,go].forEach(x=>x.hidden=choosing);
       if(choosing)fromF.hidden=papL.hidden=weekNote.hidden=true;
-      oFoot.hidden=!choosing;
-      if(!oFoot.hidden){const tot=grid.querySelectorAll(".msrowb").length;oFoot.textContent=tot>4?"↓ Листайте список · показано "+tot+(f.oN>tot?" из "+f.oN:""):"";oFoot.hidden=tot<=4}
       const B=msBook(f.ms);info.textContent="";info.classList.toggle("pick",f.tab==="other"&&!f.oopen);
       info.hidden=choosing;
       if(!B||choosing)return;
@@ -2568,15 +2594,37 @@ function openPlans(start,E){
       }
     }
     // поиск и фильтры для «Других книг» — создаются один раз, чтобы не терять фокус
-    const oCtl=el("div","msoctl"),oS=el("input","nsearch msq");oS.type="search";oS.placeholder="Поиск: название или автор";oS.setAttribute("aria-label","Поиск книги");
-    oS.addEventListener("input",()=>{f.oq=oS.value;f.oall=false;drawBooks()});
-    const oA=el("div","mstabs msau");[["Все",null],["Уитнесс Ли","Уитнесс Ли"],["Вочман Ни","Вочман Ни"]].forEach(([t,v])=>{const b=el("button","pbook-c",t);b.type="button";b.style.setProperty("--c","#7a5cc4");
-      b.addEventListener("click",()=>{f.oa=v;f.oall=false;oA.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));drawBooks()});if(v===null)b.classList.add("on");oA.append(b)});
+    const oCtl=el("div","msoctl");
+    const oHead=el("div","msf-head");oHead.append(uiIco("filter"),el("b",null,"Выберите книгу"));oCtl.append(oHead);
+    const oSearch=el("label","msf-field");
+    oSearch.append(el("span","msf-label","Поиск"));
+    const oSearchBox=el("span","msf-search");oSearchBox.append(uiIco("search"));
+    const oS=el("input","nsearch msq");oS.type="search";oS.placeholder="Название или автор";oS.setAttribute("aria-label","Поиск: название или автор");
+    oSearchBox.append(oS);oSearch.append(oSearchBox);oCtl.append(oSearch);
+    oS.addEventListener("input",()=>{f.oq=oS.value;drawBooks()});
+    const oAuthor=el("div","msf-field");
+    oAuthor.append(el("span","msf-label","Автор"));
+    const oA=el("div","msf-chips msau");[["Все",null],["Уитнесс Ли","Уитнесс Ли"],["Вочман Ни","Вочман Ни"]].forEach(([t,v])=>{const b=el("button","pbook-c",t);b.type="button";b.style.setProperty("--c","#7a5cc4");
+      b.addEventListener("click",()=>{f.oa=v;oA.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));drawBooks()});if(v===null)b.classList.add("on");oA.append(b)});
+    oAuthor.append(oA);oCtl.append(oAuthor);
+    const oFilters=el("div","msf-row");
+    const oSection=el("label","msf-field");
+    oSection.append(el("span","msf-label","Раздел"));
     const oC=el("select","msfrom");oC.setAttribute("aria-label","Раздел");const o0=el("option",null,"Все разделы");o0.value="";oC.append(o0);MSB.cats.forEach((c,i)=>{const o=el("option",null,c+" ("+MSB.other.filter(r=>r[3]===i).length+")");o.value=i;oC.append(o)});
-    oC.addEventListener("change",()=>{f.oc=oC.value===""?null:+oC.value;f.oall=false;drawBooks()});
-    oCtl.append(oS,oA,oC);oCtl.hidden=true;
-    const oFoot=el("div","msfoot");oFoot.hidden=true;
-    bookBox.append(tabs,oCtl,grid,oFoot,info);
+    oC.addEventListener("change",()=>{f.oc=oC.value===""?null:+oC.value;drawBooks()});
+    oSection.append(oC);oFilters.append(oSection);
+    const oSize=el("label","msf-field");
+    oSize.append(el("span","msf-label","Размер"));
+    const oZ=el("select","msfrom mssize");oZ.setAttribute("aria-label","Размер книги");
+    [["Все размеры",""],["До 5 глав","short"],["6–15 глав","medium"],["16–30 глав","large"],["Больше 30 глав","xlarge"]].forEach(([t,v])=>{const o=el("option",null,t);o.value=v;oZ.append(o)});
+    oZ.addEventListener("change",()=>{f.osize=oZ.value;drawBooks()});
+    oSize.append(oZ);oFilters.append(oSize);oCtl.append(oFilters);
+    oCtl.hidden=true;
+    grid.addEventListener("scroll",()=>{
+      if(f.tab!=="other"||!f.oopen)return;
+      if(grid.scrollHeight-grid.scrollTop-grid.clientHeight<140)appendBookPage();
+    });
+    bookBox.append(tabs,oCtl,grid,info);
     // с какого сообщения
     const fromSel=el("select","msfrom");
     const fromControl=el("span","ms-chapter"),fromText=el("span","ms-chapter-value"),chevron=el("span","chev");
@@ -3548,7 +3596,7 @@ function renderExtras(){
   if(pf&&!ph&&hd){ph=el("div","xfinhint");ph.id="primFin";hd.after(ph)}
   if(ph){ph.hidden=!pf;if(pf)finishedReadingNotice(ph,SCHED.id,"🎉 «"+SCHED.name+"» прочитано до конца! Сегодня ещё можно отменить отметку.")}
   $("testaments").hidden=false;
-  // 13.11: «Главное расписание» / «Расписание 2» на главной не пишем — только во вкладке «Мои расписания»
+  // 13.11: «Основное расписание» / «Расписание 2» на главной не пишем — только во вкладке «Мои расписания»
   const groupOnly=window.VSloveReaderMode?.isClassic()&&isGroupSchedule(SCHED.id)&&!ids.length;
   if(groupOnly||!ids.length&&planHidden(SCHED.id)&&order.includes(SCHED.id)){
     const manage=el("button","btn","Показать расписания");
@@ -3773,12 +3821,15 @@ function togglePlanVisibility(id){
   toast(hidden.has(id)?"Скрыто с главной. Прогресс сохранён":"Расписание на главной");
 }
 function scheduleDialog(title,action,accept){
-  const dialog=el("dialog","schedule-dialog"),heading=el("h2",null,title);
+  const dialog=el("dialog","schedule-dialog"),heading=el("h2","schedule-dialog-heading",title);
   dialog.setAttribute("aria-label",title);
+  heading.tabIndex=-1;heading.autofocus=true;
   const controls=el("div","schedule-actions"),cancel=el("button","btn","Отмена"),ok=el("button","btn-main",action);
-  cancel.type=ok.type="button";cancel.autofocus=true;
+  cancel.type=ok.type="button";
   cancel.onclick=()=>dialog.close();ok.onclick=()=>{dialog.close();accept()};
   controls.append(cancel,ok);dialog.append(heading,controls);
+  dialog.openWithHeading=()=>{dialog.showModal();heading.focus({preventScroll:true})};
+  dialog.addEventListener("toggle",()=>{if(dialog.open)heading.focus({preventScroll:true})});
   dialog.onclose=()=>dialog.remove();document.body.append(dialog);
   return dialog;
 }
@@ -3792,7 +3843,7 @@ function confirmPlanRemoval(r,name){
   const note=permanent?"Прогресс этого расписания будет удалён. Отменить удаление нельзя.":"Прочитанное сохранится. Расписание можно добавить снова.";
   dialog.classList.add("schedule-delete");
   dialog.lastElementChild.before(el("p",null,"«"+name+"». "+note));
-  dialog.showModal();
+  dialog.openWithHeading();
 }
 function openPlanOrder(rows){
   const list=el("div","order-list");
@@ -3800,30 +3851,26 @@ function openPlanOrder(rows){
     displayPreference("scheduleOrder",[...list.children].map(node=>node.dataset.id));
   });
   dialog.lastElementChild.before(list);
-  function refresh(){
-    for(const node of list.children){
-      node.querySelector(".move-up").disabled=!node.previousElementSibling;
-      node.querySelector(".move-down").disabled=!node.nextElementSibling;
-    }
-  }
   for(const r of rows){
     const row=el("div","order-item"),name=r.primary?SCHED.name:r.kind==="conf"?"Божья гора":xName(r.id);
     row.dataset.id=r.id;
-    const grip=el("span","order-grip","☰");grip.setAttribute("aria-hidden","true");
+    const grip=el("button","order-grip");
+    grip.type="button";grip.title="Перетащите, чтобы изменить порядок";
+    grip.setAttribute("aria-label","Переставить: "+name);
+    grip.append(uiIco("grip"));
     const title=el("span","order-name",name);
-    if(planHidden(r.id))title.append(el("small","plan-hidden-label","Скрыто с главной"));
-    row.append(grip,title);
-    for(const up of [true,false]){
-      const button=el("button",up?"move-up":"move-down",up?"↑":"↓");
-      button.type="button";button.setAttribute("aria-label",(up?"Выше: ":"Ниже: ")+name);
-      button.onclick=()=>{
-        if(up)row.previousElementSibling?.before(row);else row.nextElementSibling?.after(row);
-        refresh();row.scrollIntoView({block:"nearest"});
-      };
-      row.append(button);
+    if(planHidden(r.id)){
+      const note=el("small","plan-hidden-label");
+      note.append(uiIco("eyeOff"),el("span",null,"Скрыто с главной"));
+      title.append(note);
     }
+    row.append(title,grip);
+    grip.onkeydown=e=>{
+      if(e.key==="ArrowUp"&&row.previousElementSibling){e.preventDefault();row.previousElementSibling.before(row);grip.focus();row.scrollIntoView({block:"nearest"})}
+      if(e.key==="ArrowDown"&&row.nextElementSibling){e.preventDefault();row.nextElementSibling.after(row);grip.focus();row.scrollIntoView({block:"nearest"})}
+    };
     grip.onpointerdown=e=>{
-      if(window.VSloveReaderMode?.isClassic()||!e.isPrimary||e.button!==0)return;
+      if(!e.isPrimary||e.button!==0)return;
       e.preventDefault();grip.setPointerCapture(e.pointerId);row.classList.add("moving");
     };
     grip.onpointermove=e=>{
@@ -3837,12 +3884,12 @@ function openPlanOrder(rows){
       const nodes=[...list.children],from=nodes.indexOf(row),to=nodes.indexOf(target);
       if(to<from)for(let i=from-1;i>=to;i--)row.after(nodes[i]);
       else for(let i=from+1;i<=to;i++)row.before(nodes[i]);
-      refresh();
     };
-    grip.onlostpointercapture=()=>row.classList.remove("moving");
+    const stop=()=>row.classList.remove("moving");
+    grip.onpointerup=stop;grip.onpointercancel=stop;grip.onlostpointercapture=stop;
     list.append(row);
   }
-  refresh();dialog.showModal();
+  dialog.openWithHeading();
 }
 function renderSchedList(){
   const L=$("schedList"),D=$("schedDet"),T=$("schedTitle");if(!L||!D)return;
@@ -3879,7 +3926,7 @@ function renderSchedList(){
         else{let S=null;try{S=r.primary?SCHED:buildSched(r.def)}catch(e){}name=r.primary?SCHED.name:(r.def.name||"Моё расписание");col="var(--link)";chip=el("span","schip my"+(name==="Моё расписание"?" nm":""),r.kind==="group"?"группа":name==="Моё расписание"?"✎ назвать":r.def&&r.def.ms?"служение":"своё");
           if(S){const di=Math.max(1,Math.min(S.plan.length,dayNo(today())-dayNo(S.start)+1));sub=r.on?"День "+di+" из "+S.plan.length:S.plan.length+" "+plural(S.plan.length,"день","дня","дней")}}
         if(r.def?.by==="free")sub="Свободно · "+n+" из "+tot;else if(!r.on&&n)sub+=" · прочитано "+n;else if(r.on)sub+=" · "+pct+"%"}
-      if(chip)ln.append(chip);if(r===main)ln.append(el("span","slmain-label","Главное расписание"));if(ln.childNodes.length)t.append(ln);t.append(el("span","ssub",sub));
+      if(chip)ln.append(chip);if(r===main)ln.append(el("span","slmain-label","Основное расписание"));if(ln.childNodes.length)t.append(ln);t.append(el("span","ssub",sub));
       // сегодняшние отрывки — компактными «чипами»
       if(r.on&&r.kind!=="conf"&&r.def?.by!=="free"){const td=el("span","stoday");
         if(r.primary){const tp=Math.max(0,Math.min(todayP(),DAYS-1));KEYS.forEach(k=>{const pp=part(k,tp);if(!pp||!pp.book)return;const ok=readSet(k).has(tp);td.append(el("span","tchip"+(ok?" ok":""),refStr(pp)+(ok?" ✓":"")))})}
@@ -3888,26 +3935,48 @@ function renderSchedList(){
       const emblem=scheduleEmblem(r.id,r.primary?SCHED.def:r.def);
       const ft=el("div","slft plan-controls");
       if(!isGroupRow(r)){
-        const hide=el("button","plan-visibility",planHidden(r.id)?"Показать на главной":"Скрыть с главной");
-        hide.type="button";hide.onclick=()=>togglePlanVisibility(r.id);
-        const del=el("button","plan-remove",r.kind==="my"?"Удалить":"Убрать");
-        del.type="button";del.onclick=()=>confirmPlanRemoval(r,name);
+        if(r!==main){
+          const mainBtn=el("button","plan-action plan-main slmkmain slcompact-setmain");
+          mainBtn.type="button";mainBtn.setAttribute("aria-label","Сделать основным: "+name);mainBtn.title="Сделать основным";
+          mainBtn.append(uiIco("star"),el("span","plan-action-label","Сделать основным"));
+          mainBtn.addEventListener("click",()=>chooseMainSchedule(r.id));
+          ft.append(mainBtn);
+        }
+        const hiddenHere=planHidden(r.id);
+        const hide=el("button","plan-action plan-visibility"+(hiddenHere?" is-off":""));
+        hide.type="button";
+        hide.setAttribute("aria-label",(hiddenHere?"Показать на главной: ":"Скрыть с главной: ")+name);
+        hide.title=hiddenHere?"Показать на главной":"Скрыть с главной";
+        hide.append(uiIco(hiddenHere?"eye":"eyeOff"),el("span","plan-action-label",hiddenHere?"Показать":"Скрыть"));
+        hide.onclick=()=>togglePlanVisibility(r.id);
+        const del=el("button","plan-action plan-remove");
+        del.type="button";
+        del.setAttribute("aria-label",(r.kind==="my"?"Удалить расписание: ":"Убрать расписание: ")+name);
+        del.title=r.kind==="my"?"Удалить расписание":"Убрать расписание";
+        del.append(uiIco("trash"));
+        del.onclick=()=>confirmPlanRemoval(r,name);
         ft.append(hide);
         // Turning off the only base plan would also disable all its companion books.
         if(!(r.primary&&r.kind==="spb"&&!xOnMain().length&&xOn().length))ft.append(del);
       }
+      if(!isGroupRow(r)&&planHidden(r.id))wrap.classList.add("is-hidden-home");
       const isOpen=!!x&&x.id===r.id;if(isOpen){wrap.classList.add("open");openWrap=wrap}
       b.setAttribute("aria-expanded",String(isOpen));
       const go=el("span","sgo");go.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       const title=el("span","slcompact-title",groupInfo?groupInfo.name:name);
-      b.append(icoEl(emblem),title);if(r===main){const mark=el("span","slcompact-mainmark");mark.append(classic?icoEl("star"):"★");mark.title="Главное расписание";mark.setAttribute("aria-label","Главное расписание");b.append(mark)}else b.append(el("span","slcompact-mainmark empty"));
-      if(planHidden(r.id))title.append(el("small","plan-hidden-label","Скрыто с главной"));
+      const copy=el("span","slcompact-copy");
+      copy.append(title);
+      if(planHidden(r.id)){
+        const note=el("small","plan-hidden-label");
+        note.append(uiIco("eyeOff"),el("span",null,"Скрыто с главной"));
+        copy.append(note);
+      }
+      b.append(icoEl(emblem),copy);if(r===main){const mark=el("span","slcompact-mainmark");mark.append(classic?icoEl("star"):"★");mark.title="Основное расписание";mark.setAttribute("aria-label","Основное расписание");b.append(mark)}else b.append(el("span","slcompact-mainmark empty"));
       b.append(go);
       b.addEventListener("click",()=>setSchedView(schedView===r.id?"":r.id));wrap.append(b);
       if(isOpen){
         const overview=el("div","slcompact-overview");overview.append(ring(pct,col,icoEl(emblem)),t);
         wrap.append(overview);
-        if(!isGroupRow(r)&&r!==main){const mb=el("button","slmkmain slcompact-setmain","Сделать главным");mb.type="button";mb.setAttribute("aria-label","Сделать главным: "+name);mb.addEventListener("click",()=>chooseMainSchedule(r.id));wrap.append(mb)}
         if(ft.hasChildNodes())wrap.append(ft);
         if(groupInfo)wrap.append(groupActions(groupInfo));
       }
@@ -4017,8 +4086,9 @@ function openWelcome(auto){
   sheet.append(hd,el("p","wsub","Читайте Библию каждый день — понемногу и вместе с друзьями. С чего начнём?"));
   const opt=(cls,ic,tag,tagc,title,desc,fn)=>{const b=el("button","wopt "+cls);b.type="button";b.append(icoEl(ic));const t=el("span","ptxt");if(tag)t.append(el("span","wtag "+tagc,tag));t.append(el("b",null,title),el("span",null,desc));b.append(t);b.addEventListener("click",()=>{if(fn.confirm){fn.confirm();return}close();fn()});return b};
   // челлендж и церковь — сначала короткое описание и «Начать читать», чтобы не выбрать случайно
-  const confirm=(ic,title,lines,list,go)=>{sheet.textContent="";const h2=el("div","fhead"),bk=el("button","pback","‹");bk.type="button";bk.setAttribute("aria-label","Назад");bk.addEventListener("click",()=>{close();openWelcome()});
-    const x2=el("button","fclose","×");x2.type="button";x2.setAttribute("aria-label","Закрыть");x2.addEventListener("click",close);h2.append(bk,el("h2",null,title),x2);
+  const confirm=(ic,title,lines,list,go)=>{sheet.textContent="";
+    const h2=el("div","fhead");
+    const x2=el("button","fclose","×");x2.type="button";x2.setAttribute("aria-label","Закрыть");x2.addEventListener("click",close);h2.append(el("h2",null,title),x2);
     const big=el("div","wconf");big.append(icoEl(ic));const tx=el("div","ptxt");tx.append(el("b",null,lines[0]),el("span",null,lines[1]));big.append(tx);
     const ul=el("ul","wlist");list.forEach(s=>{const li=el("li");li.innerHTML=s;ul.append(li)});
     const g=el("button","btn-main","Начать читать");g.type="button";g.addEventListener("click",()=>{close();go()});

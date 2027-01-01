@@ -34,7 +34,7 @@
     const row=[...document.querySelectorAll("#schedList .slrow")].find(b=>b.querySelector(".slcompact-title")?.textContent===name);
     if(!row)throw new Error("Расписание не найдено: "+name);
     if(row.getAttribute("aria-expanded")!=="true")row.click();
-    element(`button[aria-label="Сделать главным: ${name}"]`).click();
+    element(`button[aria-label="Сделать основным: ${name}"]`).click();
   }
 
   function mark(index) {
@@ -2287,7 +2287,9 @@
         equal(element(".plans .btn-main").disabled,true);
         change(end,"2026-11-10");
         equal(element(".plans .btn-main").disabled,false);
-        element(".plans .pback").click();
+        equal(document.querySelector(".plans .pback"),null);
+        element(".plans .fclose").click();
+        element("#schedList .sladd-action").click();
         element(".plans .wopt.msb").click();
         const study=element(".plans .msgrid select");
         equal(study.querySelectorAll("optgroup").length,2);
@@ -2298,6 +2300,26 @@
         element(".plans .msby button:nth-child(3)").click();
         equal(document.querySelectorAll(".plans .msdates input[type=date]").length,2);
         element(".plans .mstab:last-child").click();
+        equal(document.querySelectorAll(".plans .msf-head").length,1);
+        equal(element(".plans .msf-head").textContent,"Выберите книгу");
+        equal(element(".plans .msf-label").textContent,"Поиск");
+        equal(element(".plans .msq").placeholder,"Название или автор");
+        equal([...document.querySelectorAll(".plans .msf-label")].map(x=>x.textContent),["Поиск","Автор","Раздел","Размер"]);
+        equal(document.querySelector(".plans .msmore"),null);
+        equal(document.querySelector(".plans .msfoot"),null);
+        equal(document.querySelectorAll(".plans .msrowb").length,30);
+        const list=element(".plans .msolist");
+        list.scrollTop=list.scrollHeight;
+        list.dispatchEvent(new Event("scroll"));
+        equal(document.querySelectorAll(".plans .msrowb").length,60);
+        const filterSelects=document.querySelectorAll(".plans .msf-row select");
+        change(filterSelects[0],"16");
+        equal(document.querySelectorAll(".plans .msrowb").length,2);
+        change(filterSelects[0],"");
+        change(filterSelects[1],"xlarge");
+        equal(document.querySelectorAll(".plans .msrowb").length,11);
+        change(filterSelects[1],"");
+        equal(document.querySelectorAll(".plans .msrowb").length,30);
         change(element(".plans .msq"),"Основные принципы переживания жизни","input");
         element(".plans .msrowb").click();
         const info=element(".plans .msinfo");
@@ -3009,7 +3031,11 @@
     window.ogSetPage("plan");
     const order=()=>[...document.querySelectorAll("#schedList .slcompact-title")].map(b=>b.firstChild.textContent);
     element(".plan-sort").click();
-    element(".order-item:nth-child(2) .move-up").click();
+    equal(document.activeElement.className,"schedule-dialog-heading");
+    equal(document.querySelectorAll(".order-item .move-up,.order-item .move-down").length,0);
+    const grip=element(".order-item:nth-child(2) .order-grip");
+    equal(grip.parentElement.lastElementChild===grip,true);
+    grip.dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowUp",bubbles:true}));
     element(".schedule-dialog[open] .btn-main").click();
     equal(order(),["one","Расписание церкви СПб","two"]);
     window.ogSetPage("home");
@@ -3017,6 +3043,9 @@
     window.ogSetPage("plan");element("#schedList .slrow").click();
     element(".plan-visibility").click();
     equal(document.querySelector('[data-schedule-id="one"]'),null);
+    equal(element("#schedList .slcompact.is-hidden-home .plan-hidden-label").textContent,"Скрыто с главной");
+    equal(!!element("#schedList .slcompact.is-hidden-home .plan-hidden-label svg"),true);
+    equal(element("#schedList .slcompact.is-hidden-home .plan-visibility .plan-action-label").textContent,"Показать");
     element(".plan-visibility").click();
     equal(!!document.querySelector('[data-schedule-id="one"]'),true);
     element(".plan-remove").click();element(".schedule-dialog[open] .btn").click();
@@ -3106,7 +3135,7 @@
     const groupRow=[...document.querySelectorAll("#schedList .slrow")].find(b=>b.querySelector(".slcompact-title")?.textContent==="Чтение группы");
     if(!groupRow)throw new Error("Группа не найдена");
     if(groupRow.getAttribute("aria-expanded")!=="true")groupRow.click();
-    equal(document.querySelector('button[aria-label="Сделать главным: Чтение группы"]'),null);
+    equal(document.querySelector('button[aria-label="Сделать основным: Чтение группы"]'),null);
     equal(app.summary().globeSchedule.passages[0].ref, "Мф. 1:1–2");
     window.ogPlanRemove("fire-TEST01");
     equal(app.summary().globeSchedule.passages[0].ref, "Мф. 1:1–2");

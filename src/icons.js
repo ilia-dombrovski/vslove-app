@@ -71,5 +71,19 @@ function iconSvg(key){
   }
   return typeof key==="string"&&Object.prototype.hasOwnProperty.call(ICO,key)?ICO[key]:"";
 }
-return {ICO,iconSvg};
+// Small line icons for controls in both reader modes.
+const uiPaths={
+  eye:["M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z","M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"],
+  eyeOff:["M9.9 4.9A10.7 10.7 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17 17 0 0 1-2.2 3.1","M6.6 6.6A17.5 17.5 0 0 0 2 12s3.6 6.5 10 6.5a10.4 10.4 0 0 0 5.1-1.3","M9.9 9.9a3 3 0 0 0 4.2 4.2","M3 3l18 18"],
+  star:["m12 2 3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5L7 14.5l-5-5 7-1Z"],
+  trash:["M3 6h18","M8 6V4h8v2","M19 6l-1 14H6L5 6","M10 11v5M14 11v5"],
+  filter:["M3 5h18l-7 8v6l-4 2v-8Z"],
+  search:["M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Z","m20 20-3.5-3.5"],
+  grip:["M4 7h16M4 12h16M4 17h16"]
+};
+function uiIconSvg(key){
+  const paths=uiPaths[key];if(!paths)return "";
+  return `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths.map(d=>`<path d="${d}"/>`).join("")}</svg>`;
+}
+return {ICO,iconSvg,uiIconSvg};
 })();
