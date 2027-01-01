@@ -1494,7 +1494,10 @@ function renderLibraryVerses(){
 }
 function libraryVersesSection(open=false){
   const section=el("details","library-verses");section.id="libraryVerses";section.open=open;
-  const summary=el("summary","library-verses-summary"),art=el("span","library-verses-art");art.setAttribute("aria-hidden","true");art.append(el("span","library-verses-pages"),el("span","library-verses-bookmark"));
+  const summary=el("summary","library-verses-summary"),classic=window.VSloveReaderMode?.isClassic();
+  const art=classic?icoEl("book"):el("span","library-verses-art");
+  art.setAttribute("aria-hidden","true");
+  if(!classic)art.append(el("span","library-verses-pages"),el("span","library-verses-bookmark"));
   const copy=el("span","library-verses-copy");copy.append(el("b",null,"Мои стихи"),el("span",null,"Выученные места Писания"));
   const tail=el("span","library-verses-tail");tail.append(el("span","library-verses-count",String(knowledgeCount())),el("span","library-verses-chevron"));
   summary.append(art,copy,tail);section.append(summary,el("div","library-verses-list"));
@@ -3818,7 +3821,7 @@ function renderSchedList(){
       b.setAttribute("aria-expanded",String(isOpen));
       const go=el("span","sgo");go.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       const title=el("span","slcompact-title",groupInfo?groupInfo.name:name);
-      b.append(icoEl(emblem),title);if(r===main){const mark=el("span","slcompact-mainmark","★");mark.title="Главное расписание";mark.setAttribute("aria-label","Главное расписание");b.append(mark)}else b.append(el("span","slcompact-mainmark empty"));
+      b.append(icoEl(emblem),title);if(r===main){const mark=el("span","slcompact-mainmark");mark.append(classic?icoEl("star"):"★");mark.title="Главное расписание";mark.setAttribute("aria-label","Главное расписание");b.append(mark)}else b.append(el("span","slcompact-mainmark empty"));
       if(planHidden(r.id))title.append(el("small","plan-hidden-label","Скрыто с главной"));
       b.append(go);
       b.addEventListener("click",()=>setSchedView(schedView===r.id?"":r.id));wrap.append(b);
@@ -3832,8 +3835,8 @@ function renderSchedList(){
       return wrap};
     // Quick actions stay above every personal schedule and group.
     const addRow=el("div","slcompact-add");
-    const addAction=(label,fn)=>{const b=el("button","sladd-action");b.type="button";b.append(el("span","sladd-plus","+"),el("span",null,label));b.addEventListener("click",fn);return b};
-    addRow.append(addAction("Добавить новое расписание",()=>openPlans()));
+    const addAction=(label,fn)=>{const b=el("button","sladd-action");b.type="button";b.append(classic?icoEl("plus"):el("span","sladd-plus","+"),el("span",null,label));b.addEventListener("click",fn);return b};
+    addRow.append(addAction(classic?"Добавить расписание":"Добавить новое расписание",()=>openPlans()));
     if(!classic){const nb=addAction("Добавить группу",()=>{try{window.ogFireNew()}catch(e){}});nb.classList.add("rgfirenew2");addRow.append(nb)}
     L.append(addRow);
     const section=(title,count,cls)=>{const h=el("h3","slsection-title "+cls);h.append(el("span",null,title),el("span","slsection-count",String(count)));L.append(h)};
@@ -5406,6 +5409,7 @@ function applyPage(){
   if(nav.dataset.mode!==mode){
     const friends=$("friendsCard"), invite=$("inviteCard");
     if(classic)friends.before(invite);else $("howCard").after(invite);
+    $("friendCode").placeholder=classic?"Код, почта или ID":"Код, почта или ID друга";
     $("addFriend").textContent=classic?"Найти":"Добавить";
     buildBottomNav(nav,list);
     nav.dataset.mode=mode;

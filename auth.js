@@ -872,7 +872,7 @@ async function main() {
       mid.append(line);
     });
     const right = el("div", "fstreak");
-    right.append(flameSvg(lit), el("span", null, String(d.streak || 0)));
+    right.append(readerMode()?.isClassic() ? O().ico("flame") : flameSvg(lit), el("span", null, String(d.streak || 0)));
     right.setAttribute("aria-label", "Серия: " + (d.streak || 0) + " " + O().daysWord(d.streak || 0));
     row.append(av, mid);if(!d.privacy?.streak)row.append(right);
     // Keep the compact action separate from the profile's keyboard target.
@@ -1172,10 +1172,11 @@ async function main() {
     const statIcon = name => {
       const icon = el("span", "fstat-icon");
       icon.setAttribute("aria-hidden", "true");
-      if (name === "flame") icon.append(flameSvg(readToday));
-      else if (name === "gem") icon.append(el("span", "gemicon"));
-      else if (name === "ruby") icon.append(el("span", "knowledge-reward-icon"));
-      else icon.innerHTML = window.OgonekIcons.ICO[name];
+      if (!classic && name === "flame") icon.append(flameSvg(readToday));
+      else if (!classic && name === "gem") icon.append(el("span", "gemicon"));
+      else if (!classic && name === "ruby") icon.append(el("span", "knowledge-reward-icon"));
+      else icon.innerHTML = window.OgonekIcons.iconSvg(name);
+      if (classic && name === "flame" && readToday) icon.classList.add("lit");
       return icon;
     };
     [
@@ -1272,7 +1273,7 @@ async function main() {
     const profileButtonIcon = name => {
       const icon = el("span", "ico");
       icon.setAttribute("aria-hidden", "true");
-      icon.innerHTML = window.OgonekIcons.ICO[name];
+      icon.innerHTML = window.OgonekIcons.iconSvg(name);
       return icon;
     };
     const shelfBtn = el("button", "bsbtn profile-shelf"); shelfBtn.type = "button";
@@ -2395,7 +2396,8 @@ async function main() {
       photo.onload = () => initial.replaceChildren(photo);
       photo.src = me.photoURL;
     }
-    who.append($("menuBook").content.cloneNode(true), initial, el("strong", "", name), el("small", "", "Открыть профиль"));
+    if (!readerMode()?.isClassic()) who.append($("menuBook").content.cloneNode(true));
+    who.append(initial, el("strong", "", name), el("small", "", "Открыть профиль"));
     who.onclick = () => { closeUserMenu(); openProfile("me", true); };
     const item = (cls, icon, text) => {
       const button = el("button", "umitem" + cls);

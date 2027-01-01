@@ -292,6 +292,8 @@
         equal(page().classList.contains("reading-page-turn"),true);
         equal(getComputedStyle(page().querySelector(".is-read")).animationName,"readingToLeft");
         equal(getComputedStyle(button()).animationName,"readingEnter");
+        const enter=getComputedStyle(button());
+        equal(parseFloat(enter.animationDelay)+parseFloat(enter.animationDuration)<.4,true);
         equal(getComputedStyle(page().querySelector(".passage-done")).boxShadow,"none");
         equal(document.querySelector(".reading-spark-flight,.mark-spark,canvas.sparks"),null);
         button().click();
@@ -885,6 +887,35 @@
     }finally{
       if(theme)root.dataset.theme=theme;else delete root.dataset.theme;
       mode.apply("advanced");
+    }
+  });
+
+  await run("В классическом режиме основные кнопки одного размера, значки меняются вместе с режимом", () => {
+    const mode=window.VSloveReaderMode;
+    const appearance=node=>{
+      const css=getComputedStyle(node);
+      return [css.minHeight,css.fontSize,css.fontWeight,css.borderRadius,css.boxShadow];
+    };
+    try{
+      mode.apply("classic");
+      const mark=appearance(element("#testaments .tbtn"));
+      window.ogSetPage("plan");
+      const add=element("#schedList .sladd-action");
+      equal(appearance(add),mark);
+      equal(add.querySelector("svg").getAttribute("stroke"),"currentColor");
+      equal(add.querySelector("svg").getBoundingClientRect().width<=24,true);
+      equal(add.scrollWidth<=add.clientWidth,true);
+      equal(!!document.querySelector("#schedList .slrow .classic-icon"),true);
+      window.ogSetPage("awards");
+      equal(!!document.querySelector(".library-verses-summary .classic-icon"),true);
+      mode.apply("advanced");
+      window.ogSetPage("plan");
+      equal(document.querySelector("#schedList .classic-icon"),null);
+      equal(element("#schedList .sladd-plus").textContent,"+");
+      equal(window.OgonekIcons.iconSvg("bible"),window.OgonekIcons.ICO.bible);
+    }finally{
+      mode.apply("advanced");
+      window.ogSetPage("home");
     }
   });
 
