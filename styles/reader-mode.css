@@ -21,24 +21,123 @@ body[data-reader-mode="classic"] :is(#gemChip,#pathCard,#quizCard,#groupCard,#co
     scroll-behavior:auto!important;
   }
 }
-body[data-reader-mode="classic"] #inviteCard.invite{
-  padding:0 12px;
+/* Keep primary actions aligned with the two reading columns. */
+body[data-reader-mode="classic"] {
+  --classic-button-font:700 clamp(.9rem,4.4vw,var(--ui-primary-action-size))/1.2 var(--body);
+}
+body[data-reader-mode="classic"] :is(.btn-main,.btn-xp,.pnew,.ogo,.instgo),
+body[data-reader-mode="classic"] #app #schedList .sladd-action,
+body[data-reader-mode="classic"] #app #inviteCard .btn,
+body[data-reader-mode="classic"] #app .home-plan .reading-book-page .scroll-mark-actions>:is(.tbtn,.passage-done){
+  box-sizing:border-box;
+  min-height:48px;
+  padding:8px;
+  font:var(--classic-button-font);
+  border-radius:var(--ui-control-radius);
+  box-shadow:none;
+}
+body[data-reader-mode="classic"] :is(.btn-main,.btn-xp,.pnew,.ogo,.instgo,.sladd-action):enabled:active{
+  translate:none;
+  transform:none;
+  filter:brightness(.93);
+}
+body[data-reader-mode="classic"] #app #schedList .sladd-action{
+  justify-content:center;
+  text-align:center;
+  gap:6px;
+}
+body[data-reader-mode="classic"] .classic-icon{
+  display:block;
+  width:1.35em;
+  height:1.35em;
+  filter:none;
+}
+body[data-reader-mode="classic"] :is(.sladd-action,.slcompact-mainmark,.library-verses-summary,.fstreak)>.ico{
+  display:grid;
+  place-items:center;
+  flex:none;
+  width:22px;
+  height:22px;
+}
+body[data-reader-mode="classic"] .sring .classic-icon{position:static}
+body[data-reader-mode="classic"] #schedList .slcompact-mainmark>.ico{width:16px;height:16px}
+body[data-reader-mode="classic"] #schedList .slcompact-mainmark .classic-icon{width:100%;height:100%}
+body[data-reader-mode="classic"] :is(.fstat-icon,.rs-metric,.library-verses-summary,.wopt) .classic-icon{color:var(--link)}
+body[data-reader-mode="classic"] :is(.fstat-icon.lit,.friend.read-today .fstreak) .classic-icon{color:var(--bronze);fill:var(--action)}
+
+/* Allow the reader's name to use the full width beside the avatar. */
+body[data-reader-mode="classic"] .usermenu .umwho{
+  display:grid;
+  grid-template-columns:54px minmax(0,1fr);
+  column-gap:12px;
+  align-content:center;
+  min-height:0;
+  padding:calc(24px + env(safe-area-inset-top,0px)) 60px 24px 20px;
+  background:var(--sky);
+  color:var(--ink);
+}
+body[data-reader-mode="classic"] .umwho .um-initial{grid-row:1/3;align-self:center;margin:0;background-color:var(--panel);color:var(--link)}
+body[data-reader-mode="classic"] .umwho strong{font-size:var(--ui-subheading-size);line-height:1.15}
+body[data-reader-mode="classic"] .umwho small{font-size:.88rem;color:var(--muted)}
+body[data-reader-mode="classic"] .usermenu .umitem{gap:9px;padding-inline:4px;font-size:clamp(.88rem,4.2vw,1rem)}
+body[data-reader-mode="classic"] .usermenu .umi{background:transparent;width:26px}
+body[data-reader-mode="classic"] .usermenu .umi svg{width:22px;height:22px}
+body[data-reader-mode="classic"] .fsheet .fhead{gap:10px;align-items:center}
+body[data-reader-mode="classic"] .fsheet .fhead h2{font-size:clamp(var(--ui-subheading-size),5.6vw,var(--ui-section-title-size));line-height:1.16}
+body[data-reader-mode="classic"] .profile-view .fhead .favatar{width:54px;height:54px;font-size:1.4rem}
+body[data-reader-mode="classic"] .fsheet :is(.fclose,.pback),
+body[data-reader-mode="classic"] .usermenu .um-close{
+  width:var(--ui-control-min-size);height:var(--ui-control-min-size);
+  align-self:center;background:var(--bg);color:var(--ink);
+}
+body[data-reader-mode="classic"] #app #inviteCard.invite{
+  padding:0 14px;
   border:1px solid var(--line);
-  border-radius:14px;
   background:var(--panel);
 }
-body[data-reader-mode="classic"] #inviteCard .friend-invite-summary{
+body[data-reader-mode="classic"] #app #inviteCard .friend-invite-summary{
   justify-content:space-between;
-  min-height:44px;
+  min-height:48px;
+  padding:0;
 }
-body[data-reader-mode="classic"] #inviteCard .foldbody{padding:0 12px 12px}
-body[data-reader-mode="classic"] #inviteCard .mycode{background:var(--sky)}
-body[data-reader-mode="classic"] #inviteCard .btn{box-shadow:none}
+body[data-reader-mode="classic"] #app #inviteCard .foldbody{padding:0 0 14px}
+body[data-reader-mode="classic"] #app #inviteCard .mycode{padding:0;background:transparent}
+body[data-reader-mode="classic"] #app #inviteCard .btn{padding-inline:12px}
+body[data-reader-mode="classic"] #inviteCard #copyInvite{flex:1 1 100%;background:var(--sky);color:var(--ink)}
 body[data-reader-mode="classic"] #friendsCard .freqs .freq>small{grid-column:2}
 body[data-reader-mode="classic"] #inviteCard .myids{display:none}
 body[data-reader-mode="classic"] #inviteCard .addfriend{margin-top:10px}
+body[data-reader-mode="classic"] #inviteCard input::placeholder{color:var(--muted);opacity:1}
+
+/* Use the reading palette for selection and the shortcut to plan settings. */
+body[data-reader-mode="classic"] .weeknav .navbtn{
+  flex:0 0 var(--ui-control-min-size);
+  min-height:var(--ui-control-min-size);
+  padding:0;
+}
+body[data-reader-mode="classic"] #wkSel{
+  flex:1;
+  min-width:0;
+  min-height:var(--ui-control-min-size);
+  padding-inline:4px;
+  font-size:clamp(.82rem,4vw,var(--ui-action-size));
+  text-align:center;
+}
+body[data-reader-mode="classic"] .plans :is(.pchip,.pbook-c){min-height:38px;border-radius:var(--ui-control-radius)}
+body[data-reader-mode="classic"] .plans :is(.pchip,.pbook-c,.pbsec).on,
+body[data-reader-mode="classic"] .plans .msh::before,
+body[data-reader-mode="classic"] .plans .plan-scroll-guide{
+  background:var(--action);color:var(--navy);border-color:transparent;box-shadow:none;
+}
+body[data-reader-mode="classic"] .plans .pbsec:not(.on){color:var(--link);border-color:var(--line)}
+body[data-reader-mode="classic"] .plans .pbsec.some{background:var(--sky)}
+body[data-reader-mode="classic"] .plans .wopt .ico{width:28px;height:28px}
+body[data-reader-mode="classic"] .plans .church-option .church-status{color:var(--success)}
+body[data-reader-mode="classic"]:not([data-page="home"]) #app .top:has(#loginTop:not(.user)) h1{font-size:clamp(1.05rem,5.5vw,var(--ui-page-title-size))}
+@media(max-width:390px){
+  body[data-reader-mode="classic"] #app .top .brand h1{overflow-wrap:anywhere;white-space:normal}
+}
 body[data-reader-mode="classic"] .order-item{grid-template-columns:minmax(0,1fr) auto auto}
-body[data-reader-mode="classic"] .tcard .tbtn{min-height:44px}
 body[data-reader-mode="classic"] .tcard .name{font-size:clamp(17px,4.6vw,22px)}
 .reader-mode-modal{z-index:100000!important}
 .reader-mode-modal .reader-mode-sheet{box-sizing:border-box;width:100%;max-width:min(440px,100%);min-width:0;gap:12px;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));max-height:90vh;max-height:90dvh;overflow-x:hidden}

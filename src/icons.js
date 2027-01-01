@@ -43,7 +43,32 @@ Object.assign(ICO,{
  camera:'<svg viewBox="0 0 64 64"><rect x="6" y="18" width="52" height="38" rx="9" fill="#ff8a1f"/><path fill="#e0620c" d="M22 18l4-8h12l4 8z"/><circle cx="32" cy="37" r="13" fill="#204980"/><circle cx="32" cy="37" r="8.5" fill="#6aa8ff"/><circle cx="29" cy="34" r="3" fill="#fff" opacity=".85"/><rect x="45" y="24" width="7" height="5" rx="2" fill="#ffd25a"/></svg>',
  compass:'<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="#225586"/><circle cx="32" cy="32" r="22" fill="#e8eef6"/><path fill="#f3b551" d="M32 12l7 20H25z"/><path fill="#6b7a90" d="M32 52l-7-20h14z"/><circle cx="32" cy="32" r="4" fill="#225586"/></svg>'
 });
+// Match the bottom navigation. Resolve at render time so changing modes is reversible.
+const openBook="M2.5 5Q7 3 12 6q5-3 9.5-1v15Q17 18 12 21q-5-3-9.5-1ZM12 6v15";
+const book="M5 19V5a2 2 0 0 1 2-2h12v14H7a2 2 0 0 0 0 4h12v-4";
+const star="m12 2 3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5L7 14.5l-5-5 7-1Z";
+const mountain="m2 20 8-16 5 10 3-5 4 11ZM7 10l3 2 3-2";
+const classicPaths={
+  stats:"M4 20v-7m8 7V4m8 16V9",
+  bell:"M5 15V10a7 7 0 0 1 14 0v5l2 3H3ZM10 21q2 2 4 0M12 2v1",
+  mode:"M3 7h3m5 0h10M3 17h10m5 0h3M6 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0m7 10a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0",
+  moon:"M21 13A9 9 0 1 1 11 3a8 8 0 0 0 10 10Z",
+  privacy:"M12 2 4 5v6q0 7 8 11 8-4 8-11V5Zm-3.5 9.5L11 14l5-5",
+  exit:"M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5m-1-8h12m-5-5 5 5-5 5",
+  plan:"M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4",
+  flame:"M12 22a8 8 0 0 1-8-8q0-4 4-7 0 4 2 5 4-4 2-10 8 5 8 12a8 8 0 0 1-8 8Z",
+  gem:"M3 9l4-5h10l4 5-9 12ZM3 9h18M9 9l3 12 3-12-3-5Z",
+  ruby:"M8 3h8l5 6-2 9-7 4-7-4-2-9ZM9 8h6l1 7-4 2-4-2Z",
+  bible:book+"M10 7h5m-5 4h3",book,
+  "life-study":"M12 21v-6Q3 15 3 7q9 0 9 8v-4q0-8 9-8 0 8-9 8",
+  readerClassic:openBook,lib:openBook,ministry:openBook,more:openBook,
+  scroll:"M6 17V5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v2h-4m2-4a2 2 0 0 0-2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2h10v2a2 2 0 0 0 2 2M9 8h5m-5 4h4",
+  star,awards:star,peak:mountain,mount:mountain,plus:"M5 12h14M12 5v14"
+};
 function iconSvg(key){
+  if(window.VSloveReaderMode?.isClassic() && typeof key==="string" && Object.prototype.hasOwnProperty.call(classicPaths,key)){
+    return `<svg class="classic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${classicPaths[key]}"/></svg>`;
+  }
   return typeof key==="string"&&Object.prototype.hasOwnProperty.call(ICO,key)?ICO[key]:"";
 }
 return {ICO,iconSvg};

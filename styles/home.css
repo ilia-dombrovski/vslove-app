@@ -288,7 +288,7 @@ body[data-reader-mode="classic"] #app .home-plan .reading-schedule-icon{display:
 #app .home-plan .reading-page-turn .scroll-mark-actions>.tbtn{animation:readingEnter var(--slide)}
 #app .home-plan .reading-from-right .passage-tile.current:not(.is-read),
 #app .home-plan .reading-from-right .scroll-mark-actions>.tbtn{
-  animation:readingEnter 500ms cubic-bezier(.25,.05,.22,1) 755ms both
+  animation:readingEnter var(--enter,500ms cubic-bezier(.25,.05,.22,1) 755ms both)
 }
 #app .home-plan .reading-page-turn .passage-tile.is-read{animation:readingSettle var(--slide)}
 #app .home-plan .reading-page-turn.reading-from-right :is(.passage-tile.is-read,.scroll-mark-actions>.passage-done){
@@ -296,14 +296,21 @@ body[data-reader-mode="classic"] #app .home-plan .reading-schedule-icon{display:
 }
 #app .home-plan .reading-from-right>.passage-tile.is-read{grid-area:1/1}
 #app .home-plan .reading-page-turn.reading-from-right .reading-outgoing:is(.passage-tile,.passage-done){
-  position:absolute;inset:0;grid-area:1/1/2/2;z-index:0;animation:readingLeave 465ms cubic-bezier(.36,0,.4,1) 235ms both
+  position:absolute;inset:0;grid-area:1/1/2/2;z-index:0;animation:readingLeave var(--leave,465ms cubic-bezier(.36,0,.4,1) 235ms both)
 }
 #app .home-plan .reading-from-right,#app .home-plan .reading-from-right .scroll-mark-actions{position:relative}
 @keyframes readingLeave{to{opacity:0;transform:translateX(-18px) scale(.97)}}
 /* The returning pair moves from the left. Reveal the preceding passage underneath. */
 #app .home-plan .reading-page-reverse{--slide:480ms cubic-bezier(.28,.02,.22,1) both}
 #app .home-plan .reading-page-turn.reading-page-reverse :is(.passage-tile:not(.current),.scroll-mark-actions>.passage-done){
-  animation:readingRestore 290ms ease-out 145ms both
+  animation:readingRestore var(--restore,290ms ease-out 145ms both)
+}
+/* Short, single movement on mark and undo in classic mode. */
+body[data-reader-mode="classic"] #app .home-plan .reading-page-turn{
+  --slide:280ms ease-out both;
+  --enter:200ms ease-out 100ms both;
+  --leave:140ms ease-out both;
+  --restore:180ms ease-out 80ms both
 }
 @keyframes readingRestore{from{opacity:0;translate:-10px 0}to{opacity:1;translate:0 0}}
 #app .home-plan .reading-page-turn.reading-page-reverse :is(.passage-tile.current,.scroll-mark-actions>.tbtn){
