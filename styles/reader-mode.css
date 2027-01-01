@@ -5,15 +5,22 @@ body[data-reader-mode="classic"] :is(#gemChip,#pathCard,#quizCard,#groupCard,#co
 
 @layer classic-motion {
   body[data-reader-mode="classic"],
-  body[data-reader-mode="classic"] *,
+  body[data-reader-mode="classic"] *:not(
+    [data-page="home"] .home-plan .reading-page-turn .passage-tile,
+    [data-page="home"] .home-plan .reading-page-turn .scroll-mark-actions> :is(.tbtn,.passage-done)
+  ),
   body[data-reader-mode="classic"] *::before,
   body[data-reader-mode="classic"] *::after {
     animation:none!important;
+  }
+  body[data-reader-mode="classic"],
+  body[data-reader-mode="classic"] *,
+  body[data-reader-mode="classic"] *::before,
+  body[data-reader-mode="classic"] *::after {
     transition:none!important;
     scroll-behavior:auto!important;
   }
 }
-body[data-reader-mode="classic"] .botnav .bnl{display:block;font-size:.8rem;line-height:1}
 body[data-reader-mode="classic"] #inviteCard.invite{
   padding:0 12px;
   border:1px solid var(--line);
