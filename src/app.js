@@ -2298,7 +2298,12 @@ function openPlans(start,E){
   if(start!=="custom"&&start!=="ms"&&noPlan()){openWelcome();return}
   if(start!=="custom"&&state.ptrEdit==="on"&&!isLogged()){state.ptrEdit="done";save();try{applyPtr()}catch(e){}} // без входа указатель ведёт сюда
   const modal=el("div","fmodal plans"),sheet=el("div","fsheet psheet");sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");sheet.setAttribute("aria-label","Расписание чтения");
-  const close=()=>{modal.remove();document.removeEventListener("keydown",esc);setTimeout(()=>{window.__planPick=null;if(window.__planPickClosed){const f=window.__planPickClosed;window.__planPickClosed=null;f()}},0)};const esc=e=>{if(e.key==="Escape")close()};
+  const close=()=>{modal.remove();document.removeEventListener("keydown",esc);setTimeout(()=>{window.__planPick=null;if(window.__planPickClosed){const f=window.__planPickClosed;window.__planPickClosed=null;f()}},0)};
+  const esc=e=>{
+    if(e.key!=="Escape"||e.defaultPrevented)return;
+    if(CSS.supports("selector(select:open)")&&sheet.querySelector("select:open"))return;
+    close();
+  };
   modal.addEventListener("click",e=>{if(e.target===modal)close()});document.addEventListener("keydown",esc);
   const head=(title,back)=>{const h=el("div","fhead");if(back){const b=el("button","pback","‹");b.type="button";b.setAttribute("aria-label","Назад");b.addEventListener("click",back);h.append(b)}
     h.append(el("h2",null,title));const x=el("button","fclose","×");x.type="button";x.setAttribute("aria-label","Закрыть");x.addEventListener("click",close);h.append(x);return h};
@@ -2402,7 +2407,7 @@ function openPlans(start,E){
     drawSecs();secBox.append(quick,details);sheet.append(secBox);
     // как читать
     const modeBox=el("div","psecs");modeBox.append(el("span","plab","Как читать"));
-    const radio=(name,opts,get,set)=>{const w=el("div","pradios");opts.forEach(([v,t])=>{const l=el("label","pradio");const r=el("input");r.type="radio";r.name=name;r.checked=get()===v;r.addEventListener("change",()=>{set(v);upd()});l.append(r,el("span",null,t));w.append(l)});return w};
+    const radio=(name,opts,get,set)=>{const w=el("div","pradios");opts.forEach(([v,t])=>{const l=el("label","pradio");const r=el("input");r.type="radio";r.name=name;r.value=v;r.checked=get()===v;r.addEventListener("change",()=>{set(v);upd()});l.append(r,el("span",null,t));w.append(l)});return w};
     modeBox.append(radio("pmode",[["par","Каждый день отрывок из Ветхого и из Нового Завета"],["seq","Подряд, по порядку книг"]],()=>f.mode,v=>f.mode=v));
     if(!simple)sheet.append(modeBox);
     // темп
@@ -2415,17 +2420,16 @@ function openPlans(start,E){
       if(f.by==="end")paceRow.append(field("Закончить к дате",endI));
       else{amt.value=f.amount;paceRow.append(field(f.by==="verses"?"Стихов в день":"Глав в день",amt))}
     };
-    const pace=el("select","plan-pace");
-    pace.setAttribute("aria-label","Темп чтения");
-    for(const [key,title] of [["chapters","Глав в день"],["verses","Стихов в день"],["end","Закончить к дате"]]){
-      pace.add(new Option(title,key,false,f.by===key));
-    }
-    pace.addEventListener("change",()=>{
-      f.by=pace.value;
-      if(f.by==="verses")f.amount=40;
-      if(f.by==="chapters")f.amount=simple?1:3;
-      drawPace();upd();
+    const amounts={chapters:simple?1:3,verses:40};
+    const pace=radio("plan-pace",[["chapters","По главам"],["verses","По стихам"],["end","К дате"]],()=>f.by,by=>{
+      if(f.by!=="end")amounts[f.by]=f.amount;
+      f.by=by;
+      if(by!=="end")f.amount=amounts[by];
+      drawPace();
     });
+    pace.classList.add("plan-pace");
+    pace.setAttribute("role","radiogroup");
+    pace.setAttribute("aria-label","Темп чтения");
     paceBox.append(pace,paceRow);
     drawPace();sheet.append(paceBox);
     const prev=el("div","pprev");sheet.append(prev);
