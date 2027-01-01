@@ -43,7 +43,7 @@ body[data-reader-mode="classic"] .tcard .name{font-size:clamp(17px,4.6vw,22px)}
 .reader-mode-modal{z-index:100000!important}
 .reader-mode-modal .reader-mode-sheet{box-sizing:border-box;width:100%;max-width:min(440px,100%);min-width:0;gap:12px;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));max-height:90vh;max-height:90dvh;overflow-x:hidden}
 .reader-mode-sheet .fhead{gap:8px;justify-content:space-between}
-.reader-mode-sheet .fhead h2{min-width:0;font-size:clamp(20px,5.6vw,25px);margin:0}
+.reader-mode-sheet .fhead h2{min-width:0}
 .reader-mode-sheet > .hint{margin:0;line-height:1.4;font-size:13px}
 .reader-mode-choice{box-sizing:border-box;display:grid;grid-template-columns:30px minmax(0,1fr) 20px;align-items:center;gap:10px;width:100%;min-width:0;text-align:left;padding:12px;margin:0;border:2px solid var(--line,#ddd);border-radius:14px;background:var(--surface,#fff);color:var(--ink,inherit);cursor:pointer}
 .reader-mode-choice[aria-pressed="true"]{border-color:var(--ok,#1f9d63);background:color-mix(in srgb,var(--ok,#1f9d63) 7%,var(--surface))}

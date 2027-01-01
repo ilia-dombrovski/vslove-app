@@ -97,6 +97,8 @@ def main():
                     run = subprocess.run(
                         [
                             chrome, "--headless", "--disable-background-networking",
+                            # Native dialog close events need a rendered frame under virtual time.
+                            "--run-all-compositor-stages-before-draw",
                             *flags, "--no-first-run",
                             "--virtual-time-budget=25000",
                             f"--user-data-dir={profile}", "--dump-dom",

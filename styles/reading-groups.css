@@ -2,7 +2,7 @@
 .grp{position:relative;overflow:hidden}
 .grp .rghead{display:flex;align-items:center;gap:10px}
 .grp .rgtitle{flex:1;min-width:0}
-.grp .rgtitle h2{margin:0;font-size:1.25rem;line-height:1.2}
+.grp .rgtitle h2{font-size:var(--ui-subheading-size);line-height:1.2}
 .grp .rgtitle small{display:block;color:var(--muted);font-size:.84rem;margin-top:4px;line-height:1.6}
 .grp .rgstreak{display:inline-flex;align-items:center;gap:4px;background:var(--flame-soft);color:var(--flame);font-weight:800;font-size:.85rem;padding:2px 8px;border-radius:99px;white-space:nowrap;font-size:.8rem;vertical-align:1px}
 .grp .rgmore{width:36px;height:36px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:1.1rem;cursor:pointer;flex:none}

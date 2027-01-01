@@ -238,7 +238,7 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 
 /* Compact schedule list: actions first, details only on demand. */
 #schedList .slcompact-add{display:grid;gap:8px;margin:0 0 16px}
-#schedList .sladd-action{display:flex;align-items:center;gap:10px;min-height:52px;width:100%;margin:0;padding:11px 12px;border:1px dashed color-mix(in srgb,var(--flame) 65%,var(--line));border-radius:11px;background:transparent;color:var(--flame);font:inherit;font-weight:700;font-size:1rem;text-align:left;cursor:pointer}
+#schedList .sladd-action{display:flex;align-items:center;gap:10px;min-height:52px;width:100%;margin:0;padding:11px 12px;border:1px dashed color-mix(in srgb,var(--flame) 65%,var(--line));border-radius:11px;background:transparent;color:var(--flame);font:inherit;font-weight:700;font-size:var(--ui-primary-action-size);text-align:left;cursor:pointer}
 #schedList .sladd-plus{font-size:1.5rem;line-height:1;width:24px;text-align:center;flex:none}
 #schedList .slcompact{border-radius:12px;margin:0 0 6px;border-color:var(--line);background:var(--bg)}
 #schedList .slcompact.slmain{border-color:color-mix(in srgb,var(--flame) 55%,var(--line))}
@@ -451,7 +451,7 @@ body[data-page="home"] .app>.top .loginTop{min-width:0;max-width:min(9em,33vw)}
 
 /* Unframed pace and simple icy diamond with broad facets. */
 .reading-hero-shell .pacebar.inhero{background:none;border:0;border-radius:0;padding:0;min-width:0}
-.reading-hero-shell .pacebar.inhero .pacetitle{font-size:.68rem;text-align:center;justify-content:center;letter-spacing:.025em}
+.reading-hero-shell .pacebar.inhero .pacetitle{text-align:center;justify-content:center;letter-spacing:.025em}
 .reading-hero-shell .pacebar.inhero .pacepill{border-radius:8px;justify-content:flex-start}
 .reading-hero-shell .hero.withpace{grid-template-columns:auto minmax(0,1fr) auto}
 .reading-hero-shell .hero.withpace .streak-word{white-space:normal}
