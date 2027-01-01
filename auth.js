@@ -241,6 +241,7 @@ async function main() {
   let pubTimer = null;
   let lastFof = "";
   let presenceRevision = 0, presenceSequence = 0, presencePending = false;
+  let pendingProgressWrite = null;
   let lastReadingSyncError = "", lastReadingSyncAt = "";
   let progressVerified = false, profileReady = false, cloudHasPlan = false;
   // Only confirmed cloud data may decide whether onboarding is needed.
@@ -367,9 +368,12 @@ async function main() {
     const set = (s,k) => new Set((s[k] && s[k].read) || []);
     const ahead = keys.every(k => [...set(remote,k)].every(p => set(local,k).has(p)))
       && keys.some(k => set(local,k).size > set(remote,k).size);
-    const recent = keys.some(k => ((local[k] && local[k].log) || [])
-      .some(l => l && l.d === O().today() && !set(remote,k).has(l.p)));
-    return ahead && recent;
+    // A cached copy with an old removed mark plus a newer reading must not
+    // restore the removed mark just because one of the additions is recent.
+    const extra = keys.flatMap(k => [...set(local,k)].filter(p => !set(remote,k).has(p)).map(p => [k,p]));
+    const allRecent = extra.length > 0 && extra.every(([k,p]) =>
+      ((local[k] && local[k].log) || []).some(l => l && l.d === O().today() && l.p === p));
+    return ahead && allRecent;
   }
   // имя, которое видят друзья: своё (если задано) или из Google
   const myName = () => (myNick || (me && me.displayName) || "Читатель").slice(0, 40);
@@ -471,6 +475,28 @@ async function main() {
     // Persist the event immediately so iOS does not suspend a pending timer.
     if (immediate) return publish();
     pubTimer = setTimeout(publish, 1200);
+  }
+
+  function retryProgressWrite() {
+    const pending = pendingProgressWrite;
+    if (!pending || !me || me.uid !== pending.uid) return publishSummary(true);
+    if (pending.inFlight) return pending.inFlight;
+    pending.inFlight = Promise.resolve(publishSummary(true, pending.state)).then(ok => {
+      if (ok && pendingProgressWrite === pending && me?.uid === pending.uid) {
+        pendingProgressWrite = null;
+        lsSet(progressPendingKey(pending.uid), null);
+      }
+      return ok;
+    }).finally(() => { pending.inFlight = null; });
+    return pending.inFlight;
+  }
+  function queueProgressWrite(progressSnapshot) {
+    if (!me) return Promise.resolve(false);
+    const uid = me.uid;
+    presenceRevision++;
+    pendingProgressWrite = {uid, state:progressSnapshot, inFlight:null};
+    lsSet(progressPendingKey(uid), "1");
+    return retryProgressWrite();
   }
 
   // друг ищется по коду (6 знаков), по почте Google или по ID
@@ -1739,11 +1765,18 @@ async function main() {
       const startedAt = presenceRevision, ref = F.doc(db, "users", uid);
       F.getDocFromServer(ref).then((snap) => {
         if (!me || me.uid !== uid) return;
-        if (startedAt === presenceRevision && snap.exists()) O().setState(snap.data());
+        if (startedAt === presenceRevision && snap.exists() && !pendingProgressWrite) {
+          const remote=snap.data(),local=O().getState();
+          if (preferLocalProgress(local,remote,uid)) {
+            pendingProgressWrite={uid,state:local,inFlight:null};
+          } else {
+            O().setState(remote);lsSet(progressPendingKey(uid),null);
+          }
+        }
         cloudHasPlan = hasSavedPlan(snap.exists() ? snap.data() : null);
         progressVerified = true;
         notifyOnboarding();
-        publishSummary(true);
+        retryProgressWrite();
       }).catch((e) => console.warn("Reading progress recovery failed", e))
         .finally(() => { progressRecoveryBusy = false; });
     }
@@ -1754,11 +1787,11 @@ async function main() {
         if (!me || me.uid !== uid) return;
         profileReady = true;
         notifyOnboarding();
-        publishSummary(true);
+        retryProgressWrite();
       }).catch((e) => console.warn("Profile recovery failed", e))
         .finally(() => { profileRecoveryBusy = false; });
     }
-    if (presencePending && progressVerified && profileReady) publishSummary(true);
+    if ((presencePending || pendingProgressWrite) && progressVerified && profileReady) retryProgressWrite();
     if (globeList) refreshGlobeList();
   }
   window.addEventListener("online", republishPresence);
@@ -2399,7 +2432,7 @@ async function main() {
     if (!user) {
       closeUserMenu(); closeAll(); top.removeAttribute("aria-haspopup"); top.removeAttribute("aria-expanded"); top.title = "";
       if (window.OgonekGlobe) window.OgonekGlobe.close();
-      clearTimeout(pubTimer); presenceSequence++; presencePending = false;
+      clearTimeout(pubTimer); presenceSequence++; presencePending = false; pendingProgressWrite = null;
       progressVerified = false; profileReady = false;
       progressRecoveryBusy = false; profileRecoveryBusy = false;
       me = null; O().setRemote(null); O().onSave = null; O().onPersonClick = null; O().setPathPeople([]); closeProfile();
@@ -2411,7 +2444,7 @@ async function main() {
       else { $("account").hidden = true; $("auth").hidden = false; }
       return;
     }
-    clearTimeout(pubTimer); presenceSequence++; presencePending = false;
+    clearTimeout(pubTimer); presenceSequence++; presencePending = false; pendingProgressWrite = null;
     progressVerified = false; profileReady = false; presenceRevision = 0;
     progressRecoveryBusy = false; profileRecoveryBusy = false;
     me = user; lsSet(SKIP_KEY, null); O().setMyPhoto(user.photoURL);
@@ -2439,6 +2472,7 @@ async function main() {
     profileRecoveryBusy = true;
     const startupProfile = ensureProfile(user).then(() => ({ok:true}), error => ({ok:false,error}));
     progressRecoveryBusy = true;
+    let startupNeedsProgressWrite = false;
     try {
       // getDoc may return a stale cached snapshot after a failed connection.
       // Publish reading to friends only after checking the server itself.
@@ -2452,9 +2486,14 @@ async function main() {
           // once the profile's visibility and invitation fields are loaded.
           console.info("Recovering locally completed reading absent from the cloud");
           presencePending = true;
-        } else O().setState(remote);
+          startupNeedsProgressWrite = true;
+        } else {
+          O().setState(remote);
+          lsSet(progressPendingKey(user.uid), null);
+        }
       } else {
         presencePending = true;
+        startupNeedsProgressWrite = true;
       }
       progressVerified = true;
     } catch (e) { console.warn(e); O().toast("Не удалось загрузить прогресс. Проверьте интернет."); }
@@ -2466,20 +2505,13 @@ async function main() {
     // One save action must never send /users on a different queue from
     // /profiles and /globe: an older queued write used to restore Genesis 50.
     O().setRemote((progressSnapshot) => {
-      const uid = me && me.uid, revision = ++presenceRevision;
-      if (uid) lsSet(progressPendingKey(uid), "1");
-      const pending = publishSummary(true, progressSnapshot);
-      return (pending || Promise.resolve(false)).then(ok => {
-        if (ok && uid && me && me.uid === uid && revision === presenceRevision)
-          lsSet(progressPendingKey(uid), null);
-        return ok;
-      });
+      return queueProgressWrite(progressSnapshot);
     });
     O().onSave = () => { renderFriends(); if (globeList) refreshGlobeList(); };
     publishSummary();
 
     try {
-      try { const result = await startupProfile; if (!me || me.uid !== user.uid) return; if (!result.ok) throw result.error; profileReady = true; if (progressVerified && presencePending) publishSummary(true); }
+      try { const result = await startupProfile; if (!me || me.uid !== user.uid) return; if (!result.ok) throw result.error; profileReady = true; if (progressVerified && (presencePending || pendingProgressWrite)) retryProgressWrite(); }
       catch (e) { console.warn("Profile initialization failed; keep reading sync active", e); O().toast("Не удалось полностью загрузить профиль. Синхронизация продолжится при подключении."); }
       finally { profileRecoveryBusy = false; }
       if (!me || me.uid !== user.uid) return;
@@ -2492,12 +2524,12 @@ async function main() {
       $("friendsCard").hidden = false; $("inviteCard").hidden = false;
       { const fe = $("friendsEmpty"); if (fe) fe.hidden = true; } // подсказка «Войдите через Google» не нужна
       renderFriends();
-      // Reconcile previously mismatched private reading and public presence.
-      const uid = me.uid, revision = presenceRevision;
-      publishSummary(true, O().getState()).then(ok => {
-        if (ok && me && me.uid === uid && revision === presenceRevision)
-          lsSet(progressPendingKey(uid), null);
-      });
+      // A read-only login may refresh public presence, but must not overwrite
+      // private reading with a stale snapshot after a correction on another device.
+      if (pendingProgressWrite) retryProgressWrite();
+      else if (startupNeedsProgressWrite && progressVerified && presenceRevision === 0)
+        queueProgressWrite(O().getState());
+      else publishSummary(true);
       window.ogSetGender = (g) => { if (g !== "m" && g !== "f") return; if (myProfile.gender === g) return; myProfile = Object.assign({}, myProfile, { gender: g }); F.setDoc(myRef, { gender: g }, { merge: true }).catch((e) => console.warn(e)); renderFriends(); };
       let genderAsked = false;
       myUnsub = F.onSnapshot(myRef, (snap) => {
@@ -2514,7 +2546,7 @@ async function main() {
         // A server-confirmed profile snapshot also recovers the privacy choice.
         if (!profileReady && snap.exists() && !snap.metadata.fromCache) {
           myNameSet = !!(myProfile.nameSet || myProfile.nick);
-          profileReady = true; notifyOnboarding(); publishSummary(true);
+          profileReady = true; notifyOnboarding(); retryProgressWrite();
         }
         else if (hideChanged && profileReady && progressVerified) publishSummary();
         // Заявки показываем только в разделе друзей, без всплывающих уведомлений.

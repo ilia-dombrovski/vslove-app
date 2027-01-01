@@ -131,8 +131,36 @@ const newState={schedDef:{id:"spb"},nt:{read:[0],log:[]},ot:{read:[0,1],log:[{d:
 assert.equal(choose(newState,old,"reader"),true,"Protect newer Exodus reading from old Genesis cloud");
 assert.equal(choose(old,newState,"reader"),false,"Never overwrite newer cloud with stale device");
 assert.equal(choose({...newState,schedDef:{id:"my-other"}},old,"reader"),false);
+const staleWithLaterReading={...old,ot:{read:[0,1,2],log:[{p:0,d:"2026-11-18"},{p:1,d:"2026-11-19"},{p:2,d:"2026-11-20"}]}};
+assert.equal(choose(staleWithLaterReading,old,"reader"),false,"Do not resurrect an earlier removed mark when a newer reading exists");
+const bothToday={...staleWithLaterReading,ot:{read:[0,1,2],log:[{p:1,d:"2026-11-20"},{p:2,d:"2026-11-20"}]}};
+assert.equal(choose(bothToday,old,"reader"),true,"Recover genuinely newer reading from both additions today");
 storage.set("ogonek-reading-pending-reader","1");
 assert.equal(choose(newState,old,"reader"),true,"Retry known unsynced local progress");
+// A failed correction must remain pending as an exact private snapshot and
+// retry after the network comes back, not only update public presence.
+const retryStart=source.indexOf("  function retryProgressWrite()");
+const retryEnd=source.indexOf("  // друг ищется",retryStart);
+const attempts=[], flags=new Map();
+let network=false;
+const retry=new Function("attempts","flags","network",`
+  let pendingProgressWrite=null,presenceRevision=0,me={uid:"reader"};
+  const progressPendingKey=u=>"pending-"+u,lsSet=(k,v)=>flags.set(k,v);
+  const publishSummary=(_immediate,state)=>{attempts.push(state);return Promise.resolve(network())};
+  `+source.slice(retryStart,retryEnd)+`
+  return {queueProgressWrite,retryProgressWrite,pending:()=>pendingProgressWrite};
+`)(attempts,flags,()=>network);
+const corrected={ot:{read:[0,2],log:[{p:0,d:"2026-11-18"},{p:2,d:"2026-11-20"}]}};
+assert.equal(await retry.queueProgressWrite(corrected),false);
+assert.equal(flags.get("pending-reader"),"1");
+assert.deepEqual(attempts.at(-1),corrected);
+network=true;
+assert.equal(await retry.retryProgressWrite(),true);
+assert.deepEqual(attempts.at(-1),corrected);
+assert.equal(flags.get("pending-reader"),null);
+assert.equal(retry.pending(),null);
+assert.doesNotMatch(source,/publishSummary\(true, O\(\)\.getState\(\)\)/,"Read-only startup must not overwrite private reading");
+console.log("PASS retry private correction and prevent stale historical recovery");
 // Read-only self-check: diagnose if /users, /profiles or /globe still
 // reports Genesis when this device has already reached Exodus.
 const diagnosticStart=source.indexOf("  function nextPassagesFromState(state) {");
@@ -188,3 +216,4 @@ console.log("PASS atomic 3-way reading sync and recovery of locally newer passag
   assert.equal(delivered.length,1);assert.equal(warnings.length,1);
   console.log("PASS local system notification preview without network or FCM");
 }
+

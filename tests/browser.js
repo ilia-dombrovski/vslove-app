@@ -249,33 +249,43 @@
     window.ogSetPage("home");
   });
 
-  await run("Исправление ошибочной отметки Исход 35 не меняет другие дни",()=>{
+  await run("Исправление Исхода 35 возвращает главу на главную даже после Исхода 36",()=>{
     window.testDay=123; // 1 January 2027; yesterday was Exodus 35
     const plan=window.OgonekBibleSchedule.PLAN_SPB;
     const p=plan.findIndex(d=>d[2]==="Исх."&&d[3]==="35:1–35");
     equal(p>=0,true);
-    const yesterday="2026-12-31",previous="2026-12-30";
-    const ot={read:[p-1,p],log:[{p:p-1,d:previous},{p,d:yesterday}]};
-    const nt={read:[p-1,p],log:[{p:p-1,d:previous},{p,d:yesterday}]};
+    const yesterday="2026-12-31",today=app.today(),previous="2026-12-30";
+    const past=Array.from({length:p},(_,i)=>i),pastLog=past.map(p=>({p,d:previous}));
+    const ot={read:[...past,p,p+1],log:[...pastLog,{p,d:yesterday},{p:p+1,d:today}]};
+    const nt={read:[...past,p],log:[...pastLog,{p,d:yesterday}]};
     app.setState({...app.fresh(),planChosen:true,nt,ot,xp:100});
-    const oldConfirm=window.confirm;let prompt="",allow=false;
     try{
-      window.confirm=m=>{prompt=m;return allow};
       const map=element("#primMapBtn");
       if(map.getAttribute("aria-expanded")!=="true")map.click();
       const sel='#primMap button[aria-label="Исх. 35:1–35 — прочитано"]';
       element(sel).click();
-      equal(prompt.includes("Исх. 35:1–35"),true);
-      equal(prompt.includes("31 декабря"),true);
+      const dialog=element(".reading-correction");
+      equal(dialog.textContent.includes("Исх. 35:1–35"),true);
+      equal(dialog.textContent.includes("31 декабря"),true);
+      element(".reading-correction button:first-child").click();
       equal(app.getState().ot,ot);
-      allow=true;element(sel).click();
-      equal(app.getState().ot,{read:[p-1],log:[{p:p-1,d:previous}]});
+      element(sel).click();element(".reading-correction button:last-child").click();
+      equal(app.getState().ot,{read:[...past,p+1],log:[...pastLog,{p:p+1,d:today}]});
       equal(app.getState().nt,nt);
       equal(app.getState().xp,90);
-      element('#primMap button[aria-label="Исх. 35:1–35 — не прочитано"]').click();
-      equal(app.getState().ot.read,[p-1]); // no backdating
+      equal(element("#primMapBtn").getAttribute("aria-expanded"),"false");
+      const card=element("#testaments .tcard:nth-child(2)");
+      equal(card.querySelector(".tlink").textContent.includes("Исх. 35:1–35"),true);
+      equal(card.querySelector(".tlink .label").textContent,"Догнать");
+      equal(card.querySelector(".nextlink").textContent.includes("Исх. 37:1–29"),true);
+      const btn=card.querySelector(".tbtn");equal(btn.disabled,false);
+      btn.click();equal(app.getState().ot.read.includes(p),false);
+      btn.click();
+      equal(app.getState().ot.read.includes(p),true);
+      equal(app.getState().ot.log.filter(l=>l.p===p),[{p,d:today}].map(x=>({d:x.d,p:x.p})));
+      equal(app.getState().ot.log.filter(l=>l.p===p+1),[{p:p+1,d:today}]);
     }finally{
-      window.confirm=oldConfirm;
+      document.querySelector(".reading-correction button:first-child")?.click();
       const map=document.querySelector("#primMapBtn");
       if(map?.getAttribute("aria-expanded")==="true")map.click();
     }

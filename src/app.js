@@ -111,6 +111,16 @@ function lastCoveredReading(S,k,track,next,covered){
   return covered;
 }
 
+// A gap must take priority over a later reading, including a reading logged today.
+function hasEarlierUnread(S,k,track,next){
+  return next>=0&&next<S.plan.length&&(S.dates?.[next]||add(S.start,next))<=today()&&dayParts(S.plan[next],k).length>0&&
+    (track.read||[]).some(p=>p>next&&p<S.plan.length&&dayParts(S.plan[p],k).length>0);
+}
+function nextUnreadAfter(S,k,track,p){
+  const read=new Set(track.read||[]),skip=new Set(track.skip||[]);
+  for(let i=p+1;i<S.plan.length;i++)if(!read.has(i)&&!skip.has(i)&&dayParts(S.plan[i],k).length)return i;
+  return S.plan.length;
+}
 const ahead={nt:false,ot:false}; // «следующий отрывок» открыт, но ещё не отмечен
 function renderTestament(k){
   const t=today(), st=state[k], np=nextP(k);
@@ -119,12 +129,14 @@ function renderTestament(k){
   const todays=st.log.filter(x=>x.d===t);
   const todayCovered=scheduledReadPosition(SCHED,k,st,t);
   const preRead=!doneToday&&todayCovered>=0&&np>todayCovered;
-  const lit=(doneToday&&!isAhead)||preRead;
-  const viewP=preRead?lastCoveredReading(SCHED,k,st,np,todayCovered):(doneToday&&!isAhead)?todays[todays.length-1].p:Math.min(np,DAYS-1);
+  const gap=hasEarlierUnread(SCHED,k,st,np);
+  const completedView=(doneToday&&!isAhead)||preRead;
+  const lit=!gap&&completedView;
+  const viewP=gap?np:preRead?lastCoveredReading(SCHED,k,st,np,todayCovered):(doneToday&&!isAhead)?todays[todays.length-1].p:Math.min(np,DAYS-1);
   const x=part(k,viewP);
   const card=el("div","tcard");
   const head=el("div","thead");
-  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 64 80");svg.setAttribute("class","flame"+((lit||todayCovered>=0)?"":" off"));svg.id="flame-"+k;svg.innerHTML=FLAME;
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 64 80");svg.setAttribute("class","flame"+((completedView||todayCovered>=0)?"":" off"));svg.id="flame-"+k;svg.innerHTML=FLAME;
   const hb=el("div");hb.className="tht";hb.append(el("b",null,T[k].label)); // одна общая серия — в огоньке наверху, у заветов отдельной нет
   // огонёк за каждый прочитанный сегодня отрывок
   if(todays.length){
@@ -142,7 +154,7 @@ function renderTestament(k){
   const btn=el("button","tbtn");btn.type="button";
   if(np>=DAYS&&!doneToday&&!preRead){btn.textContent="Завет пройден!";btn.classList.add("done");btn.disabled=true}
   else if(lit){btn.textContent="Прочитано ✓";btn.classList.add("done");btn.disabled=true}
-  else{btn.textContent="Прочитал(а)";if(!doneToday)btn.classList.add("nudge");confirmTap(btn,"Нажмите ещё раз",()=>complete(k,viewP))} // огонёк ещё не горит — кнопка мигает
+  else{btn.textContent="Прочитал(а)";if(!doneToday||gap)btn.classList.add("nudge");confirmTap(btn,"Нажмите ещё раз",()=>complete(k,viewP))} // огонёк ещё не горит — кнопка мигает
   left.append(a,btn);
   if(lit&&!preRead){const u=el("button","linkbtn undolink","Отменить");u.type="button";u.addEventListener("click",()=>undoMark(k,viewP));left.append(u)}
   if(lit&&np<DAYS){
@@ -155,10 +167,13 @@ function renderTestament(k){
     confirmTap(b2,"Нажмите ещё раз",()=>{ahead[k]=true;complete(k,np)});
     const fh=el("span","frzhint day-gain","+1 день");fh.title="Прочитайте отрывки следующего дня в обоих Заветах, чтобы получить день в запас.";
     box.append(a2,b2,fh);right.append(box);
-  }else if(!lit&&np+1<DAYS&&part(k,np+1).ref){
-    const nx=part(k,np+1), a3=readingLeaf(nx,"nextlink later");
-    a3.append(el("span","label","Потом"),...leafRefs(nx),el("span","sub",dayLabel(np+1)));
-    right.append(a3);
+  }else if(!lit){
+    const next=gap?nextUnreadAfter(SCHED,k,st,np):np+1;
+    if(next<DAYS&&part(k,next).ref){
+      const nx=part(k,next), a3=readingLeaf(nx,"nextlink later");
+      a3.append(el("span","label","Потом"),...leafRefs(nx),el("span","sub",dayLabel(next)));
+      right.append(a3);
+    }
   }
   cols.append(left,right);card.append(head,cols);
   return card;
@@ -859,8 +874,18 @@ function removePassageMark(st,p){
   return true;
 }
 function confirmReadingCorrection(ref,log,fn){
+  if(document.querySelector(".reading-correction"))return;
   const date=log?.d?parse(log.d).toLocaleDateString("ru-RU",{day:"numeric",month:"long"}):"ранее";
-  if(window.confirm("Снять ошибочную отметку?\n"+ref+" — прочитано "+date+".\nТолько этот отрывок станет непрочитанным. Серия и прогресс будут пересчитаны."))fn();
+  const modal=el("div","fmodal reading-correction"),sheet=el("div","fsheet");
+  sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");sheet.setAttribute("aria-label","Исправление отметки");
+  const title=el("h2",null,"Снять ошибочную отметку?"),reading=el("p",null,ref+" — прочитано "+date+".");
+  const hint=el("p","hint","Только этот отрывок станет непрочитанным. Серия и прогресс будут пересчитаны.");
+  const cancel=el("button","btn-main","Не менять"),apply=el("button","btn-main","Снять отметку");
+  cancel.type=apply.type="button";const buttons=el("div","row");buttons.style.display="flex";buttons.style.gap="8px";buttons.style.flexWrap="wrap";
+  const dismiss=()=>{modal.remove();document.removeEventListener("keydown",esc)},esc=e=>{if(e.key==="Escape")dismiss()};
+  cancel.addEventListener("click",dismiss);apply.addEventListener("click",()=>{dismiss();fn()});
+  modal.addEventListener("click",e=>{if(e.target===modal)dismiss()});document.addEventListener("keydown",esc);
+  buttons.append(cancel,apply);sheet.append(title,reading,hint,buttons);modal.append(sheet);document.body.append(modal);cancel.focus();
 }
 function unmark(k,p){
   const st=state[k]; if(!removePassageMark(st,p))return;
@@ -2944,7 +2969,7 @@ function extraBibleMapCheck(c,id,k,p,done,date){
     c.classList.add("locked");c.title="Прочитано "+(lg?parse(lg.d).toLocaleDateString("ru-RU",{day:"numeric",month:"long"}):"раньше")+" · нажмите для исправления";
     c.addEventListener("click",()=>confirmReadingCorrection(refStr(part2(xS(id),k,p)),lg,()=>{
       if(!removePassageMark(xSt(id)[k],p))return;
-      undoSnap=null;state.xp=Math.max(0,(state.xp||0)-5);save();render();toast("Отметка снята · "+refStr(part2(xS(id),k,p)));
+      xmapOpen.delete(id);undoSnap=null;state.xp=Math.max(0,(state.xp||0)-5);save();render();toast("Отметка снята · "+refStr(part2(xS(id),k,p)));
     }));return;
   }
   if(date<t){c.classList.add("past");c.addEventListener("click",()=>toast("Задним числом отметить нельзя. Прочитайте отрывок и нажмите «Прочитал(а)» на главной — он засчитается сегодня"));return}
@@ -3008,7 +3033,8 @@ function renderExtras(){
     if(id!=="spb"&&(state.finished||[]).some(f=>f.id===id&&!f.gone)){card.classList.add("xfin");card.append(el("p","xfinhint","🎉 Прочитано до конца! Сегодня ещё можно отменить отметку. Завтра расписание само уйдёт в «Архив» в разделе «Статистика»."))}
     const tg=el("div","tgrid");
     S.keys.forEach(k=>{const tcd=el("div","tcard"),np=xNext(id,k),ti=dayNo(today())-dayNo(S.start),tod=xToday(id,k);
-      const covered=scheduledReadPosition(S,k,xSt(id)[k],today()),preRead=!tod.length&&covered>=0&&np>covered,done=tod.length>0||preRead;
+      const track=xSt(id)[k],covered=scheduledReadPosition(S,k,track,today()),preRead=!tod.length&&covered>=0&&np>covered;
+      const gap=!S.ms&&hasEarlierUnread(S,k,track,np),done=!gap&&(tod.length>0||preRead);
       const th=el("div","thead");const hb=el("div","tht");hb.append(el("b",null,S.keys.length>1?S.labels[k]:"Сегодня"));th.append(hb);tcd.append(th);
       if(np>=S.plan.length&&!done){tcd.append(el("p","muted","Расписание пройдено 🎉"));tg.append(tcd);return}
       const shown=preRead?lastCoveredReading(S,k,xSt(id)[k],np,covered):done?tod[tod.length-1].p:np,x=part2(S,k,shown);try{if(x&&x.book)th.append(verseBtn(k,shown,x,id))}catch(e){}
@@ -3022,7 +3048,7 @@ function renderExtras(){
       left.append(a,btn);
       if(!done&&shown<xCut(id,S)&&id!=="spb"&&S.ms){const n=xLateUnits(id,k);if(n>1){const j=el("button","linkbtn xjump","Пропустить "+n+" и читать по расписанию");j.type="button";confirmTap(j,"Нажмите ещё раз",()=>xJump(id,k));left.append(j)}}
       if(done&&!preRead){const u=el("button","linkbtn undolink","Отменить");u.type="button";u.addEventListener("click",()=>xUndo(id,k));left.append(u)}
-      const nx=done?np:np+1;
+      const nx=done?np:gap?nextUnreadAfter(S,k,track,np):np+1;
       if(nx<S.plan.length&&part2(S,k,nx).book){const y=part2(S,k,nx),nextLabel=done?"Следующий":"Потом";
         let a2=S.ms?xMsCardLink(id,k,S,nx,y,nextLabel,"nextlink"+(done?"":" later")):null;
         if(!a2){a2=readingLeaf(y,"nextlink"+(done?"":" later"));
@@ -4952,7 +4978,7 @@ function schedCheck(c,k,p,done){
   if(done){
     if(lg&&lg.d===t&&p>=tp){c.addEventListener("click",()=>unmark(k,p));return}
     c.classList.add("locked");c.title="Прочитано "+(lg?parse(lg.d).toLocaleDateString("ru-RU",{day:"numeric",month:"long"}):"раньше")+" · нажмите для исправления";
-    c.addEventListener("click",()=>confirmReadingCorrection(refStr(part(k,p)),lg,()=>unmark(k,p)));return}
+    c.addEventListener("click",()=>confirmReadingCorrection(refStr(part(k,p)),lg,()=>{xmapOpen.delete("__prim");unmark(k,p)}));return}
   if(p<tp){c.classList.add("past");c.addEventListener("click",()=>toast("Задним числом отметить нельзя. Прочитайте отрывок и нажмите «Прочитал(а)» на главной — он засчитается сегодня"));return}
   confirmTap(c,null,()=>complete(k,p));
 }
