@@ -1,7 +1,7 @@
 /* Keep additional activities in advanced mode. */
 body[data-reader-mode="classic"] :is(#gemChip,#pathCard,#quizCard,#groupCard,#confCard,#appTabs,
   #friendFilters,#friendsDirectory,#fsearch,.friends-tabs,#friendsSeg,#confFriendsCard,.gmodal,.rgmodal,.nt-social,
-  .olater,.sparks,.coachtip,.order-grip,[data-schedule-id^="fire-"]){display:none!important}
+  .olater,.sparks,.coachtip,[data-schedule-id^="fire-"]){display:none!important}
 
 @layer classic-motion {
   body[data-reader-mode="classic"],
@@ -130,7 +130,6 @@ body[data-reader-mode="classic"]:not([data-page="home"]) #app .top:has(#loginTop
 @media(max-width:390px){
   body[data-reader-mode="classic"] #app .top .brand h1{overflow-wrap:anywhere;white-space:normal}
 }
-body[data-reader-mode="classic"] .order-item{grid-template-columns:minmax(0,1fr) auto auto}
 body[data-reader-mode="classic"] .tcard .name{font-size:clamp(17px,4.6vw,22px)}
 .reader-mode-modal{z-index:100000!important}
 .reader-mode-modal .reader-mode-sheet{box-sizing:border-box;width:100%;max-width:min(440px,100%);min-width:0;gap:12px;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));max-height:90vh;max-height:90dvh;overflow-x:hidden}

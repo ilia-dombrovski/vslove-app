@@ -1047,17 +1047,28 @@ dialog.usermenu{
 .lspine.full::before{display:none}
 .lspine.full{background-color:var(--c)}
 .lspine.full i{color:#fff8e6}
-.msoctl{display:flex;flex-direction:column;gap:8px}
-.msoctl .msq{font-size:.95rem;padding:9px 12px}
-.msolist{flex-direction:column;flex-wrap:nowrap;gap:6px;max-height:min(52vh,420px);overflow-y:auto;padding-right:2px}
+.msoctl{display:flex;flex-direction:column;gap:10px;padding:11px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.msf-head{display:flex;align-items:center;gap:7px;color:var(--ink)}
+.msf-head .ui-ico{width:18px;height:18px;color:var(--link)}
+.msf-head b{font-size:.95rem}
+.msf-field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.msf-label{font-size:.76rem;font-weight:700;letter-spacing:.02em;color:var(--muted)}
+.msf-search{position:relative;display:flex;align-items:center}
+.msf-search>.ui-ico{position:absolute;left:11px;width:18px;height:18px;color:var(--muted);pointer-events:none}
+.msf-search input{width:100%;box-sizing:border-box;margin:0;padding:9px 12px 9px 36px;font:inherit;font-size:max(16px,.95rem);min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink)}
+.msf-chips{display:flex;flex-wrap:wrap;gap:6px}
+.msf-chips .pbook-c{min-height:38px;padding:4px 11px;font-size:.86rem}
+.msf-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px}
+.msf-row select.msfrom{width:100%;min-width:0;min-height:44px;font-size:max(16px,.9rem)}
+@media(max-width:340px){.msf-row{grid-template-columns:minmax(0,1fr)}}
+.msolist{flex-direction:column;flex-wrap:nowrap;gap:6px;max-height:min(48vh,380px);overflow-y:auto;padding-right:2px}
 .msrowb{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;padding:9px 11px;border-radius:11px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
 .msrowb b{font-size:.95rem;line-height:1.3;font-weight:600}.msrowb span{font-size:.74rem;color:var(--muted)}
 .msrowb.on{border-color:var(--link);background:var(--link-soft)}
-.msmore{align-self:center;padding:6px}
+.ms-sentinel{height:1px;flex:none}
 /* выбор книги: список с подсказкой «листайте», выбранная книга — карточкой */
-.msolist{max-height:min(44vh,340px);-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent);padding-bottom:28px}
+.msolist{max-height:min(44vh,340px);-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent);padding-bottom:20px}
 .mshint{margin:0;font-size:.84rem;color:var(--muted)}
-.msfoot{margin-top:-6px;text-align:center;font-size:.82rem;font-weight:700;color:#9b84e8}
 .msinfo.pick{scroll-margin-top:16px}
 .msinfo.pick b{font-size:1.05rem}
 .msinfo.pick .mschange{

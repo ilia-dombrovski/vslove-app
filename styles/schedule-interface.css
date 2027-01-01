@@ -245,6 +245,7 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 #schedList .slcompact .slrow{display:grid;grid-template-columns:34px minmax(0,1fr) 16px 21px;align-items:center;gap:10px;min-height:56px;padding:10px 11px;border:0;border-radius:12px;background:transparent;color:var(--ink);font:inherit;position:static;box-shadow:none;width:100%}
 #schedList .slcompact .slrow>.ico,#schedList .slgroup-summary>.ico{display:grid;place-items:center;width:33px;height:33px;min-width:0;flex:none}
 #schedList .slcompact .slrow>.ico svg,#schedList .slgroup-summary>.ico svg{display:block;width:100%;height:100%}
+#schedList .slcompact-copy{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:left}
 #schedList .slcompact-title{display:block;font-weight:700;font-size:1.02rem;line-height:1.35;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
 #schedList .k-spb .slcompact-title{white-space:normal;text-wrap:balance}
 #schedList .slcompact-mainmark{color:var(--flame);font-size:.83rem;line-height:1}
@@ -258,7 +259,6 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 #schedList .slcompact-detail .ssub{font-size:.82rem;color:var(--muted)}
 #schedList .slcompact-detail .stoday{display:flex;flex-wrap:wrap;gap:4px;margin:0}
 #schedList .slmain-label{font-size:.72rem;color:var(--flame);font-weight:700}
-#schedList .slcompact-setmain{display:block;margin:4px 12px 8px auto;padding:7px 12px}
 #schedList .slcompact .slft{padding:9px 12px}
 #schedList .slcompact #schedDet{border-radius:0 0 12px 12px}
 #schedList .slgroup-compact{border:1px solid var(--line);border-radius:12px;background:var(--bg);margin-bottom:6px;overflow:hidden}
@@ -474,28 +474,49 @@ body:has(.bkcel) .sparks{z-index:9100}
 
 /* Personal schedule controls */
 .plan-hidden{display:none!important}
-#schedList .plan-sort,.plan-controls button,.order-item button{
+.ui-ico{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;flex:none}
+.ui-ico svg{display:block;width:100%;height:100%}
+#schedList .plan-sort,.order-item .order-grip{
   background:none;color:var(--link);border:0;font:inherit;font-weight:650;cursor:pointer;min-height:42px;padding:4px;
 }
 #schedList .plan-sort{margin-left:auto;letter-spacing:normal;text-transform:none;font-size:.86rem}
 #schedList .slsection-personal{justify-content:flex-start}
-.plan-hidden-label{display:block;color:var(--muted);font-size:.77rem;font-weight:500;line-height:1.4}
-#schedList .slcompact .plan-controls{padding:2px 10px;flex-wrap:wrap;font-size:.88rem}
-.plan-controls .plan-remove{color:var(--muted)}
+.plan-hidden-label{display:flex;align-items:center;gap:4px;color:var(--muted);font-size:.76rem;font-weight:600;line-height:1.3}
+.plan-hidden-label .ui-ico{width:14px;height:14px}
+#schedList .slcompact.is-hidden-home .slrow>.ico{opacity:.62}
+#schedList .slcompact .plan-controls{display:flex;align-items:stretch;gap:6px;padding:8px 9px 9px;flex-wrap:wrap;font-size:.84rem}
+#schedList .plan-controls .plan-action{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;margin:0;padding:6px 8px;
+  border:1px solid var(--divider,var(--line));border-radius:12px;background:var(--panel);color:var(--ink);
+  font:700 .82rem/1.15 var(--body);cursor:pointer;-webkit-tap-highlight-color:transparent
+}
+#schedList .plan-controls .plan-action .ui-ico{width:19px;height:19px}
+#schedList .plan-controls .plan-action.plan-main{flex:1 1 132px;color:var(--flame);background:var(--ui-accent-fill,color-mix(in srgb,var(--flame) 12%,var(--bg)))}
+#schedList .plan-controls .plan-action.plan-visibility{flex:1 1 82px;color:var(--link)}
+#schedList .plan-controls .plan-action.plan-visibility.is-off{background:var(--sky);border-color:transparent}
+#schedList .plan-controls .plan-action.plan-remove{flex:none;width:44px;padding:0;color:var(--danger,#a73346)}
+#schedList .plan-controls .plan-action:active{transform:translateY(1px)}
 .schedule-dialog{width:min(92vw,410px);max-height:88dvh;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:22px;padding:18px;margin:auto;box-shadow:0 12px 40px #0002}
 .schedule-dialog::backdrop{background:#0b0f2466}
 .schedule-dialog h2{margin:0 0 14px;font-size:1.24rem}
+.schedule-dialog h2:focus{outline:none}
 .schedule-dialog p{line-height:1.5;font-size:.95rem;overflow-wrap:anywhere}
+.schedule-dialog button{-webkit-tap-highlight-color:transparent}
 .schedule-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
 .schedule-actions button{margin:0;width:100%;min-height:44px}
 .schedule-delete .btn-main{background:#bb2635;color:white;box-shadow:none}
 .order-list{overflow:auto;max-height:55dvh;overscroll-behavior:contain}
-.order-item{display:flex;align-items:center;border-bottom:1px solid var(--line);min-height:60px;font-size:.93rem;font-weight:600}
+.order-item{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);min-height:60px;font-size:.93rem;font-weight:600}
+.order-item:last-child{border-bottom:0}
 .order-item.moving{background:color-mix(in srgb,var(--link) 12%,transparent);border-radius:10px}
-.order-name{flex:1;min-width:0;overflow-wrap:anywhere}
-.order-grip,.order-item button{display:grid;place-items:center;min-height:48px;width:40px;flex:none;font-size:1.25rem}
-.order-grip{touch-action:none;cursor:grab;color:var(--muted);user-select:none;-webkit-user-select:none}
-.order-item button:disabled{opacity:.22;cursor:default}
+.order-name{flex:1;min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:2px}
+.order-item .order-grip{
+  display:grid;place-items:center;min-height:44px;width:44px;flex:none;margin-left:auto;padding:0;
+  border-radius:12px;background:var(--bg);color:var(--muted);font-size:1.25rem
+}
+.order-item .order-grip .ui-ico{width:22px;height:22px}
+.order-item .order-grip{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.order-item.moving .order-grip{cursor:grabbing;color:var(--link);background:var(--link-soft)}
 .msform .msby{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .msform .msby button{font-size:.9rem;min-height:42px}
 .msform [hidden]{display:none!important}
@@ -517,7 +538,7 @@ body[data-reader-mode="advanced"] .fmodal:is(.plans,.welcome) .psheet .btn-main:
   translate:0 3px;box-shadow:0 1px 0 var(--action-edge)
 }
 body .fmodal.plans .psheet .btn-main:disabled{background:var(--bg);color:var(--muted);box-shadow:none;opacity:1}
-body :is(.plans,.welcome) .psheet .fclose{color:var(--link);background:var(--link-soft)}
+body .fmodal:is(.plans,.welcome) .psheet .fclose{color:#153761;background:#fbd48a}
 body[data-reader-mode] .fmodal.plans .psheet .btn-main.warn:enabled{background:var(--danger);color:var(--surface);box-shadow:none}
 .plans .plan-section{margin:4px 0 -4px;font-size:.95rem;color:var(--muted)}
 .plans .psheet > button.wopt{
