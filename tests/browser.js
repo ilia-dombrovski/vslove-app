@@ -249,6 +249,38 @@
     window.ogSetPage("home");
   });
 
+  await run("Исправление ошибочной отметки Исход 35 не меняет другие дни",()=>{
+    window.testDay=123; // 1 January 2027; yesterday was Exodus 35
+    const plan=window.OgonekBibleSchedule.PLAN_SPB;
+    const p=plan.findIndex(d=>d[2]==="Исх."&&d[3]==="35:1–35");
+    equal(p>=0,true);
+    const yesterday="2026-12-31",previous="2026-12-30";
+    const ot={read:[p-1,p],log:[{p:p-1,d:previous},{p,d:yesterday}]};
+    const nt={read:[p-1,p],log:[{p:p-1,d:previous},{p,d:yesterday}]};
+    app.setState({...app.fresh(),planChosen:true,nt,ot,xp:100});
+    const oldConfirm=window.confirm;let prompt="",allow=false;
+    try{
+      window.confirm=m=>{prompt=m;return allow};
+      const map=element("#primMapBtn");
+      if(map.getAttribute("aria-expanded")!=="true")map.click();
+      const sel='#primMap button[aria-label="Исх. 35:1–35 — прочитано"]';
+      element(sel).click();
+      equal(prompt.includes("Исх. 35:1–35"),true);
+      equal(prompt.includes("31 декабря"),true);
+      equal(app.getState().ot,ot);
+      allow=true;element(sel).click();
+      equal(app.getState().ot,{read:[p-1],log:[{p:p-1,d:previous}]});
+      equal(app.getState().nt,nt);
+      equal(app.getState().xp,90);
+      element('#primMap button[aria-label="Исх. 35:1–35 — не прочитано"]').click();
+      equal(app.getState().ot.read,[p-1]); // no backdating
+    }finally{
+      window.confirm=oldConfirm;
+      const map=document.querySelector("#primMapBtn");
+      if(map?.getAttribute("aria-expanded")==="true")map.click();
+    }
+  });
+
   await run("Пламя учитывает отставание и чтение вперёд по дате отметки",()=>{
     window.testDay=29;
     const t=app.today(),y="2026-09-28",nt={read:[0,1,2],log:[{p:0,d:y},{p:1,d:y},{p:2,d:t}]};

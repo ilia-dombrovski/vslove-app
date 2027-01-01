@@ -142,7 +142,7 @@ function renderTestament(k){
   const btn=el("button","tbtn");btn.type="button";
   if(np>=DAYS&&!doneToday&&!preRead){btn.textContent="Завет пройден!";btn.classList.add("done");btn.disabled=true}
   else if(lit){btn.textContent="Прочитано ✓";btn.classList.add("done");btn.disabled=true}
-  else{btn.textContent="Прочитал(а)";if(!doneToday)btn.classList.add("nudge");confirmTap(btn,"Нажмите ещё раз",()=>complete(k))} // огонёк ещё не горит — кнопка мигает
+  else{btn.textContent="Прочитал(а)";if(!doneToday)btn.classList.add("nudge");confirmTap(btn,"Нажмите ещё раз",()=>complete(k,viewP))} // огонёк ещё не горит — кнопка мигает
   left.append(a,btn);
   if(lit&&!preRead){const u=el("button","linkbtn undolink","Отменить");u.type="button";u.addEventListener("click",()=>undoMark(k,viewP));left.append(u)}
   if(lit&&np<DAYS){
@@ -782,7 +782,7 @@ $("chestBtn").addEventListener("click",()=>{
 });
 
 function complete(k,pp){
-  const st=state[k], p=(pp==null?nextP(k):pp); if(p>=DAYS||readSet(k).has(p))return;
+  if(!KEYS.includes(k))return;const st=state[k], p=(pp==null?nextP(k):pp); if(!Number.isInteger(p)||p<0||p>=DAYS||!part(k,p).book||readSet(k).has(p))return;
   undoSnap={state:JSON.parse(JSON.stringify(state)),k,p};const bkB=bkSnap(),shelfBefore=SCHED.ms?null:shelfCounts();
   const wasAhead=ahead[k]; ahead[k]=false;
   const t=today(), firstK=!datesOf(k).has(t), bothBefore=bothSet().has(t), awBefore=awards().filter(a=>a.ok).length;
@@ -850,9 +850,21 @@ function flyFreeze(fromBox,before,after){
     setTimeout(go,550);
   }else go();
 }
+// Only remove the selected passage; never restore an old snapshot when
+// correcting an earlier date (other marks may have been synced since then).
+function removePassageMark(st,p){
+  if(!st?.read?.includes(p))return false;
+  st.read=st.read.filter(x=>x!==p);
+  st.log=(st.log||[]).filter(x=>x.p!==p);
+  return true;
+}
+function confirmReadingCorrection(ref,log,fn){
+  const date=log?.d?parse(log.d).toLocaleDateString("ru-RU",{day:"numeric",month:"long"}):"ранее";
+  if(window.confirm("Снять ошибочную отметку?\n"+ref+" — прочитано "+date+".\nТолько этот отрывок станет непрочитанным. Серия и прогресс будут пересчитаны."))fn();
+}
 function unmark(k,p){
-  const st=state[k]; if(!readSet(k).has(p))return;
-  st.read=st.read.filter(x=>x!==p); st.log=st.log.filter(x=>x.p!==p);
+  const st=state[k]; if(!removePassageMark(st,p))return;
+  undoSnap=null;
   state.xp=Math.max(0,state.xp-XP_PART);
   save(); render(); toast("Отметка снята · "+T[k].label+", "+dayLabel(p));
 }
@@ -2776,7 +2788,7 @@ function xLateUnits(id,k){const S=xS(id),ps=xLateParts(id,k);return S.ms?new Set
 function xJump(id,k){const st=xSt(id)[k];st.skip=[...new Set([...(st.skip||[]),...xLateParts(id,k)])];save();render();try{toast("Пропущенное отложено — читайте по расписанию")}catch(e){}}
 function xUnjump(id,k){const st=xSt(id)[k];st.skip=[];save();render()}
 function xToday(id,k){return xSt(id)[k].log.filter(x=>x.d===today())}
-function xMark(id,k,p){const flameBefore=mainFlameStatus().level,bkB=bkSnap(),shelfBefore=xS(id).ms?null:shelfCounts();setTimeout(()=>{try{bkCheck(bkB);bkRecoverToday();shelfAfterReading(shelfBefore)}catch(e){console.warn(e)}},0);try{const S=xS(id);askVerseSoon(k,p,1400,part2(S,k,p),id)}catch(e){}const st=xSt(id);const first=!!xS(id)&&!xS(id).ms&&!bibleReadDates().has(today());st[k].log.push({d:today(),p});usage("mark");if(!st[k].read.includes(p))st[k].read.push(p);state.xp=(state.xp||0)+5;save();render();
+function xMark(id,k,p){const S=xS(id);if(!S||!S.keys.includes(k)||!Number.isInteger(p)||p<0||p>=S.plan.length||!part2(S,k,p).book||xSt(id)[k].read.includes(p))return;const flameBefore=mainFlameStatus().level,bkB=bkSnap(),shelfBefore=xS(id).ms?null:shelfCounts();setTimeout(()=>{try{bkCheck(bkB);bkRecoverToday();shelfAfterReading(shelfBefore)}catch(e){console.warn(e)}},0);try{const S=xS(id);askVerseSoon(k,p,1400,part2(S,k,p),id)}catch(e){}const st=xSt(id);const first=!!xS(id)&&!xS(id).ms&&!bibleReadDates().has(today());st[k].log.push({d:today(),p});usage("mark");if(!st[k].read.includes(p))st[k].read.push(p);state.xp=(state.xp||0)+5;save();render();
   animateMainFlame(flameBefore);toast(first?"День засчитан в серию":"Отмечено ✓")}
 function xUndo(id,k,position){const st=xSt(id),l=st[k].log;for(let i=l.length-1;i>=0;i--)if(l[i].d===today()&&(position==null||l[i].p===position)){const p=l.splice(i,1)[0].p;if(!l.some(y=>y.p===p))st[k].read=st[k].read.filter(x=>x!==p);break}save();render()}
 function xDate(S,p){return parse(add(S.start,p)).toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"long"})}
@@ -2929,8 +2941,11 @@ function extraBibleMapCheck(c,id,k,p,done,date){
   const st=xSt(id)[k],t=today(),lg=st.log.find(x=>x.p===p);
   if(done){
     if(lg&&lg.d===t&&date>=t){c.addEventListener("click",()=>xUndo(id,k,p));return}
-    c.classList.add("locked");c.title="Прочитано "+(lg?parse(lg.d).toLocaleDateString("ru-RU",{day:"numeric",month:"long"}):"раньше");
-    c.addEventListener("click",()=>toast("Эта отметка уже сохранена — снять её нельзя"));return;
+    c.classList.add("locked");c.title="Прочитано "+(lg?parse(lg.d).toLocaleDateString("ru-RU",{day:"numeric",month:"long"}):"раньше")+" · нажмите для исправления";
+    c.addEventListener("click",()=>confirmReadingCorrection(refStr(part2(xS(id),k,p)),lg,()=>{
+      if(!removePassageMark(xSt(id)[k],p))return;
+      undoSnap=null;state.xp=Math.max(0,(state.xp||0)-5);save();render();toast("Отметка снята · "+refStr(part2(xS(id),k,p)));
+    }));return;
   }
   if(date<t){c.classList.add("past");c.addEventListener("click",()=>toast("Задним числом отметить нельзя. Прочитайте отрывок и нажмите «Прочитал(а)» на главной — он засчитается сегодня"));return}
   confirmTap(c,null,()=>xMark(id,k,p));
@@ -4928,17 +4943,16 @@ function applyPage(){
 }
 
 /* ---------- Защита серии ----------
-   1) В «Расписании» прошлые дни нельзя отметить или снять задним числом: снять можно только сегодняшнюю отметку.
-      (Раньше нажатие на зелёный кружок прошлого дня удаляло запись вместе с датой, и при повторной отметке
-      день засчитывался как сегодняшний — из-за этого пропадали дни серии.)
+   1) Прошлые дни нельзя отмечать задним числом. Ошибочную отметку можно снять
+      только после явного подтверждения точного отрывка и даты; другие записи не меняются.
    2) «Вернуть серию»: если серия прервалась на 1–3 дня, а отрывки этих дней уже прочитаны, можно один раз
       в 30 дней закрыть пропуск — эти дни пополнят запас. */
 function schedCheck(c,k,p,done){
   const tp=todayP(),t=today(),lg=state[k].log.find(x=>x.p===p);
   if(done){
     if(lg&&lg.d===t&&p>=tp){c.addEventListener("click",()=>unmark(k,p));return}
-    c.classList.add("locked");c.title="Прочитано "+(lg?parse(lg.d).toLocaleDateString("ru-RU",{day:"numeric",month:"long"}):"раньше");
-    c.addEventListener("click",()=>toast("Эта отметка уже сохранена"+(lg?" за "+parse(lg.d).toLocaleDateString("ru-RU",{day:"numeric",month:"long"}):"")+" — снять её нельзя"));return}
+    c.classList.add("locked");c.title="Прочитано "+(lg?parse(lg.d).toLocaleDateString("ru-RU",{day:"numeric",month:"long"}):"раньше")+" · нажмите для исправления";
+    c.addEventListener("click",()=>confirmReadingCorrection(refStr(part(k,p)),lg,()=>unmark(k,p)));return}
   if(p<tp){c.classList.add("past");c.addEventListener("click",()=>toast("Задним числом отметить нельзя. Прочитайте отрывок и нажмите «Прочитал(а)» на главной — он засчитается сегодня"));return}
   confirmTap(c,null,()=>complete(k,p));
 }

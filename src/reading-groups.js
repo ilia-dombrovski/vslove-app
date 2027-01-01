@@ -262,6 +262,20 @@ function planRow(){
     if(N)nx=`<div class="rgnext"><span class="rglbl2">Дальше</span><div class="rglinks">${N.refs.map((r,i)=>`<a class="rglink2" href="${esc(N.urls[i]||"#")}" target="_blank" rel="noopener">${esc(r)}</a>`).join("")}</div><button class="rgmark2" type="button" data-go="next">Прочитал(а)</button></div>`}
   return `<div class="rgtoday2 ${T.any?"done":""}"><span class="rglbl2">Сегодня</span><div class="rglinks">${links}</div>${btn}</div>${nx}`;
 }
+// Group controls use the same two-step confirmation as the main reading cards.
+function confirmGroupMark(b,action){
+  const current=action==="next"?window.ogPlanNext?.(planId()):planToday();
+  const shown=Array.from(b.closest(".rgtoday2,.rgnext")?.querySelectorAll(".rglinks a")||[],a=>a.textContent);
+  if(!current?.refs?.length||(action==="mark"&&current.any)||JSON.stringify(shown)!==JSON.stringify(current.refs)){
+    renderAll();O().toast("Отрывок изменился — проверьте ссылку и подтвердите чтение");return false;
+  }
+  if(b._readingArmed){clearTimeout(b._readingTimer);b._readingArmed=false;return true}
+  b._readingArmed=true;const original=b.textContent;
+  b.textContent="Нажмите ещё раз";
+  b._readingTimer=setTimeout(()=>{b._readingArmed=false;b.textContent=original},4000);
+  O().toast("Подтвердите чтение: "+shown.join(" · "));
+  return false;
+}
 function markNext(){try{window.ogPlanMarkNext(planId())}catch(e){}store();renderAll()}
 function markRead(){
   if(G.plan.kind==="church"){try{window.ogChurchMark()}catch(e){}}else{try{window.ogPlanMark(planId())}catch(e){}}
@@ -626,8 +640,8 @@ $c.addEventListener("click",e=>{
   if(b.dataset.re){const id=b.dataset.id,k=b.dataset.re;G.myReact[id]=G.myReact[id]||{};G.myReact[id][k]=!G.myReact[id][k];store();render();return}
   const g=b.dataset.go;
   if(g==="read")return goRead();
-  if(g==="mark")return markRead();
-  if(g==="next")return markNext();
+  if(g==="mark")return confirmGroupMark(b,g)&&markRead();
+  if(g==="next")return confirmGroupMark(b,g)&&markNext();
   if(g==="undo")return undoRead();
   if(g==="verse"){try{(window.ogAskVerse||function(){})()}catch(_){};return}
   if(g==="menu")return menu();
