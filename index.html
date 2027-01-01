@@ -76,7 +76,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@400;500;600;700;800;900&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="styles/base.css?v=20270101233124">
+<link rel="stylesheet" href="styles/base.css?v=20270101235758">
 
 <link rel="stylesheet" href="styles/reading-map.css?v=20261231122816">
 </head>
@@ -443,34 +443,73 @@
     <button class="linkbtn" id="celebUndo" type="button">Отменить отметку</button>
   </div>
 </div>
-<div class="chest" id="chest" hidden role="dialog" aria-live="polite" aria-label="Новая награда">
+<div class="chest" id="chest" hidden role="dialog" aria-modal="true" aria-labelledby="chestTitle" aria-describedby="chestDesc">
   <div class="chestbox">
-    <div class="chesttitle" id="chestTitle">Новая награда!</div>
-    <div class="chestart" id="chestArt">
-      <div class="rays" aria-hidden="true"></div>
-      <div class="chestmedal" id="chestMedal"></div>
-      <svg class="chestsvg" viewBox="0 0 160 130" aria-hidden="true">
-        <ellipse cx="80" cy="122" rx="62" ry="6" fill="#000" opacity=".12"/>
-        <path class="glow" d="M22 64 L40 30 H120 L138 64 Z" fill="#ffd36b" opacity=".9"/><ellipse class="glow" cx="80" cy="64" rx="58" ry="9" fill="#fff3c4"/>
-        <rect x="20" y="62" width="120" height="56" rx="6" fill="#9b5b2a"/>
-        <path d="M20 80h120M20 98h120" stroke="#7a4420" stroke-width="2"/>
-        <rect x="38" y="62" width="10" height="56" fill="#e0a53a"/><rect x="112" y="62" width="10" height="56" fill="#e0a53a"/>
-        <rect x="69" y="66" width="22" height="24" rx="4" fill="#f2c14e" stroke="#a8730c" stroke-width="2"/>
-        <circle cx="80" cy="75" r="3" fill="#6b3a12"/><path d="M80 77v7" stroke="#6b3a12" stroke-width="3" stroke-linecap="round"/>
-        <g class="lid">
-          <path d="M20 64V46c0-18 26-28 60-28s60 10 60 28v18z" fill="#b56b30"/>
-          <path d="M20 54h120" stroke="#8a4f22" stroke-width="2"/>
-          <path d="M38 64V32M48 64V26M112 64V32M122 64V26" stroke="#e0a53a" stroke-width="0"/>
-          <rect x="38" y="24" width="10" height="40" fill="#e0a53a"/><rect x="112" y="24" width="10" height="40" fill="#e0a53a"/>
-          <rect x="69" y="54" width="22" height="10" rx="2" fill="#f2c14e" stroke="#a8730c" stroke-width="2"/>
+    <div class="chestart" id="chestArt" aria-hidden="true">
+      <svg class="chest-stars" viewBox="0 0 240 200">
+        <defs><path id="chestStar" d="M0-12Q1-1 11 0Q1 1 0 12Q-1 1-11 0Q-1-1 0-12"/></defs>
+        <g fill="#ffc047">
+          <use href="#chestStar" x="37" y="52"/><use href="#chestStar" transform="translate(192 26) scale(.8)"/>
+          <use href="#chestStar" transform="translate(215 131) scale(.7)"/>
+          <circle cx="23" cy="111" r="2.5"/><circle cx="63" cy="23" r="2"/><circle cx="206" cy="64" r="3"/>
         </g>
+        <g fill="#fff"><use href="#chestStar" x="205" y="45"/><use href="#chestStar" x="36" y="150"/></g>
       </svg>
+      <svg class="chestsvg" viewBox="0 0 200 160">
+        <defs>
+          <linearGradient id="chestGold" x2="0" y2="1">
+            <stop stop-color="#fff0a8"/><stop offset=".2" stop-color="#ffda74"/><stop offset="1" stop-color="#f6a538"/>
+          </linearGradient>
+          <linearGradient id="chestBlue" x2="0" y2="1">
+            <stop stop-color="#74caff"/><stop offset=".45" stop-color="#459cde"/><stop offset="1" stop-color="#2466af"/>
+          </linearGradient>
+          <linearGradient id="chestLight" x2="0" y2="1">
+            <stop stop-color="#ffed87" stop-opacity="0"/><stop offset="1" stop-color="#fff9cd"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="100" cy="148" rx="84" ry="7" fill="#184372" opacity=".19"/>
+        <g class="chest-lid">
+          <path fill="#17437c" d="M13 81V57Q13 15 53 15H147Q187 15 187 57V81Z"/>
+          <path fill="url(#chestBlue)" d="M14 71V56Q14 15 53 15H147Q186 15 186 56V71Z"/>
+          <path fill="#a2e3ff" opacity=".65" d="M25 35Q32 17 54 17H148Q169 17 177 35Z"/>
+          <path fill="#fff" opacity=".18" d="M87 18h25L78 69H53Zm33 0h8L94 69h-8Z"/>
+          <path id="chestBand" fill="url(#chestGold)" d="M32 71V55Q32 24 52 15H72Q52 24 52 55V71Z"/>
+          <use href="#chestBand" transform="translate(200 0) scale(-1 1)"/>
+          <path fill="none" stroke="#fff4ba" stroke-width="4" stroke-linecap="round" d="M36 47Q37 27 52 18M152 19Q163 25 165 38"/>
+          <rect x="10" y="65" width="180" height="13" rx="6" fill="#bd6925"/>
+          <rect x="10" y="62" width="180" height="12" rx="5" fill="url(#chestGold)"/>
+          <g class="chest-inner">
+            <path fill="url(#chestGold)" d="M13 78V49Q13 15 50 15H150Q187 15 187 49V78Z"/>
+            <path fill="#123565" d="M24 78V50Q24 25 52 25H148Q176 25 176 50V78Z"/>
+          </g>
+        </g>
+        <g class="chest-light">
+          <path d="M19 84L-3 0H203L181 84Z" fill="url(#chestLight)"/>
+          <ellipse cx="100" cy="81" rx="86" ry="11" fill="#ffef8a"/>
+          <ellipse cx="100" cy="82" rx="78" ry="7" fill="#fffdeb"/>
+        </g>
+        <path fill="#153d74" d="M15 78H185L179 133Q178 147 164 147H36Q22 147 21 133Z"/>
+        <path fill="#286eb0" d="M17 81H183L177 129Q176 140 164 140H36Q24 140 23 129Z"/>
+        <path fill="#408dd2" d="M24 91H176V108H24Z"/>
+        <path fill="#21558e" d="M24 108H176V112H24Z"/>
+        <path fill="#c37625" d="M34 83H54L57 146H38ZM146 83H166L162 146H143Z"/>
+        <path fill="url(#chestGold)" d="M33 84H52L55 141H37ZM148 84H167L163 141H145Z"/>
+        <rect x="12" y="80" width="176" height="13" rx="5" fill="#b76821"/>
+        <rect x="12" y="79" width="176" height="10" rx="4" fill="url(#chestGold)"/>
+        <g fill="#b36b25"><circle cx="45" cy="123" r="4"/><circle cx="155" cy="123" r="4"/></g>
+        <g fill="#fff0a5"><circle cx="45" cy="121" r="3.5"/><circle cx="155" cy="121" r="3.5"/></g>
+        <path fill="#123565" opacity=".5" d="M74 81H126V98Q126 119 100 126Q74 119 74 98Z"/>
+        <path fill="#cc7324" d="M76 78Q76 73 82 73H118Q124 73 124 78V97Q124 113 100 120Q76 113 76 97Z"/>
+        <path fill="url(#chestGold)" d="M76 75Q76 70 82 70H118Q124 70 124 75V94Q124 110 100 116Q76 110 76 94Z"/>
+        <circle cx="100" cy="87" r="7" fill="#193966"/>
+        <path fill="#193966" d="M97 89H103L106 104H94Z"/>
+      </svg>
+      <div class="chestmedal" id="chestMedal"></div>
     </div>
-    <div class="chestreveal">
-      <div class="chestname" id="chestName"></div>
-      <div class="chestdesc" id="chestDesc"></div>
+    <div class="chestcopy" aria-live="polite" aria-atomic="true">
+      <h2 id="chestTitle">Новая награда</h2>
+      <p id="chestDesc"></p>
     </div>
-    <p class="chestsub" id="chestSub"></p>
     <button class="btn-main" id="chestBtn" type="button">Открыть сундук</button>
   </div>
 </div>
@@ -487,21 +526,21 @@
 <script src="src/reader-mode.js?v=20270101004500"></script>
 <script src="src/sounds.js?v=20261229131000"></script>
 <script src="src/progress-visual.js?v=20261230195525"></script>
-<script src="src/award-visual.js?v=refactor6"></script>
+<script src="src/award-visual.js?v=20270101235758"></script>
 <script src="src/bible-verses.js?v=refactor7"></script>
 <script src="src/reading-progress.js?v=20261228231500"></script>
 <script src="src/important-verses.js?v=20261214-complete-1185"></script>
 <link rel="stylesheet" href="styles/reading-statistics.css?v=20270101131742">
-<link rel="stylesheet" href="styles/design-system.css?v=20270101131742">
+<link rel="stylesheet" href="styles/design-system.css?v=20270101235758">
 <script src="src/reading-statistics.js?v=20261205-statistics"></script>
 <script src="src/verse-knowledge.js?v=20261230202000"></script>
-<script src="src/app.js?v=20270101234535"></script>
+<script src="src/app.js?v=20270101235758"></script>
 <script src="src/reading-groups.js?v=20261231163504"></script>
 <script src="globe.js?v=20261231153424"></script>
 <script type="module" src="auth.js?v=20270101133000" onerror="window.finishLoading()"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20270101234535";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20270101235758";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
@@ -616,7 +655,7 @@ body[data-page="home"]{--reading-gain:#56ff94}
 </style>
 <link rel="stylesheet" href="styles/home.css?v=20270101133000">
 <link rel="stylesheet" href="styles/menu-pages.css?v=20270101131742">
-<link rel="stylesheet" href="styles/sections.css?v=20270101234535">
+<link rel="stylesheet" href="styles/sections.css?v=20270101235758">
 <link rel="stylesheet" href="styles/treasures.css?v=20270101233124">
 </body>
 </html>

@@ -1577,6 +1577,32 @@
     }finally{document.querySelector(".reading-statistics .fclose")?.click()}
   });
 
+  await run("Сундук показывает награду за серию один раз и сохраняет значок в статистике", () => {
+    app.setState({...app.fresh(),planChosen:true,best:7,seenAwards:["s3"]});
+    mark(1);
+    const chest=element("#chest"),button=element("#chestBtn");
+    equal(chest.hidden,false);
+    equal(chest.classList.contains("open"),false);
+    equal(element("#chestTitle").textContent,"Новая награда");
+    button.click();
+    equal(chest.classList.contains("open"),true);
+    equal(element("#chestTitle").textContent,"Неделя");
+    equal(element("#chestDesc").textContent,"7 дней подряд");
+    equal(element("#chestMedal svg").textContent.trim(),"7");
+    button.click();
+    equal(chest.hidden,true);
+    mark(2);
+    equal(chest.hidden,true);
+    equal(app.getState().seenAwards.filter(id=>id==="s7").length,1);
+    app.openMyAwards();
+    try{
+      const list=element(".rs-awards .badges");
+      equal(list.querySelectorAll("h4").length,4);
+      equal(list.querySelectorAll(".badge:not(.locked) .badge-status svg").length,2);
+      equal(list.querySelector(".locked .badge-status").getAttribute("aria-label"),"Ещё не получена");
+    }finally{element(".reading-statistics .fclose").click()}
+  });
+
   await run("Статистика показывает текущий круг Библии вместо постоянных 66 из 66", () => {
     const engine=window.OgonekBibleSchedule,all=engine.BOOKS.map(b=>b.a),plans={};
     const complete=(id,books,date)=>{

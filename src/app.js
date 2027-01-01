@@ -408,11 +408,23 @@ function render(){
 
   const bg=$("badges");bg.textContent="";
   const aw=awards(); $("awardsCount").textContent=aw.filter(a=>a.ok).length+" из "+aw.length;
-  aw.forEach(a=>{
-    const e=el("div","badge"+(a.ok?"":" locked"));e.title=a.desc+(a.ok?"":" (ещё не получена)");
-    const m=el("div","medalsvg");m.innerHTML=medalSvg(a,56);
-    e.append(m,el("b",null,a.name),el("span","bdesc",a.desc));bg.append(e);
-  });
+  for(const [key,group] of Object.entries(AWARD_GROUPS)){
+    const items=aw.filter(a=>a.group===key);
+    if(!items.length)continue;
+    bg.append(el("h4",null,group.name));
+    for(const a of items){
+      const row=el("div","badge"+(a.ok?"":" locked"));
+      const medal=el("div","medalsvg");medal.innerHTML=medalSvg(a,60);
+      const copy=el("div","badge-copy");
+      copy.append(el("b",null,a.name),el("span","bdesc",a.desc));
+      const status=el("span","badge-status");
+      status.setAttribute("role","img");
+      status.setAttribute("aria-label",a.ok?"Получена":"Ещё не получена");
+      if(a.ok)status.append(readingCheck());
+      else status.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
+      row.append(medal,copy,status);bg.append(row);
+    }
+  }
   try{renderExtras()}catch(e){console.warn(e)}
   try{applyNoPlan()}catch(e){console.warn(e)}
 }
@@ -1232,26 +1244,32 @@ function undoMark(k,p){
   unmark(k,p);
 }
 
-const {TIERS,IC,medalSvg}=window.OgonekAwardVisual;
+const {IC,medalSvg}=window.OgonekAwardVisual;
 const quizRight=()=>Object.values(state.quiz||{}).filter(x=>x&&x.ok&&(x.first||(x.first===undefined&&x.pick!==undefined))).length;
 // книга прочитана: в её дорожке пройден последний день с этой книгой (книги нет в расписании — награды нет)
 function bookLast(b){for(const k of KEYS){let L=-1;PLAN.forEach((d,i)=>{if(dayParts(d,k).some(([book])=>book===b)&&(L<0||i===L+1))L=i});if(L>=0)return {k,L}}return null}
 const bookDone=b=>{const x=bookLast(b);return !!x&&nextP(x.k)>x.L};
+const AWARD_GROUPS={
+  streak:{name:"Серии чтения",reason:"За регулярное чтение"},
+  books:{name:"Книги Библии",reason:"За чтение Библии"},
+  quiz:{name:"Вопросы",reason:"За ответы на вопросы"},
+  plan:{name:"Расписание",reason:"За чтение по расписанию"}
+};
 const AWARDS=[
-  {id:"s3",name:"Первая искра",desc:"3 дня подряд читать оба завета",tier:"bronze",icon:IC.flame("3"),ok:()=>state.best>=3},
-  {id:"s7",name:"Неделя",desc:"7 дней подряд",tier:"silver",icon:IC.flame("7"),ok:()=>state.best>=7},
-  {id:"s30",name:"Месяц",desc:"30 дней подряд",tier:"gold",icon:IC.flame("30"),ok:()=>state.best>=30},
-  {id:"s100",name:"Сто дней",desc:"100 дней подряд",tier:"ruby",icon:IC.flame("100"),ok:()=>state.best>=100},
-  {id:"s364",name:"Год без пропусков",desc:"364 дня подряд",tier:"flame",icon:IC.flame("364"),ok:()=>state.best>=364},
-  {id:"mt",name:"Матфей",desc:"Прочитано Евангелие по Матфею",tier:"blue",icon:IC.book("МФ"),book:"Мф.",ok:()=>bookDone("Мф.")},
-  {id:"gosp",name:"Четыре Евангелия",desc:"Прочитаны все четыре Евангелия",tier:"violet",icon:IC.gospels(),book:"Ин.",ok:()=>["Мф.","Мк.","Лк.","Ин."].every(bookDone)},
-  {id:"acts",name:"Деяния",desc:"Прочитана книга Деяний",tier:"ruby",icon:IC.fire3(),book:"Деян.",ok:()=>bookDone("Деян.")},
-  {id:"gen",name:"Бытие",desc:"Прочитана книга Бытия",tier:"gold",icon:IC.sun(),book:"Быт.",ok:()=>bookDone("Быт.")},
-  {id:"pent",name:"Пятикнижие",desc:"Прочитаны пять книг Моисея",tier:"silver",icon:IC.tablets(),book:"Втор.",ok:()=>["Быт.","Исх.","Лев.","Числ.","Втор."].every(bookDone)},
-  {id:"ruth",name:"Судьи и Руфь",desc:"Прочитаны книги Судей и Руфь",tier:"green",icon:IC.wheat(),book:"Руфь",ok:()=>bookDone("Суд.")&&bookDone("Руфь")},
-  {id:"quiz10",name:"Знаток текста",desc:"10 верных ответов с первого раза",tier:"blue",icon:IC.quiz(),ok:()=>quizRight()>=10},
-  {id:"year",name:"Первый год плана",desc:"Прочитаны все 364 дня первого года — половина Библии позади",tier:"gold",icon:IC.crown(),ok:()=>KEYS.every(k=>state[k].read.length>=(SCHED.spb?Math.min(364,DAYS):DAYS))},
-  {id:"bible",name:"Вся Библия",desc:"Прочитаны все 728 дней — вся Библия за 2 года",tier:"flame",icon:IC.crown(),ok:()=>KEYS.every(k=>state[k].read.length>=DAYS)}
+  {id:"s3",group:"streak",name:"Первая искра",desc:"3 дня подряд",tier:"bronze",icon:IC.flame("3"),ok:()=>state.best>=3},
+  {id:"s7",group:"streak",name:"Неделя",desc:"7 дней подряд",tier:"silver",icon:IC.flame("7"),ok:()=>state.best>=7},
+  {id:"s30",group:"streak",name:"Месяц",desc:"30 дней подряд",tier:"gold",icon:IC.flame("30"),ok:()=>state.best>=30},
+  {id:"s100",group:"streak",name:"Сто дней",desc:"100 дней подряд",tier:"ruby",icon:IC.flame("100"),ok:()=>state.best>=100},
+  {id:"s364",group:"streak",name:"Год без пропусков",desc:"364 дня подряд",tier:"flame",icon:IC.flame("364"),ok:()=>state.best>=364},
+  {id:"mt",group:"books",name:"Матфей",desc:"Прочитано Евангелие по Матфею",tier:"blue",icon:IC.book(),book:"Мф.",ok:()=>bookDone("Мф.")},
+  {id:"gosp",group:"books",name:"Четыре Евангелия",desc:"Прочитаны все четыре Евангелия",tier:"violet",icon:IC.gospels(),book:"Ин.",ok:()=>["Мф.","Мк.","Лк.","Ин."].every(bookDone)},
+  {id:"acts",group:"books",name:"Деяния",desc:"Прочитана книга Деяний",tier:"ruby",icon:IC.fire3(),book:"Деян.",ok:()=>bookDone("Деян.")},
+  {id:"gen",group:"books",name:"Бытие",desc:"Прочитана книга Бытия",tier:"gold",icon:IC.sun(),book:"Быт.",ok:()=>bookDone("Быт.")},
+  {id:"pent",group:"books",name:"Пятикнижие",desc:"Прочитаны пять книг Моисея",tier:"silver",icon:IC.tablets(),book:"Втор.",ok:()=>["Быт.","Исх.","Лев.","Числ.","Втор."].every(bookDone)},
+  {id:"ruth",group:"books",name:"Судьи и Руфь",desc:"Прочитаны книги Судей и Руфь",tier:"green",icon:IC.wheat(),book:"Руфь",ok:()=>bookDone("Суд.")&&bookDone("Руфь")},
+  {id:"quiz10",group:"quiz",name:"Знаток текста",desc:"10 верных ответов с первого раза",tier:"blue",icon:IC.quiz(),ok:()=>quizRight()>=10},
+  {id:"year",group:"plan",name:"Первый год плана",desc:"Прочитаны первые 364 дня плана",tier:"gold",icon:IC.crown(),ok:()=>KEYS.every(k=>state[k].read.length>=(SCHED.spb?Math.min(364,DAYS):DAYS))},
+  {id:"bible",group:"plan",name:"Вся Библия",desc:"Прочитаны все 728 дней плана",tier:"flame",icon:IC.bible(),ok:()=>KEYS.every(k=>state[k].read.length>=DAYS)}
 ];
 if(!SCHED.spb){const y=AWARDS.find(a=>a.id==="year");if(y){y.name="Расписание пройдено";y.desc="Прочитаны все дни расписания «"+SCHED.name+"»"}}
 function awards(){return AWARDS.filter(a=>!a.book||bookLast(a.book)).filter(a=>a.id!=="quiz10"||SCHED.spb||quizRight()>0).filter(a=>a.id!=="bible"||SCHED.spb).map(a=>Object.assign({},a,{ok:a.ok()}))}
@@ -1273,10 +1291,9 @@ function showChest(){if(window.VSloveReaderMode?.isClassic())return;
   if(!ov.hidden||!$("celebrate").hidden||!chestQueue.length||bkQueue.length||bkActive||document.querySelector(".bkcel,.celov"))return;
   const a=chestQueue[0];
   ov.classList.remove("open");
-  $("chestTitle").textContent="Новая награда!";
-  $("chestSub").textContent="Вы заслужили награду. Откройте сундук, чтобы увидеть её.";
-  $("chestMedal").innerHTML=medalSvg(a,120);
-  $("chestName").textContent=a.name;$("chestDesc").textContent=a.desc;
+  $("chestTitle").textContent="Новая награда";
+  $("chestDesc").textContent=AWARD_GROUPS[a.group].reason;
+  $("chestMedal").innerHTML=medalSvg(a,140);
   $("chestBtn").textContent="Открыть сундук";
   $("toast").hidden=true;ov.hidden=false;$("chestBtn").focus();
   vibrate([30,40,30]);
@@ -1285,11 +1302,15 @@ $("chestBtn").addEventListener("click",()=>{
   const ov=$("chest");
   if(!ov.classList.contains("open")){
     ov.classList.add("open");
-    $("chestTitle").textContent="Поздравляем!";
-    $("chestSub").textContent="";
+    const a=chestQueue[0];
+    $("chestTitle").textContent=a.name;
+    $("chestDesc").textContent=a.desc;
     $("chestBtn").textContent=chestQueue.length>1?"Следующая награда":"Забрать награду";
     vibrate([80,50,80,50,200]);
-    const r=$("chestArt").getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height*.4,70);
+    if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
+      const r=$("chestArt").getBoundingClientRect();
+      burst(r.left+r.width/2,r.top+r.height*.4,32,["#ffbe48","#ffdd84","#fff","#72c5ff"]);
+    }
   }else{
     chestQueue.shift();ov.hidden=true;ov.classList.remove("open");
     setTimeout(showChest,250);
