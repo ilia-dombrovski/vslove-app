@@ -2396,7 +2396,7 @@
         element("#schedList .sladd-action").click();
         element(".plans .wopt.bib").click();
         equal(element(".plans .pcnt").textContent,"Выбрано 0 из 66");
-        equal(element(".plans .needs-books").textContent,"Выберите хотя бы одну книгу");
+        equal(element(".plans .needs-books .plan-preview-body").textContent,"Выберите хотя бы одну книгу");
         equal(element(".plans .btn-main").disabled,true);
         element(".plans summary").click();
         const search=element(".plans input[type=search]");
@@ -3221,21 +3221,68 @@
     equal(app.getState().plans["free-test"].nt.read.includes(0),false);
   });
 
-  await run("Смена темпа книги на свободный сохраняет отмеченные страницы",()=>{
-    const def={id:"free-convert",name:"Книга",custom:true,ms:160,by:"pages",ppd:1,start:app.today()};
+  await run("Название книги и темп можно менять отдельно от материала чтения",()=>{
+    const book=window.MSB.toc[160];
+    const def={id:"free-convert",name:book.t,custom:true,ms:160,from:2,by:"pages",ppd:1,start:app.today()};
     window.ogPlanAdd(def);
     window.ogPlanMark(def.id);
+    const progress=structuredClone(app.getState().plans[def.id].nt);
     window.ogSetPage("plan");
     const row=[...document.querySelectorAll("#schedList .slrow")].find(b=>b.querySelector(".slcompact-title").textContent===def.name);
     row.click();
-    [...document.querySelectorAll("#schedDet .btn")].find(b=>b.textContent==="Изменить").click();
+    equal(element("#schedList .open .slrow").nextElementSibling.className,"plan-controls plan-edit-actions");
+    element(".plan-rename").click();
+    const name=element(".schedule-rename[open] input");
+    const save=element(".schedule-rename[open] .btn-main");
+    equal(name.value,book.t);
+    name.value="   ";name.dispatchEvent(new Event("input"));
+    equal(save.disabled,true);
+    name.value="  Моё Жизнеизучение  ";name.dispatchEvent(new Event("input"));
+    name.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter"}));
+    equal(element("#schedList .open .slcompact-title").textContent,"Моё Жизнеизучение");
+    equal(app.getState().myScheds[def.id].name,"Моё Жизнеизучение");
+    equal(app.getState().plans[def.id].nt,progress);
+    element(".plan-edit").click();
+    equal(document.querySelector(".msform .mstabs, .msform .msgrid, .msform .ms-chapter"),null);
+    equal(element(".msform .plan-reading-material b").textContent,book.t);
+    equal(element(".msform .plan-reading-material .hint").textContent,"С сообщения 2");
+    equal(element(".msform .plan-preview-title").textContent,"Предпросмотр расписания");
+    equal(element(".msprev .msweek").childElementCount>0,true);
+    equal(element(".msprev").textContent.includes("стр."),true);
     element(".msby button:last-child").click();
     equal(element(".mswd").hidden,true);
     element(".msform .btn-main").click();
     const saved=app.getState().plans[def.id];
     equal(saved.def.by,"free");
-    equal(saved.nt.pg[0],[2]);
+    equal([saved.def.ms,saved.def.from,saved.def.name],[160,2,"Моё Жизнеизучение"]);
+    equal(saved.nt.pg[0],[book.m[1][0]]);
     window.ogSetPage("home");
+    equal(element('[data-schedule-id="free-convert"] .reading-schedule-title').textContent,"Моё Жизнеизучение");
+  });
+
+  await run("Редактор расписания Библии сохраняет книги, название и отметки при открытии",()=>{
+    const def={id:"older-bible-plan",name:"Евангелия для себя",sec:["gosp"],mode:"seq",by:"chapters",amount:1,start:app.today()};
+    window.ogPlanAdd(def);
+    window.ogPlanMark(def.id);
+    const original=structuredClone(app.getState().plans[def.id]);
+    window.ogSetPage("plan");
+    [...document.querySelectorAll("#schedList .slrow")].find(row=>row.textContent.includes(def.name)).click();
+    element(".plan-edit").click();
+    equal(element(".plans .plan-reading-material b").textContent.includes("Евангелие по Иоанну"),true);
+    equal(document.querySelector(".plans .book-picker, .plans .ptest-select"),null);
+    equal(element(".plans .plan-preview-title").textContent,"Предпросмотр расписания");
+    element(".plans .btn-main").click();
+    equal(app.getState().plans[def.id],original);
+    element(".plan-edit").click();
+    const amount=element('.plans input[type="number"]');
+    amount.value="2";amount.dispatchEvent(new Event("input"));
+    const save=element(".plans .btn-main");
+    save.click();
+    equal(save.classList.contains("warn"),true);
+    equal(app.getState().plans[def.id],original);
+    save.click();
+    const saved=app.getState().plans[def.id].def;
+    equal([saved.amount,saved.sec,saved.name],[2,def.sec,def.name]);
   });
 
   await run("Главное расписание первым на главной, у каждого есть название и эмблема", () => {
@@ -3245,12 +3292,16 @@
     chooseMain("Вся Библия");
     window.ogSetPage("home");
     const box=element("#xCards"),primary=element(".reading-main-shell");
+    const gap=(before,after)=>after.getBoundingClientRect().top-before.getBoundingClientRect().bottom;
     equal(box.nextElementSibling===primary,true);
+    equal(gap(box.firstElementChild,box.lastElementChild)>=20,true);
+    equal(gap(box,primary)>=20,true);
     equal(box.firstElementChild.dataset.scheduleId,"test-home-first-b");
     equal(box.firstElementChild.querySelector(".reading-schedule-title").textContent,"Вся Библия");
     equal(!!box.firstElementChild.querySelector(".reading-schedule-icon svg"),true);
     window.ogSetPage("plan");chooseMain("Расписание церкви СПб");window.ogSetPage("home");
     equal(primary.nextElementSibling===box,true);
+    equal(gap(primary,box)>=20,true);
   });
 
   await run("Челлендж можно выбрать главным среди трёх расписаний", () => {

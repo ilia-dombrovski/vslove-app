@@ -92,8 +92,6 @@ body.noplan #appTabs,body.noplan #confCard,body.noplan #chPromo{display:none!imp
 .kmark .ico{display:inline-block;width:15px;height:15px;vertical-align:-3px;margin-right:5px}.kmark .ico svg{width:100%;height:100%}
 .btn-main.warn{background:#d9653f;box-shadow:0 3px 0 #a8482a}
 .schip.my.nm{background:transparent;color:var(--link);border:1px dashed var(--link)}
-.rnbox{display:flex;flex-direction:column;gap:4px;margin:10px 0;padding:12px;border-radius:14px;border:1.5px dashed color-mix(in srgb,var(--link) 55%,transparent);background:color-mix(in srgb,var(--link) 7%,transparent)}
-.rnbox>b{color:var(--link)}.rnbox>span{font-size:.84rem;color:var(--muted)}
 .bkrp{position:absolute;inset:4px 4px 4px 0;transform:translateZ(-5px);border-radius:2px 8px 8px 2px;background:repeating-linear-gradient(180deg,transparent 0 11px,rgba(120,90,40,.16) 11px 12.5px) 16px 34px/calc(100% - 30px) calc(100% - 70px) no-repeat,linear-gradient(90deg,#f3e6c6,#fffaf0 18%);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:10px;color:#a0742e;font-size:.72rem;font-style:italic;gap:2px}
 .bkrp b{font-style:normal;font-size:.9rem}
 .bkcb{background:repeating-linear-gradient(180deg,transparent 0 11px,rgba(120,90,40,.16) 11px 12.5px) 14px 34px/calc(100% - 30px) calc(100% - 70px) no-repeat,linear-gradient(90deg,#fffaf0 80%,#efe3c4)!important}
@@ -157,7 +155,7 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 @keyframes celSpin{from{transform:scale(.3) rotate(-25deg)}}@keyframes celGlow{50%{transform:scale(1.08)}}
 .fdemb{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:color-mix(in srgb,var(--muted) 10%,transparent)}.fdemb .ico{width:30px;height:30px}
 .fdnth{margin-left:6px;padding:1px 7px;border-radius:99px;font-size:.66rem;font-weight:800;color:#ffc53d;border:1px solid color-mix(in srgb,#ffc53d 50%,transparent);vertical-align:2px}
-.fdre{margin-left:auto;flex:none;padding:7px 12px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:.8rem;font-weight:800;cursor:pointer}.fdre.armed{border-color:var(--flame);color:var(--flame)}.rnrow{display:flex;gap:8px;margin-top:6px}.rnrow input{flex:1;min-width:0;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:700}.rnrow .btn-main{width:auto;margin:0;padding:10px 16px}
+.fdre{margin-left:auto;flex:none;padding:7px 12px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:.8rem;font-weight:800;cursor:pointer}.fdre.armed{border-color:var(--flame);color:var(--flame)}
 .xnext{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}.xnl{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none}.xnl span{font-size:.8rem;color:var(--muted)}
 .wopt.spb{border-color:color-mix(in srgb,var(--flame) 50%,var(--line))}
 #schedule>summary{pointer-events:none}
@@ -326,7 +324,10 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 /* Shared schedule spacing and compact reading header. */
 .card.reading-main-shell,.xcard.card.reading-extra-shell{background:transparent;border:0;box-shadow:none;padding:0;gap:16px;min-width:0;width:100%;box-sizing:border-box}
 .card.reading-main-shell>.reading-head[hidden]{display:none!important}
-#testaments,.reading-extra-shell .tgrid,#xCards{gap:16px;min-width:0}
+#testaments,.reading-extra-shell .tgrid{gap:16px;min-width:0}
+#xCards{gap:24px;min-width:0}
+.reading-main-shell:not(.plan-hidden) + #xCards:has(> .xcard),
+#xCards:has(> .xcard) + .reading-main-shell:not(.plan-hidden){margin-top:12px}
 #testaments .tcard,.reading-extra-shell .tcard{width:100%;box-sizing:border-box;min-width:0}
 #testaments .thead,.reading-extra-shell .thead{gap:6px;min-width:0;flex-wrap:nowrap}
 #testaments .thead .tht,.reading-extra-shell .thead .tht{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -499,6 +500,8 @@ body:has(.bkcel) .sparks{z-index:9100}
   font:700 .82rem/1.15 var(--body);cursor:pointer;-webkit-tap-highlight-color:transparent
 }
 #schedList .plan-controls .plan-action .ui-ico{width:19px;height:19px}
+#schedList .plan-edit-actions{justify-content:flex-start;padding-top:0}
+#schedList .plan-controls .plan-edit{color:var(--link);background:var(--link-soft)}
 #schedList .plan-controls .plan-action.plan-main{flex:1 1 132px;color:var(--flame);background:var(--ui-accent-fill,color-mix(in srgb,var(--flame) 12%,var(--bg)))}
 #schedList .plan-controls .plan-action.plan-visibility{flex:1 1 82px;color:var(--link)}
 #schedList .plan-controls .plan-action.plan-visibility.is-off{background:var(--sky);border-color:transparent}
@@ -512,6 +515,10 @@ body:has(.bkcel) .sparks{z-index:9100}
 .schedule-dialog button{-webkit-tap-highlight-color:transparent}
 .schedule-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
 .schedule-actions button{margin:0;width:100%;min-height:44px}
+.schedule-rename input{
+  box-sizing:border-box;width:100%;min-height:46px;padding:8px 12px;border:1px solid var(--line);
+  border-radius:12px;background:var(--panel);color:var(--ink);font:inherit;font-size:max(16px,1rem)
+}
 .schedule-delete .btn-main{background:#bb2635;color:white;box-shadow:none}
 .order-list{overflow:auto;max-height:55dvh;overscroll-behavior:contain}
 .order-item{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);min-height:60px;font-size:.93rem;font-weight:600}
@@ -606,6 +613,8 @@ body select :is(option,optgroup){color:var(--ink);background:var(--surface)}
 .plans .msform .msgrid,.plans .msform .pfield{min-width:0}
 .plans .psheet .pfield input{box-sizing:border-box;min-height:46px}
 .plans .pprev,.plans .msinfo{background:var(--panel);border:1px solid var(--line);padding:12px;gap:5px}
+.plans .plan-preview-title{margin:0;font:700 var(--ui-subheading-size)/1.2 var(--body);color:var(--ink)}
+.plans .plan-preview-body{display:flex;flex-direction:column;gap:4px}
 .plans .msform .msh::before{background:var(--action);color:var(--navy)}
 .plans .psheet .pfield input{font-size:max(16px,1rem)}
 
