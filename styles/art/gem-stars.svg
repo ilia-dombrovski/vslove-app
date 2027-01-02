@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 340 90" preserveAspectRatio="none">
+  <defs>
+    <path id="star" d="M0-8Q.8-.8 8 0Q.8.8 0 8Q-.8.8-8 0Q-.8-.8 0-8"/>
+  </defs>
+  <g fill="#fff" opacity=".85">
+    <use xlink:href="#star" transform="translate(22 29) scale(.36)"/>
+    <use xlink:href="#star" transform="translate(48 14) scale(.25)"/>
+    <use xlink:href="#star" transform="translate(136 23) scale(.85)"/>
+    <use xlink:href="#star" transform="translate(144 73) scale(.46)"/>
+    <use xlink:href="#star" transform="translate(192 43) scale(.34)"/>
+    <use xlink:href="#star" transform="translate(216 71) scale(.58)"/>
+    <use xlink:href="#star" transform="translate(299 26) scale(.98)"/>
+    <use xlink:href="#star" transform="translate(318 59) scale(.27)"/>
+    <circle cx="24" cy="74" r="1"/><circle cx="120" cy="57" r=".8"/>
+    <circle cx="197" cy="80" r="1"/><circle cx="315" cy="12" r="1"/>
+  </g>
+  <g fill="#f5b85e">
+    <use xlink:href="#star" transform="translate(43 61) scale(.88)"/>
+    <use xlink:href="#star" transform="translate(211 22) scale(.45)"/>
+    <use xlink:href="#star" transform="translate(294 67) scale(.66)"/>
+  </g>
+</svg>

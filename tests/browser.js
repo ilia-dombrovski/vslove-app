@@ -818,8 +818,19 @@
       equal(element(".gem-balances #gemTotal-ruby").textContent,"0");
       equal(element(".gem-balances #gemLabel-ruby").textContent,"рубинов");
       for(const art of balances.querySelectorAll(".gem-art"))equal(art.getBoundingClientRect().height>=48,true);
-      if(matchMedia("(prefers-reduced-motion:no-preference)").matches){
-        equal(getComputedStyle(chip.querySelector(".home-ruby")).animationName,"ruby-turn");
+      const motion=matchMedia("(prefers-reduced-motion:no-preference)").matches;
+      const stones=[...chip.querySelectorAll(".balance .gem-art")];
+      equal(stones.length,2);
+      for(const stone of stones){
+        const art=getComputedStyle(stone),glint=getComputedStyle(stone,"::after");
+        equal(art.animationName,motion?"balance-turn":"none");
+        equal(glint.animationName,motion?"balance-glint":"none");
+        equal(art.animationDuration,glint.animationDuration);
+        equal(art.animationDuration,getComputedStyle(stones[0]).animationDuration);
+      }
+      equal(getComputedStyle(balances).backgroundImage.includes("gem-stars.svg"),true);
+      for(const art of balances.querySelectorAll(".gem-art")){
+        equal(getComputedStyle(art).animationName.includes("gem-float"),motion);
       }
       const sheet=element(".gem-menu-sheet"),modal=element(".gem-menu-modal");
       const wasGlobeOpen=document.body.classList.contains("globe-open");
@@ -861,7 +872,7 @@
       equal(Math.abs((r.left+r.right)-(m.left+m.right))<=2,true);
       equal(r.width<=520,true);
       equal(getComputedStyle(modal).display,"grid");
-      equal(getComputedStyle(element(".gem-balance-count")).color,"rgb(16, 41, 77)");
+      equal(getComputedStyle(element(".gem-balance-count")).color,"rgb(238, 240, 250)");
       equal(getComputedStyle(element(".knowledge-stage-copy b")).color,"rgb(16, 41, 77)");
       const stages=[...modal.querySelectorAll(".knowledge-stage-tile")];
       equal(stages.map(b=>b.getAttribute("aria-label").split(".")[0]),["Этап 1","Этап 2","Этап 3"]);
