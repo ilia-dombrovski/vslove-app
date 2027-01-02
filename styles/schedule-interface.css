@@ -260,11 +260,12 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 #schedList .slcompact .slrow .sgo svg,#schedList .slgroup-summary .sgo svg{width:15px;height:15px}
 #schedList .slcompact.open .slrow .sgo,#schedList .slgroup-compact[open] .sgo{transform:rotate(90deg)}
 #schedList .plan-overview{padding:8px 12px 12px;border-top:1px solid var(--line)}
-#schedList .plan-overview-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;margin-bottom:4px}
+#schedList .plan-overview-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin-bottom:2px}
 #schedList .plan-overview-title{font:700 .9rem/1.2 var(--body);color:var(--muted)}
-#schedList .plan-more{display:grid;place-items:center;width:44px;height:44px;margin:-4px -9px -4px 0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent}
-#schedList .plan-more .ui-ico{width:22px;height:22px}
-#schedList .plan-more:active{background:var(--sky);color:var(--link)}
+#schedList .plan-more{display:grid;place-items:center;width:48px;height:48px;margin:-2px -4px -2px 0;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--sky);color:var(--ink);box-shadow:0 2px 0 color-mix(in srgb,var(--line) 72%,transparent);cursor:pointer;-webkit-tap-highlight-color:transparent}
+#schedList .slmain .plan-more{background:var(--surface)}
+#schedList .plan-more .ui-ico{width:26px;height:26px}
+#schedList .plan-more:active{translate:0 2px;box-shadow:none}
 #schedList .plan-overview .slcompact-overview{display:flex;align-items:center;gap:12px;padding:0;border-top:0}
 #schedList .plan-overview .sring{width:56px;height:56px}
 #schedList .sring-num{font:700 .82rem/1 var(--body);color:var(--bronze);font-variant-numeric:lining-nums tabular-nums}
@@ -559,6 +560,7 @@ body[data-reader-mode="classic"] #app #schedList .sladd-action,
 body[data-reader-mode="classic"] .fmodal:is(.plans,.welcome) .psheet .btn-main{
   background:var(--link);color:var(--surface);box-shadow:none
 }
+body[data-reader-mode="classic"] #schedList .plan-more{background:var(--panel);box-shadow:none}
 body[data-reader-mode="advanced"] #app #schedList .sladd-action:not(.rgfirenew2),
 body[data-reader-mode="advanced"] .fmodal:is(.plans,.welcome) .psheet .btn-main:enabled{
   background:linear-gradient(to bottom, #fff3, transparent 60%),var(--action);
