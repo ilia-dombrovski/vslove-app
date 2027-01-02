@@ -586,6 +586,10 @@ body[data-reader-mode] .fmodal.plans .psheet .btn-main.warn:enabled{background:v
 .plans .wopt .ptxt{flex:1;line-height:1.3;gap:4px}
 .plans .wopt:not(:disabled)::after{content:"";width:8px;height:8px;border:solid var(--link);border-width:2px 2px 0 0;transform:rotate(45deg);margin-right:5px}
 .plans .psheet > button.wopt:is(:focus-visible,:active){background:var(--link-soft);border-color:var(--link)}
+.plans .psheet > button.wopt.bib{background:var(--action);color:var(--navy);border-color:var(--action-edge);box-shadow:0 3px 0 var(--action-edge)}
+.plans .psheet > button.wopt.bib .wopt-sub{color:var(--navy);opacity:.78}
+.plans .psheet > button.wopt.bib:not(:disabled)::after{border-color:var(--navy)}
+.plans .psheet > button.wopt.bib:is(:focus-visible,:active){background:var(--action);border-color:var(--action-edge)}
 .plans .book-picker summary{
   display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none;
   min-height:54px;cursor:pointer;color:var(--link);font-weight:700;line-height:1.2

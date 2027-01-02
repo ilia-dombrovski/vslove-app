@@ -2540,9 +2540,11 @@ function openPlans(start,E){
   function list(){
     sheet.textContent="";sheet.classList.remove("msform");sheet.append(head("Добавить расписание"));sheet.scrollTop=0;
     const opt=(ic,title,sub,cls,fn)=>{const b=el("button","wopt "+cls);b.type="button";b.append(icoEl(ic));const t=el("span","ptxt");t.append(el("b",null,title),el("span","wopt-sub",sub));b.append(t);b.addEventListener("click",fn);return b};
-    sheet.append(el("h3","plan-section","Своё расписание"),
+    sheet.append(
       opt("bible","Библия","Вся Библия, Завет или отдельные книги","bib",()=>custom()),
-      opt("life-study","Жизнеизучение и книги служения","По дням недели или в свободном темпе","msb",()=>ms()),
+      el("h3","plan-section","Жизнеизучение и книги служения"),
+      opt("life-study","Жизнеизучение","Толкования книг Библии по сообщениям","lsb",()=>ms(null,"ls")),
+      opt("ministry","Книги служения","Пособия, учебники и сборники","msb",()=>ms(null,"other")),
       el("h3","plan-section","Готовые расписания"));
     {
       const active=churchOn();
@@ -2728,12 +2730,15 @@ function openPlans(start,E){
       switchPlan(d)});
   }
   // книга служения: Жизнеизучение или другая книга, темп — сообщений (глав) в неделю
-  function ms(E){
+  function ms(E,initialTab){
     if(!state.msSeen){state.msSeen=true;save();try{applyPtr();renderSchedList()}catch(e){}}
-    sheet.textContent="";sheet.classList.add("msform");sheet.classList.toggle("pickmode",!!window.__planPick);sheet.append(head(E?"Изменить расписание":"Книга служения"));sheet.scrollTop=0;
+    const fixedTab=initialTab==="ls"||initialTab==="other"?initialTab:"";
+    const heading=E?"Изменить расписание":fixedTab==="ls"?"Жизнеизучение":fixedTab==="other"?"Книги служения":"Книга служения";
+    sheet.textContent="";sheet.classList.add("msform");sheet.classList.toggle("pickmode",!!window.__planPick);sheet.append(head(heading));sheet.scrollTop=0;
     const locked=!!E&&!window.__planPick;
-    const f={ms:E?E.ms:160,from:E&&E.from||1,pw:E&&E.pw||2,start:E&&E.start||today(),tab:"ls",wd:E&&Array.isArray(E.wd)&&E.wd.some(Boolean)?E.wd.map(Boolean):[true,true,true,true,true,true,true],paper:E?!!E.paper:true,by:E&&E.by||"week",ppd:E&&E.ppd||5,end:E&&E.end||""};
+    const f={ms:E?E.ms:160,from:E&&E.from||1,pw:E&&E.pw||2,start:E&&E.start||today(),tab:fixedTab||"ls",wd:E&&Array.isArray(E.wd)&&E.wd.some(Boolean)?E.wd.map(Boolean):[true,true,true,true,true,true,true],paper:E?!!E.paper:true,by:E&&E.by||"week",ppd:E&&E.ppd||5,end:E&&E.end||""};
     if(msBook(f.ms)&&msBook(f.ms).k!=="ls")f.tab="other";
+    if(fixedTab==="other"){f.tab="other";f.oopen=true}
     function updateMsIdentity(){
       const B=msBook(f.ms);if(!B)return;
       f.name=(locked&&E.name)||B.t;
@@ -2866,7 +2871,7 @@ function openPlans(start,E){
       if(f.tab!=="other"||!f.oopen)return;
       if(grid.scrollHeight-grid.scrollTop-grid.clientHeight<140)appendBookPage();
     });
-    bookBox.append(tabs,oCtl,grid,info);
+    bookBox.append(...(fixedTab?[]:[tabs]),oCtl,grid,info);
     // с какого сообщения
     const fromControl=el("button","ms-chapter");
     // уже прочитанное до знакомства с «В Слове» (например, в бумажной книге) — сразу на книжную полку
@@ -2914,6 +2919,7 @@ function openPlans(start,E){
       name:f.name,emb:f.emb,start:f.start
     });
     function upd(){
+      if(f.tab==="other"&&f.oopen){fromF.hidden=papL.hidden=true;return}
       if(go.dataset.arm){delete go.dataset.arm;go.classList.remove("warn");go.textContent=E?"Сохранить изменения":"Создать и начать читать"}
       const B=msBook(f.ms),isLs=B.k==="ls";paceL.textContent=isLs?"Сообщений в неделю":"Глав в неделю";const one=B.m.length<2;fromF.hidden=one;paceL.hidden=one||f.by!=="week";pw.hidden=one||f.by!=="week";ppdL.hidden=ppdRow.hidden=f.by!=="pages";endF.hidden=f.by!=="end";endI.value=f.end||"";syncDate(endI);endI.min=add(f.start,1);byBtns.forEach(([v,b])=>b.classList.toggle("on",f.by===v));ppdBtns.forEach(([n,b])=>b.classList.toggle("on",f.ppd===n));
       const free=f.by==="free";
