@@ -3895,7 +3895,15 @@ function renderExtras(){
     card.append(tg);box.append(card);positionReadingMaps(card)});
 }
 /* ---------- Личные расписания и группы ---------- */
-var schedView="",schedGroupView=""; // при каждом открытии вкладки — сначала список
+var schedView="",schedGroupView="",swipeOpenWrap=null; // при каждом открытии вкладки — сначала список
+function closeSwipe(except=null){
+  if(!swipeOpenWrap||swipeOpenWrap===except)return;
+  const w=swipeOpenWrap;swipeOpenWrap=null;
+  w.classList.remove("swipe-open","swipe-peek","swiping");
+  w.style.setProperty("--swipe-x","0px");
+}
+window.addEventListener("scroll",()=>closeSwipe(),{passive:true});
+document.addEventListener("pointerdown",e=>{if(swipeOpenWrap&&!swipeOpenWrap.contains(e.target))closeSwipe()},{passive:true});
 function setSchedView(v){schedView=v||"";renderSchedList();
   // раскрытая карточка — на экране (стрелка остаётся на месте, закрыть можно тем же пальцем)
   const w=document.querySelector(".slwrap.open");if(w){const b=w.getBoundingClientRect();if(b.top<70||b.top>innerHeight-160)window.scrollTo({top:b.top+window.scrollY-80,behavior:reduceMotion()?"instant":"smooth"})}}
@@ -4226,8 +4234,10 @@ function openPlanActions(r,name){
   }
   const list=el("div","plan-actions-list");
   [group(edit),group(manage),group(danger)].forEach(g=>{if(g)list.append(g)});
+  const shared=r.kind==="spb"?el("div","plan-actions-note"):null;
+  if(shared){shared.append(uiIco("users"),el("span",null,"Это общее расписание церкви в Санкт-Петербурге. Даты и книги установлены для всех — изменить или переименовать его нельзя. Подключите его и продолжайте читать с того же места, где сейчас читает церковь."))}
   const cancel=el("button","plan-actions-cancel","Отмена");cancel.type="button";cancel.addEventListener("click",close);
-  sheet.append(head,list,cancel);dialog.append(sheet);
+  sheet.append(head,...(shared?[shared]:[]),list,cancel);dialog.append(sheet);
   dialog.oncancel=e=>{e.preventDefault();close()};
   dialog.onclick=e=>{if(e.target===dialog)close()};
   dialog.onclose=()=>dialog.remove();
@@ -4235,6 +4245,7 @@ function openPlanActions(r,name){
   heading.focus({preventScroll:true});
 }
 function renderSchedList(){
+  swipeOpenWrap=null;
   const L=$("schedList"),D=$("schedDet");if(!L||!D)return;
   if(D.parentNode!==L.parentNode)L.after(D); // детали раскрываются прямо в карточке (аккордеон)
   const rows=schedRows().filter(r=>!window.VSloveReaderMode?.isClassic()||(r.kind!=="group"&&r.kind!=="conf")),x=schedView&&rows.find(r=>r.id===schedView);
@@ -4302,7 +4313,64 @@ function renderSchedList(){
       }
       b.append(icoEl(emblem),copy);if(r===main){const mark=el("span","slcompact-mainmark");mark.append(classic?icoEl("star"):"★");mark.title="Основное расписание";mark.setAttribute("aria-label","Основное расписание");b.append(mark)}else b.append(el("span","slcompact-mainmark empty"));
       b.append(go);
-      b.addEventListener("click",()=>setSchedView(schedView===r.id?"":r.id));wrap.append(b);
+      b.addEventListener("click",e=>{
+        if(wrap.dataset.swipeMoved||wrap.classList.contains("swipe-open")){
+          e.preventDefault();e.stopPropagation();
+          if(wrap.classList.contains("swipe-open"))closeSwipe();
+          return;
+        }
+        closeSwipe(wrap);
+        setSchedView(schedView===r.id?"":r.id);
+      });
+      wrap.append(b);
+      const canDelete=!isOpen&&!isGroupRow(r)&&!(r.primary&&r.kind==="spb"&&!xOnMain().length&&xOn().length);
+      if(canDelete){
+        const SWIPE=68;
+        const delLabel=r.kind==="my"?"Удалить":"Убрать";
+        const delBtn=el("button","sl-delete-btn");
+        delBtn.type="button";
+        delBtn.setAttribute("aria-label",(r.kind==="my"?"Удалить расписание: ":"Убрать расписание: ")+name);
+        delBtn.append(uiIco("trash"),el("span",null,delLabel));
+        delBtn.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();closeSwipe();confirmPlanRemoval(r,name)});
+        wrap.append(delBtn);
+        let swipe=null;
+        b.addEventListener("pointerdown",e=>{
+          if(e.pointerType==="mouse"&&e.button!==0)return;
+          if(swipeOpenWrap&&swipeOpenWrap!==wrap)closeSwipe();
+          swipe={id:e.pointerId,x:e.clientX,y:e.clientY,base:wrap.classList.contains("swipe-open")?-SWIPE:0,dx:0,active:false};
+        });
+        b.addEventListener("pointermove",e=>{
+          if(!swipe||e.pointerId!==swipe.id)return;
+          const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;
+          if(!swipe.active){
+            if(Math.abs(dy)>Math.abs(dx)&&Math.abs(dy)>6){swipe=null;return}
+            if(Math.abs(dx)<8)return;
+            swipe.active=true;wrap.classList.add("swiping");
+            try{b.setPointerCapture(e.pointerId)}catch(_){}
+          }
+          const x=Math.max(-SWIPE,Math.min(0,swipe.base+dx));
+          swipe.dx=x;wrap.style.setProperty("--swipe-x",x+"px");
+          wrap.classList.toggle("swipe-peek",x<0);
+        });
+        const finish=e=>{
+          if(!swipe||e.pointerId!==swipe.id)return;
+          const s=swipe;swipe=null;
+          if(!s.active)return;
+          wrap.classList.remove("swiping");
+          if(s.dx<=-SWIPE/2){
+            wrap.style.setProperty("--swipe-x",-SWIPE+"px");
+            wrap.classList.remove("swipe-peek");
+            wrap.classList.add("swipe-open");swipeOpenWrap=wrap;
+          }else{
+            wrap.classList.remove("swipe-open","swipe-peek");
+            wrap.style.setProperty("--swipe-x","0px");
+          }
+          wrap.dataset.swipeMoved="1";
+          setTimeout(()=>{if(wrap.dataset.swipeMoved)delete wrap.dataset.swipeMoved},350);
+        };
+        b.addEventListener("pointerup",finish);
+        b.addEventListener("pointercancel",finish);
+      }
       if(isOpen){
         const ov=el("section","plan-overview"),ovHead=el("div","plan-overview-head");
         ovHead.append(el("span","plan-overview-title","Обзор"));
@@ -4313,7 +4381,7 @@ function renderSchedList(){
           more.setAttribute("aria-label","Действия с расписанием: "+name);
           more.title="Действия с расписанием";
           more.append(uiIco("more"));
-          more.onclick=()=>openPlanActions(r,name);
+          more.onclick=()=>{closeSwipe();openPlanActions(r,name)};
           ovHead.append(more);
         }
         const overview=el("div","slcompact-overview");overview.append(ring(pct,col,Math.round(pct)+"%"),t);
