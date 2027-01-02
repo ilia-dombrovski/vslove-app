@@ -1,24 +1,31 @@
 /* Shared artwork for the home balance and the two collections. */
 .gem-art{display:inline-block;flex:none;background:center/contain no-repeat;width:24px;height:24px}
 .gem-art-diamond{background-image:url("gem-header-3d.svg?v=20261211-simple-gem");background-position:0 50%;background-size:4900% 100%}
-.gem-art-ruby,.home-ruby,.knowledge-reward-icon{background:center/contain no-repeat url("ruby.svg?v=20261231221500")}
-.home-ruby{position:relative;width:24px;height:26px;transform-style:preserve-3d}
-.home-ruby .gem-art-ruby{position:absolute;inset:0;width:100%;height:100%;transform:translateZ(3px);transform-style:preserve-3d}
-.home-ruby .gem-art-ruby::before{content:"";position:absolute;inset:0;background:inherit;transform:translateZ(-6px) rotateY(180deg)}
-.home-ruby .gem-art-ruby::after,.home-ruby::before{
-  content:"";position:absolute;inset:1px 8px;transform:rotateY(90deg) translateZ(-8px);
-  background:linear-gradient(115deg,#ffdfb8,#dc7250 26%,#c83830 27%,#7d201a 70%,#dc7150 71%);border-radius:40%;
+.gem-art-ruby,.knowledge-reward-icon{background:center/contain no-repeat url("ruby.svg?v=20261231221500")}
+.home-ruby{width:24px;height:26px}
+@keyframes headerGemTurn{to{background-position:100% 50%}}
+
+/* The strips share 48 steps. Accelerate through 4 + 8 + 24 + 8 + 4 frames,
+   then hold the last frame for the glint and the pause. */
+@keyframes balance-turn{
+  0%{background-position:0 50%;animation-timing-function:steps(4)}
+  10%{background-position:8.333333% 50%;animation-timing-function:steps(8)}
+  20%{background-position:25% 50%;animation-timing-function:steps(24)}
+  40%{background-position:75% 50%;animation-timing-function:steps(8)}
+  50%{background-position:91.666667% 50%;animation-timing-function:steps(4)}
+  60%,100%{background-position:100% 50%}
 }
-.home-ruby .gem-art-ruby::after{transform:translateZ(-3px) rotateY(90deg) translateZ(8px)}
-.home-ruby::after{content:"";position:absolute;top:-2px;left:0;width:10px;height:10px;background:#fff8df;opacity:0;clip-path:polygon(50% 0,62% 39%,100% 50%,62% 61%,50% 100%,38% 61%,0 50%,38% 39%)}
-@keyframes ruby-turn{
-  0%{transform:rotateY(0);animation-timing-function:ease-in}
-  12%{transform:rotateY(180deg);animation-timing-function:ease-out}
-  24%,100%{transform:rotateY(360deg)}
+@keyframes balance-glint{
+  0%,60%,86%,100%{opacity:0;transform:scale(.3)}
+  71%,74%{opacity:1;transform:scale(1.15)}
 }
-@keyframes ruby-shine{
-  0%,12%,32%,100%{opacity:0;transform:translateZ(4px) scale(.4)}
-  22%{opacity:1;transform:translateZ(4px) scale(1)}
+@keyframes gem-float{
+  0%,100%{translate:0 0}
+  50%{translate:0 -6px}
+}
+@keyframes gem-sway{
+  0%,100%{transform:rotate(-3.3deg) rotateY(-8deg)}
+  50%{transform:rotate(3.3deg) rotateY(8deg)}
 }
 
 /* One opaque page above the bottom navigation, including questions and results. */
@@ -60,23 +67,20 @@ body .gmodal.gem-practice-modal .fsheet{
 /* Both balances stay visible as the activity below them changes. */
 .gem-balances{
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));position:relative;
-  padding:4px 0 6px;--gem-size:clamp(64px,18vw,82px);
+  --gem-size:clamp(64px,18vw,82px);padding:12px 0 14px;border-radius:var(--ui-card-radius);
+  background:url("art/gem-stars.svg?v=20270102000400") center 6px/100% calc(var(--gem-size) + 10px) no-repeat,
+    linear-gradient(122deg,#1b3765,#15284f 50%,#322344);
+  color:#eef0fa;
 }
 .gem-balances::after{
   content:"";position:absolute;inset:12% auto 12% 50%;width:1px;
-  background:linear-gradient(transparent,var(--line) 25% 75%,transparent);
+  background:linear-gradient(transparent,#a5dcff66 25% 75%,transparent);
 }
 .gem-balance{display:flex;flex-direction:column;align-items:center;gap:3px}
-.gem-balance .gem-art{position:relative;width:var(--gem-size);height:var(--gem-size)}
-.gem-balance .gem-art-diamond{filter:drop-shadow(0 5px 5px #16569b30)}
-.gem-balance .gem-art-ruby{width:calc(var(--gem-size)*.73);background-size:100% auto;filter:drop-shadow(0 5px 5px #9b302426)}
-.gem-balance .gem-art::after{
-  content:"";position:absolute;top:10%;right:5%;width:21%;aspect-ratio:1;
-  background:#fff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
-}
-.gem-balance .gem-art-ruby::after{top:12%;right:auto;left:2%;width:28%}
+.gem-balance .gem-art{width:var(--gem-size);height:var(--gem-size);filter:drop-shadow(0 6px 6px #050e3270)}
+.gem-balance .gem-art-ruby{width:calc(var(--gem-size)*.79);background-size:100% auto}
 .gem-balance-count{font:700 clamp(2rem,9vw,2.4rem)/1 var(--body);font-variant-numeric:lining-nums tabular-nums}
-.gem-balance-label{font-size:1rem;font-weight:600;line-height:1.15;color:var(--muted)}
+.gem-balance-label{font-size:1rem;font-weight:600;line-height:1.15;color:#d5e5fb}
 .gem-tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;background:var(--surface);border-radius:17px}
 .gem-tab{
   min-height:var(--ui-control-min-size);padding:6px 4px;color:var(--muted);background:none;
@@ -247,7 +251,7 @@ body .gem-practice-modal .fsheet.gem-match-sheet{padding:4px 10px 12px;gap:7px}
   .knowledge-stage-menu li+li::before{left:34px}
 }
 @media(max-height:730px){
-  .gem-balances{--gem-size:58px;padding:0}
+  .gem-balances{--gem-size:58px;padding-block:8px}
   .gem-balance-count{font-size:1.8rem}
   .gem-balance-label{font-size:.9rem}
 }
@@ -267,8 +271,22 @@ body .gem-practice-modal .fsheet.gem-match-sheet{padding:4px 10px 12px;gap:7px}
 @media(min-width:700px){.gem-help summary{min-height:84px}}
 @keyframes gem-shine{0%,55%,100%{opacity:0;transform:scale(.4) rotate(-12deg)}75%{opacity:1;transform:scale(1.05) rotate(12deg)}}
 @media(prefers-reduced-motion:no-preference){
-  .home-ruby{animation:ruby-turn 7.8s 2.5s ease-in-out infinite}
-  .home-ruby::after{animation:ruby-shine 2.6s .6s ease-in-out infinite}
+  #gemChip .gem-art{position:relative;--cycle:4.2s;animation:balance-turn var(--cycle) infinite}
+  #gemChip .gem-art-ruby{
+    background-image:url("art/ruby-turn.svg?v=20270102000400");background-position:0 50%;background-size:4900% 100%;
+  }
+  #gemChip .gem-art::before,#gemChip .gem-art::after{
+    content:"";position:absolute;top:calc(50% - 18px);right:-5px;width:9px;height:9px;pointer-events:none;
+    animation:balance-glint var(--cycle) ease-in-out infinite;
+  }
+  #gemChip .gem-art::before{border-radius:50%;background:#63bffc88;filter:blur(2.5px)}
+  #gemChip .gem-art::after{
+    background:#f2fcff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
+  }
+  body.globe-open #gemChip .gem-art,
+  body.globe-open #gemChip .gem-art::before,
+  body.globe-open #gemChip .gem-art::after{animation-play-state:paused}
+  .gem-balance .gem-art{animation:gem-float 3.8s ease-in-out infinite,gem-sway 3.8s -.95s ease-in-out infinite}
   :where(.fmodal).gmodal .btn-main{transition:transform .12s,box-shadow .12s}
   .gem-reward-art .gem-art{animation:headerGemTurn 4.8s steps(48,end) infinite}
   .gem-glint{animation:gem-shine 2.4s -1.35s ease-in-out infinite}

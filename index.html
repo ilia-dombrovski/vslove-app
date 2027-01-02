@@ -121,7 +121,7 @@
 <link rel="stylesheet" href="styles/conference.css?v=20270101131742">
 
 <link rel="stylesheet" href="styles/flame-animation.css?v=20261217-desktop-all-motion">
-<link rel="stylesheet" href="styles/schedule-interface.css?v=20270102031340">
+<link rel="stylesheet" href="styles/schedule-interface.css?v=20270102045100">
 <link rel="stylesheet" href="styles/reading-groups.css?v=20270101131742">
 <link rel="stylesheet" href="styles/interface-fixes.css?v=20261217-desktop-all-motion">
 <div class="app" id="app">
@@ -143,8 +143,8 @@
         </svg>
       </button>
       <button class="chip gem-home-chip gem-header-chip" id="gemChip" type="button" aria-label="Драгоценные камни. Алмазы: 0. Рубины: 0. Открыть меню">
-        <span class="balance"><span class="gemicon" aria-hidden="true"></span><span id="gemChipText">0</span></span>
-        <span class="balance"><span class="home-ruby" aria-hidden="true"><span class="gem-art gem-art-ruby"></span></span><span id="rubyChipText">0</span></span>
+        <span class="balance"><span class="gemicon gem-art gem-art-diamond" aria-hidden="true"></span><span id="gemChipText">0</span></span>
+        <span class="balance"><span class="home-ruby gem-art gem-art-ruby" aria-hidden="true"></span><span id="rubyChipText">0</span></span>
       </button>
     </div>
   </header>
@@ -540,7 +540,7 @@
 <script type="module" src="auth.js?v=20270101133000" onerror="window.finishLoading()"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20270102031340";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20270102045100";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
@@ -656,6 +656,6 @@ body[data-page="home"]{--reading-gain:#56ff94}
 <link rel="stylesheet" href="styles/home.css?v=20270101133000">
 <link rel="stylesheet" href="styles/menu-pages.css?v=20270101131742">
 <link rel="stylesheet" href="styles/sections.css?v=20270101235758">
-<link rel="stylesheet" href="styles/treasures.css?v=20270102002140">
+<link rel="stylesheet" href="styles/treasures.css?v=20270102045100">
 </body>
 </html>
