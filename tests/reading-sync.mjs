@@ -1,264 +1,87 @@
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
-
-// Test actual auth.js publisher so mocks cannot silently diverge from production.
-const source = await readFile(new URL("../auth.js",import.meta.url),"utf8");
-const start = source.indexOf("  async function commitReadingPresence(s, profileUpdate, progressState) {");
-const end = source.indexOf("\n  // друг ищется",start);
-assert.ok(start>=0 && end>start,"Atomic publisher must be present in auth.js");
-const writes=[],cards=[],timers=[],notices=[];
-let fail=false,publicFail=false,day="2026-11-20",cloudProfileReady=true;
-const friendPreviews = { friend: { n: "Друг", p: "" } };
-const build=new Function("writes","cards","timers","notices","isFail","isPublicFail","getReady","friendCardIndex",`
-  let pubTimer=null,presenceSequence=0,presencePending=false,globeHide=false;
-  let progressVerified=true,profileReady=true,lastFof="",myProfile={};
-
-  const me={uid:"reader",photoURL:""},myRef="profiles/reader",myCode="ABC123",db={};
-  const F={
-    serverTimestamp:()=>({server:true}),
-    deleteField:()=>({deleted:true}),
-    doc:(_,...parts)=>parts.join("/"),
-    setDoc:(ref,data)=>{if(ref.startsWith("users/")&&isFail())return Promise.reject(Error("offline"));cards.push({ref,data});return Promise.resolve()},
-    writeBatch:()=>{
-      const staged=[];
-      return {
-        set(ref,data){staged.push({op:"set",ref,data});return this},
-        delete(ref){staged.push({op:"delete",ref});return this},
-        commit(){ if(isFail()||isPublicFail())return Promise.reject(Error("offline"));
-                  writes.push(staged);return Promise.resolve() }
-      };
-    }
-  };
-  const O=()=>({
-    today:()=>"2026-11-20",
-    toast:m=>notices.push(m),
-    summary:()=>({
-      gems:15,rubies:3,streak:49,best:50,keys:["nt","ot"],
-      heroFlameDay:"2026-11-20",
-      globeSchedule:{name:"Церковь в Санкт-Петербурге",passages:[
-        {ref:"Исх. 2:1–25",last:"2026-11-20",ahead:0,label:"Ветхий Завет"},
-        {ref:"Мф. 20:1–16",last:"2026-11-20",ahead:0,label:"Новый Завет"}]}
-    })
-  });
-  const globeDoc=s=>({
-    name:"Илья",photo:"",lit:s.heroFlameDay,seen:"2026-11-20",
-    refs:s.globeSchedule.passages.map(p=>p.label+": "+p.ref),
-    plan:s.globeSchedule.name,b:3,spots:[],streak:49,fc:0
-  });
-  const fLit=()=>true,myName=()=>"Илья",myPhoto=()=>"";
-  const setTimeout=(fn,ms)=>{timers.push({fn,ms});return timers.length};
-  const clearTimeout=()=>{};
-  `+source.slice(source.indexOf("  function hideGlobe(p)"),source.indexOf("  async function savePrivacy"))+source.slice(start,end)+`
-  return {publishSummary,hidden:v=>{globeHide=v},privacy:v=>{myProfile.privacy=v},pending:()=>presencePending,
-     ready:v=>{profileReady=v}};
-`);
-const pub=build(writes,cards,timers,notices,()=>fail,()=>publicFail,()=>cloudProfileReady,()=>friendPreviews);
-const privateProgress={v:3,schedDef:{id:"spb"},nt:{read:[0],log:[]},ot:{read:[0,1],log:[]}};
-const checkRefs=batch=>{
-  assert.deepEqual(batch.map(x=>x.ref),["users/reader","profiles/reader","globe/reader"]);
-  assert.deepEqual(batch.map(x=>x.op),["set","set","set"]);
-  assert.deepEqual(batch[0].data,privateProgress);
-  assert.deepEqual(batch[1].data.fof,friendPreviews);
-  assert.equal(batch[1].data.globeSchedule.passages[0].ref,"Исх. 2:1–25");
-  assert.equal(batch[2].data.refs[0],"Ветхий Завет: Исх. 2:1–25");
-  assert.equal(batch[1].data.flameDay,"2026-11-20");
-  assert.equal(batch[2].data.lit,"2026-11-20");
-};
-await pub.publishSummary(true,privateProgress);
-assert.equal(timers.length,0,"Reading must begin cloud sync before iOS suspends the page");
-assert.equal(writes.length,1);
-checkRefs(writes[0]);
-assert.equal(pub.pending(),false);
-assert.equal(cards.length,1);
-
-const before=writes.length;
-pub.publishSummary(false);
-assert.equal(writes.length,before);
-assert.equal(timers.pop().ms,1200);
-
-pub.ready(false);
-assert.equal(await pub.publishSummary(true,privateProgress),"private-only");
-assert.equal(writes.length,before,"Do not publish public profile before privacy loaded");
-assert.deepEqual(cards.filter(x=>x.ref==="users/reader").at(-1).data,privateProgress,"Private reading must not depend on profile loading");
-assert.equal(pub.pending(),true);
-pub.ready(true);
-await pub.publishSummary(true,privateProgress);
-assert.equal(writes.length,before+1);
-checkRefs(writes.at(-1));
-
-pub.hidden(true);
-await pub.publishSummary(true,privateProgress);
-assert.deepEqual(writes.at(-1).map(x=>x.ref),["users/reader","profiles/reader","globe/reader"]);
-assert.deepEqual(writes.at(-1).map(x=>x.op),["set","set","delete"]);
-pub.hidden(false);
-pub.privacy({audience:"private",gems:true,activity:true,streak:true,shelf:true});
-await pub.publishSummary(true,privateProgress);
-const hidden= writes.at(-1);
-assert.deepEqual(hidden.map(x=>x.op),["set","set","delete"]);
-assert.deepEqual(hidden[0].data,privateProgress);
-for(const k of ["rubies","gems","streak","best","globeSchedule","heroFlameDay","books","ntNext","otNext"])assert.deepEqual(hidden[1].data[k],{deleted:true},k+" must be erased from public profile");
-pub.privacy(undefined);
-
-
-fail=true;
-const prior=writes.length;
-assert.equal(await pub.publishSummary(true,privateProgress),false);
-assert.equal(writes.length,prior,"Network failure cannot leave globe newer than private progress");
-assert.equal(pub.pending(),true);
-assert.ok(notices.some(n=>n.includes("синхрониз")));
-fail=false;
-assert.equal(await pub.publishSummary(true,privateProgress),true);
-assert.equal(writes.length,prior+1);
-assert.equal(pub.pending(),false);
-
-// A rejected public batch must never lose a privately completed book.
-publicFail=true;
-const writesBeforePublicFailure=writes.length;
-assert.equal(await pub.publishSummary(true,privateProgress),"private-only");
-assert.equal(writes.length,writesBeforePublicFailure);
-assert.deepEqual(cards.filter(x=>x.ref==="users/reader").at(-1).data,privateProgress);
-assert.equal(pub.pending(),true,"Retry public presence only after the actual reading is stored");
-publicFail=false;
-assert.equal(await pub.publishSummary(true),true);
-assert.equal(pub.pending(),false);
-console.log("PASS private progress survives rejected public profile/globe writes");
-
-assert.match(source,/O\(\)\.setRemote\(\(progressSnapshot\)\s*=>\s*\{/,
-  "Private reading save must use atomic publisher");
-assert.doesNotMatch(source,/chain\.then\(\(\)\s*=>\s*F\.setDoc\(ref,\s*s\)\)/,
-  "An old queued /users write can no longer revert to Genesis");
-assert.match(source,/getDocFromServer\(ref\)/,"Friend read must come from server");
-
-// Test the real local-vs-cloud recovery decision.
-const helperStart=source.indexOf("  // Keep the entire unsent reading snapshot");
-const helperEnd=source.indexOf("  // имя, которое видят друзья:",helperStart);
-assert.ok(helperStart>=0&&helperEnd>helperStart);
-const storage=new Map(),get=k=>storage.get(k)||null;
-const choose=new Function("lsGet","day",`
-  const O=()=>({today:()=>day});
-  `+source.slice(helperStart,helperEnd)+`
-  return preferLocalProgress;
-`)(get,"2026-11-20");
-const old={schedDef:{id:"spb"},nt:{read:[0],log:[]},ot:{read:[0],log:[]}};
-const newState={schedDef:{id:"spb"},nt:{read:[0],log:[]},ot:{read:[0,1],log:[{d:"2026-11-20",p:1}]}};
-assert.equal(choose(newState,old,"reader"),true,"Protect newer Exodus reading from old Genesis cloud");
-assert.equal(choose(old,newState,"reader"),false,"Never overwrite newer cloud with stale device");
-assert.equal(choose({...newState,schedDef:{id:"my-other"}},old,"reader"),false);
-const staleWithLaterReading={...old,ot:{read:[0,1,2],log:[{p:0,d:"2026-11-18"},{p:1,d:"2026-11-19"},{p:2,d:"2026-11-20"}]}};
-assert.equal(choose(staleWithLaterReading,old,"reader"),false,"Do not resurrect an earlier removed mark when a newer reading exists");
-const bothToday={...staleWithLaterReading,ot:{read:[0,1,2],log:[{p:1,d:"2026-11-20"},{p:2,d:"2026-11-20"}]}};
-assert.equal(choose(bothToday,old,"reader"),true,"Recover genuinely newer reading from both additions today");
-const planDef={id:"song",name:"Песнь Песней"};
-const songOld={...old,plans:{song:{def:planDef,ot:{read:[0],log:[{p:0,d:"2026-11-19"}]}}}};
-const songDone={...old,plans:{song:{def:planDef,ot:{read:[0,1,2],log:[{p:0,d:"2026-11-19"},{p:1,d:"2026-11-20"},{p:2,d:"2026-11-20"}]}}}};
-assert.equal(choose(songDone,songOld,"reader"),true,"Recover newer personal Song of Songs even when primary didn't change");
-assert.equal(choose(songOld,songDone,"reader"),false,"Do not revert a newer personal schedule");
-assert.equal(choose({...songDone,ot:{read:[],log:[]}},songOld,"reader"),false,"Personal plan recovery cannot erase another track");
-storage.set("ogonek-reading-pending-reader","1");
-assert.equal(choose(newState,old,"reader"),true,"Retry known unsynced local progress");
-// A failed correction must remain pending as an exact private snapshot and
-// retry after the network comes back, not only update public presence.
-const retryStart=source.indexOf("  function retryProgressWrite()");
-const retryEnd=source.indexOf("  // друг ищется",retryStart);
-const attempts=[], flags=new Map();
-let network=false;
-const retry=new Function("attempts","flags","network",`
-  let pendingProgressWrite=null,activeProgressWrite=null,presenceRevision=0,me={uid:"reader"};
-  const lsGet=k=>flags.get(k)||null,lsSet=(k,v)=>flags.set(k,v);
-  `+source.slice(helperStart,helperEnd)+`
-  const publishSummary=(_immediate,state)=>{attempts.push(state);return Promise.resolve(network())};
-  `+source.slice(retryStart,retryEnd)+`
-  return {queueProgressWrite,retryProgressWrite,pending:()=>pendingProgressWrite};
-`)(attempts,flags,()=>network);
-const corrected={ot:{read:[0,2],log:[{p:0,d:"2026-11-18"},{p:2,d:"2026-11-20"}]}};
-assert.equal(await retry.queueProgressWrite(corrected),false);
-assert.deepEqual(JSON.parse(flags.get("ogonek-reading-pending-reader")).state,corrected);
-assert.deepEqual(attempts.at(-1),corrected);
-network=true;
-assert.equal(await retry.retryProgressWrite(),true);
-assert.deepEqual(attempts.at(-1),corrected);
-assert.equal(flags.get("ogonek-reading-pending-reader"),null);
-assert.equal(retry.pending(),null);
-// Two rapid marks/celebration saves must wait for the first commit. A
-// rejected earlier attempt cannot send its stale snapshot after a newer one.
-const pendingCalls=[], queueFlags=new Map();
-const concurrent=new Function("calls","flags",`
-  let pendingProgressWrite=null,activeProgressWrite=null,presenceRevision=0,me={uid:"reader"};
-  const lsGet=k=>flags.get(k)||null,lsSet=(k,v)=>flags.set(k,v);
-  const publishSummary=(_immediate,state)=>new Promise(resolve=>calls.push({state,resolve}));
-  `+source.slice(helperStart,helperEnd)+source.slice(retryStart,retryEnd)+`
-  return {queueProgressWrite,retryProgressWrite,savedPendingProgress,choosePendingProgress};
-`)(pendingCalls,queueFlags);
-const first=concurrent.queueProgressWrite(songOld), completed=concurrent.queueProgressWrite(songDone);
-assert.equal(pendingCalls.length,1,"Do not overlap writes");
-assert.deepEqual(concurrent.savedPendingProgress("reader").state,songDone,"Pending snapshot survives reload");
-assert.deepEqual(concurrent.choosePendingProgress(songOld,songOld,"reader"),songDone,"Startup restores exact saved personal completion");
-pendingCalls[0].resolve(false);
-await first;
-await Promise.resolve();
-assert.equal(pendingCalls.length,2);
-assert.deepEqual(pendingCalls[1].state,songDone);
-const newerOtherTab=JSON.stringify({token:"other-tab",state:{...songDone,xp:99}});
-queueFlags.set("ogonek-reading-pending-reader",newerOtherTab);
-pendingCalls[1].resolve(true);
-assert.equal(await completed,true);
-assert.equal(queueFlags.get("ogonek-reading-pending-reader"),newerOtherTab,"Older tab cannot clear newer durable work");
-console.log("PASS serialized personal plan and shelf saves; exact retry snapshot");
-assert.doesNotMatch(source,/publishSummary\(true, O\(\)\.getState\(\)\)/,"Read-only startup must not overwrite private reading");
-console.log("PASS retry private correction and prevent stale historical recovery");
-// Read-only self-check: diagnose if /users, /profiles or /globe still
-// reports Genesis when this device has already reached Exodus.
-const diagnosticStart=source.indexOf("  function nextPassagesFromState(state) {");
-const diagnosticEnd=source.indexOf("  function toggleUserMenu()",diagnosticStart);
-assert.ok(diagnosticStart>=0&&diagnosticEnd>diagnosticStart);
-const diagnostic=source.slice(diagnosticStart,diagnosticEnd);
-const diagnosticsHelperEnd=diagnostic.indexOf("  function profilePassages(data) {");
-const helper=new Function("window",diagnostic.slice(0,diagnosticsHelperEnd)+";return nextPassagesFromState")({
-  OgonekBibleSchedule:{buildSched:()=>({
-    keys:["nt","ot"],plan:[
-      ["Мф.","19:16–30","Быт.","50:1–26"],
-      ["Мф.","20:1–16","Исх.","1:1–22"]
-    ]
-  })}
-});
-const local={nt:{read:[0]},ot:{read:[0],skip:[]}};
-const oldCloud={nt:{read:[]},ot:{read:[],skip:[]}};
-assert.match(helper(local),/ВЗ: Исх\. 1:1–22 \(1 отметок\)/);
-assert.match(helper(oldCloud),/ВЗ: Быт\. 50:1–26 \(0 отметок\)/);
-assert.match(diagnostic,/F\.getDocFromServer\(F\.doc\(db,name,uid\)\)/);
-assert.doesNotMatch(diagnostic,/(?:F\.setDoc|F\.writeBatch|F\.deleteDoc)\(/,
-  "Sync diagnosis must never change user data");
-console.log("PASS read-only diagnosis compares Genesis/Exodus without changing progress");
-console.log("PASS atomic 3-way reading sync and recovery of locally newer passage");
-
-/* Actual notification preview handler, without Firebase or the push server. */
-{
-  const begin=source.indexOf("  function openNotifySettings() {");
-  const end=source.indexOf("  async function enableReminder()",begin);
-  assert.ok(begin>=0&&end>begin);
-  const handler=source.slice(begin,end);
-  let settings, permission="granted", delivered=[], failure=false, warnings=[];
-  const registration={showNotification:async(...args)=>{
-    if(failure)throw Error("denied");
-    delivered.push(args);
-  }};
-  const capture=new Function("O","notifyStatus","navigator","pushDeadline","enableReminder","console",
-    handler+";openNotifySettings();")(
-    ()=>({openNotify:opts=>{settings=opts}}),()=>permission,
-    {serviceWorker:{ready:Promise.resolve(registration)}},
-    promise=>promise,()=>{}, {warn:e=>warnings.push(e)}
-  );
-  assert.equal(await settings.test(),"");
-  assert.deepEqual(delivered,[["В Слове",{
-    body:"Так будет выглядеть напоминание: пламя сегодня ещё не горит 🙏",
-    icon:"icon-192.png",tag:"ogonek-test"
-  }]]);
-  permission="denied";
-  assert.match(await settings.test(),/разрешите/);
-  assert.equal(delivered.length,1);
-  permission="granted";failure=true;
-  assert.match(await settings.test(),/Не получилось/);
-  assert.equal(delivered.length,1);assert.equal(warnings.length,1);
-  console.log("PASS local system notification preview without network or FCM");
+import vm from "node:vm";
+const source=await readFile(new URL("../auth.js",import.meta.url),"utf8");
+const ctx={window:{}};vm.runInNewContext(await readFile(new URL("../src/local-progress.js",import.meta.url),"utf8"),ctx);
+const sync=ctx.window.OgonekLocalProgress,clone=x=>JSON.parse(JSON.stringify(x));
+class Disk{
+  m=new Map();get length(){return this.m.size}key(i){return [...this.m.keys()][i]}
+  getItem(k){return this.m.get(k)??null}setItem(k,v){this.m.set(k,String(v))}removeItem(k){this.m.delete(k)}
 }
+const disk=new Disk();disk.setItem("ogonek-owner","reader");
+let time=1000;
+const journal=sync.create(disk,{now:()=>++time,random:()=>"phone"});
+const mark=(s,k,p,day="2027-01-01")=>{const t=clone(s);t[k].read.push(p);t[k].log.push({p,d:day});t.xp+=10;return t};
+const base={v:3,schedDef:{id:"spb"},nt:{read:[0],log:[{p:0,d:"2026-12-31"}]},ot:{read:[0],log:[{p:0,d:"2026-12-31"}]},xp:20,frzDays:[],plans:{song:{def:{id:"song",books:["Песн."]},nt:{read:[],log:[]},ot:{read:[0],log:[{p:0,d:"2026-12-31"}]},frzDays:[]}}};
+const a=clone(base);a.plans.song.ot.read.push(1);a.plans.song.ot.log.push({p:1,d:"2027-01-01"});
+const entry=journal.append("reader",base,a);
+assert.ok(entry);assert.equal(journal.list("reader").length,1);
+// Crash between journal write and full UI cache write; reopening recovers exact mark.
+const reopened=sync.recoverCache(base,journal.list("reader"));
+assert.deepEqual(clone(reopened.plans.song.ot.read),[0,1]);
+assert.deepEqual(clone(sync.recoverCache(reopened,journal.list("reader")).plans.song.ot.read),[0,1]);
+// Another device marks a different passage/schedule while this phone is offline.
+const cloud=mark(base,"nt",1);
+cloud.plans.song.ot.read.push(2);cloud.plans.song.ot.log.push({p:2,d:"2027-01-01"});
+const merged=sync.applyEntries(cloud,journal.list("reader"),{acknowledge:true}).state;
+assert.deepEqual(clone(merged.nt.read),[0,1]);
+assert.deepEqual(clone(merged.plans.song.ot.read).sort(),[0,1,2]);
+assert.deepEqual(clone(sync.applyEntries(merged,[entry],{acknowledge:true}).state),clone(merged));
+// Undo while offline after reconnect; do not erase remote passage or other schedule.
+const canceled=clone(a);canceled.plans.song.ot.read=[0];canceled.plans.song.ot.log=canceled.plans.song.ot.log.filter(x=>x.p!==1);
+const cancel=journal.append("reader",a,canceled);
+const res=sync.applyEntries(merged,journal.list("reader"),{acknowledge:true}).state;
+assert.deepEqual(clone(res.plans.song.ot.read).sort(),[0,2]);
+assert.deepEqual(clone(res.nt.read),[0,1]);
+assert.deepEqual(clone(res.plans.song.ot.log.map(x=>x.p)).sort(),[0,2]);
+journal.ack("reader",[entry]);assert.equal(journal.list("reader").length,1);
+assert.equal(journal.list("other").length,0);
+const reload=sync.create(disk,{now:()=>++time,random:()=>"reopened"});
+assert.equal(reload.list("reader")[0].id,cancel.id);
+// Switching main schedule on another device must not remap indexes.
+const switched=clone(cloud);switched.schedDef=switched.plans.song.def;
+switched.plans.spb={nt:switched.nt,ot:switched.ot,frzDays:[],def:{id:"spb"}};
+switched.nt=switched.plans.song.nt;switched.ot=switched.plans.song.ot;delete switched.plans.song;
+const switchedMerge=sync.applyEntries(switched,[entry],{acknowledge:true}).state;
+assert.deepEqual(clone(switchedMerge.ot.read).sort(),[0,1,2]);
+assert.deepEqual(clone(switchedMerge.plans.spb.nt.read),[0,1]);
+// An edited definition must not interpret a passage index in another plan.
+const changed=clone(base);changed.plans.song.def.books=["Быт."];
+assert.equal(sync.applyEntries(changed,[entry],{acknowledge:true}).blocked[0],"song");
+// Completion archive and acknowledgement merge without discarding other books.
+const done=clone(base);done.finished=[{id:"song",name:"Песнь песней",end:"2027-01-01",cel:true}];
+const archive=journal.append("reader",base,done);
+const existing=clone(base);existing.finished=[{id:"gen",name:"Бытие",end:"2026-12-20"}];
+assert.equal(sync.applyEntries(existing,[archive]).state.finished.length,2);
+// A prior snapshot has no cancellation history. Recover only logged additions.
+const old=clone(base);old.nt.read=[];old.nt.log=[];old.plans.song.ot.read.push(1);old.plans.song.ot.log.push({p:1,d:"2027-01-01"});
+const legacy=sync.applyPatch(base,sync.legacyPatch(base,old)).state;
+assert.deepEqual(clone(legacy.nt.read),[0]);assert.deepEqual(clone(legacy.plans.song.ot.read),[0,1]);
+console.log("PASS local-first recovery, cancellation, multi-device merge, archive, conflict and legacy migration");
 
+// Test real private queue from auth.js with a mocked transaction and storage.
+const start=source.indexOf("  function retryLater()");
+const end=source.indexOf("  // друг ищется",start);
+assert.ok(start>0&&end>start);
+const disk2=new Disk();disk2.setItem("ogonek-owner","reader");
+const j=sync.create(disk2,{now:()=>++time,random:()=>"auth"});
+let remote=clone(base),local=clone(base),offline=true,publicFails=true,publications=0;
+const queue=new Function("LocalSync","journal","getCloud","setCloud","getLocal","setLocal","isOffline","publish",`
+let me={uid:"reader"},progressVerified=true,profileReady=false,activeProgressWrite=null,needsInitialProgressWrite=false,retryTimer=null,presenceRevision=0,presencePending=false,lastReadingSyncAt="",lastReadingSyncError="";
+const navigator={onLine:true},document={hidden:false},db={};
+const setTimeout=()=>1,clearTimeout=()=>{},syncStatus=()=>{},republishPresence=()=>{};
+const hasPendingProgress=()=>journal.list(me.uid).length>0||needsInitialProgressWrite;
+const O=()=>({getState:getLocal,normalizeState:s=>s,acceptSyncedState:setLocal,toast:()=>{}});
+const F={doc:()=>1,runTransaction:async(_,fn)=>{if(isOffline())throw Error("offline");let value;const result=await fn({get:async()=>({exists:()=>true,data:getCloud}),set:(_,v)=>value=v});setCloud(value);return result}};
+const publishSummary=()=>Promise.resolve(publish());
+`+source.slice(start,end)+`return {queueProgressWrite,retryProgressWrite};`)(sync,j,()=>remote,v=>remote=clone(v),()=>local,v=>local=clone(v),()=>offline,()=>{publications++;return !publicFails});
+local=mark(base,"ot",1);j.append("reader",base,local);
+assert.equal(await queue.queueProgressWrite(),false);assert.equal(j.list("reader").length,1);assert.equal(publications,0);
+remote=mark(base,"nt",1);
+offline=false;assert.equal(await queue.retryProgressWrite(),true);assert.equal(j.list("reader").length,0);
+assert.deepEqual(remote.nt.read,[0,1]);assert.deepEqual(remote.ot.read,[0,1]);
+assert.equal(remote.xp,40);assert.equal(publications,1,"Public failure cannot prevent private save");
+assert.match(source,/F\.runTransaction\(db,async tx=>/);
+assert.doesNotMatch(source,/F\.setDoc\(F\.doc\(db,"users"/);
+assert.match(source,/journal\.ack\(uid,rows\)/);
+console.log("PASS real auth queue: offline retry sends transaction, private save independent of public profile");

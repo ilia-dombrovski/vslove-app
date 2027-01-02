@@ -10,7 +10,9 @@ function embPicker(get,set){const w=el("div","embs");w.setAttribute("role","radi
 function myEmb(d){return d&&d.emb&&iconSvg(d.emb)?d.emb:"book"}
 const {iso,parse,add,today,dayNo,plural,daysWord}=window.OgonekDates;
 const {fixAbbr}=window.OgonekStateSchema;
-const SCHED=(()=>{let s=null;try{s=fixAbbr(JSON.parse(localStorage.getItem(STORE_KEY)))}catch(e){}
+const LocalSync=window.OgonekLocalProgress, localJournal=LocalSync.create(localStorage);
+let cachedState=null;try{cachedState=fixAbbr(JSON.parse(localStorage.getItem(STORE_KEY)||"null"));cachedState=LocalSync.recoverCache(cachedState,localJournal.list(localJournal.owner()));if(cachedState)localStorage.setItem(STORE_KEY,JSON.stringify(cachedState))}catch(e){console.warn("Local reading recovery",e)}
+const SCHED=(()=>{let s=cachedState;
   try{return buildSched(s&&s.schedDef)}catch(e){console.warn(e);return buildSched({id:"spb"})}})();
 
 /* Вопросы по тексту: день плана церкви → {nt:[вопрос, верный, неверный, неверный], ot:[...]}; в своих расписаниях их нет */
@@ -72,13 +74,24 @@ const {fresh,migrate}=window.OgonekStateSchema.create(KEYS);
 function score(s){s=migrate(s);return confScore(s)+s.nt.read.length+s.ot.read.length+Object.values(s.plans||{}).reduce((a,x)=>a+((x.nt&&x.nt.read)||[]).length+((x.ot&&x.ot.read)||[]).length,0)+Object.keys(s.answers).length+Object.keys(s.quiz||{}).length+((s.gems&&s.gems.used)||[]).length}
 const readSet=k=>new Set(state[k].read);
 function nextP(k){const r=readSet(k);let p=0;while(p<DAYS&&(r.has(p)||(SCHED.def.layout==="balanced-v2"&&!part(k,p).book)))p++;return p}
-let state=fresh();
-try{state=migrate(JSON.parse(localStorage.getItem(KEY)||"null"))}catch(e){}
-let remoteSave=null;
+let state=migrate(cachedState), stateOwner=localJournal.owner(), savedState=LocalSync.copy(state);
+let remoteSave=null, lastLocalError=0;
 function save(){
   state.best=Math.max(Number(state.best)||0,streak());
-  try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
-  const p=remoteSave?remoteSave(JSON.parse(JSON.stringify(state))):null;
+  // Synchronous, durable local operation FIRST. Firebase is never awaited
+  // by a reading/undo button. The diff knows exactly what was changed.
+  try{
+    if(stateOwner!==localJournal.owner())throw Error("Account changed in another tab");
+    const entry=localJournal.append(stateOwner,savedState,state);
+    if(entry){state._localReadingAck=state._localReadingAck||{};state._localReadingAck[entry.actor]=entry.seq}
+    if(entry)savedState=LocalSync.copy(state);
+    localStorage.setItem(KEY,JSON.stringify(state));
+    savedState=LocalSync.copy(state);
+  }catch(e){
+    console.warn("Local reading write failed",e);
+    if(Date.now()-lastLocalError>5000){lastLocalError=Date.now();setTimeout(()=>toast("Не удалось сохранить изменения на телефоне. Проверьте свободное место и не закрывайте приложение."),0)}
+  }
+  const p=remoteSave?remoteSave():null;
   if(window.Ogonek&&window.Ogonek.onSave)try{window.Ogonek.onSave()}catch(e){}
   if(window.ogGroupRender)try{window.ogGroupRender()}catch(e){}
   return p;
@@ -720,11 +733,15 @@ function confirmTap(btn,armedText,fn){
     btn._t=setTimeout(()=>{delete btn.dataset.armed;btn.classList.remove("armed");btn.innerHTML=orig},4000);
   });
 }
-/* undo: restores the exact state from before the last mark */
+/* Undo changes only the passage just marked. */
 let undoSnap=null;
 function undoLast(){
   if(!undoSnap)return;
-  state=undoSnap.state;undoSnap=null;
+  const {k,p,gain,plan}=undoSnap;undoSnap=null;if(plan!==SCHED.id)return;
+  // Never restore a complete old snapshot: another schedule or device
+  // may have changed since that mark. Cancel only the selected passage.
+  if(!removePassageMark(state[k],p))return;
+  state.xp=Math.max(0,(state.xp||0)-(gain||XP_PART));
   chestQueue=[];$("chest").hidden=true;$("celebrate").hidden=true;
   save();render();toast("Отметка отменена");
 }
@@ -798,7 +815,7 @@ $("chestBtn").addEventListener("click",()=>{
 
 function complete(k,pp){
   if(!KEYS.includes(k))return;const st=state[k], p=(pp==null?nextP(k):pp); if(!Number.isInteger(p)||p<0||p>=DAYS||!part(k,p).book||readSet(k).has(p))return;
-  undoSnap={state:JSON.parse(JSON.stringify(state)),k,p};const bkB=bkSnap(),shelfBefore=SCHED.ms?null:shelfCounts();
+  undoSnap={k,p,gain:XP_PART,plan:SCHED.id};const bkB=bkSnap(),shelfBefore=SCHED.ms?null:shelfCounts();
   const wasAhead=ahead[k]; ahead[k]=false;
   const t=today(), firstK=!datesOf(k).has(t), bothBefore=bothSet().has(t), awBefore=awards().filter(a=>a.ok).length;
   const flameBefore=mainFlameStatus().level;
@@ -812,6 +829,7 @@ function complete(k,pp){
   state.best=Math.max(state.best,common);
   if(bothNow)gain+=XP_BOTH;
   state.xp+=gain;
+  if(undoSnap)undoSnap.gain=gain;
   save(); render();
   const newAw=awards().filter(a=>a.ok).length-awBefore;
   if(firstK){ignite($("flame-"+k),bothNow?0:1);}
@@ -3174,7 +3192,6 @@ function animateMainFlame(before){
 }
 function chooseMainSchedule(id){
   state.globeSchedule=id;
-  if(undoSnap)undoSnap.state.globeSchedule=id;
   save();
   render();
 }
@@ -5358,9 +5375,21 @@ window.Ogonek={
   setMyPhoto(url){state.photo=url||"";renderPath()},
   fresh, score,
   getState:()=>JSON.parse(JSON.stringify(state)),
-  setState(s){state=migrate(s);initRecordAndAwards();try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
+  setState(s,owner=localJournal.owner()){if(owner!==stateOwner)undoSnap=null;state=migrate(s);stateOwner=owner;savedState=LocalSync.copy(state);initRecordAndAwards();try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){console.warn("Local cache update failed",e)}
     if(((state.schedDef&&state.schedDef.id)||"spb")!==SCHED.id){let n=0;try{n=+sessionStorage.getItem("ogonek-sched-reload")||0;sessionStorage.setItem("ogonek-sched-reload",String(n+1))}catch(e){}if(n<2){location.reload();return}}
     const u=applyFreezes();render();if(u)toast("Дни в запасе сохранили вашу серию");},
+  normalizeState(s){return migrate(LocalSync.copy(s))},
+  adoptLocalOwner(uid){stateOwner=uid;savedState=LocalSync.copy(state)},
+  acceptSyncedState(s,uid){
+    if(stateOwner!==uid)return;
+    const next=migrate(s);
+    // Keep an identical screen intact after acknowledgement.
+    if(!LocalSync.makePatch(state,next).changes.length){
+      state._readingSync=next._readingSync;state._localReadingAck=next._localReadingAck;
+      savedState=LocalSync.copy(state);
+      localStorage.setItem(KEY,JSON.stringify(state));
+    }else this.setState(next,uid);
+  },
   setRemote(fn){remoteSave=fn},
   progressLoaded(){window.__ogLoaded=true;try{applyNoPlan()}catch(e){}setTimeout(()=>{try{churchRepair()}catch(e){}bkRecoverToday()},60)},
   openPlans:()=>openPlans(), openFinished:(list,who)=>openFinished(list,who), openArchive:()=>openArchive(), openStatistics:()=>openStatistics(), openMyAwards:()=>openMyAwards(), finishedCount:()=>(state.finished||[]).length, openPlanEditor:()=>openPlanEditor(), myPlansCount:()=>myPlanList().length, openBooks:(list,who,ministryBooks)=>openBooks(list,who,ministryBooks), booksCount:()=>booksSummary().length, planId:SCHED.id, planName:SCHED.name, keysAll:["nt","ot"],

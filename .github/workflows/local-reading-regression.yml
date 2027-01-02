@@ -1,0 +1,29 @@
+name: Local reading regression
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'auth.js'
+      - 'src/local-progress.js'
+      - 'src/app.js'
+      - 'index.html'
+      - 'sw.js'
+      - 'tests/reading-sync.mjs'
+      - '.github/workflows/local-reading-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Local journal and reading regressions
+        run: |
+          node tests/reading-sync.mjs
+          node tests/reading-marks.mjs
+          node tests/library-shelf.mjs
+          node tests/bible-flame.mjs
+          node tests/reading-statistics.mjs
+      - name: Browser regression
+        run: python3 tests/run_browser.py
