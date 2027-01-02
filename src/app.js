@@ -4114,7 +4114,7 @@ function openPlanRename(id,name){
   input.setAttribute("aria-label","Название расписания");
   const dialog=scheduleDialog("Переименовать расписание","Сохранить",()=>{
     renamePlan(id,input.value.trim());
-    document.querySelector("#schedList .slcompact.open .plan-rename")?.focus({preventScroll:true});
+    document.querySelector("#schedList .slcompact.open .plan-more")?.focus({preventScroll:true});
   });
   dialog.classList.add("schedule-rename");
   const actions=dialog.lastElementChild,saveButton=actions.querySelector(".btn-main");
@@ -4183,6 +4183,51 @@ function openPlanOrder(rows){
   }
   dialog.openWithHeading();
 }
+function openPlanActions(r,name){
+  const main=mainSchedule(schedRows()),isMy=r.kind==="my",hidden=planHidden(r.id),isGroup=r.kind==="group"||isGroupSchedule(r.id);
+  const dialog=el("dialog","schedule-dialog plan-actions-dialog");
+  dialog.setAttribute("aria-label","Действия с расписанием: "+name);
+  const sheet=el("div","plan-actions-sheet"),head=el("div","plan-actions-head");
+  const title=el("div","plan-actions-title"),heading=el("h2",null,name);
+  heading.tabIndex=-1;heading.autofocus=true;
+  title.append(heading,el("small",null,"Действия с расписанием"));
+  head.append(icoEl(scheduleEmblem(r.id,r.primary?SCHED.def:r.def)),title);
+  const close=()=>{try{dialog.close()}catch(e){}dialog.remove()};
+  const act=(label,icon,fn,cls="",aria)=>{
+    const b=el("button","plan-action"+(cls?" "+cls:""));
+    b.type="button";if(aria)b.setAttribute("aria-label",aria);
+    b.append(uiIco(icon),el("span","plan-action-label",label));
+    b.addEventListener("click",()=>{close();fn()});
+    return b;
+  };
+  const group=items=>{if(!items.length)return null;const g=el("div","plan-actions-group");g.append(...items);return g};
+  const edit=[],manage=[],danger=[];
+  if(isMy){
+    edit.push(act("Изменить","sliders",()=>{
+      if(state.ptrEdit==="on"){state.ptrEdit="done";save();try{applyPtr()}catch(e){}}
+      openPlans("custom",r.primary?SCHED.def:r.def);
+    },"plan-edit"));
+    edit.push(act("Переименовать","pencil",()=>openPlanRename(r.id,name),"plan-rename"));
+  }
+  if(!isGroup){
+    if(r!==main)manage.push(act("Сделать основным","star",()=>chooseMainSchedule(r.id),"plan-main","Сделать основным: "+name));
+    manage.push(act(hidden?"Показать на главной":"Скрыть с главной",hidden?"eye":"eyeOff",()=>togglePlanVisibility(r.id),"plan-visibility"+(hidden?" is-off":""),(hidden?"Показать на главной: ":"Скрыть с главной: ")+name));
+    // Turning off the only base plan would also disable all its companion books.
+    if(!(r.primary&&r.kind==="spb"&&!xOnMain().length&&xOn().length)){
+      const label=isMy?"Удалить расписание":"Убрать расписание";
+      danger.push(act(label,"trash",()=>confirmPlanRemoval(r,name),"plan-remove danger",label+": "+name));
+    }
+  }
+  const list=el("div","plan-actions-list");
+  [group(edit),group(manage),group(danger)].forEach(g=>{if(g)list.append(g)});
+  const cancel=el("button","plan-actions-cancel","Отмена");cancel.type="button";cancel.addEventListener("click",close);
+  sheet.append(head,list,cancel);dialog.append(sheet);
+  dialog.oncancel=e=>{e.preventDefault();close()};
+  dialog.onclick=e=>{if(e.target===dialog)close()};
+  dialog.onclose=()=>dialog.remove();
+  document.body.append(dialog);dialog.showModal();
+  heading.focus({preventScroll:true});
+}
 function renderSchedList(){
   const L=$("schedList"),D=$("schedDet");if(!L||!D)return;
   if(D.parentNode!==L.parentNode)L.after(D); // детали раскрываются прямо в карточке (аккордеон)
@@ -4197,9 +4242,9 @@ function renderSchedList(){
   const groups=classic?[]:(window.ogFireList?window.ogFireList():[]);
   L.hidden=false;D.hidden=!x;L.textContent="";
   {
-    const NS="http://www.w3.org/2000/svg",ring=(pct,col,ic)=>{const w=el("span","sring"),sv=document.createElementNS(NS,"svg");sv.setAttribute("viewBox","0 0 48 48");
+    const NS="http://www.w3.org/2000/svg",ring=(pct,col,label)=>{const w=el("span","sring"),sv=document.createElementNS(NS,"svg");sv.setAttribute("viewBox","0 0 48 48");sv.setAttribute("aria-hidden","true");
       const c=(r,st,extra)=>{const q=document.createElementNS(NS,"circle");q.setAttribute("cx","24");q.setAttribute("cy","24");q.setAttribute("r","21");q.setAttribute("fill","none");q.setAttribute("stroke-width","3.5");q.setAttribute("stroke",st);Object.entries(extra||{}).forEach(([k,v])=>q.setAttribute(k,v));return q};
-      const L2=2*Math.PI*21;sv.append(c(21,"var(--ringbg)"),c(21,col,{"stroke-linecap":"round","stroke-dasharray":(L2*Math.max(pct?.03:0,pct/100)).toFixed(1)+" "+L2.toFixed(1),transform:"rotate(-90 24 24)"}));w.append(sv,ic);return w};
+      const L2=2*Math.PI*21;sv.append(c(21,"var(--ringbg)"),c(21,col,{"stroke-linecap":"round","stroke-dasharray":(L2*Math.max(pct?.03:0,pct/100)).toFixed(1)+" "+L2.toFixed(1),transform:"rotate(-90 24 24)"}));w.append(sv);if(label)w.append(el("b","sring-num",label));return w};
     const groupActions=(f)=>{
       const info=el("div","slgroup-detail");info.append(el("span",null,f.n+" из "+f.size+" · "+f.what));
       const controls=el("div","slgroup-actions");
@@ -4210,47 +4255,32 @@ function renderSchedList(){
     const card=(r,groupInfo=null)=>{
       const kind=r.kind==="conf"?"k-conf":r.kind==="spb"?"k-spb":"k-my";
       const wrap=el("div","slwrap slcompact "+kind+(r.on?" on":"")+(r===main?" slmain":"")),b=el("button","slrow");b.type="button";
-      const t=el("div","slcompact-detail"),ln=el("div","stl");let name="",sub="",pct=0,col="var(--flame)",chip=null;
-      if(r.kind==="conf"){let n=Math.max(1,dayNo("2026-10-28")-dayNo(today())+1);try{pct=r.on?myPct():0;n=confDaysLeft()}catch(e){}
-        name="«Божья гора»";sub="Исход 19–20 и Псалом 119";col="#2f9e6b";chip=el("span","schip ch","ещё "+n+" "+plural(n,"день","дня","дней"))}
+      const t=el("div","slcompact-detail"),ln=el("div","stl");
+      let name="",pct=0,col="var(--flame)",chip=null,overviewTitle="",overviewMeta="",overviewProgress="";
+      if(r.kind==="conf"){let n=Math.max(1,dayNo("2026-10-28")-dayNo(today())+1);try{pct=r.on?myPct():0;n=confDaysLeft();if(r.joined)overviewProgress="Прочитано частей: "+confSt().log.length}catch(e){}
+        name="«Божья гора»";col="#2f9e6b";chip=el("span","schip ch","ещё "+n+" "+plural(n,"день","дня","дней"));
+        overviewTitle="Исход 19–20 и Псалом 119";overviewMeta="Челлендж к конференции школьников: до 28 октября, вопросы, игры, восхождение с друзьями"}
       else{const n=planProgress(r.id),tot=schedTotal(r);pct=tot?Math.min(100,Math.round(n/tot*100)):0;
-        if(r.kind==="spb"){name=SPB_NAME;sub=r.on&&r.primary?"День "+Math.min(DAYS,todayP()+1)+" из "+DAYS+" · вся Библия за 2 года":"Вся Библия за 2 года · Санкт-Петербург"}
-        else{let S=null;try{S=r.primary?SCHED:buildSched(r.def)}catch(e){}name=r.primary?SCHED.name:xName(r.id);col="var(--link)";chip=el("span","schip my",r.kind==="group"?"группа":r.def?.ms?"служение":"своё");
-          if(S){const di=Math.max(1,Math.min(S.plan.length,dayNo(today())-dayNo(S.start)+1));sub=r.on?"День "+di+" из "+S.plan.length:S.plan.length+" "+plural(S.plan.length,"день","дня","дней")}}
-        if(r.def?.by==="free")sub="Свободно · "+n+" из "+tot;else if(!r.on&&n)sub+=" · прочитано "+n;else if(r.on)sub+=" · "+pct+"%"}
-      if(chip)ln.append(chip);if(r===main)ln.append(el("span","slmain-label","Основное расписание"));if(ln.childNodes.length)t.append(ln);t.append(el("span","ssub",sub));
+        if(r.kind==="spb"){name=SPB_NAME;
+          if(r.on&&r.primary){overviewTitle="День "+Math.min(DAYS,todayP()+1)+" из "+DAYS;overviewMeta=schedSummary(SCHED)}
+          else{overviewTitle="Вся Библия за 2 года";overviewMeta="Санкт-Петербург"}
+          overviewProgress="Прочитано: "+n+" из "+tot}
+        else{let S=null;try{S=r.primary?SCHED:buildSched(r.def)}catch(e){}name=r.primary?SCHED.name:xName(r.id);col="var(--link)";
+          if(r.def?.by==="free"){overviewTitle="Свободное чтение";overviewProgress="Прочитано: "+n+" из "+tot}
+          else if(S){const di=Math.max(1,Math.min(S.plan.length,dayNo(today())-dayNo(S.start)+1));
+            overviewTitle=r.on?"День "+di+" из "+S.plan.length:S.plan.length+" "+plural(S.plan.length,"день","дня","дней");
+            overviewProgress="Прочитано: "+n+" из "+tot;overviewMeta=schedSummary(S)}
+          else{overviewTitle="Прочитано: "+n}}
+      }
+      ln.append(el("b","slcompact-main-title",overviewTitle));if(chip)ln.append(chip);t.append(ln);
+      if(overviewProgress)t.append(el("span","ssub",overviewProgress));
+      if(overviewMeta)t.append(el("span","slcompact-meta",overviewMeta));
       // сегодняшние отрывки — компактными «чипами»
-      if(r.on&&r.kind!=="conf"&&r.def?.by!=="free"){const td=el("span","stoday");
+      if(r.on&&r.kind!=="conf"&&r.def?.by!=="free"){const td=el("div","stoday");
         if(r.primary){const tp=Math.max(0,Math.min(todayP(),DAYS-1));KEYS.forEach(k=>{const pp=part(k,tp);if(!pp||!pp.book)return;const ok=readSet(k).has(tp);td.append(el("span","tchip"+(ok?" ok":""),refStr(pp)+(ok?" ✓":"")))})}
         else{const XS=xS(r.id);if(XS)XS.keys.forEach(k=>{const tod=xToday(r.id,k),ok=tod.length>0,p=ok?tod[tod.length-1].p:xNext(r.id,k);if(p>=XS.plan.length)return;const y=part2(XS,k,p);if(y.book)td.append(el("span","tchip"+(ok?" ok":""),refStr(y)+(ok?" ✓":"")))})}
-        if(td.childNodes.length)t.append(td)}
+        if(td.childNodes.length){td.prepend(el("span","stoday-label","Сегодня"));t.append(td)}}
       const emblem=scheduleEmblem(r.id,r.primary?SCHED.def:r.def);
-      const ft=el("div","slft plan-controls");
-      if(!isGroupRow(r)){
-        if(r!==main){
-          const mainBtn=el("button","plan-action plan-main slmkmain slcompact-setmain");
-          mainBtn.type="button";mainBtn.setAttribute("aria-label","Сделать основным: "+name);mainBtn.title="Сделать основным";
-          mainBtn.append(uiIco("star"),el("span","plan-action-label","Сделать основным"));
-          mainBtn.addEventListener("click",()=>chooseMainSchedule(r.id));
-          ft.append(mainBtn);
-        }
-        const hiddenHere=planHidden(r.id);
-        const hide=el("button","plan-action plan-visibility"+(hiddenHere?" is-off":""));
-        hide.type="button";
-        hide.setAttribute("aria-label",(hiddenHere?"Показать на главной: ":"Скрыть с главной: ")+name);
-        hide.title=hiddenHere?"Показать на главной":"Скрыть с главной";
-        hide.append(uiIco(hiddenHere?"eye":"eyeOff"),el("span","plan-action-label",hiddenHere?"Показать":"Скрыть"));
-        hide.onclick=()=>togglePlanVisibility(r.id);
-        const del=el("button","plan-action plan-remove");
-        del.type="button";
-        del.setAttribute("aria-label",(r.kind==="my"?"Удалить расписание: ":"Убрать расписание: ")+name);
-        del.title=r.kind==="my"?"Удалить расписание":"Убрать расписание";
-        del.append(uiIco("trash"));
-        del.onclick=()=>confirmPlanRemoval(r,name);
-        ft.append(hide);
-        // Turning off the only base plan would also disable all its companion books.
-        if(!(r.primary&&r.kind==="spb"&&!xOnMain().length&&xOn().length))ft.append(del);
-      }
       if(!isGroupRow(r)&&planHidden(r.id))wrap.classList.add("is-hidden-home");
       const isOpen=!!x&&x.id===r.id;if(isOpen){wrap.classList.add("open");openWrap=wrap}
       b.setAttribute("aria-expanded",String(isOpen));
@@ -4267,23 +4297,19 @@ function renderSchedList(){
       b.append(go);
       b.addEventListener("click",()=>setSchedView(schedView===r.id?"":r.id));wrap.append(b);
       if(isOpen){
-        if(r.kind==="my"){
-          const top=el("div","plan-controls plan-edit-actions");
-          const edit=el("button","plan-action plan-edit","Изменить");
-          edit.type="button";
-          edit.onclick=()=>{
-            if(state.ptrEdit==="on"){state.ptrEdit="done";save();try{applyPtr()}catch(e){}}
-            openPlans("custom",r.primary?SCHED.def:r.def);
-          };
-          const rename=el("button","plan-action plan-rename");
-          rename.type="button";
-          rename.append(uiIco("pencil"),el("span",null,"Переименовать"));
-          rename.onclick=()=>openPlanRename(r.id,name);
-          top.append(edit,rename);wrap.append(top);
+        const ov=el("section","plan-overview"),ovHead=el("div","plan-overview-head");
+        ovHead.append(el("span","plan-overview-title","Обзор"));
+        if(!isGroupRow(r)){
+          const more=el("button","plan-more");
+          more.type="button";
+          more.setAttribute("aria-haspopup","dialog");
+          more.setAttribute("aria-label","Действия с расписанием: "+name);
+          more.append(uiIco("more"),el("span",null,"Действия"));
+          more.onclick=()=>openPlanActions(r,name);
+          ovHead.append(more);
         }
-        const overview=el("div","slcompact-overview");overview.append(ring(pct,col,icoEl(emblem)),t);
-        wrap.append(overview);
-        if(ft.hasChildNodes())wrap.append(ft);
+        const overview=el("div","slcompact-overview");overview.append(ring(pct,col,Math.round(pct)+"%"),t);
+        ov.append(ovHead,overview);wrap.append(ov);
         if(groupInfo)wrap.append(groupActions(groupInfo));
       }
       return wrap};
@@ -4323,26 +4349,24 @@ function renderSchedList(){
     renderScheduleDraftCard();
     if(!x)return}
   // детали
-  const H=$("schedDetHead"),W=$("schedWeek");H.textContent="";
-  const head=el("div","sdhead"),acts=el("div","sacts");
+  const H=$("schedDetHead"),W=$("schedWeek");H.textContent="";H.hidden=true;
+  const acts=el("div","sacts");
   const btn=(cls,txt,fn)=>{const b=el("button",cls,txt);b.type="button";b.addEventListener("click",fn);return b};
   W.hidden=!(x.primary&&x.on);
   let extraList=null;
   if(x.kind==="conf"&&!x.joined){
-    head.append(el("b",null,"Исход 19–20 и Псалом 119"),el("span",null,"Челлендж к конференции школьников: до 28 октября, вопросы, игры, восхождение с друзьями"));
     acts.append(btn("btn-main","Присоединиться",()=>{schedSetOn(x,true);setPage("home")}),btn("btn","Подробнее",()=>openConf("read")))}
-  else if(x.kind==="conf"){const c=confSt();
-    head.append(el("b",null,"Исход 19–20 и Псалом 119"),el("span",null,"До 28 октября · прочитано частей: "+c.log.length));
+  else if(x.kind==="conf"){
     acts.append(btn("btn-main","Открыть челлендж",()=>openConf()));
   }
-  else{
-    const S=x.primary?SCHED:xS(x.id),ministry=x.def?.ms&&msBook(x.def.ms);
-    head.append(el("b",null,x.kind==="spb"?"Санкт-Петербург · вся Библия за 2 года":x.kind==="group"?"Расписание группы":ministry?ministry.t:"Своё расписание"),el("span",null,(S?schedSummary(S):"")+" · прочитано отрывков: "+planProgress(x.id)+" · "+(x.on?"читаете":"на паузе")));
+  else if(!x.primary&&x.on&&x.def?.by!=="free"){
     // включённое дополнительное — ближайшие отрывки
-    if(!x.primary&&x.on&&x.def?.by!=="free"){const XS=xS(x.id);if(XS){extraList=el("div","xnext");extraList.append(el("div","pgroup","Ближайшие отрывки"));
-      XS.keys.forEach(k=>{let p=xNext(x.id,k);for(let i=0;i<5&&p<XS.plan.length;i++,p++){const y=part2(XS,k,p);if(!y.book)continue;const a=el("a","xnl");a.href=chapterUrl(y);a.target="_blank";a.rel="noopener";a.append(el("b",null,refStr(y)),el("span",null,xDate(XS,p)));extraList.append(a)}})}}
+    const XS=xS(x.id);if(XS){extraList=el("div","xnext");extraList.append(el("div","pgroup","Ближайшие отрывки"));
+      XS.keys.forEach(k=>{let p=xNext(x.id,k);for(let i=0;i<5&&p<XS.plan.length;i++,p++){const y=part2(XS,k,p);if(!y.book)continue;const a=el("a","xnl");a.href=chapterUrl(y);a.target="_blank";a.rel="noopener";a.append(el("b",null,refStr(y)),el("span",null,xDate(XS,p)));extraList.append(a)}})}
   }
-  H.prepend(head);if(acts.childNodes.length)H.append(acts);if(extraList)H.append(extraList);
+  if(acts.childNodes.length)H.append(acts);
+  if(extraList)H.append(extraList);
+  H.hidden=!H.childNodes.length;
   if(openWrap)openWrap.append(D);
 }
 function canUndo(){return !!state.planChosen&&noReads()}
