@@ -6339,7 +6339,7 @@ window.Ogonek={
     const u=applyFreezes();render();if(u)toast("Серия сохранена благодаря чтению заранее");},
   setRemote(fn){remoteSave=fn},
   progressLoaded(){window.__ogLoaded=true;try{applyNoPlan()}catch(e){}setTimeout(()=>{try{churchRepair()}catch(e){}bkRecoverToday()},60)},
-  openPlans:()=>openPlans(), openFinished:(list,who)=>openFinished(list,who), openArchive:()=>openArchive(), openStatistics:()=>openStatistics(), openMyAwards:()=>openMyAwards(), finishedCount:()=>(state.finished||[]).length, openPlanEditor:()=>openPlanEditor(), myPlansCount:()=>myPlanList().length, openBooks:(list,who,ministryBooks)=>openBooks(list,who,ministryBooks), booksCount:shelfVisibleCount, planId:SCHED.id, planName:SCHED.name, keysAll:["nt","ot"],
+  openPlans:()=>openPlans(), openFinished:(list,who)=>openFinished(list,who), openArchive:()=>openArchive(), openStatistics:()=>openStatistics(), openMyAwards:()=>openMyAwards(), finishedCount:()=>(state.finished||[]).length, openPlanEditor:()=>openPlanEditor(), myPlansCount:()=>myPlanList().length, openBooks:(list,who,ministryBooks)=>openBooks(list,who,ministryBooks), booksCount:shelfVisibleCount, awardsTotal:()=>awards().length, planId:SCHED.id, planName:SCHED.name, keysAll:["nt","ot"],
   genderText, profileGender, myText, readLabel, toast
 };
 

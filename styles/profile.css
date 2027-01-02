@@ -1,0 +1,389 @@
+/* Reader profile — variant C («Дневник читателя»).
+   Loaded after sections.css/treasures.css so it owns the profile sheet look
+   in both themes and both reader modes. */
+
+body .profile-view .fsheet{
+  background:var(--bg);
+  color:var(--ink);
+  padding:calc(10px + env(safe-area-inset-top,0px)) 0 calc(24px + env(safe-area-inset-bottom,0px));
+  gap:14px;
+}
+
+/* Top line: page title + gold round close button with a lower edge. */
+.profile-view .profile-topline{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:4px 21px 0;
+}
+.profile-view .profile-page-title{
+  margin:0;font-family:var(--body);font-size:25.74px;font-weight:700;line-height:1.1;
+  letter-spacing:-.025em;color:var(--ink);
+}
+body .profile-view .profile-topline .fclose{
+  width:44px;height:44px;margin:0;align-self:center;padding:0;flex:none;
+  border:0;border-radius:50%;display:grid;place-items:center;
+  background:var(--action);color:var(--navy);
+  box-shadow:0 3px 0 var(--action-edge);
+  font:1.3rem/1 system-ui;
+}
+body .profile-view .profile-topline .fclose:active{translate:0 2px;box-shadow:none}
+
+/* Identity: avatar with camera badge, name with pencil, city subline. */
+body .profile-view .fhead.profile-identity{
+  display:flex;align-items:center;gap:13px;
+  padding:8px 21px 4px;margin:0;
+  border-radius:0;background:transparent;
+  min-width:0;
+}
+.profile-view .profile-avatar-wrap{position:relative;width:76px;height:76px;flex:none}
+body .profile-view .fhead .profile-avatar-wrap .favatar,
+body .profile-view .fhead .profile-avatar-wrap .profile-avatar-action{
+  width:76px;height:76px;padding:0;margin:0;flex:none;
+  border-radius:50%;border:0;overflow:hidden;
+  display:grid;place-items:center;
+  font-family:var(--body);font-size:32px;font-weight:800;line-height:1;
+  background:radial-gradient(circle at 32% 24%,#ffe6bc,#ffc76f 60%,#efa34f);
+  color:#7a4212;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 2px 0 rgba(122,74,17,.18);
+}
+body .profile-view .fhead .profile-avatar-wrap .profile-avatar-action{cursor:pointer}
+body .profile-view .fhead .profile-avatar-wrap .favatar img{
+  width:100%;height:100%;object-fit:cover;display:block;
+}
+.profile-view .profile-cam-badge{
+  position:absolute;right:-2px;bottom:-2px;width:30px;height:30px;
+  border-radius:50%;background:var(--action);color:var(--navy);
+  border:3px solid var(--bg);display:grid;place-items:center;
+  box-shadow:0 2px 0 var(--action-edge);pointer-events:none;
+}
+.profile-view .profile-cam-badge svg{width:16px;height:16px;display:block}
+
+.profile-view .profile-identity .profile-heading{
+  min-width:0;flex:1;
+  display:flex;flex-direction:column;align-items:flex-start;gap:2px;
+}
+.profile-view .profile-identity .profile-name,
+.profile-view .profile-identity .profile-name-action{
+  margin:0;padding:0;border:0;background:none;
+  font-family:var(--body);font-size:25.74px;font-weight:700;line-height:1.1;
+  letter-spacing:-.025em;color:var(--ink);text-align:left;
+  max-width:100%;overflow-wrap:anywhere;
+}
+.profile-view .profile-identity .profile-name-action{
+  display:inline-flex;align-items:center;gap:7px;cursor:pointer;border-radius:4px;
+}
+.profile-view .profile-name-text{min-width:0;overflow-wrap:anywhere}
+.profile-view .profile-name-pencil{
+  display:inline-flex;align-items:center;flex:none;color:var(--link);
+}
+.profile-view .profile-name-pencil svg{width:16px;height:16px;display:block}
+
+.profile-view .profile-subline{
+  display:flex;align-items:center;gap:4px;flex-wrap:wrap;
+  font-family:var(--body);font-size:14.88px;font-weight:500;line-height:1.15;
+  color:var(--muted);min-width:0;max-width:100%;
+}
+.profile-view .profile-subline[hidden]{display:none}
+.profile-view .profile-subline-pin{
+  width:15px;height:15px;flex:none;display:grid;place-items:center;color:var(--muted);
+}
+.profile-view .profile-subline-pin svg{width:15px;height:15px;display:block}
+.profile-view .profile-subline-text{min-width:0;overflow-wrap:anywhere}
+
+.profile-view .profile-name-editor{padding:0 21px;margin:0;gap:8px}
+
+/* Body sections */
+.profile-view .c-body{
+  padding:12px 21px 0;
+  display:flex;flex-direction:column;gap:16px;
+  min-width:0;
+}
+.profile-view .c-section{display:flex;flex-direction:column;min-width:0}
+.profile-view .c-label{
+  display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+  margin:0 2px 7px;
+  font-family:var(--body);font-size:12.75px;font-weight:600;
+  letter-spacing:.09em;text-transform:uppercase;line-height:1.2;color:var(--muted);
+}
+.profile-view .c-label .c-meta{
+  font-size:13.5px;font-weight:500;letter-spacing:0;text-transform:none;
+}
+.profile-view .c-edit{
+  display:inline-flex;align-items:center;gap:5px;flex:none;
+  border:0;background:none;padding:2px 0;margin:0;cursor:pointer;
+  font-family:var(--body);font-size:14.2px;font-weight:700;line-height:1.15;
+  letter-spacing:0;text-transform:none;color:var(--link);
+}
+.profile-view .c-edit-icon{width:14px;height:14px;display:grid;place-items:center;flex:none}
+.profile-view .c-edit-icon svg{width:14px;height:14px;display:block}
+
+.profile-view .c-card{
+  box-sizing:border-box;width:100%;margin:0;
+  border-radius:16px;background:var(--surface);color:var(--ink);
+  border:1px solid var(--line);box-shadow:var(--lift);
+  font-family:var(--body);text-align:left;
+}
+
+/* Reading: streak card and two gem cards */
+.profile-view .c-streak-card{
+  display:flex;align-items:center;gap:11px;
+  padding:12px 14px;margin-bottom:8px;
+}
+.profile-view .c-flame{
+  width:44px;height:62px;flex:none;
+  display:grid;place-items:center;
+}
+.profile-view .c-flame .flame,
+.profile-view .c-flame > svg{width:44px;height:62px;display:block}
+.profile-view .c-flame.profile-line-icon > svg{width:38px;height:38px;color:var(--flame)}
+.profile-view .c-streak-line{display:flex;align-items:center;gap:6px;min-width:0}
+.profile-view .c-streak-line b{
+  font-family:var(--body);font-size:38px;font-weight:700;line-height:1;
+  letter-spacing:-.04em;font-variant-numeric:lining-nums tabular-nums;
+}
+.profile-view .c-streak-word{
+  font-family:var(--body);font-size:17px;font-weight:700;line-height:1.05;color:var(--ink);
+}
+.profile-view .c-record{
+  margin-left:auto;padding-left:11px;border-left:1px solid var(--divider);
+  display:flex;flex-direction:column;gap:1px;text-align:right;flex:none;
+}
+.profile-view .c-record span{
+  font-family:var(--body);font-size:12.2px;font-weight:500;color:var(--muted);line-height:1.1;
+}
+.profile-view .c-record b{
+  font-family:var(--body);font-size:18px;font-weight:700;line-height:1.1;
+  font-variant-numeric:lining-nums tabular-nums;
+}
+.profile-view .c-gems{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.profile-view .c-gem-card{
+  display:flex;align-items:center;gap:9px;
+  padding:10px 12px;min-height:64px;
+}
+.profile-view .c-gem-art{
+  width:28px;height:28px;flex:none;display:grid;place-items:center;
+  margin:0;vertical-align:0;filter:drop-shadow(0 1px 2px rgba(16,24,60,.16));
+}
+.profile-view .c-gem-art.profile-line-icon > svg{width:26px;height:26px;display:block;color:var(--link)}
+.profile-view .c-gem-art.profile-line-icon{filter:none}
+.profile-view .c-gem-copy{display:flex;flex-direction:column;gap:1px;line-height:1.05;min-width:0}
+.profile-view .c-gem-copy b{
+  font-family:var(--body);font-size:23px;font-weight:700;letter-spacing:-.02em;
+  font-variant-numeric:lining-nums tabular-nums;
+}
+.profile-view .c-gem-copy span{font-family:var(--body);font-size:12.5px;font-weight:500;color:var(--muted)}
+
+/* Today's verse note inside the reading section */
+.profile-view .profile-reading .vnotes{
+  margin-top:8px;padding:12px 14px;gap:8px;
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:16px;box-shadow:var(--lift);
+}
+.profile-view .profile-reading .vnotes .label{
+  font-size:12.75px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
+}
+.profile-view .profile-reading .vnote{background:var(--bg)}
+
+/* Friend schedule */
+.profile-view .freading.profile-schedule{
+  display:flex;flex-direction:column;gap:8px;padding:0;
+  background:transparent;border:0;border-radius:0;
+}
+.profile-view .profile-schedule .frow{
+  background:var(--surface);border:1px solid var(--line);
+  border-radius:14px;box-shadow:var(--lift);padding:10px 12px;
+}
+.profile-view .profile-schedule .frow small{color:var(--muted)}
+
+/* Awards */
+.profile-view .c-awards-card{padding:2px 0}
+.profile-view .c-award-row{
+  display:flex;align-items:center;gap:11px;
+  padding:8px 13px;min-height:52px;
+}
+.profile-view .c-award-row + .c-award-row{border-top:1px solid var(--divider)}
+.profile-view .c-award-medal{display:block;flex:none;width:38px;height:38px}
+.profile-view .c-award-medal svg{
+  width:38px;height:38px;display:block;
+  filter:drop-shadow(0 2px 1px rgba(16,24,60,.16));
+}
+.profile-view .c-award-copy{display:flex;flex-direction:column;gap:1px;min-width:0}
+.profile-view .c-award-copy strong{
+  font-family:var(--body);font-size:16.5px;font-weight:700;line-height:1.15;color:var(--ink);
+}
+.profile-view .c-award-copy small{
+  font-family:var(--body);font-size:13.3px;font-weight:500;line-height:1.18;color:var(--muted);
+}
+.profile-view .c-award-check{
+  margin-left:auto;width:22px;height:22px;border-radius:50%;flex:none;
+  background:var(--success-bg);color:var(--success);
+  display:grid;place-items:center;
+}
+.profile-view .c-award-check svg{width:13px;height:13px;display:block}
+.profile-view .c-empty{margin:4px 13px 10px}
+
+/* Bookshelf */
+body .profile-view .profile-shelf{
+  appearance:none;-webkit-appearance:none;
+  display:flex;flex-direction:column;gap:10px;
+  width:100%;padding:13px 14px;margin:0;
+  border:0;border-color:transparent;border-radius:16px;
+  background:var(--surface);color:var(--ink);
+  box-shadow:var(--lift);cursor:pointer;
+  font-family:var(--body);text-align:left;
+}
+.profile-view .profile-shelf-line{display:flex;align-items:center;gap:10px;min-width:0}
+.profile-view .profile-shelf-line .ico{
+  width:30px;height:30px;flex:none;margin:0;display:grid;place-items:center;
+}
+.profile-view .profile-shelf-line .ico svg{width:30px;height:30px;display:block}
+.profile-view .profile-shelf-text{
+  display:flex;flex-direction:column;gap:1px;min-width:0;flex:1;
+}
+.profile-view .profile-shelf-name{
+  flex:none;font-family:var(--body);font-size:17px;font-weight:700;
+  line-height:1.16;color:var(--ink);
+}
+body .profile-view .profile-shelf-count{
+  font-family:var(--body);font-size:14.88px;font-weight:500;line-height:1.22;
+  color:var(--muted);white-space:normal;font-variant-numeric:normal;
+}
+body .profile-view .profile-shelf-arrow{
+  width:18px;height:18px;flex:none;margin:0;
+  border:0;transform:none;color:var(--link);
+  display:grid;place-items:center;
+}
+.profile-view .profile-shelf-arrow svg{width:18px;height:18px;display:block}
+.profile-view .profile-shelf-track{
+  display:block;height:7px;border-radius:99px;
+  background:var(--sky);overflow:hidden;
+}
+.profile-view .profile-shelf-fill{
+  display:block;height:100%;border-radius:inherit;background:var(--gold);
+}
+
+/* About */
+.profile-view .c-about-card{padding:13px 15px 14px;border-left:3px solid var(--gold)}
+body .profile-view .c-about-card .fabout.about-copy{
+  margin:0;padding:0;min-height:0;border:0;border-radius:0;
+  background:transparent;box-shadow:none;
+  font-family:var(--body);font-size:17.5px;line-height:1.4;
+  color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;
+}
+body .profile-view .c-about-card .fabout.about-copy.empty{color:var(--muted)}
+.profile-view .c-about-card textarea{
+  display:block;width:100%;box-sizing:border-box;resize:vertical;
+  background:var(--bg);
+}
+.profile-view .c-about-card .aboutrow{margin-top:10px}
+
+/* Profile / account rows */
+.profile-view .c-card.list-card{padding:0;overflow:hidden}
+.profile-view .list-card .divider{height:1px;background:var(--divider);margin:0 14px}
+body .profile-view .list-row{
+  appearance:none;-webkit-appearance:none;
+  display:flex;align-items:center;gap:11px;
+  width:100%;min-height:64px;padding:11px 14px;margin:0;
+  border:0;border-radius:0;background:transparent;color:var(--ink);
+  cursor:pointer;font-family:var(--body);text-align:left;
+}
+.profile-view .list-ico{
+  width:36px;height:36px;border-radius:12px;flex:none;
+  background:var(--sky);color:var(--link);
+  display:grid;place-items:center;
+}
+.profile-view .list-ico svg{width:19px;height:19px;display:block}
+.profile-view .list-text{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.profile-view .list-text strong{
+  font-family:var(--body);font-size:16.5px;font-weight:700;line-height:1.18;color:var(--ink);
+}
+.profile-view .list-text small{
+  font-family:var(--body);font-size:14.88px;font-weight:500;line-height:1.22;color:var(--muted);
+}
+.profile-view .list-chev{
+  width:18px;height:18px;flex:none;color:var(--link);
+  display:grid;place-items:center;
+}
+.profile-view .list-chev svg{width:18px;height:18px;display:block}
+
+/* Locality editor adapted into the «Город и сообщество» row. */
+.profile-view .list-card .locality-profile{display:block;margin:0;min-width:0}
+body .profile-view .list-card .locality-profile .locality-profile-button.locality-profile-row{
+  display:flex;align-items:center;gap:11px;
+  width:100%;max-width:100%;min-height:64px;padding:11px 14px;margin:0;
+  border:0;border-radius:0;background:transparent;color:var(--ink);
+  font-family:var(--body);font-size:1rem;font-weight:400;text-align:left;
+  cursor:pointer;
+}
+.profile-view .list-card .locality-profile .locality-profile-button .list-ico{
+  color:var(--link);font-size:initial;
+}
+.profile-view .list-card .locality-profile .locality-profile-title.locality-profile-sub{
+  font-family:var(--body);font-size:14.88px;font-weight:500;line-height:1.22;
+  color:var(--muted);text-decoration:none;overflow-wrap:anywhere;
+}
+body .profile-view .list-card .locality-profile .glocaledit{
+  display:grid;gap:8px;min-width:0;
+  margin:0;padding:0 14px 12px;
+}
+body .profile-view .list-card .locality-profile .glocaledit[hidden]{display:none}
+
+/* Relationship block, friends of friend, hints */
+.profile-view .c-body .frel{
+  display:flex;flex-direction:column;gap:8px;padding:12px;
+  border-radius:14px;background:var(--xp-soft);
+  border:1.5px solid var(--xp);
+}
+.profile-view .c-body .frel p{margin:0}
+.profile-view .c-body .profile-action-hint,
+.profile-view .c-body .profile-pending-hint{margin:0}
+.profile-view .profile-relation-btn{color:var(--muted)}
+
+.profile-view .c-body .ffof{
+  display:flex;flex-direction:column;gap:6px;
+  padding:12px 14px;border-radius:16px;
+  background:var(--surface);border:1px solid var(--line);box-shadow:var(--lift);
+}
+.profile-view .c-body .ffof > .label{
+  margin:0 2px 2px;font-size:12.75px;font-weight:600;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
+}
+.profile-view .c-body .ffof .ffrow{
+  background:var(--bg);border-radius:12px;padding:8px 10px;
+}
+
+/* Classic reader mode still uses the C layout, only with line icons. */
+body[data-reader-mode="classic"] .profile-view .fhead.profile-identity{gap:13px}
+body[data-reader-mode="classic"] .profile-view .profile-identity .profile-name,
+body[data-reader-mode="classic"] .profile-view .profile-identity .profile-name-action{
+  font-size:25.74px;line-height:1.1;
+}
+body[data-reader-mode="classic"] .profile-view .fhead.profile-identity .profile-avatar-wrap .favatar,
+body[data-reader-mode="classic"] .profile-view .fhead.profile-identity .profile-avatar-wrap .profile-avatar-action{
+  width:76px;height:76px;font-size:32px;
+}
+body[data-reader-mode="classic"] .profile-view .profile-topline .fclose{
+  align-self:center;background:var(--action);color:var(--navy);
+  box-shadow:0 3px 0 var(--action-edge);
+}
+
+/* Narrow phones: keep the streak card on one line and avoid clipped numbers. */
+@media (max-width:350px){
+  .profile-view .profile-topline,
+  body .profile-view .fhead.profile-identity,
+  .profile-view .c-body{padding-left:16px;padding-right:16px}
+  .profile-view .profile-name-editor{padding-left:16px;padding-right:16px}
+  .profile-view .profile-page-title{font-size:23px}
+  .profile-view .profile-identity .profile-name,
+  .profile-view .profile-identity .profile-name-action{font-size:23px}
+  .profile-view .c-streak-card{gap:8px;padding:10px 12px}
+  .profile-view .c-flame{width:38px;height:54px}
+  .profile-view .c-flame .flame,
+  .profile-view .c-flame > svg{width:38px;height:54px}
+  .profile-view .c-flame.profile-line-icon > svg{width:34px;height:34px}
+  .profile-view .c-streak-line b{font-size:34px}
+  .profile-view .c-streak-word{font-size:15.5px}
+  .profile-view .c-record{padding-left:8px}
+  .profile-view .c-record b{font-size:16px}
+  .profile-view .c-gem-card{padding:9px 10px;gap:8px}
+  .profile-view .c-gem-copy b{font-size:21px}
+}
