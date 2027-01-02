@@ -27,7 +27,6 @@ body[data-page="home"] #app{
 }
 /* Reserve the same space beside the title and the counter for the tappable flame. */
 .top .home-progress{display:none}
-body[data-page="home"]{min-height:100dvh;margin:0;padding:0 24px 48px}
 .home-status-bar-fill{display:none}
 @supports (-webkit-touch-callout:none){
   @media (display-mode:standalone){

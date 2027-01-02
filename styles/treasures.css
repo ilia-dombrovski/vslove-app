@@ -38,7 +38,10 @@
 body.globe-open .gmodal:is(.gem-menu-modal,.gem-practice-modal){padding-bottom:0!important}
 body .gmodal.gem-practice-modal .fsheet{
   height:100%;width:100%;max-height:none;min-height:0;margin:0;
-  padding:4px 24px 24px;max-width:520px;gap:var(--gap);animation:none;border:0;border-radius:0;background:var(--bg);color:var(--ink);
+  padding-block:4px 24px;max-width:520px;gap:var(--gap);animation:none;border:0;border-radius:0;background:var(--bg);color:var(--ink);
+}
+.gem-menu-modal .gem-menu-sheet,body .gem-practice-modal .fsheet{
+  padding-left:var(--ui-page-left);padding-right:var(--ui-page-right)
 }
 .gem-practice-modal .fsheet>*{flex:none}
 .gem-practice-modal .fhead{align-items:center}
@@ -58,7 +61,7 @@ body .gmodal.gem-practice-modal .fsheet{
 .gem-path-stop{fill:var(--panel);stroke-width:3}
 .gem-menu-modal .gem-menu-sheet,body.globe-open .gem-menu-modal .gem-menu-sheet{
   margin-inline:auto;max-height:none;min-height:0;height:100%;width:100%;max-width:520px;
-  padding:4px 24px 24px;gap:var(--gap);
+  padding-block:4px 24px;gap:var(--gap);
   border:none;border-radius:0;background:var(--bg);box-shadow:none;color:var(--ink);
 }
 .gem-menu-sheet>*{flex:none}
@@ -190,10 +193,10 @@ body .gmodal.gem-practice-modal .fsheet{
 .gmodal .qopts .qopt:is(.right,.wrong)::before{background:transparent;color:inherit}
 
 /* One matching board for both collections. Keep the text readable and allow scrolling. */
-body .gem-practice-modal .fsheet.gem-match-sheet{padding:4px 10px 12px;gap:7px}
+body .gem-practice-modal .fsheet.gem-match-sheet{padding-block:4px 12px;gap:7px}
 .gem-match-board{
   position:relative;display:grid;grid-template-columns:minmax(72px,.86fr) minmax(0,3.15fr);
-  column-gap:clamp(41px,13%,64px);row-gap:7px;align-items:center;min-width:0;margin-bottom:4px;
+  column-gap:clamp(28px,8%,56px);row-gap:5px;align-items:center;min-width:0;margin-bottom:4px;
 }
 .gem-match-column{display:contents}
 .gem-match-board .qopt{border-width:2px;min-width:0;width:100%;min-height:var(--ui-control-min-size)}
@@ -261,7 +264,7 @@ body .gem-practice-modal .fsheet.gem-match-sheet{padding:4px 10px 12px;gap:7px}
   .gmodal .gem-knowledge-sheet .gem-match-board .gem-match-verse{padding-block:3px}
 }
 @media(max-height:520px){
-  body .gem-practice-modal .fsheet.gem-match-sheet{padding:0 2px 2px;gap:3px}
+  body .gem-practice-modal .fsheet.gem-match-sheet{padding-block:0 2px;gap:3px}
   .gmodal .gem-knowledge-sheet .gem-match-board{row-gap:3px}
   .gmodal .gem-knowledge-sheet .gem-match-board .gem-match-verse{padding-block:2px}
   .gmodal .gem-knowledge-sheet .gem-knowledge-info{line-height:1.15}

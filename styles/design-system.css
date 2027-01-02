@@ -6,6 +6,9 @@
   --body: "Alegreya", Georgia, "Times New Roman", serif;
   --display: var(--body);
   --ui-page-title-size:clamp(1.4rem,6.6vw,1.55rem);
+  --ui-page-gutter:21px;
+  --ui-page-left:max(var(--ui-page-gutter),env(safe-area-inset-left,0px));
+  --ui-page-right:max(var(--ui-page-gutter),env(safe-area-inset-right,0px));
   --ui-section-title-size:1.35rem;
   --ui-subheading-size:1.15rem;
   --ui-action-size:.93rem;
