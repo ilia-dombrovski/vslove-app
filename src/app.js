@@ -2541,10 +2541,10 @@ function openPlans(start,E){
     sheet.textContent="";sheet.classList.remove("msform");sheet.append(head("Добавить расписание"));sheet.scrollTop=0;
     const opt=(ic,title,sub,cls,fn)=>{const b=el("button","wopt "+cls);b.type="button";b.append(icoEl(ic));const t=el("span","ptxt");t.append(el("b",null,title),el("span","wopt-sub",sub));b.append(t);b.addEventListener("click",fn);return b};
     sheet.append(
-      opt("bible","Библия","Вся Библия, Завет или отдельные книги","bib",()=>custom()),
+      opt("bible","Библия","Ветхий Завет, Новый Завет или отдельные книги","bib",()=>custom()),
       el("h3","plan-section","Жизнеизучение и книги служения"),
-      opt("life-study","Жизнеизучение","Толкования книг Библии по сообщениям","lsb",()=>ms(null,"ls")),
-      opt("ministry","Книги служения","Пособия, учебники и сборники","msb",()=>ms(null,"other")),
+      opt("life-study","Жизнеизучение","Всех книг Библии","lsb",()=>ms(null,"ls")),
+      opt("ministry","Книги служения","По категориям","msb",()=>ms(null,"other")),
       el("h3","plan-section","Готовые расписания"));
     {
       const active=churchOn();
