@@ -308,7 +308,6 @@ body .umwho small{font-size:.98rem}
 /* Schedule lists and editors */
 #app .foldhead{min-height:54px}
 #app .foldhead .chev{background:var(--sky);color:var(--link)}
-#app #schedule .foldbody{padding-top:2px}
 #app #schedList .sladd-action{background:var(--action);box-shadow:0 3px 0 var(--action-edge);color:var(--navy);border:0}
 #app #schedList .sladd-action.rgfirenew2{color:var(--link);background:var(--panel);box-shadow:var(--lift)}
 #schedList .slcompact-add{gap:12px}
