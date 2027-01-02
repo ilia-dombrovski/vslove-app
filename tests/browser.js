@@ -392,6 +392,31 @@
         equal(motion(),undefined);
       }
     });
+    await run("Алмазы: при соединении стихов анимируется само задание", () => {
+      const next=app.getState();
+      next.nt.read=next.ot.read=Array.from({length:70},(_,i)=>i);
+      app.setState(next);
+      element("#gemNav").click();
+      try{
+        element(".gem-start-test").click();
+        element(".gtest .fclose").click();
+        const state=app.getState(),run=state.gems.active;
+        const index=run.qs.findIndex(q=>q.kind==="match");
+        run.res=Array(index).fill(true);
+        app.setState(state);
+        element(".gem-start-test").click();
+        equal(getComputedStyle(element(".gem-match-board.qin")).animationName,"qin");
+        run.qs[index].verses.forEach(({book,cv},j)=>{
+          [...document.querySelectorAll(".gem-match-ref")].find(b=>b.textContent===book+" "+cv).click();
+          element(`[data-gem-verse="${j}"]`).click();
+        });
+        element(".gem-match-sheet .btn-main").click();
+        equal(getComputedStyle(element(".gem-match-board.flash-ok")).animationName,"flashok");
+        equal(getComputedStyle(element(".gem-match-board .qverdict.ok")).animationName,"verdict");
+        equal(getComputedStyle(element(".gem-match-sheet")).animationName,"none");
+      }finally{element("#botNav [data-nav-page=home]").click()}
+    });
+
     finishReport();
     return;
   }
@@ -1212,7 +1237,9 @@
       const choose=answer=>[...document.querySelectorAll(".gtest .qopt")].find(b=>b.textContent===answer).click();
       equal(element(".gem-question-title").textContent,"Вопрос 1 из 10");
       equal(document.querySelector(".gtest .gprog"),null);
+      element(".gtest .qcard.qin");
       choose(first.q[2]);
+      element(".gtest .qcard.shake .qverdict.no");
       element(".gtest .wrong .qmark svg");
       element(".gtest .right .qmark svg");
       equal(getComputedStyle(element(".gtest")).animationName,"none");
@@ -1232,7 +1259,7 @@
       equal(app.getState().gems.n,4);
       element(".gem-result-secondary").click();
       choose(first.q[1]);
-      element(".gem-verdict.is-right");
+      element(".gtest .qcard.flash-ok .qverdict.ok");
       equal(app.getState().gems.n,5);
       equal(app.getState().gems.review[first.id],undefined);
     }finally{element("#botNav [data-nav-page=home]").click()}
@@ -1780,9 +1807,11 @@
     const xp = app.getState().xp;
     const questions = window.QUIZ_D[0];
     answer("nt-0", questions.nt[2]);
+    element("#quiz .qcard.shake .qverdict.no");
     equal(app.getState().quiz["nt-0"].wrong, [questions.nt[2]]);
     equal(app.getState().xp, xp);
     answer("nt-0", questions.nt[1]);
+    element("#quiz .qcard.flash-ok .qverdict.ok");
     equal(app.getState().quiz["nt-0"].first, false);
     equal(app.getState().xp, xp);
     await new Promise(resolve => setTimeout(resolve, 2100));
