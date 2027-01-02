@@ -196,7 +196,7 @@ body .gmodal.gem-practice-modal .fsheet{
 body .gem-practice-modal .fsheet.gem-match-sheet{padding-block:4px 12px;gap:7px}
 .gem-match-board{
   position:relative;display:grid;grid-template-columns:minmax(72px,.86fr) minmax(0,3.15fr);
-  column-gap:clamp(41px,13%,64px);row-gap:7px;align-items:center;min-width:0;margin-bottom:4px;
+  column-gap:clamp(28px,8%,56px);row-gap:5px;align-items:center;min-width:0;margin-bottom:4px;
 }
 .gem-match-column{display:contents}
 .gem-match-board .qopt{border-width:2px;min-width:0;width:100%;min-height:var(--ui-control-min-size)}
