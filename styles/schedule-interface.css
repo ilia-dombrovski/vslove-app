@@ -160,7 +160,7 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 .wopt.spb{border-color:color-mix(in srgb,var(--flame) 50%,var(--line))}
 #schedTitle{margin:0 0 12px}
 #spbOff{display:none!important} /* «Мои расписания» видны всегда — подключить церковь можно через «＋ Добавить» */
-.slwrap{--acc:var(--flame);--ringbg:color-mix(in srgb,var(--muted) 22%,transparent);border-radius:20px;border:1px solid var(--line);background:var(--bg);margin-bottom:10px;overflow:hidden;transition:filter .6s,opacity .6s,transform .4s}
+.slwrap{--acc:var(--flame);--ringbg:color-mix(in srgb,var(--bronze,var(--gold)) 20%,transparent);border-radius:20px;border:1px solid var(--line);background:var(--bg);margin-bottom:10px;overflow:hidden;transition:filter .6s,opacity .6s,transform .4s}
 .slwrap.k-my{--acc:var(--link)}.slwrap.k-conf{--acc:#2f9e6b}
 .slwrap.on{border-color:color-mix(in srgb,var(--acc) 50%,var(--line));background:linear-gradient(140deg,color-mix(in srgb,var(--acc) 11%,var(--bg)),var(--bg) 65%)}
 .slwrap:not(.on) .sring{filter:grayscale(.7);opacity:.75}
@@ -259,19 +259,20 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 #schedList .slcompact .slrow .sgo,#schedList .slgroup-summary .sgo{display:grid;place-items:center;width:20px;height:24px;border-radius:0;background:transparent;box-shadow:none;color:var(--muted)}
 #schedList .slcompact .slrow .sgo svg,#schedList .slgroup-summary .sgo svg{width:15px;height:15px}
 #schedList .slcompact.open .slrow .sgo,#schedList .slgroup-compact[open] .sgo{transform:rotate(90deg)}
-#schedList .plan-overview{padding:10px 12px 12px;border-top:1px solid var(--line)}
-#schedList .plan-overview-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+#schedList .plan-overview{padding:8px 12px 12px;border-top:1px solid var(--line)}
+#schedList .plan-overview-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;margin-bottom:4px}
 #schedList .plan-overview-title{font:700 .9rem/1.2 var(--body);color:var(--muted)}
-#schedList .plan-more{display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:4px 10px 4px 7px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--link);font:700 .82rem/1.15 var(--body);cursor:pointer;-webkit-tap-highlight-color:transparent}
-#schedList .plan-more .ui-ico{width:18px;height:18px}
-#schedList .plan-more:active{transform:translateY(1px)}
+#schedList .plan-more{display:grid;place-items:center;width:44px;height:44px;margin:-4px -9px -4px 0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent}
+#schedList .plan-more .ui-ico{width:22px;height:22px}
+#schedList .plan-more:active{background:var(--sky);color:var(--link)}
 #schedList .plan-overview .slcompact-overview{display:flex;align-items:center;gap:12px;padding:0;border-top:0}
-#schedList .plan-overview .sring{width:54px;height:54px}
-#schedList .sring-num{font:700 .78rem/1 var(--body);color:var(--ink);font-variant-numeric:lining-nums tabular-nums}
+#schedList .plan-overview .sring{width:56px;height:56px}
+#schedList .sring-num{font:700 .82rem/1 var(--body);color:var(--bronze);font-variant-numeric:lining-nums tabular-nums}
 #schedList .slcompact-detail{flex:1;min-width:0;display:grid;gap:3px}
 #schedList .slcompact-detail .stl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 #schedList .slcompact-main-title{font:700 1.04rem/1.25 var(--body);color:var(--ink)}
 #schedList .slcompact-detail .ssub{font-size:.86rem;color:var(--ink)}
+#schedList .plan-accent{font-weight:700;color:var(--bronze);font-variant-numeric:lining-nums tabular-nums}
 #schedList .slcompact-meta{font-size:.78rem;line-height:1.28;color:var(--muted)}
 #schedList .slcompact-detail .stoday{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:4px 0 0}
 #schedList .stoday-label{font-size:.76rem;font-weight:700;color:var(--muted);margin-right:2px}
@@ -511,28 +512,30 @@ body:has(.bkcel) .sparks{z-index:9100}
 }
 .schedule-delete .btn-main{background:#bb2635;color:white;box-shadow:none}
 /* All schedule actions live in one mobile action sheet. */
-.schedule-dialog.plan-actions-dialog{padding:16px 14px calc(14px + env(safe-area-inset-bottom,0px))}
+.schedule-dialog.plan-actions-dialog{padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px))}
 .schedule-dialog.plan-actions-dialog h2{margin:0;font-size:1.1rem;line-height:1.25}
 @media(max-width:599px){
   .schedule-dialog.plan-actions-dialog{inset:auto 0 0;margin:0;width:100%;max-width:none;max-height:88dvh;border-radius:22px 22px 0 0;border-bottom:0}
 }
-.plan-actions-head{display:flex;align-items:center;gap:12px;margin:0 2px 14px}
+.plan-actions-sheet::before{content:"";display:block;width:38px;height:4px;margin:2px auto 12px;border-radius:99px;background:color-mix(in srgb,var(--muted) 42%,transparent)}
+@media(min-width:600px){.plan-actions-sheet::before{display:none}}
+.plan-actions-head{display:flex;align-items:center;gap:12px;margin:0 2px 12px}
 .plan-actions-head>.ico{width:40px;height:40px;display:grid;place-items:center;flex:none}
 .plan-actions-head>.ico svg{display:block;width:100%;height:100%}
 .plan-actions-title{min-width:0}
 .plan-actions-title h2:focus{outline:none}
 .plan-actions-title small{display:block;margin-top:2px;color:var(--muted);font:600 .8rem/1.2 var(--body)}
 .plan-actions-list{display:grid;gap:10px}
-.plan-actions-group{display:grid;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.plan-actions-group{display:grid;overflow:hidden;border:0;border-radius:14px;background:var(--panel)}
 .plan-actions-group .plan-action{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:10px 14px;border:0;border-radius:0;border-bottom:1px solid var(--ui-divider);background:transparent;color:var(--ink);font:700 .95rem/1.2 var(--body);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .plan-actions-group .plan-action:last-child{border-bottom:0}
 .plan-actions-group .plan-action .ui-ico{width:20px;height:20px;color:var(--muted)}
 .plan-actions-group .plan-action:active{background:var(--sky)}
-.plan-actions-group .plan-action.plan-main{color:var(--flame)}
-.plan-actions-group .plan-action.plan-main .ui-ico{color:var(--flame)}
+.plan-actions-group .plan-action.plan-main{color:var(--bronze)}
+.plan-actions-group .plan-action.plan-main .ui-ico{color:var(--bronze)}
 .plan-actions-group .plan-action.danger{color:var(--danger)}
 .plan-actions-group .plan-action.danger .ui-ico{color:var(--danger)}
-.plan-actions-cancel{display:block;width:100%;min-height:48px;margin-top:12px;border:0;border-radius:14px;background:var(--bg);color:var(--ink);font:700 var(--ui-action-size)/1.2 var(--body);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.plan-actions-cancel{display:block;width:100%;min-height:44px;margin-top:6px;border:0;border-radius:12px;background:transparent;color:var(--link);font:700 var(--ui-action-size)/1.2 var(--body);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .plan-actions-cancel:active{background:var(--sky)}
 .order-list{overflow:auto;max-height:55dvh;overscroll-behavior:contain}
 .order-item{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);min-height:60px;font-size:.93rem;font-weight:600}
