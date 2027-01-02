@@ -34,7 +34,10 @@
     const row=[...document.querySelectorAll("#schedList .slrow")].find(b=>b.querySelector(".slcompact-title")?.textContent===name);
     if(!row)throw new Error("Расписание не найдено: "+name);
     if(row.getAttribute("aria-expanded")!=="true")row.click();
-    element(`button[aria-label="Сделать основным: ${name}"]`).click();
+    const opened=[...document.querySelectorAll("#schedList .slwrap.open")].find(w=>w.querySelector(".slcompact-title")?.textContent===name);
+    if(!opened)throw new Error("Расписание не раскрылось: "+name);
+    opened.querySelector(".plan-more").click();
+    element(`.plan-actions-dialog[open] button[aria-label="Сделать основным: ${name}"]`).click();
   }
 
   function mark(index) {
@@ -1724,7 +1727,10 @@
     st.finished=[{id,def,name:def.name,start:app.today(),end:app.today(),cel:true}];
     app.setState(st);window.ogSetPage("plan");
     const row=[...document.querySelectorAll("#schedList .slrow")].find(b=>b.querySelector(".slcompact-title")?.textContent===def.name);
-    equal(!!row,true);row.click();equal(!!document.querySelector("#schedList .slwrap.open .plan-visibility"),true);
+    equal(!!row,true);row.click();
+    element("#schedList .slwrap.open .plan-more").click();
+    equal(!!document.querySelector(".plan-actions-dialog[open] .plan-visibility"),true);
+    element(".plan-actions-dialog[open] .plan-actions-cancel").click();
     window.ogSetPage("home");
     element('#xCards [data-schedule-id="'+id+'"] .xfin-dismiss').click();
     equal(document.querySelector('#xCards [data-schedule-id="'+id+'"]'),null);
@@ -3244,16 +3250,17 @@
     window.ogSetPage("home");
     equal([...document.querySelectorAll(".reading-main-shell,.xcard")].map(e=>e.dataset.scheduleId),["one","spb","two"]);
     window.ogSetPage("plan");element("#schedList .slrow").click();
-    element(".plan-visibility").click();
+    const openActions=()=>element("#schedList .slwrap.open .plan-more").click();
+    openActions();element(".plan-actions-dialog[open] .plan-visibility").click();
     equal(document.querySelector('[data-schedule-id="one"]'),null);
     equal(element("#schedList .slcompact.is-hidden-home .plan-hidden-label").textContent,"Скрыто с главной");
     equal(!!element("#schedList .slcompact.is-hidden-home .plan-hidden-label svg"),true);
-    equal(element("#schedList .slcompact.is-hidden-home .plan-visibility .plan-action-label").textContent,"Показать");
-    element(".plan-visibility").click();
+    openActions();equal(element(".plan-actions-dialog[open] .plan-visibility .plan-action-label").textContent,"Показать на главной");
+    element(".plan-actions-dialog[open] .plan-visibility").click();
     equal(!!document.querySelector('[data-schedule-id="one"]'),true);
-    element(".plan-remove").click();element(".schedule-dialog[open] .btn").click();
+    openActions();element(".plan-actions-dialog[open] .plan-remove").click();element(".schedule-dialog[open] .btn").click();
     equal(app.getState().extra.one,true);
-    element(".plan-remove").click();element("dialog[open] .btn-main").click();
+    openActions();element(".plan-actions-dialog[open] .plan-remove").click();element("dialog[open] .btn-main").click();
     equal(!!app.getState().plans.one,false);equal(!!app.getState().myScheds.one,false);
     equal(!!app.getState().extra.two,true);
   });
@@ -3280,8 +3287,15 @@
     window.ogSetPage("plan");
     const row=[...document.querySelectorAll("#schedList .slrow")].find(b=>b.querySelector(".slcompact-title").textContent===def.name);
     row.click();
-    equal(element("#schedList .open .slrow").nextElementSibling.className,"plan-controls plan-edit-actions");
-    element(".plan-rename").click();
+    equal(element("#schedList .open .slrow").nextElementSibling.className,"plan-overview");
+    equal(element("#schedList .open .plan-overview-title").textContent,"Обзор");
+    equal(!!element("#schedList .open .plan-overview .sring-num"),true);
+    equal(document.querySelector("#schedList .open .plan-overview .sring .ico"),null);
+    equal(document.querySelector("#schedList .open .schip"),null);
+    element("#schedList .open .plan-more").click();
+    equal(element(".plan-actions-dialog[open] .plan-actions-title small").textContent,"Действия с расписанием");
+    equal(element(".plan-actions-dialog[open] .plan-actions-list").children.length,3);
+    element(".plan-actions-dialog[open] .plan-rename").click();
     const name=element(".schedule-rename[open] input");
     const save=element(".schedule-rename[open] .btn-main");
     equal(name.value,book.t);
@@ -3292,7 +3306,8 @@
     equal(element("#schedList .open .slcompact-title").textContent,"Моё Жизнеизучение");
     equal(app.getState().myScheds[def.id].name,"Моё Жизнеизучение");
     equal(app.getState().plans[def.id].nt,progress);
-    element(".plan-edit").click();
+    element("#schedList .open .plan-more").click();
+    element(".plan-actions-dialog[open] .plan-edit").click();
     equal(document.querySelector(".msform .mstabs, .msform .msgrid, .msform .ms-chapter"),null);
     equal(element(".msform .plan-reading-material b").textContent,book.t);
     equal(element(".msform .plan-reading-material .hint").textContent,"С сообщения 2");
@@ -3317,13 +3332,15 @@
     const original=structuredClone(app.getState().plans[def.id]);
     window.ogSetPage("plan");
     [...document.querySelectorAll("#schedList .slrow")].find(row=>row.textContent.includes(def.name)).click();
-    element(".plan-edit").click();
+    element("#schedList .open .plan-more").click();
+    element(".plan-actions-dialog[open] .plan-edit").click();
     equal(element(".plans .plan-reading-material b").textContent.includes("Евангелие по Иоанну"),true);
     equal(document.querySelector(".plans .book-picker, .plans .ptest-select"),null);
     equal(element(".plans .plan-preview-title").textContent,"Предпросмотр расписания");
     element(".plans .btn-main").click();
     equal(app.getState().plans[def.id],original);
-    element(".plan-edit").click();
+    element("#schedList .open .plan-more").click();
+    element(".plan-actions-dialog[open] .plan-edit").click();
     const amount=element('.plans input[type="number"]');
     amount.value="2";amount.dispatchEvent(new Event("input"));
     const save=element(".plans .btn-main");

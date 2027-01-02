@@ -121,7 +121,7 @@
 <link rel="stylesheet" href="styles/conference.css?v=20270101131742">
 
 <link rel="stylesheet" href="styles/flame-animation.css?v=20261217-desktop-all-motion">
-<link rel="stylesheet" href="styles/schedule-interface.css?v=20270102083212">
+<link rel="stylesheet" href="styles/schedule-interface.css?v=20270102120016">
 <link rel="stylesheet" href="styles/reading-groups.css?v=20270101131742">
 <link rel="stylesheet" href="styles/interface-fixes.css?v=20261217-desktop-all-motion">
 <div class="app" id="app">
@@ -516,7 +516,7 @@
 <script src="data.js?v=1a82153e"></script>
 <script src="src/ministry-schedule.js?v=20261231170900"></script>
 <script src="src/bible-schedule.js?v=20261231163504"></script>
-<script src="src/icons.js?v=20270102031340"></script>
+<script src="src/icons.js?v=20270102120016"></script>
 <script src="src/classic-plan.js?v=20261231161758"></script>
 <script src="src/dates.js?v=refactor4"></script>
 <script src="src/state-schema.js?v=20261221-book-celebration-cycles"></script>
@@ -532,13 +532,13 @@
 <link rel="stylesheet" href="styles/design-system.css?v=20270102084954">
 <script src="src/reading-statistics.js?v=20261205-statistics"></script>
 <script src="src/verse-knowledge.js?v=20261230202000"></script>
-<script src="src/app.js?v=20270102083212"></script>
+<script src="src/app.js?v=20270102120016"></script>
 <script src="src/reading-groups.js?v=20261231163504"></script>
 <script src="globe.js?v=20261231153424"></script>
 <script type="module" src="auth.js?v=20270101133000" onerror="window.finishLoading()"></script>
 
 <script>/* автообновление: если на сайте вышла новая версия, а браузер показал старую из кэша — перезагрузить */
-(function(){var B="20270102084954";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
+(function(){var B="20270102120016";function chk(){try{/* сначала крошечный version.json (≈30 байт), если его нет — как раньше, весь index.html */fetch("version.json?b="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.text()}).catch(function(){return fetch("index.html?b="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():""})}).then(function(t){var m=/(?:var B=|"B":)\s*"(\d+)"/.exec(t);if(m&&m[1]>B){try{if(sessionStorage.getItem("ogonek-upd")===m[1])return;sessionStorage.setItem("ogonek-upd",m[1])}catch(e){}location.reload()}}).catch(function(){})}catch(e){}}
 setTimeout(chk,1500);document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()})})();</script>
 <script src="src/keyboard.js?v=refactor1"></script>
 <style id="calm-home-reading">
