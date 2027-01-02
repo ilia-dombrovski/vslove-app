@@ -479,9 +479,9 @@ function quizCard(item){
     opts.append(b);
   });
   card.append(opts);
-  const badge=el("div","qverdict");badge.hidden=true;card.append(badge);
   return card;
 }
+const QUIZ_VERDICT_MS=1800, QUIZ_ADVANCE_MS=2000;
 let quizPinned=null, quizTimer=null; // answered question stays 2 s, then the next one takes its place
 function pendingQuiz(){
   const items=[];
@@ -524,15 +524,16 @@ function renderQuiz(){
   if(!cur){const any=state.nt.read.length+state.ot.read.length;box.append(el("p","hint",any?"Все вопросы отвечены. Новый вопрос появится после следующего прочитанного отрывка.":"Вопросы появятся после того, как вы прочитаете отрывок."));return}
   const card=quizCard(cur); if(fresh)card.classList.add("qin"); box.append(card);
 }
-function quizReaction(id,ok){
-  const card=document.querySelector('#quiz .qcard[data-id="'+id+'"]'); if(!card)return;
-  const v=card.querySelector(".qverdict");
-  v.className="qverdict "+(ok?"ok":"no");v.textContent="";
+function quizReaction(card,ok){
+  if(!card)return;
+  const v=el("div","qverdict "+(ok?"ok":"no"));
+  v.setAttribute("role","status");
   const ic=el("span","qvicon");ic.innerHTML=ok?CHECK_SVG:CROSS_SVG;
-  v.append(ic,el("span",null,ok?"Правильно!":"Неправильно"));v.hidden=false;
-  card.classList.remove("flash-ok","shake");void card.offsetWidth;card.classList.add(ok?"flash-ok":"shake");
+  v.append(ic,el("span",null,ok?"Правильно!":"Неправильно"));
+  card.append(v);
+  card.classList.add(ok?"flash-ok":"shake");
   if(ok){const r=card.getBoundingClientRect();burst(r.left+r.width/2,r.top+40,36)}
-  setTimeout(()=>{v.hidden=true},1800);
+  setTimeout(()=>v.remove(),QUIZ_VERDICT_MS);
 }
 function answerQuiz(item,pick){
   const {id,q}=item, prev=quizRes(id)||{ok:false,first:false,wrong:[]};
@@ -542,8 +543,8 @@ function answerQuiz(item,pick){
   state.quiz[id]=next;
   if(next.first)state.xp+=XP_QUIZ;
   vibrate(ok?[40,30,40]:[160]);
-  if(ok){clearTimeout(quizTimer);quizPinned=item;quizTimer=setTimeout(()=>{quizPinned=null;renderQuiz()},2000)}
-  save();render();quizReaction(id,ok);
+  if(ok){clearTimeout(quizTimer);quizPinned=item;quizTimer=setTimeout(()=>{quizPinned=null;renderQuiz()},QUIZ_ADVANCE_MS)}
+  save();render();quizReaction(document.querySelector('#quiz .qcard[data-id="'+id+'"]'),ok);
 
   checkAwards();
 }
@@ -2004,19 +2005,16 @@ function gemRefs(it){
   if(old){const d=PLAN_SPB[+old[2]],bi=old[1]==="nt"?0:2;if(d)return [{book:d[bi],ref:d[bi+1]}]}
   return [part(it.k,it.p)];
 }
-function gemFeedback(sheet,r){
+function gemQuestionMotion(card,r){
+  if(!r.feedback){card.classList.add("qin");return}
   const ok=r.feedback.ok;
-  const verdict=el("span","gem-verdict "+(ok?"is-right":"is-wrong"));
-  const icon=el("span","qvicon");icon.innerHTML=ok?CHECK_SVG:CROSS_SVG;
-  verdict.append(icon,document.createTextNode(ok?"Правильно!":"Неверно"));
-  verdict.setAttribute("role","status");
-  sheet.querySelector(".gem-prompt").append(verdict);
+  quizReaction(card,ok);
   clearTimeout(gemFeedbackTimer);
   gemFeedbackTimer=setTimeout(()=>{
     if(gemRun!==r||!r.feedback)return;
     gemFeedbackTimer=null;delete r.feedback;delete r.matchDraft;delete r.optionDraft;
     if(gemFailed(r)||r.res.length===r.qs.length)finishGem();else{if(!r.review)save();drawGemQ()}
-  },ok?900:1800);
+  },ok?QUIZ_ADVANCE_MS:QUIZ_VERDICT_MS);
 }
 function gemAnswer(it,ok,answer,choice){
   const r=gemRun,g=state.gems;if(!r||r.done||r.feedback||r.res.length>=r.qs.length||r.qs[r.res.length].id!==it.id)return;
@@ -2059,8 +2057,7 @@ function drawGemQ(){
   if(card!==sheet)sheet.append(card);
   if(!r.knowledge){
     const label=it.kind==="match"?"Соедините стихи и ссылки":it.chap?"Номер главы":"Знание текста · Восстановительный перевод";
-    const prompt=el("div","gem-prompt");
-    prompt.append(el("div","qref",label));card.append(prompt);
+    card.append(el("div","gem-prompt qref",label));
   }
   if(it.kind==="match"){
     sheet.classList.add("gem-match-sheet");
@@ -2196,9 +2193,9 @@ function drawGemQ(){
     sheet.append(board);
     if(!answered){sheet.append(check);persist()}
     else if(r.knowledge)sheet.append(gemButton("К этапам",openGemMenu,"btn-main"));
-    else gemFeedback(sheet,r);
     sheet.scrollTop=scroll;
     refresh();
+    if(!r.knowledge)gemQuestionMotion(board,r);
     function fitKnowledge(){
       if(r.knowledge&&sheet.isConnected){
         // Prefer normal readable size; compact just enough for the viewport.
@@ -2237,8 +2234,8 @@ function drawGemQ(){
     opts.append(b);
   });
   card.append(opts);
-  if(answered)gemFeedback(sheet,r);
   sheet.scrollTop=scroll;
+  gemQuestionMotion(card,r);
 }
 function finishGem(){
   const r=gemRun,g=state.gems,failed=gemFailed(r);
