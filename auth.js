@@ -1081,7 +1081,7 @@ async function main() {
     }
     const ht = el("div", "profile-heading identity-copy");
     head.append(avatarWrap, ht);
-    let nameEditor = null, nameText = null;
+    let nameEditor = null, nameText = null, localityEditor = null, ownLocalityHost = null;
     if (isMe) {
       const nameAction = el("button", "profile-name-action");
       nameAction.type = "button";
@@ -1175,6 +1175,22 @@ async function main() {
           nameSave.textContent = "Сохранить";
         }
       });
+      if (!classic && window.OgonekGlobe?.createLocalityEditor) {
+        startLocalities();
+        localityEditor = window.OgonekGlobe.createLocalityEditor({ getState: localitySettings, onSave: saveLocality, saveLabel: "Сохранить город" });
+        ownLocalityHost = localityEditor;
+        const choose = localityEditor.querySelector(".locality-profile-button");
+        const title = choose?.querySelector(".locality-profile-title");
+        if (choose && title) {
+          const locText = el("span", "profile-locality-copy");
+          title.classList.add("locality-profile-sub");
+          locText.append(el("small", "profile-locality-label", "Город и сообщество"), title);
+          choose.replaceChildren(uiIconEl("pin", "profile-locality-icon"), locText, uiIconEl("chevron", "profile-locality-chev"));
+          choose.classList.add("profile-locality-row");
+        }
+        localityEditor.classList.add("profile-edit-locality");
+        nameEditor.append(localityEditor);
+      }
     } else ht.append(el("h2", "profile-name", d.name || "Читатель"));
 
     let citySubline = null, cityTextEl = null;
@@ -1218,7 +1234,7 @@ async function main() {
       });
     };
 
-    let friendCityWatcher = false, ownLocalityHost = null;
+    let friendCityWatcher = false;
     const mountProfile = () => {
       if(!current())return;
       stopProfileLocality();
@@ -1245,7 +1261,7 @@ async function main() {
     const sectionLabel = (title, meta) => {
       const lbl = el("div", "c-label");
       lbl.append(el("span", null, title));
-      if (meta) lbl.append(el("span", "c-meta", meta));
+      if (meta) lbl.append(typeof meta === "string" ? el("span", "c-meta", meta) : meta);
       return lbl;
     };
 
@@ -1367,11 +1383,18 @@ async function main() {
       let total = 0;
       try { total = typeof O().awardsTotal === "function" ? O().awardsTotal() : 0; } catch (e) {}
       const section = el("section", "c-section profile-awards");
-      section.append(sectionLabel("Награды", total ? awards.length + " из " + total : String(awards.length)));
+      const metaText = total ? awards.length + " из " + total : String(awards.length);
+      if (isMe && typeof O().openAllAwards === "function") {
+        const allAwardsBtn = el("button", "c-meta c-awards-all", metaText);
+        allAwardsBtn.type = "button";
+        allAwardsBtn.setAttribute("aria-label", "Показать все награды: " + metaText);
+        allAwardsBtn.addEventListener("click", () => { closeProfile(); O().openAllAwards(); });
+        section.append(sectionLabel("Награды", allAwardsBtn));
+      } else section.append(sectionLabel("Награды", metaText));
       const card = el("div", "c-card c-awards-card");
       let shown = 0;
       awards.forEach((aid) => {
-        const m = O().medal(aid, 38);
+        const m = O().medal(aid, 40);
         if (!m) return;
         const row = el("div", "c-award-row");
         row.title = m.name + " — " + m.desc;
@@ -1380,10 +1403,7 @@ async function main() {
         medal.innerHTML = m.svg;
         const copy = el("div", "c-award-copy");
         copy.append(el("strong", null, m.name), el("small", null, m.desc));
-        const check = el("span", "c-award-check");
-        check.setAttribute("aria-label", "Получена");
-        check.innerHTML = window.OgonekIcons.uiIconSvg("check");
-        row.append(medal, copy, check);
+        row.append(medal, copy);
         card.append(row);
         shown++;
       });
@@ -1414,7 +1434,13 @@ async function main() {
       fill.style.width = pct + "%";
       track.append(fill);
       shelfBtn.append(shelfLine, track);
-      shelfBtn.addEventListener("click", () => O().openBooks(isMe ? null : bl, isMe ? null : (d.name || "").split(" ")[0], isMe ? null : d.ministryBooks));
+      shelfBtn.addEventListener("click", () => {
+        closeProfile();
+        if (isMe) {
+          if (typeof O().openLibrary === "function") O().openLibrary();
+          else O().openBooks(null, null, null);
+        } else O().openBooks(bl, (d.name || "").split(" ")[0], d.ministryBooks);
+      });
       const section = el("section", "c-section profile-shelf-section");
       section.append(sectionLabel("Полка", Math.round(pct) + "%"), shelfBtn);
       cBody.append(section);
@@ -1499,11 +1525,10 @@ async function main() {
       });
     }
 
-    // Собственный профиль: строки конфиденциальности и города.
-    let localityEditor = null;
+    // Собственный профиль: настройки конфиденциальности.
     if (isMe) {
       const section = el("section", "c-section profile-account");
-      section.append(sectionLabel("Профиль", ""));
+      section.append(sectionLabel("Настройки", ""));
       const list = el("div", "c-card list-card");
       const privacyRow = el("button", "list-row profile-privacy-row");
       privacyRow.type = "button";
@@ -1518,21 +1543,6 @@ async function main() {
       privacyRow.append(uiIconEl("lock", "list-ico"), privacyText, uiIconEl("chevron", "list-chev"));
       privacyRow.addEventListener("click", () => { closeProfile(); openPrivacy(); });
       list.append(privacyRow);
-      if (!classic && window.OgonekGlobe?.createLocalityEditor) {
-        startLocalities();
-        localityEditor = window.OgonekGlobe.createLocalityEditor({ getState: localitySettings, onSave: saveLocality });
-        ownLocalityHost = localityEditor;
-        const choose = localityEditor.querySelector(".locality-profile-button");
-        const title = choose?.querySelector(".locality-profile-title");
-        if (choose && title) {
-          const locText = el("span", "list-text");
-          title.classList.add("locality-profile-sub");
-          locText.append(el("strong", null, "Город и сообщество"), title);
-          choose.replaceChildren(uiIconEl("pin", "list-ico"), locText, uiIconEl("chevron", "list-chev"));
-          choose.classList.add("profile-locality-row");
-        }
-        list.append(el("div", "divider"), localityEditor);
-      }
       section.append(list);
       cBody.append(section);
     }
