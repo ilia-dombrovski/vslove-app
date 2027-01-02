@@ -4252,28 +4252,29 @@ function renderSchedList(){
       if(f.own){const edit=el("button","btn","Редактировать");edit.type="button";edit.addEventListener("click",()=>window.ogFireEdit?.(f.code));controls.append(edit)}
       info.append(controls);return info;
     };
+    const progressLine=(text,value)=>{const p=el("span","ssub plan-progress");p.append(text,el("b","plan-accent",value));return p};
     const card=(r,groupInfo=null)=>{
       const kind=r.kind==="conf"?"k-conf":r.kind==="spb"?"k-spb":"k-my";
       const wrap=el("div","slwrap slcompact "+kind+(r.on?" on":"")+(r===main?" slmain":"")),b=el("button","slrow");b.type="button";
       const t=el("div","slcompact-detail"),ln=el("div","stl");
-      let name="",pct=0,col="var(--flame)",chip=null,overviewTitle="",overviewMeta="",overviewProgress="";
-      if(r.kind==="conf"){let n=Math.max(1,dayNo("2026-10-28")-dayNo(today())+1);try{pct=r.on?myPct():0;n=confDaysLeft();if(r.joined)overviewProgress="Прочитано частей: "+confSt().log.length}catch(e){}
-        name="«Божья гора»";col="#2f9e6b";chip=el("span","schip ch","ещё "+n+" "+plural(n,"день","дня","дней"));
+      let name="",pct=0,col="var(--bronze)",chip=null,overviewTitle="",overviewMeta="",overviewProgress=null;
+      if(r.kind==="conf"){let n=Math.max(1,dayNo("2026-10-28")-dayNo(today())+1);try{pct=r.on?myPct():0;n=confDaysLeft();if(r.joined)overviewProgress=progressLine("Прочитано частей: ",String(confSt().log.length))}catch(e){}
+        name="«Божья гора»";chip=el("span","schip ch","ещё "+n+" "+plural(n,"день","дня","дней"));
         overviewTitle="Исход 19–20 и Псалом 119";overviewMeta="Челлендж к конференции школьников: до 28 октября, вопросы, игры, восхождение с друзьями"}
       else{const n=planProgress(r.id),tot=schedTotal(r);pct=tot?Math.min(100,Math.round(n/tot*100)):0;
         if(r.kind==="spb"){name=SPB_NAME;
           if(r.on&&r.primary){overviewTitle="День "+Math.min(DAYS,todayP()+1)+" из "+DAYS;overviewMeta=schedSummary(SCHED)}
           else{overviewTitle="Вся Библия за 2 года";overviewMeta="Санкт-Петербург"}
-          overviewProgress="Прочитано: "+n+" из "+tot}
-        else{let S=null;try{S=r.primary?SCHED:buildSched(r.def)}catch(e){}name=r.primary?SCHED.name:xName(r.id);col="var(--link)";
-          if(r.def?.by==="free"){overviewTitle="Свободное чтение";overviewProgress="Прочитано: "+n+" из "+tot}
+          overviewProgress=progressLine("Прочитано: ",n+" из "+tot)}
+        else{let S=null;try{S=r.primary?SCHED:buildSched(r.def)}catch(e){}name=r.primary?SCHED.name:xName(r.id);
+          if(r.def?.by==="free"){overviewTitle="Свободное чтение";overviewProgress=progressLine("Прочитано: ",n+" из "+tot)}
           else if(S){const di=Math.max(1,Math.min(S.plan.length,dayNo(today())-dayNo(S.start)+1));
             overviewTitle=r.on?"День "+di+" из "+S.plan.length:S.plan.length+" "+plural(S.plan.length,"день","дня","дней");
-            overviewProgress="Прочитано: "+n+" из "+tot;overviewMeta=schedSummary(S)}
+            overviewProgress=progressLine("Прочитано: ",n+" из "+tot);overviewMeta=schedSummary(S)}
           else{overviewTitle="Прочитано: "+n}}
       }
       ln.append(el("b","slcompact-main-title",overviewTitle));if(chip)ln.append(chip);t.append(ln);
-      if(overviewProgress)t.append(el("span","ssub",overviewProgress));
+      if(overviewProgress)t.append(overviewProgress);
       if(overviewMeta)t.append(el("span","slcompact-meta",overviewMeta));
       // сегодняшние отрывки — компактными «чипами»
       if(r.on&&r.kind!=="conf"&&r.def?.by!=="free"){const td=el("div","stoday");
@@ -4304,7 +4305,8 @@ function renderSchedList(){
           more.type="button";
           more.setAttribute("aria-haspopup","dialog");
           more.setAttribute("aria-label","Действия с расписанием: "+name);
-          more.append(uiIco("more"),el("span",null,"Действия"));
+          more.title="Действия с расписанием";
+          more.append(uiIco("more"));
           more.onclick=()=>openPlanActions(r,name);
           ovHead.append(more);
         }
