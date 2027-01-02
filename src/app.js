@@ -2430,7 +2430,7 @@ $("gemChip").addEventListener("click",()=>openGemMenu($("gemChip")));
     d=sec("Как читаем в приложении «В Слове»");
     const p5=el("p");
     if(SCHED.spb)p5.innerHTML="Читаем по Восстановительному переводу: <b>вся Библия за 2 года</b>, примерно <b>10 минут в день</b>. Каждый день — <b>два коротких отрывка</b> (в среднем около 40 стихов): один из Нового Завета и один из Ветхого. Читаем книги по порядку, без пропусков. Все начали 28 сентября и идут по одному пути.";
-    else p5.innerHTML="Ваше расписание — <b>«"+SCHED.name+"»</b>: "+DAYS+" "+plural(DAYS,"день","дня","дней")+" чтения, с "+parse(PLAN_START).toLocaleDateString("ru-RU",{day:"numeric",month:"long"})+" по "+parse(planDate(DAYS-1)).toLocaleDateString("ru-RU",{day:"numeric",month:"long",year:"numeric"})+". Сменить его можно в разделе «Расписание».";
+    else p5.append("Ваше расписание — ",el("b",null,"«"+SCHED.name+"»"),": "+DAYS+" "+plural(DAYS,"день","дня","дней")+" чтения, с "+parse(PLAN_START).toLocaleDateString("ru-RU",{day:"numeric",month:"long"})+" по "+parse(planDate(DAYS-1)).toLocaleDateString("ru-RU",{day:"numeric",month:"long",year:"numeric"})+". Сменить его можно в разделе «Расписание».");
     const day=el("div","gday");const pt=Math.min(DAYS-1,Math.max(0,todayP()));
     day.innerHTML=KEYS.map(k=>'<div style="border-left:4px solid var(--s-'+k+')"><span class="muted">Сегодня, '+T[k].label+'</span><b>'+refStr(part(k,pt))+'</b></div>').join("");
     const p6=el("p");p6.innerHTML=SCHED.spb?"Сейчас идёт <b>"+(todayP()>=364?2:1)+"-й год</b> из двух. Маршрут на два года — какие книги и сколько дней на каждую:":"Маршрут — какие книги и сколько дней на каждую:";
@@ -2478,10 +2478,13 @@ function switchPlan(def){
   delete state.plans[def.id];
   state.schedDef=def; state.sched=def.id;
   if(def.custom){state.myScheds=state.myScheds||{};state.myScheds[def.id]=def}
-  const done=()=>location.reload();
-  let p=null;try{p=save()}catch(e){}
-  Promise.race([Promise.resolve(p),new Promise(r=>setTimeout(r,2500))]).then(done,done);
+  saveAndReloadPlan();
   toast("Переключаем расписание…");
+}
+function saveAndReloadPlan(){
+  const reload=()=>location.reload();
+  let pending;try{pending=save()}catch(e){}
+  Promise.race([Promise.resolve(pending),new Promise(r=>setTimeout(r,2500))]).then(reload,reload);
 }
 function fmtLong(d){return parse(d).toLocaleDateString("ru-RU",{day:"numeric",month:"long",year:"numeric"})}
 function schedSummary(S){if(S.def?.by==="free")return "Свободное чтение";if(S.spb)return "Вся Библия за 2 года · с 28 сентября 2026 · сейчас "+(todayP()>=364?2:1)+"-й год";const last=S.dates?S.dates[S.dates.length-1]:add(S.start,S.plan.length-1);
@@ -2516,6 +2519,22 @@ function openPlans(start,E){
     input.addEventListener("input",()=>syncDate(input));
     input.addEventListener("change",()=>syncDate(input));
     return l;
+  }
+  function showReadingMaterial(def,description){
+    const material=el("div","psecs plan-reading-material");
+    const title=el("div","classic-plan-preview");
+    title.append(icoEl(scheduleBookKind(def)),el("b",null,description));
+    material.append(el("span","plab","Что читаем"),title);
+    sheet.append(material);
+    return material;
+  }
+  function schedulePreview(){
+    const section=el("section","pprev");
+    const body=el("div","plan-preview-body");
+    body.setAttribute("role","status");
+    section.append(el("h3","plan-preview-title","Предпросмотр расписания"),body);
+    sheet.append(section);
+    return {section,body};
   }
   let draftsOpen=false;
   function list(){
@@ -2555,81 +2574,96 @@ function openPlans(start,E){
     if(E&&E.ms)return ms(E);
     // Personal Bible schedules use the same simple editor in both reader modes.
     const simple=!!(window.VSloveClassicPlan&&!window.__planPick);
+    const locked=!!E&&!window.__planPick;
     const auto=window.VSloveClassicPlan;
     sheet.classList.remove("msform");sheet.classList.toggle("pickmode",!!window.__planPick);
     sheet.textContent="";sheet.append(head(E?"Изменить расписание":"Библия"));sheet.scrollTop=0;
-    const f={name:E?(E.name||"Моё расписание"):"Моё расписание",start:today(),sec:ALLSEC.slice(),mode:"par",by:"end",end:add(today(),364),amount:3};
+    const f={name:E?.name||"",start:today(),mode:"par",by:"end",end:add(today(),364),amount:3};
     if(simple&&!E){f.by="chapters";f.amount=1;f.mode="seq"}
-    if(E){f.name=E.name||f.name;f.start=E.start||f.start;f.mode=E.mode||f.mode;f.by=E.by||f.by;if(E.end)f.end=E.end;if(E.amount)f.amount=E.amount}
-    f.name=E&&E.name&&E.name!=="Моё расписание"?E.name:"";f.emb="bible";
+    const template=E&&TEMPLATES.find(t=>t.id===E.id);
+    if(E){
+      f.start=E.start||f.start;
+      f.mode=E.mode||template?.mode||"seq";
+      f.by=E.by||"end";
+      f.end=E.end||add(f.start,(E.days||template?.days||365)-1);
+      f.amount=E.amount||f.amount;
+    }
+    f.emb="bible";
     const nmf=el("div","pname"),nm=el("input");nm.value=f.name;nm.maxLength=40;nm.placeholder="Например: Евангелия";nm.setAttribute("aria-label","Название расписания");
     const nmh=el("span","pnh","Название расписания");nmh.append(el("small",null," — видите вы и друзья"));
     const nmMsg=el("span","pnmsg","👆 Напишите название — без него расписание не сохранить");
     nm.addEventListener("input",()=>{f.name=nm.value.trim();if(f.name)nmf.classList.remove("need")});
     const nmRow=el("div","pnrow");nmRow.append(nm);nmf.append(nmh,nmRow,nmMsg);
     const st=el("input");st.type="date";st.value=f.start;st.addEventListener("change",()=>{f.start=st.value||today();upd()});
-    const stF0=field("Дата начала",st);if(!simple)sheet.append(nmf);
+    const stF0=field("Дата начала",st);if(!simple&&!locked)sheet.append(nmf);
     // что читать: включите Ветхий и/или Новый Завет, затем отметьте нужные книги (название раздела — выбрать весь раздел)
-    const originalBooks=E&&(Array.isArray(E.books)&&E.books.length?E.books:BOOKS.filter(b=>(E.sec&&E.sec.length?E.sec:(TEMPLATES.find(t=>t.id===E.id)?.sec||ALLSEC)).includes(b.s)).map(b=>b.a));
-    f.books=new Set(simple?(originalBooks||[]):(E&&E.books||[]));
-    const secBox=el("div","psecs");const cnt=el("span","pcnt");const lab=el("span","plab plan-books-heading","Что читать");lab.append(cnt);secBox.append(lab);
-    // Быстрый выбор книг: все 66 или целиком один Завет.
-    const quick=el("div","ptest ptest-select"),qAll=el("button","pchip pt-full","Вся Библия"),qOt=el("button","pchip pt-ot","Ветхий Завет"),qNt=el("button","pchip pt-nt","Новый Завет");
-    const presets=[[qAll,BOOKS],[qOt,BOOKS.filter(b=>b.t==="ot")],[qNt,BOOKS.filter(b=>b.t==="nt")]];
-    const selectedExactly=list=>f.books.size===list.length&&list.every(b=>f.books.has(b.a));
-    presets.forEach(([b,list])=>{b.type="button";quick.append(b);b.addEventListener("click",()=>{
-      f.books=selectedExactly(list)?new Set():new Set(list.map(book=>book.a));search.value="";details.open=false;drawSecs();upd();
-    })});
-    const details=el("details","book-picker"),summary=el("summary",null,"Выбрать отдельные книги");
-    const arrow=el("span","chev");arrow.setAttribute("aria-hidden","true");summary.append(arrow);
-    const search=el("input","nsearch"),secs=el("div","pbooks");
-    search.type="search";search.placeholder="Найти книгу Библии";search.setAttribute("aria-label",search.placeholder);
-    search.addEventListener("input",drawSecs);
-    details.append(summary,search,secs);
-    cnt.setAttribute("aria-live","polite");
-    const normalize=text=>text.toLowerCase().replaceAll("ё","е").trim();
-    function drawSecs(){
-      secs.textContent="";
-      const query=normalize(search.value);
-      SECTIONS.forEach(([id,name,t])=>{
-        const list=BOOKS.filter(b=>b.s===id&&normalize(b.n+" "+b.a+" "+name).includes(query));
-        if(!list.length)return;
-        const grp=el("div","pbgrp "+t),chips=el("div","pbchips");
-        const h=el("button","pbsec");h.type="button";
-        const buttons=list.map(b=>{
-          const c=el("button","pbook-c",b.n.replace(/^Евангелие (от|по) /,"По "));c.type="button";c.title=b.n;
-          c.addEventListener("click",()=>toggle([b]));chips.append(c);return c;
-        });
-        function refresh(){
-          const n=list.filter(b=>f.books.has(b.a)).length;
-          h.textContent=name+" · "+(n===list.length?"Снять выбор":"Выбрать все")+" ("+list.length+")";
-          h.setAttribute("aria-pressed",n===list.length?"true":n?"mixed":"false");
-          buttons.forEach((c,i)=>{
-            const on=f.books.has(list[i].a);
-            c.classList.toggle("on",on);c.setAttribute("aria-pressed",String(on));
+    const originalBooks=E&&(Array.isArray(E.books)&&E.books.length?E.books:BOOKS.filter(b=>(E.sec?.length?E.sec:template?.sec||ALLSEC).includes(b.s)).map(b=>b.a));
+    f.books=new Set(originalBooks||[]);
+    if(locked){
+      const selected=BOOKS.filter(b=>f.books.has(b.a));
+      const fullTestament=selected.length===66||selected.length===39&&selected.every(b=>b.t==="ot")||selected.length===27&&selected.every(b=>b.t==="nt");
+      showReadingMaterial(E,fullTestament?autoName(f.books):selected.map(b=>b.n).join(", "));
+    }else showBookPicker();
+    function showBookPicker(){
+      const secBox=el("div","psecs");const cnt=el("span","pcnt");const lab=el("span","plab plan-books-heading","Что читать");lab.append(cnt);secBox.append(lab);
+      // Быстрый выбор книг: все 66 или целиком один Завет.
+      const quick=el("div","ptest ptest-select"),qAll=el("button","pchip pt-full","Вся Библия"),qOt=el("button","pchip pt-ot","Ветхий Завет"),qNt=el("button","pchip pt-nt","Новый Завет");
+      const presets=[[qAll,BOOKS],[qOt,BOOKS.filter(b=>b.t==="ot")],[qNt,BOOKS.filter(b=>b.t==="nt")]];
+      const selectedExactly=list=>f.books.size===list.length&&list.every(b=>f.books.has(b.a));
+      presets.forEach(([b,list])=>{b.type="button";quick.append(b);b.addEventListener("click",()=>{
+        f.books=selectedExactly(list)?new Set():new Set(list.map(book=>book.a));search.value="";details.open=false;drawSecs();upd();
+      })});
+      const details=el("details","book-picker"),summary=el("summary",null,"Выбрать отдельные книги");
+      const arrow=el("span","chev");arrow.setAttribute("aria-hidden","true");summary.append(arrow);
+      const search=el("input","nsearch"),secs=el("div","pbooks");
+      search.type="search";search.placeholder="Найти книгу Библии";search.setAttribute("aria-label",search.placeholder);
+      search.addEventListener("input",drawSecs);
+      details.append(summary,search,secs);
+      cnt.setAttribute("aria-live","polite");
+      const normalize=text=>text.toLowerCase().replaceAll("ё","е").trim();
+      function drawSecs(){
+        secs.textContent="";
+        const query=normalize(search.value);
+        SECTIONS.forEach(([id,name,t])=>{
+          const list=BOOKS.filter(b=>b.s===id&&normalize(b.n+" "+b.a+" "+name).includes(query));
+          if(!list.length)return;
+          const grp=el("div","pbgrp "+t),chips=el("div","pbchips");
+          const h=el("button","pbsec");h.type="button";
+          const buttons=list.map(b=>{
+            const c=el("button","pbook-c",b.n.replace(/^Евангелие (от|по) /,"По "));c.type="button";c.title=b.n;
+            c.addEventListener("click",()=>toggle([b]));chips.append(c);return c;
           });
-        }
-        function toggle(books){
-          const remove=books.every(b=>f.books.has(b.a));
-          books.forEach(b=>remove?f.books.delete(b.a):f.books.add(b.a));
-          refresh();updateCount();upd();
-        }
-        h.addEventListener("click",()=>toggle(list));refresh();
-        grp.append(h,chips);secs.append(grp);
-      });
-      if(!secs.childElementCount)secs.append(el("span","hint","Книги не найдены. Проверьте название."));
-      updateCount();
+          function refresh(){
+            const n=list.filter(b=>f.books.has(b.a)).length;
+            h.textContent=name+" · "+(n===list.length?"Снять выбор":"Выбрать все")+" ("+list.length+")";
+            h.setAttribute("aria-pressed",n===list.length?"true":n?"mixed":"false");
+            buttons.forEach((c,i)=>{
+              const on=f.books.has(list[i].a);
+              c.classList.toggle("on",on);c.setAttribute("aria-pressed",String(on));
+            });
+          }
+          function toggle(books){
+            const remove=books.every(b=>f.books.has(b.a));
+            books.forEach(b=>remove?f.books.delete(b.a):f.books.add(b.a));
+            refresh();updateCount();upd();
+          }
+          h.addEventListener("click",()=>toggle(list));refresh();
+          grp.append(h,chips);secs.append(grp);
+        });
+        if(!secs.childElementCount)secs.append(el("span","hint","Книги не найдены. Проверьте название."));
+        updateCount();
+      }
+      function updateCount(){
+        presets.forEach(([b,list])=>{const on=selectedExactly(list);b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on))});
+        cnt.textContent="Выбрано "+f.books.size+" из "+BOOKS.length;
+      }
+      drawSecs();secBox.append(quick,details);sheet.append(secBox);
     }
-    function updateCount(){
-      presets.forEach(([b,list])=>{const on=selectedExactly(list);b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on))});
-      cnt.textContent="Выбрано "+f.books.size+" из "+BOOKS.length;
-    }
-    drawSecs();secBox.append(quick,details);sheet.append(secBox);
     // как читать
     const modeBox=el("div","psecs");modeBox.append(el("span","plab","Как читать"));
     const radio=(name,opts,get,set)=>{const w=el("div","pradios");opts.forEach(([v,t])=>{const l=el("label","pradio");const r=el("input");r.type="radio";r.name=name;r.value=v;r.checked=get()===v;r.addEventListener("change",()=>{set(v);upd()});l.append(r,el("span",null,t));w.append(l)});return w};
     modeBox.append(radio("pmode",[["par","Каждый день отрывок из Ветхого и из Нового Завета"],["seq","Подряд, по порядку книг"]],()=>f.mode,v=>f.mode=v));
-    if(!simple)sheet.append(modeBox);
+    if(!simple&&!locked)sheet.append(modeBox);
     // темп
     const paceBox=el("div","psecs");paceBox.append(el("span","plab","Темп"));
     const endI=el("input");endI.type="date";endI.value=f.end;endI.addEventListener("change",()=>{f.end=endI.value;upd()});
@@ -2652,31 +2686,38 @@ function openPlans(start,E){
     pace.setAttribute("aria-label","Темп чтения");
     paceBox.append(pace,paceRow);
     drawPace();sheet.append(paceBox);
-    const prev=el("div","pprev");prev.setAttribute("role","status");sheet.append(prev);
+    const {section:preview,body:prev}=schedulePreview();
     const go=el("button","btn-main",E?"Сохранить изменения":"Создать и начать читать");go.type="button";if(window.__planPick)go.textContent="Готово — читаем это в группе";sheet.append(go);
-    if(E)sheet.append(el("p","hint",simple?"Если поменять книги, дату или темп, расписание начнётся заново с первого дня. Серия дней сохранится.":"Если поменять книги, даты или темп, расписание начнётся заново с первого дня. Серия дней сохранится. Только новое название — прогресс не меняется."));
+    if(E)sheet.append(el("p","hint","Если поменять дату или темп, расписание начнётся заново с первого дня. Серия дней сохранится."));
     sheet.append(el("p","hint","Читаем каждый день. Главы распределяются равномерно, в конце книги чтение продолжается со следующей выбранной книги. При темпе по стихам отрывки делятся по числу стихов."));
-    const newId=simple&&!E?"my-"+Date.now().toString(36):null;
+    const newId=E?.id||"my-"+Date.now().toString(36);
     function autoIdentity(){
-      if(!simple||!f.books.size)return;
-      const ids=[...f.books];f.name=auto.title(BOOKS,SECTIONS,ids);
-      if(!E)f.mode=BOOKS.some(b=>f.books.has(b.a)&&b.t==="ot")&&BOOKS.some(b=>f.books.has(b.a)&&b.t==="nt")?"par":"seq";
+      if(E||!simple||!f.books.size)return;
+      f.name=auto.title(BOOKS,SECTIONS,[...f.books]);
+      f.mode=BOOKS.some(b=>f.books.has(b.a)&&b.t==="ot")&&BOOKS.some(b=>f.books.has(b.a)&&b.t==="nt")?"par":"seq";
     }
-    const def=()=>({id:E?E.id:newId||"my-"+Date.now().toString(36),custom:true,layout:"balanced-v2",name:f.name,emb:f.emb,start:f.start,books:BOOKS.filter(b=>f.books.has(b.a)).map(b=>b.a),mode:f.mode,by:f.by,end:f.end,amount:f.amount});
-    function upd(){endI.min=add(f.start,1);prev.classList.toggle("needs-books",!f.books.size);prev.textContent="";if(go.dataset.arm){delete go.dataset.arm;go.classList.remove("warn");go.textContent=E?"Сохранить изменения":"Создать и начать читать"}
+    const timing=()=>({start:f.start,by:f.by,end:f.end,amount:f.amount});
+    const timingKey=()=>JSON.stringify([f.start,f.by,f.by==="end"?f.end:f.amount]);
+    const initialTiming=timingKey();
+    const changed=()=>timingKey()!==initialTiming;
+    const def=()=>{
+      if(locked)return changed()?{...E,...timing(),layout:"balanced-v2",mode:f.mode==="t31"?"par":f.mode}:E;
+      return {id:newId,custom:true,layout:"balanced-v2",name:f.name,emb:f.emb,books:BOOKS.filter(b=>f.books.has(b.a)).map(b=>b.a),mode:f.mode,...timing()};
+    };
+    function upd(){endI.min=add(f.start,1);preview.classList.toggle("needs-books",!f.books.size);prev.textContent="";if(go.dataset.arm){delete go.dataset.arm;go.classList.remove("warn");go.textContent=E?"Сохранить изменения":"Создать и начать читать"}
       if(!st.value){prev.append(el("b",null,"Укажите дату начала"));go.disabled=true;return}
       if(f.by!=="end"&&(!amt.validity.valid||!amt.value)){prev.append(el("b",null,"Введите целое число от 1 до 500"));go.disabled=true;return}
       if(!f.books.size){prev.append(el("b",null,"Выберите хотя бы одну книгу"));go.disabled=true;return}
       if(f.by==="end"&&(!f.end||f.end<=f.start)){prev.append(el("b",null,"Дата окончания должна быть позже начала"));go.disabled=true;return}
-      try{autoIdentity();const S=buildSched(def());if(simple){const label=el("div","classic-plan-preview");label.append(icoEl(f.emb),el("b",null,f.name));prev.append(label)}prev.append(el("b",null,schedSummary(S)),el("span",null,"В среднем ~"+versesPerDay(S)+" стихов в день · первый день: "+S.keys.map(k=>refStr(part2(S,k,0))).join(" и ")));go.disabled=false}catch(e){console.warn(e);prev.append(el("b",null,"Не получилось составить расписание"));go.disabled=true}}
+      try{autoIdentity();const S=buildSched(def());if(simple&&!E){const label=el("div","classic-plan-preview");label.append(icoEl(f.emb),el("b",null,f.name));prev.append(label)}prev.append(el("b",null,schedSummary(S)),el("span",null,"В среднем ~"+versesPerDay(S)+" стихов в день · первый день: "+S.keys.map(k=>refStr(part2(S,k,0))).join(" и ")));go.disabled=false}catch(e){console.warn(e);prev.append(el("b",null,"Не получилось составить расписание"));go.disabled=true}}
     upd();
     go.addEventListener("click",()=>{const d=def();if(window.__planPick){const cb=window.__planPick;window.__planPick=null;close();cb(d);return}
-      if(!f.name){nmf.classList.remove("need");void nmf.offsetWidth;nmf.classList.add("need");nmf.scrollIntoView({behavior:reduceMotion()?"instant":"smooth",block:"center"});setTimeout(()=>nm.focus({preventScroll:true}),350);vibrate(20);return}
-      if(E){const k=x=>JSON.stringify([x.start,(simple&&x===E?originalBooks:(x.books||[])).join(),x.mode,x.by,x.by==="end"?x.end:x.amount]);
-        if(k(d)===k(E)&&(E.layout==="balanced-v2"||planProgress(E.id))){if(d.name===E.name){close();return}renamePlan(E.id,d.name,d.emb);return}
-        // поменялись книги, даты или темп — расписание начнётся заново: переспросим
+      if(!E&&!f.name){nmf.classList.remove("need");void nmf.offsetWidth;nmf.classList.add("need");nmf.scrollIntoView({behavior:reduceMotion()?"instant":"smooth",block:"center"});setTimeout(()=>nm.focus({preventScroll:true}),350);vibrate(20);return}
+      if(E){
+        if(!changed()){close();return}
+        // Если меняется календарь, прежние отметки по номерам дней больше не подходят.
         if(!go.dataset.arm&&planProgress(E.id)){go.dataset.arm="1";go.classList.add("warn");go.textContent="Начать заново с 1-го дня? Прочитано отрывков: "+planProgress(E.id)+" — нажмите ещё раз";return}
-        if(E.id!==SCHED.id){state.myScheds=state.myScheds||{};state.myScheds[E.id]=d;state.plans=state.plans||{};state.plans[E.id]={nt:{log:[],read:[]},ot:{log:[],read:[]},frzDays:[],def:d};
+        if(E.id!==SCHED.id){undoSnap=null;state.myScheds=state.myScheds||{};state.myScheds[E.id]=d;state.plans=state.plans||{};state.plans[E.id]={nt:{log:[],read:[]},ot:{log:[],read:[]},frzDays:[],def:d};
           save();close();render();toast("Сохранено. Расписание начнётся заново");return}
         d.fresh=true}
       else if(tracks().spb&&!noPlan()&&!noActive()){
@@ -2690,12 +2731,13 @@ function openPlans(start,E){
   function ms(E){
     if(!state.msSeen){state.msSeen=true;save();try{applyPtr();renderSchedList()}catch(e){}}
     sheet.textContent="";sheet.classList.add("msform");sheet.classList.toggle("pickmode",!!window.__planPick);sheet.append(head(E?"Изменить расписание":"Книга служения"));sheet.scrollTop=0;
-    const f={ms:E?E.ms:160,from:E&&E.from||1,pw:E&&E.pw||2,rev:E?!!E.rev:true,start:E&&E.start||today(),tab:"ls",wd:E&&Array.isArray(E.wd)?E.wd.map(Boolean):[true,true,true,true,true,true,true],paper:E?!!E.paper:true,by:E&&E.by||"week",ppd:E&&E.ppd||5,end:E&&E.end||""};
+    const locked=!!E&&!window.__planPick;
+    const f={ms:E?E.ms:160,from:E&&E.from||1,pw:E&&E.pw||2,start:E&&E.start||today(),tab:"ls",wd:E&&Array.isArray(E.wd)&&E.wd.some(Boolean)?E.wd.map(Boolean):[true,true,true,true,true,true,true],paper:E?!!E.paper:true,by:E&&E.by||"week",ppd:E&&E.ppd||5,end:E&&E.end||""};
     if(msBook(f.ms)&&msBook(f.ms).k!=="ls")f.tab="other";
     function updateMsIdentity(){
       const B=msBook(f.ms);if(!B)return;
-      f.name=B.t;
-      f.emb=scheduleBookKind(f);
+      f.name=(locked&&E.name)||B.t;
+      f.emb=(locked&&E.emb)||scheduleBookKind(f);
     }
     updateMsIdentity();
     // выбор книги
@@ -2764,7 +2806,7 @@ function openPlans(start,E){
       const listOpen=f.tab!=="other"||f.oopen;oCtl.hidden=f.tab!=="other"||!f.oopen;grid.hidden=!listOpen;grid.classList.toggle("msolist",f.tab==="other");
       // пока книга не выбрана, остальные шаги не показываем
       const choosing=f.tab==="other"&&f.oopen;
-      [paceBox,stF,prev,go].forEach(x=>x.hidden=choosing);
+      [paceBox,stF,preview,go].forEach(x=>x.hidden=choosing);
       if(choosing)fromF.hidden=papL.hidden=weekNote.hidden=true;
       const B=msBook(f.ms);info.textContent="";info.classList.toggle("pick",f.tab==="other"&&!f.oopen);
       info.hidden=choosing;
@@ -2852,11 +2894,25 @@ function openPlans(start,E){
     const msDates=el("div","prow msdates");paceBox.append(byL,byRow,wdL,wdRow,wdHint,paceL,pw,ppdL,ppdRow,msDates);
     const pwBtns=[1,2,3,4,5,6,7].map(n=>{const b=el("button","pbook-c",String(n));b.type="button";b.style.setProperty("--c","var(--link)");b.addEventListener("click",()=>{f.pw=n;upd()});pw.append(b);return b});
     const st=el("input");st.type="date";st.value=f.start;st.addEventListener("change",()=>{f.start=st.value||today();upd()});
-    const stF=field("Дата начала",st);stF.firstChild.className="msh";msDates.append(stF,endF);sheet.append(bookBox,fromF,papL,paceBox);
-    const prev=el("div","pprev msprev");sheet.append(prev);
+    const stF=field("Дата начала",st);stF.firstChild.className="msh";msDates.append(stF,endF);
+    if(locked){
+      const B=msBook(E.ms),material=showReadingMaterial(E,B.t);
+      if(f.from>1)material.append(el("span","hint",(B.k==="ls"?"С сообщения ":"С главы ")+f.from));
+    }else sheet.append(bookBox,fromF,papL);
+    sheet.append(paceBox);
+    const {section:preview,body:prev}=schedulePreview();
+    preview.classList.add("msprev");
     const go=el("button","btn-main",E?"Сохранить изменения":"Создать и начать читать");go.type="button";if(window.__planPick)go.textContent="Готово — читаем это в группе";sheet.append(go);
     const weekNote=el("p","hint","Неделя — с понедельника по воскресенье. Дни чтения делятся между сообщениями по числу страниц; один день не захватывает два сообщения. В дни без чтения расписание отдыхает — серия от этого не прерывается, если в этот день читаете Библию.");sheet.append(weekNote);
-    const def=()=>({id:E?E.id:"ms-"+Date.now().toString(36),custom:true,ms:f.ms,from:f.by==="free"?1:f.from,...(f.by==="free"?{by:"free"}:{pw:f.pw}),...(f.by==="pages"?{by:"pages",ppd:f.ppd}:f.by==="end"&&f.end?{by:"end",end:f.end}:{}),...(f.by==="free"||f.wd.every(Boolean)?{}:{wd:f.wd.map(x=>x?1:0)}),...(f.by!=="free"&&f.from>1&&f.paper?{paper:true}:{}),name:f.name,emb:f.emb,start:f.start});
+    const def=()=>({
+      id:E?.id||"ms-"+Date.now().toString(36),custom:true,ms:f.ms,from:!locked&&f.by==="free"?1:f.from,
+      ...(f.by==="free"?{by:"free"}:{pw:f.pw}),
+      ...(f.by==="pages"?{by:"pages",ppd:f.ppd}:f.by==="end"&&f.end?{by:"end",end:f.end}:{}),
+      ...(f.by==="free"||f.wd.every(Boolean)?{}:{wd:f.wd.map(x=>x?1:0)}),
+      ...((locked&&E.paper||f.by!=="free"&&f.from>1&&f.paper)?{paper:true}:{}),
+      ...(locked&&Object.hasOwn(E,"rev")?{rev:E.rev}:{}),
+      name:f.name,emb:f.emb,start:f.start
+    });
     function upd(){
       if(go.dataset.arm){delete go.dataset.arm;go.classList.remove("warn");go.textContent=E?"Сохранить изменения":"Создать и начать читать"}
       const B=msBook(f.ms),isLs=B.k==="ls";paceL.textContent=isLs?"Сообщений в неделю":"Глав в неделю";const one=B.m.length<2;fromF.hidden=one;paceL.hidden=one||f.by!=="week";pw.hidden=one||f.by!=="week";ppdL.hidden=ppdRow.hidden=f.by!=="pages";endF.hidden=f.by!=="end";endI.value=f.end||"";syncDate(endI);endI.min=add(f.start,1);byBtns.forEach(([v,b])=>b.classList.toggle("on",f.by===v));ppdBtns.forEach(([n,b])=>b.classList.toggle("on",f.ppd===n));
@@ -2888,20 +2944,26 @@ function openPlans(start,E){
         const ln=el("div","msday"+(!r[0]?" rest":r[0]==="Повторение:"?" rev":"")+(dw===6?" sun":""));ln.append(el("span","msdw",W[dw]+" "+parse(dt).getDate()),el("b",null,r[0]?r[0]+" "+r[1]:"отдых"));if(r[0])ln.append(el("span","mst",r[5]));tb.append(ln)}
       prev.append(tb);
     }
-    drawBooks();drawFrom();upd();
+    if(!locked){drawBooks();drawFrom()}
+    upd();
+    const timingKey=()=>JSON.stringify([f.by,...(f.by==="free"?[]:[f.start,f.wd,f.by==="pages"?f.ppd:f.by==="end"?f.end:f.pw])]);
+    const initialTiming=timingKey();
     go.addEventListener("click",()=>{const d=def();if(window.__planPick){const cb=window.__planPick;window.__planPick=null;close();cb(d);return}
-      if(E){const k=x=>x.by==="free"?JSON.stringify([x.ms,"free"]):JSON.stringify([x.ms,x.from||1,x.pw,!!x.rev,x.start,x.wd||null,x.by||"",x.ppd||0,x.end||""]);
-        if(k(d)===k(E)){const pap=!!d.paper!==!!E.paper;if(d.name===E.name&&!pap){close();return}
-          if(pap)[state.schedDef,(state.myScheds||{})[E.id],((state.plans||{})[E.id]||{}).def].forEach(x=>{if(x&&x.id===E.id){if(d.paper)x.paper=true;else delete x.paper}});
-          renamePlan(E.id,d.name,d.emb);return}
-        if(d.by==="free"&&E.ms===d.ms){
-          const record=xSt(E.id);
+      if(E){
+        if(timingKey()===initialTiming){close();return}
+        const primary=E.id===SCHED.id;
+        if(d.by==="free"){
+          const record=primary?state:xSt(E.id);
           record.nt=freeBookProgress(E,d,record.nt);
-          record.def=d;
+          if(primary)state.schedDef=d;else record.def=d;
           state.myScheds=state.myScheds||{};state.myScheds[d.id]=d;
-          undoSnap=null;save();close();render();toast("Свободное чтение. Отметки сохранены");return;
+          undoSnap=null;close();
+          if(primary)saveAndReloadPlan();else{save();render()}
+          toast("Свободное чтение. Отметки сохранены");return;
         }
         if(!go.dataset.arm&&planProgress(E.id)){go.dataset.arm="1";go.classList.add("warn");go.textContent="Начать заново с 1-го дня? Прочитано отрывков: "+planProgress(E.id)+" — нажмите ещё раз";return}
+        if(primary){close();switchPlan({...d,fresh:true});return}
+        undoSnap=null;
         state.myScheds=state.myScheds||{};state.myScheds[E.id]=d;state.plans=state.plans||{};state.plans[E.id]={nt:{log:[],read:[]},ot:{log:[],read:[]},frzDays:[],def:d};
         save();close();render();toast("Сохранено. Расписание начнётся заново");return}
       // книга служения читается рядом с основным расписанием Библии
@@ -3387,11 +3449,18 @@ function openPlanEditor(){
   }
   draw();modal.append(sheet);document.body.append(modal);
 }
-function renamePlan(id,name,emb){
-  const fix=d=>{if(d&&d.id===id){d.name=name;if(emb)d.emb=emb}};
-  fix(state.schedDef);fix((state.myScheds||{})[id]);fix(((state.plans||{})[id]||{}).def);
-  const done=()=>location.reload();let p=null;try{p=save()}catch(e){}
-  Promise.race([Promise.resolve(p),new Promise(r=>setTimeout(r,2500))]).then(done,done);toast("Сохранено");
+function renamePlan(id,name){
+  for(const snapshot of [state,undoSnap?.state]){
+    if(!snapshot)continue;
+    for(const def of [snapshot.schedDef,snapshot.myScheds?.[id],snapshot.plans?.[id]?.def]){
+      if(def?.id===id)def.name=name;
+    }
+  }
+  if(id===SCHED.id){
+    SCHED.name=SCHED.def.name=name;
+    window.Ogonek.planName=name;
+  }
+  save();render();toast("Название сохранено");
 }
 /* ---------- «Без расписания»: новый человек ещё ничего не выбрал ----------
    Без расписания — тот, кто не прочитал ни одного отрывка ни в одном расписании и в челлендже
@@ -3567,7 +3636,11 @@ function openPagePicker(S,k,p,section,item,pages,primary){
   document.body.append(dialog);dialog.showModal();
 }
 
-function xName(id){return id==="spb"?SPB_NAME:(xDef(id)||{}).name||"Моё расписание"}
+function xName(id){
+  if(id==="spb")return SPB_NAME;
+  const def=xDef(id);
+  return def?.name||(def?.ms&&msBook(def.ms)?.t)||"Моё расписание";
+}
 function churchOn(){return (SCHED.spb&&tracks().spb&&!noPlan())||!!(state.extra||{}).spb&&tracks().spb}
 function enableChurch(){state.planChosen=true;
   if(SCHED.spb){state.tracks=Object.assign(tracks(),{spb:true});save();applyAppMode();render();toast("Расписание церкви включено");return}
@@ -4034,6 +4107,24 @@ function scheduleDialog(title,action,accept){
   dialog.onclose=()=>dialog.remove();document.body.append(dialog);
   return dialog;
 }
+function openPlanRename(id,name){
+  const input=el("input");
+  input.value=name;
+  input.maxLength=40;
+  input.setAttribute("aria-label","Название расписания");
+  const dialog=scheduleDialog("Переименовать расписание","Сохранить",()=>{
+    renamePlan(id,input.value.trim());
+    document.querySelector("#schedList .slcompact.open .plan-rename")?.focus({preventScroll:true});
+  });
+  dialog.classList.add("schedule-rename");
+  const actions=dialog.lastElementChild,saveButton=actions.querySelector(".btn-main");
+  actions.before(input);
+  const update=()=>{saveButton.disabled=!input.value.trim()||input.value.trim()===name};
+  input.addEventListener("input",update);
+  input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing)saveButton.click()});
+  update();
+  dialog.openWithHeading();
+}
 function confirmPlanRemoval(r,name){
   const permanent=r.kind==="my";
   const dialog=scheduleDialog(permanent?"Удалить расписание?":"Убрать расписание?",permanent?"Удалить":"Убрать",()=>{
@@ -4124,7 +4215,7 @@ function renderSchedList(){
         name="«Божья гора»";sub="Исход 19–20 и Псалом 119";col="#2f9e6b";chip=el("span","schip ch","ещё "+n+" "+plural(n,"день","дня","дней"))}
       else{const n=planProgress(r.id),tot=schedTotal(r);pct=tot?Math.min(100,Math.round(n/tot*100)):0;
         if(r.kind==="spb"){name=SPB_NAME;sub=r.on&&r.primary?"День "+Math.min(DAYS,todayP()+1)+" из "+DAYS+" · вся Библия за 2 года":"Вся Библия за 2 года · Санкт-Петербург"}
-        else{let S=null;try{S=r.primary?SCHED:buildSched(r.def)}catch(e){}name=r.primary?SCHED.name:(r.def.name||"Моё расписание");col="var(--link)";chip=el("span","schip my"+(name==="Моё расписание"?" nm":""),r.kind==="group"?"группа":name==="Моё расписание"?"✎ назвать":r.def&&r.def.ms?"служение":"своё");
+        else{let S=null;try{S=r.primary?SCHED:buildSched(r.def)}catch(e){}name=r.primary?SCHED.name:xName(r.id);col="var(--link)";chip=el("span","schip my",r.kind==="group"?"группа":r.def?.ms?"служение":"своё");
           if(S){const di=Math.max(1,Math.min(S.plan.length,dayNo(today())-dayNo(S.start)+1));sub=r.on?"День "+di+" из "+S.plan.length:S.plan.length+" "+plural(S.plan.length,"день","дня","дней")}}
         if(r.def?.by==="free")sub="Свободно · "+n+" из "+tot;else if(!r.on&&n)sub+=" · прочитано "+n;else if(r.on)sub+=" · "+pct+"%"}
       if(chip)ln.append(chip);if(r===main)ln.append(el("span","slmain-label","Основное расписание"));if(ln.childNodes.length)t.append(ln);t.append(el("span","ssub",sub));
@@ -4176,6 +4267,20 @@ function renderSchedList(){
       b.append(go);
       b.addEventListener("click",()=>setSchedView(schedView===r.id?"":r.id));wrap.append(b);
       if(isOpen){
+        if(r.kind==="my"){
+          const top=el("div","plan-controls plan-edit-actions");
+          const edit=el("button","plan-action plan-edit","Изменить");
+          edit.type="button";
+          edit.onclick=()=>{
+            if(state.ptrEdit==="on"){state.ptrEdit="done";save();try{applyPtr()}catch(e){}}
+            openPlans("custom",r.primary?SCHED.def:r.def);
+          };
+          const rename=el("button","plan-action plan-rename");
+          rename.type="button";
+          rename.append(uiIco("pencil"),el("span",null,"Переименовать"));
+          rename.onclick=()=>openPlanRename(r.id,name);
+          top.append(edit,rename);wrap.append(top);
+        }
         const overview=el("div","slcompact-overview");overview.append(ring(pct,col,icoEl(emblem)),t);
         wrap.append(overview);
         if(ft.hasChildNodes())wrap.append(ft);
@@ -4231,14 +4336,8 @@ function renderSchedList(){
     acts.append(btn("btn-main","Открыть челлендж",()=>openConf()));
   }
   else{
-    const S=x.primary?SCHED:(()=>{try{return buildSched(x.def)}catch(e){return null}})();T.textContent=x.primary?SCHED.name:xName(x.id);
-    head.append(el("b",null,x.kind==="spb"?"Санкт-Петербург · вся Библия за 2 года":x.kind==="group"?"Расписание группы":x.def&&x.def.ms&&msBook(x.def.ms)?msBook(x.def.ms).t+(x.def.by==="free"?"":" · "+x.def.pw+" в неделю"):"Своё расписание"),el("span",null,(S?schedSummary(S):"")+" · прочитано отрывков: "+planProgress(x.id)+" · "+(x.on?"читаете":"на паузе")));
-    if(x.kind==="my"){const cur=x.primary?SCHED.name:(x.def.name||"Моё расписание"),dd=x.primary?SCHED.def:x.def;
-      if(cur==="Моё расписание"&&(!window.VSloveClassicPlan||dd?.ms)){const rb=el("div","rnbox");rb.append(el("b",null,"✎ Дайте расписанию название"),el("span",null,"Так его проще узнать — и вам, и друзьям"));
-        const ri=el("input");ri.maxLength=40;ri.placeholder="Например: Евангелия";ri.addEventListener("input",()=>{if(ri.value.trim())rb.classList.remove("need")});
-        const rs=btn("btn-main","Сохранить",()=>{const v=ri.value.trim();if(!v){rb.classList.remove("need");void rb.offsetWidth;rb.classList.add("need");ri.focus();vibrate(20);return}renamePlan(x.id,v,scheduleBookKind(dd))});
-        const rr=el("div","rnrow");rr.append(ri,rs);rb.append(rr,el("span","pnmsg","👆 Сначала напишите название"));H.append(rb)}}
-    if(x.kind==="my")acts.append(btn("btn","Изменить",()=>{if(state.ptrEdit==="on"){state.ptrEdit="done";save();try{applyPtr()}catch(e){}}openPlans("custom",x.primary?SCHED.def:x.def)}));
+    const S=x.primary?SCHED:xS(x.id),ministry=x.def?.ms&&msBook(x.def.ms);
+    head.append(el("b",null,x.kind==="spb"?"Санкт-Петербург · вся Библия за 2 года":x.kind==="group"?"Расписание группы":ministry?ministry.t:"Своё расписание"),el("span",null,(S?schedSummary(S):"")+" · прочитано отрывков: "+planProgress(x.id)+" · "+(x.on?"читаете":"на паузе")));
     // включённое дополнительное — ближайшие отрывки
     if(!x.primary&&x.on&&x.def?.by!=="free"){const XS=xS(x.id);if(XS){extraList=el("div","xnext");extraList.append(el("div","pgroup","Ближайшие отрывки"));
       XS.keys.forEach(k=>{let p=xNext(x.id,k);for(let i=0;i<5&&p<XS.plan.length;i++,p++){const y=part2(XS,k,p);if(!y.book)continue;const a=el("a","xnl");a.href=chapterUrl(y);a.target="_blank";a.rel="noopener";a.append(el("b",null,refStr(y)),el("span",null,xDate(XS,p)));extraList.append(a)}})}}
