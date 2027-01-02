@@ -6,18 +6,18 @@
 @keyframes headerGemTurn{to{background-position:100% 50%}}
 
 /* The strips share 48 steps. Accelerate through 4 + 8 + 24 + 8 + 4 frames,
-   then hold the last frame for the glint and the pause. */
+   then hold at 2.52s for the glint (1.092s) and pause (0.388s). */
 @keyframes balance-turn{
   0%{background-position:0 50%;animation-timing-function:steps(4)}
-  10%{background-position:8.333333% 50%;animation-timing-function:steps(8)}
-  20%{background-position:25% 50%;animation-timing-function:steps(24)}
-  40%{background-position:75% 50%;animation-timing-function:steps(8)}
-  50%{background-position:91.666667% 50%;animation-timing-function:steps(4)}
-  60%,100%{background-position:100% 50%}
+  10.5%{background-position:8.333333% 50%;animation-timing-function:steps(8)}
+  21%{background-position:25% 50%;animation-timing-function:steps(24)}
+  42%{background-position:75% 50%;animation-timing-function:steps(8)}
+  52.5%{background-position:91.666667% 50%;animation-timing-function:steps(4)}
+  63%,100%{background-position:100% 50%}
 }
 @keyframes balance-glint{
-  0%,60%,86%,100%{opacity:0;transform:scale(.3)}
-  71%,74%{opacity:1;transform:scale(1.15)}
+  0%,63%,90.3%,100%{opacity:0;transform:scale(.3)}
+  74.55%,77.7%{opacity:1;transform:scale(1.15)}
 }
 @keyframes gem-float{
   0%,100%{translate:0 0}
@@ -274,12 +274,12 @@ body .gem-practice-modal .fsheet.gem-match-sheet{padding-block:4px 12px;gap:7px}
 @media(min-width:700px){.gem-help summary{min-height:84px}}
 @keyframes gem-shine{0%,55%,100%{opacity:0;transform:scale(.4) rotate(-12deg)}75%{opacity:1;transform:scale(1.05) rotate(12deg)}}
 @media(prefers-reduced-motion:no-preference){
-  #gemChip .gem-art{position:relative;--cycle:4.2s;animation:balance-turn var(--cycle) infinite}
+  #gemChip .gem-art{position:relative;--cycle:4s;animation:balance-turn var(--cycle) infinite}
   #gemChip .gem-art-ruby{
     background-image:url("art/ruby-turn.svg?v=20270102000400");background-position:0 50%;background-size:4900% 100%;
   }
   #gemChip .gem-art::before,#gemChip .gem-art::after{
-    content:"";position:absolute;top:calc(50% - 18px);right:-5px;width:9px;height:9px;pointer-events:none;
+    content:"";position:absolute;top:calc(50% - 15.5px);left:0;width:9px;height:9px;pointer-events:none;
     animation:balance-glint var(--cycle) ease-in-out infinite;
   }
   #gemChip .gem-art::before{border-radius:50%;background:#63bffc88;filter:blur(2.5px)}
