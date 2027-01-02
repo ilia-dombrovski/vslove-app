@@ -158,8 +158,8 @@ body:has(.celov) .sparks{z-index:9100}@keyframes celIn{from{opacity:0}}@keyframe
 .fdre{margin-left:auto;flex:none;padding:7px 12px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:.8rem;font-weight:800;cursor:pointer}.fdre.armed{border-color:var(--flame);color:var(--flame)}
 .xnext{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}.xnl{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;background:var(--bg);color:var(--ink);text-decoration:none}.xnl span{font-size:.8rem;color:var(--muted)}
 .wopt.spb{border-color:color-mix(in srgb,var(--flame) 50%,var(--line))}
-#schedule>summary{pointer-events:none}
-#spbOff{display:none!important} /* «Мои расписания» видны всегда — подключить церковь можно через «＋ Добавить» */#schedule>summary .chev{display:none}
+#schedTitle{margin:0 0 12px}
+#spbOff{display:none!important} /* «Мои расписания» видны всегда — подключить церковь можно через «＋ Добавить» */
 .slwrap{--acc:var(--flame);--ringbg:color-mix(in srgb,var(--muted) 22%,transparent);border-radius:20px;border:1px solid var(--line);background:var(--bg);margin-bottom:10px;overflow:hidden;transition:filter .6s,opacity .6s,transform .4s}
 .slwrap.k-my{--acc:var(--link)}.slwrap.k-conf{--acc:#2f9e6b}
 .slwrap.on{border-color:color-mix(in srgb,var(--acc) 50%,var(--line));background:linear-gradient(140deg,color-mix(in srgb,var(--acc) 11%,var(--bg)),var(--bg) 65%)}

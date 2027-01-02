@@ -3890,7 +3890,7 @@ function renderExtras(){
 }
 /* ---------- Личные расписания и группы ---------- */
 var schedView="",schedGroupView=""; // при каждом открытии вкладки — сначала список
-function setSchedView(v){schedView=v||"";renderSchedList();const s=$("schedule");if(s)s.open=true;
+function setSchedView(v){schedView=v||"";renderSchedList();
   // раскрытая карточка — на экране (стрелка остаётся на месте, закрыть можно тем же пальцем)
   const w=document.querySelector(".slwrap.open");if(w){const b=w.getBoundingClientRect();if(b.top<70||b.top>innerHeight-160)window.scrollTo({top:b.top+window.scrollY-80,behavior:reduceMotion()?"instant":"smooth"})}}
 function schedRows(){
@@ -4184,7 +4184,7 @@ function openPlanOrder(rows){
   dialog.openWithHeading();
 }
 function renderSchedList(){
-  const L=$("schedList"),D=$("schedDet"),T=$("schedTitle");if(!L||!D)return;
+  const L=$("schedList"),D=$("schedDet");if(!L||!D)return;
   if(D.parentNode!==L.parentNode)L.after(D); // детали раскрываются прямо в карточке (аккордеон)
   const rows=schedRows().filter(r=>!window.VSloveReaderMode?.isClassic()||(r.kind!=="group"&&r.kind!=="conf")),x=schedView&&rows.find(r=>r.id===schedView);
   if(schedView&&!x)schedView="";
@@ -4195,7 +4195,7 @@ function renderSchedList(){
   const main=mainSchedule(personalRows);
   const groupRows=classic?[]:rows.filter(isGroupRow);
   const groups=classic?[]:(window.ogFireList?window.ogFireList():[]);
-  L.hidden=false;D.hidden=!x;L.textContent="";T.textContent="Мои расписания";
+  L.hidden=false;D.hidden=!x;L.textContent="";
   {
     const NS="http://www.w3.org/2000/svg",ring=(pct,col,ic)=>{const w=el("span","sring"),sv=document.createElementNS(NS,"svg");sv.setAttribute("viewBox","0 0 48 48");
       const c=(r,st,extra)=>{const q=document.createElementNS(NS,"circle");q.setAttribute("cx","24");q.setAttribute("cy","24");q.setAttribute("r","21");q.setAttribute("fill","none");q.setAttribute("stroke-width","3.5");q.setAttribute("stroke",st);Object.entries(extra||{}).forEach(([k,v])=>q.setAttribute(k,v));return q};
@@ -4328,10 +4328,10 @@ function renderSchedList(){
   const btn=(cls,txt,fn)=>{const b=el("button",cls,txt);b.type="button";b.addEventListener("click",fn);return b};
   W.hidden=!(x.primary&&x.on);
   let extraList=null;
-  if(x.kind==="conf"&&!x.joined){T.textContent="«Божья гора»";
+  if(x.kind==="conf"&&!x.joined){
     head.append(el("b",null,"Исход 19–20 и Псалом 119"),el("span",null,"Челлендж к конференции школьников: до 28 октября, вопросы, игры, восхождение с друзьями"));
     acts.append(btn("btn-main","Присоединиться",()=>{schedSetOn(x,true);setPage("home")}),btn("btn","Подробнее",()=>openConf("read")))}
-  else if(x.kind==="conf"){T.textContent="«Божья гора»";const c=confSt();
+  else if(x.kind==="conf"){const c=confSt();
     head.append(el("b",null,"Исход 19–20 и Псалом 119"),el("span",null,"До 28 октября · прочитано частей: "+c.log.length));
     acts.append(btn("btn-main","Открыть челлендж",()=>openConf()));
   }
@@ -4343,7 +4343,7 @@ function renderSchedList(){
       XS.keys.forEach(k=>{let p=xNext(x.id,k);for(let i=0;i<5&&p<XS.plan.length;i++,p++){const y=part2(XS,k,p);if(!y.book)continue;const a=el("a","xnl");a.href=chapterUrl(y);a.target="_blank";a.rel="noopener";a.append(el("b",null,refStr(y)),el("span",null,xDate(XS,p)));extraList.append(a)}})}}
   }
   H.prepend(head);if(acts.childNodes.length)H.append(acts);if(extraList)H.append(extraList);
-  T.textContent="Мои расписания";if(openWrap)openWrap.append(D);
+  if(openWrap)openWrap.append(D);
 }
 function canUndo(){return !!state.planChosen&&noReads()}
 function reChoose(){
