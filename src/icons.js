@@ -81,7 +81,6 @@ const uiPaths={
   filter:["M3 5h18l-7 8v6l-4 2v-8Z"],
   search:["M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Z","m20 20-3.5-3.5"],
   grip:["M4 7h16M4 12h16M4 17h16"],
-  more:["M5 12h.01","M12 12h.01","M19 12h.01"],
   sliders:["M4 7h10","M18 7h2","M4 17h2","M10 17h10","M16 5v4","M8 15v4"],
   check:["m5 12.5 4.5 4.5L19 7"],
   users:["M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2","M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z","M22 21v-2a4 4 0 0 0-3-3.87","M16 3.13a4 4 0 0 1 0 7.75"],
@@ -92,6 +91,7 @@ const uiPaths={
   chevron:["m9 5 7 7-7 7"]
 };
 function uiIconSvg(key){
+  if(key==="more")return `<svg class="ui-icon" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><circle cx="4.5" cy="12" r="2.35"/><circle cx="12" cy="12" r="2.35"/><circle cx="19.5" cy="12" r="2.35"/></svg>`;
   const paths=uiPaths[key];if(!paths)return "";
   return `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths.map(d=>`<path d="${d}"/>`).join("")}</svg>`;
 }

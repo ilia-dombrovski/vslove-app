@@ -2395,9 +2395,14 @@
     checkIcon(element(".classic-plan-preview"),"bible");
     element(".plans .fclose").click();
     element("#schedList .sladd-action").click();
-    element(".plans .wopt.msb").click();
+    equal(element(".plans .wopt.bib").classList.contains("bib"),true);
+    equal(!!element(".plans .wopt.lsb"),true);
+    equal(!!element(".plans .wopt.msb"),true);
+    element(".plans .wopt.lsb").click();
     checkIcon(element(".classic-plan-preview"),"life-study");
-    element(".plans .mstab:not(.on)").click();
+    element(".plans .fclose").click();
+    element("#schedList .sladd-action").click();
+    element(".plans .wopt.msb").click();
     element(".plans .msrowb").click();
     checkIcon(element(".classic-plan-preview"),"ministry");
     element(".plans .fclose").click();
@@ -2479,7 +2484,8 @@
         equal(document.querySelector(".plans .pback"),null);
         element(".plans .fclose").click();
         element("#schedList .sladd-action").click();
-        element(".plans .wopt.msb").click();
+        element(".plans .wopt.lsb").click();
+        equal(document.querySelector(".plans .mstab"),null);
         equal(document.querySelector(".plans select"),null);
         const study=element(".plans .msgrid .schedule-picker");
         const menu=openScheduleMenu(study);
@@ -2499,7 +2505,10 @@
         equal(document.activeElement===chapter,true);
         element(".plans .msby button:nth-child(3)").click();
         equal(document.querySelectorAll(".plans .msdates input[type=date]").length,2);
-        element(".plans .mstab:last-child").click();
+        element(".plans .fclose").click();
+        element("#schedList .sladd-action").click();
+        element(".plans .wopt.msb").click();
+        equal(document.querySelector(".plans .mstab"),null);
         equal(document.querySelectorAll(".plans .msf-head").length,1);
         equal(element(".plans .msf-head").textContent,"Выберите книгу");
         equal(element(".plans .msf-label").textContent,"Поиск");
@@ -2507,6 +2516,7 @@
         equal([...document.querySelectorAll(".plans .msf-label")].map(x=>x.textContent),["Поиск","Автор","Раздел","Размер"]);
         equal(document.querySelector(".plans .msmore"),null);
         equal(document.querySelector(".plans .msfoot"),null);
+        equal(element(".plans .msform .psecs:last-of-type").hidden,true);
         equal(document.querySelectorAll(".plans .msrowb").length,30);
         const list=element(".plans .msolist");
         list.scrollTop=list.scrollHeight;
@@ -2525,17 +2535,18 @@
         const info=element(".plans .msinfo");
         equal(info.querySelector(":scope > span").textContent,"Уитнесс Ли · 18 глав · 66 стр.");
         equal(info.querySelectorAll(":scope > span").length,1);
-        equal(chapter.getAttribute("aria-label").startsWith("Начать с главы"),true);
-        chooseScheduleOption(chapter,2);
-        equal(chapter.textContent,"3. Первое переживание жизни");
-        const reopened=openScheduleMenu(chapter);
-        equal(reopened.querySelector('[aria-selected=true]').textContent,chapter.textContent);
+        const mchapter=element(".plans .ms-chapter");
+        equal(mchapter.getAttribute("aria-label").startsWith("Начать с главы"),true);
+        chooseScheduleOption(mchapter,2);
+        equal(mchapter.textContent,"3. Первое переживание жизни");
+        const reopened=openScheduleMenu(mchapter);
+        equal(reopened.querySelector('[aria-selected=true]').textContent,mchapter.textContent);
         reopened.click();
-        equal(chapter.getAttribute("aria-expanded"),"false");
+        equal(mchapter.getAttribute("aria-expanded"),"false");
         element(".plans button.mschange").click();
         equal(element(".plans .msgrid").hidden,false);
         element(".plans .msrowb").click();
-        equal(chapter.textContent.startsWith("1. "),true);
+        equal(mchapter.textContent.startsWith("1. "),true);
         element(".plans .fclose").click();
       }
     }finally{
@@ -2547,12 +2558,17 @@
   await run("Оба варианта добавления расписания имеют видимую рамку",()=>{
     window.ogSetPage("plan");
     element("#schedList .sladd-action").click();
-    for(const cls of ["bib","msb"]){
+    for(const cls of ["bib","lsb","msb"]){
       const style=getComputedStyle(element(".plans .wopt."+cls));
       equal(style.borderTopStyle,"solid");
       equal(parseFloat(style.borderTopWidth)>=1,true);
       equal(style.borderTopColor!=="rgba(0, 0, 0, 0)",true);
     }
+    const bib=element(".plans .wopt.bib"),lsb=element(".plans .wopt.lsb"),msb=element(".plans .wopt.msb");
+    equal(bib.compareDocumentPosition(lsb)&Node.DOCUMENT_POSITION_FOLLOWING,Node.DOCUMENT_POSITION_FOLLOWING);
+    equal(lsb.compareDocumentPosition(msb)&Node.DOCUMENT_POSITION_FOLLOWING,Node.DOCUMENT_POSITION_FOLLOWING);
+    equal(getComputedStyle(bib).backgroundColor!==getComputedStyle(msb).backgroundColor,true);
+    equal(getComputedStyle(bib).boxShadow!=="none",true);
     element(".plans .fclose").click();
     window.ogSetPage("home");
   });
@@ -3294,6 +3310,7 @@
     equal(document.querySelector("#schedList .open .schip"),null);
     equal(element("#schedList .open .plan-more").textContent,"");
     equal(!!element("#schedList .open .plan-more .ui-ico"),true);
+    equal(element("#schedList .open .plan-more .ui-ico svg").querySelectorAll("circle").length,3);
     equal(!!element("#schedList .open .plan-accent"),true);
     element("#schedList .open .plan-more").click();
     equal(element(".plan-actions-dialog[open] .plan-actions-title small").textContent,"Действия с расписанием");
