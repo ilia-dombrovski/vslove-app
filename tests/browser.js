@@ -3294,6 +3294,7 @@
     equal(document.querySelector("#schedList .open .schip"),null);
     equal(element("#schedList .open .plan-more").textContent,"");
     equal(!!element("#schedList .open .plan-more .ui-ico"),true);
+    equal(element("#schedList .open .plan-more .ui-ico svg").querySelectorAll("circle").length,3);
     equal(!!element("#schedList .open .plan-accent"),true);
     element("#schedList .open .plan-more").click();
     equal(element(".plan-actions-dialog[open] .plan-actions-title small").textContent,"Действия с расписанием");
