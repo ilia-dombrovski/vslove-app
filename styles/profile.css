@@ -129,7 +129,6 @@ body .profile-view .profile-edit-locality .glocaledit{
   display:grid;gap:8px;min-width:0;margin:10px 0 0;padding:0;
 }
 body .profile-view .profile-edit-locality .glocaledit[hidden]{display:none}
-.profile-view .profile-edit-locality .gcitysave{min-height:44px;font-family:var(--body);font-size:1rem}
 
 /* Body sections */
 .profile-view .c-body{

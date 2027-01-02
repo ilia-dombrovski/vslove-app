@@ -667,6 +667,34 @@
     } finally { host.remove(); }
   });
 
+  await run("Местность с общей кнопкой сохраняется только при изменении", async () => {
+    let locality = {ownCity:"spb", ownCityPublic:false}, saved = null;
+    const host = window.OgonekGlobe.createLocalityEditor({
+      getState: () => locality,
+      onSave: async (id, show) => { saved = {id, show}; locality = {ownCity:id, ownCityPublic:show}; return true; },
+      externalSave: true
+    });
+    document.body.append(host);
+    try {
+      host.dispatchEvent(new Event("localitysettings"));
+      await Promise.resolve();
+      const link = host.querySelector(".locality-profile-button"), edit = host.querySelector(".glocaledit"), input = edit.querySelector("input");
+      equal(edit.querySelector(".gcitysave"), null);
+      link.click();
+      equal(input.value, "Санкт-Петербург");
+      equal(host.localityChangeState(), "none");
+      input.value = "Минск"; input.dispatchEvent(new Event("input"));
+      equal(host.localityChangeState(), "invalid");
+      const city = [...edit.querySelectorAll(".gcityrow")].find(b => b.querySelector("span")?.textContent === "Минск");
+      if (!city) throw Error("Город не найден в подсказках");
+      city.click();
+      equal(host.localityChangeState(), "valid");
+      equal(await host.commitLocality(), true);
+      equal(saved, {id:"minsk", show:true});
+      equal(edit.hidden, true);
+    } finally { host.remove(); }
+  });
+
   await run("Заставка ждёт облачный прогресс после подтверждения входа", async () => {
     const frame = document.createElement("iframe");
     frame.hidden = true;
@@ -749,6 +777,8 @@
       equal(parseFloat(child.getComputedStyle(profile.querySelector(".profile-name-pencil svg")).width)>=20, true);
       equal(profile.querySelectorAll(".freading .nickin").length, 0);
       equal(!!editor.querySelector(".locality-profile"), true);
+      equal(editor.querySelector(".profile-locality-label").textContent, "Местность");
+      equal(editor.querySelector(".gcitysave"), null);
       equal(profile.querySelector(".profile-account .c-label span").textContent, "Настройки");
       equal(profile.querySelectorAll(".profile-account .list-row").length, 1);
       equal(profile.querySelector(".profile-account .locality-profile"), null);

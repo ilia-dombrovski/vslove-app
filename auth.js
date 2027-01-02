@@ -1137,6 +1137,7 @@ async function main() {
       nameEditor.append(nameIn, nameError, nameRow);
       let busy = false;
       const closeNameEditor = () => {
+        localityEditor?.closeLocalityEditor?.();
         nameEditor.hidden = true; nameAction.setAttribute("aria-expanded", "false");
         nameAction.focus({preventScroll:true});
       };
@@ -1159,15 +1160,23 @@ async function main() {
         if (nick.length < 2) {
           nameError.textContent = "Введите минимум два символа"; nameError.hidden = false; nameIn.focus(); return;
         }
+        const localityState = localityEditor?.localityChangeState?.() || "none";
+        if (localityState === "invalid") {
+          nameError.textContent = "Выберите местность из списка или очистите поле"; nameError.hidden = false;
+          localityEditor.querySelector(".gcityinput")?.focus(); return;
+        }
         busy = true; nameSave.disabled = nameCancel.disabled = nameIn.disabled = true;
         nameSave.textContent = "Сохраняю…"; nameError.hidden = true;
         try {
+          if (localityState === "valid" && !(await localityEditor.commitLocality())) {
+            nameError.textContent = "Не удалось сохранить местность. Попробуйте ещё раз."; nameError.hidden = false; return;
+          }
           await window.ogSaveNick(nick);
           nameText.textContent = myName();
           nameAction.setAttribute("aria-label", "Изменить имя: " + nameText.textContent);
           refreshAvatar(); renderFriends();
           closeNameEditor();
-          O().toast("Имя сохранено — его увидят друзья");
+          O().toast(localityState === "valid" ? "Профиль сохранён" : "Имя сохранено — его увидят друзья");
         } catch (e) {
           console.warn(e); nameError.textContent = "Не удалось сохранить имя. Попробуйте ещё раз."; nameError.hidden = false;
         } finally {
@@ -1177,14 +1186,14 @@ async function main() {
       });
       if (!classic && window.OgonekGlobe?.createLocalityEditor) {
         startLocalities();
-        localityEditor = window.OgonekGlobe.createLocalityEditor({ getState: localitySettings, onSave: saveLocality, saveLabel: "Сохранить город" });
+        localityEditor = window.OgonekGlobe.createLocalityEditor({ getState: localitySettings, onSave: saveLocality, externalSave: true });
         ownLocalityHost = localityEditor;
         const choose = localityEditor.querySelector(".locality-profile-button");
         const title = choose?.querySelector(".locality-profile-title");
         if (choose && title) {
           const locText = el("span", "profile-locality-copy");
           title.classList.add("locality-profile-sub");
-          locText.append(el("small", "profile-locality-label", "Город и сообщество"), title);
+          locText.append(el("small", "profile-locality-label", "Местность"), title);
           choose.replaceChildren(uiIconEl("pin", "profile-locality-icon"), locText, uiIconEl("chevron", "profile-locality-chev"));
           choose.classList.add("profile-locality-row");
         }
