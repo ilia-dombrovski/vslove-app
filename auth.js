@@ -925,6 +925,12 @@ async function main() {
     if (!photo) av.dataset.tint = String(Array.from(name||"?").reduce((n,c)=>n+c.codePointAt(0),0)%5);
     return av;
   }
+  function uiIconEl(key, cls = "ui-ico") {
+    const s = el("span", cls);
+    s.setAttribute("aria-hidden", "true");
+    s.innerHTML = window.OgonekIcons.uiIconSvg(key);
+    return s;
+  }
   const profileNavigation = createProfileNavigation();
   let coveredDirectory = null;
   function coverDirectory() {
@@ -1053,40 +1059,44 @@ async function main() {
     }
     const t = O().today(), readToday = profileReadToday(d, isMe ? me.uid : id, t);
     const modal = el("div", "fmodal profile-view"), sheet = el("div", "fsheet");
-    let friendLocality=null;
-    const mountProfile = () => {
-      if(!current())return;
-      stopProfileLocality();
-      modal.append(sheet);
-      if(previousModal && previousModal.isConnected) previousModal.replaceWith(modal);
-      else document.body.append(modal);
-      if(friendLocality){
-        const unsubscribe=watchFriendLocality(id, city=>friendLocality.update(current()&&myFriends.includes(id)?city:""));
-        profileLocalityCleanup=()=>{unsubscribe();friendLocality.dispose();};
-      }
-      x.focus({preventScroll:true});
-    };
     modal.dataset.readToday = String(readToday);
     sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-modal", "true");
     modal.addEventListener("click", (e) => { if (e.target === modal) closeProfile(); });
     document.addEventListener("keydown", escClose);
 
-    const head = el("div", "fhead"), ht = el("div", "profile-heading");
-    const heading = el("h2", null);
-    ht.append(heading);
-     const x = el("button", "fclose", "×"); x.type = "button"; x.setAttribute("aria-label", "Закрыть"); x.addEventListener("click", closeProfile);
-    const avatar = avatarEl(d.name, d.photo, 64, isMe ? myPhotoHQ() : (d.photoHQ || ""), isMe ? "button" : "div");
-    head.append(avatar, ht, x);
-    let nameEditor = null;
+    const topline = el("div", "profile-topline");
+    const pageTitle = el("h2", "profile-page-title", "Профиль");
+    const x = el("button", "fclose", "×"); x.type = "button"; x.setAttribute("aria-label", "Закрыть"); x.addEventListener("click", closeProfile);
+    topline.append(pageTitle, x);
+
+    const head = el("div", "fhead profile-identity");
+    const avatarWrap = el("div", "profile-avatar-wrap");
+    const avatar = avatarEl(d.name, d.photo, 76, isMe ? myPhotoHQ() : (d.photoHQ || ""), isMe ? "button" : "div");
+    avatarWrap.append(avatar);
     if (isMe) {
-      const nameAction = el("button", "profile-name-action", d.name || "Читатель");
+      const cam = el("span", "profile-cam-badge");
+      cam.setAttribute("aria-hidden", "true");
+      cam.innerHTML = window.OgonekIcons.uiIconSvg("camera");
+      avatarWrap.append(cam);
+    }
+    const ht = el("div", "profile-heading identity-copy");
+    head.append(avatarWrap, ht);
+    let nameEditor = null, nameText = null;
+    if (isMe) {
+      const nameAction = el("button", "profile-name-action");
       nameAction.type = "button";
-      nameAction.setAttribute("aria-label", "Изменить имя: " + nameAction.textContent);
+      nameText = el("span", "profile-name-text", d.name || "Читатель");
+      const pencil = el("span", "profile-name-pencil");
+      pencil.setAttribute("aria-hidden", "true");
+      pencil.innerHTML = window.OgonekIcons.uiIconSvg("pencil");
+      nameAction.append(nameText, pencil);
+      nameAction.setAttribute("aria-label", "Изменить имя: " + nameText.textContent);
       nameAction.setAttribute("aria-expanded", "false");
       nameAction.setAttribute("aria-controls", "profile-name-editor");
-      heading.append(nameAction);
+      ht.append(nameAction);
       const refreshAvatar = () => {
-        const fresh = avatarEl(myName(), myPhoto(), 64, myPhotoHQ());
+        const fresh = avatarEl(myName(), myPhoto(), 76, myPhotoHQ());
+        if (fresh.dataset.tint != null) avatar.dataset.tint = fresh.dataset.tint; else delete avatar.dataset.tint;
         avatar.replaceChildren(...fresh.childNodes);
       };
       createProfilePhotoActions(avatar, {
@@ -1153,8 +1163,8 @@ async function main() {
         nameSave.textContent = "Сохраняю…"; nameError.hidden = true;
         try {
           await window.ogSaveNick(nick);
-          nameAction.textContent = myName();
-          nameAction.setAttribute("aria-label", "Изменить имя: " + nameAction.textContent);
+          nameText.textContent = myName();
+          nameAction.setAttribute("aria-label", "Изменить имя: " + nameText.textContent);
           refreshAvatar(); renderFriends();
           closeNameEditor();
           O().toast("Имя сохранено — его увидят друзья");
@@ -1165,74 +1175,263 @@ async function main() {
           nameSave.textContent = "Сохранить";
         }
       });
-    } else heading.textContent = d.name || "Читатель";
+    } else ht.append(el("h2", "profile-name", d.name || "Читатель"));
 
-    const stats = el("div", "fstats");
-    const streak = d.streak || 0;
-    const statIcon = name => {
-      const icon = el("span", "fstat-icon");
-      icon.setAttribute("aria-hidden", "true");
-      if (!classic && name === "flame") icon.append(flameSvg(readToday));
-      else if (!classic && name === "gem") icon.append(el("span", "gemicon"));
-      else if (!classic && name === "ruby") icon.append(el("span", "knowledge-reward-icon"));
-      else icon.innerHTML = window.OgonekIcons.iconSvg(name);
-      if (classic && name === "flame" && readToday) icon.classList.add("lit");
-      return icon;
+    let citySubline = null, cityTextEl = null;
+    if (!classic) {
+      citySubline = el("div", "profile-subline");
+      const pin = el("span", "profile-subline-pin");
+      pin.setAttribute("aria-hidden", "true");
+      pin.innerHTML = window.OgonekIcons.uiIconSvg("pin");
+      cityTextEl = el("span", "profile-subline-text", isMe ? "Город не указан" : "");
+      citySubline.append(pin, cityTextEl);
+      if (!isMe) citySubline.hidden = true;
+      ht.append(citySubline);
+    }
+    let friendCityToken = 0, ownCityToken = 0;
+    const resolveCityName = async cityId => {
+      if (!cityId || !window.OgonekGlobe?.resolveLocality) return "";
+      try {
+        const city = await window.OgonekGlobe.resolveLocality(cityId);
+        return city && city.name ? String(city.name) : "";
+      } catch (e) { return ""; }
     };
-    [
-      [streak, O().plural(streak, "день подряд", "дня подряд", "дней подряд"), "flame"],
-      [d.best || 0, "Рекорд дней", "awards"],
-      [d.gems || 0, O().plural(d.gems || 0, "алмаз", "алмаза", "алмазов"), "gem"],
-      [d.rubies ?? "—", d.rubies == null ? "Рубины" : O().plural(d.rubies, "рубин", "рубина", "рубинов"), "ruby"]
-    ].forEach(([value, label, icon]) => {
-      if ((icon === "gem" || icon === "ruby") ? d.privacy?.gems : d.privacy?.streak) return;
-      const cell = el("div", "fstat");
-      cell.append(statIcon(icon), el("b", null, String(value)), el("span", "fstat-label", label));
-      stats.append(cell);
-    });
-
-    const reading = el("div", "freading");
-    const schedule = readingSchedule(d);
-    const passages = Array.isArray(schedule?.passages)
-      ? schedule.passages.filter(p => p && typeof p.ref === "string").slice(0, 3) : [];
-    const scheduleName = schedule?.name || d.planName || (passages.length ? "Моё расписание" : "");
-    const scheduleHeading = el("div", "hint freading-title");
-    scheduleHeading.append(el("strong", null, "Расписание"));
-    if (scheduleName) scheduleHeading.append(": " + scheduleName);
-    reading.append(scheduleHeading);
-    if (passages.length) {
-      passages.forEach((p) => {
-        const row = el("div", "frow"), left = el("div");
-        const samePlan = schedule.name === d.planName;
-        const matchingKey = samePlan ? fKeys(d).find(k => fRef(d,k) === p.ref && (!p.key || p.key === k)) : null;
-        const pace = fLiveAhead(d, p.key || matchingKey, t, schedule === d.globeSchedule ? p : null);
-        const label = p.label === "НЗ" ? "Новый Завет" : p.label === "ВЗ" ? "Ветхий Завет" : p.label || "Отрывок";
-        left.append(el("small", null, label + (pace === 0 ? "" : pace === null ? " · нет данных о темпе" : " · " + fmtAhead(pace))));
-        const safeUrl = (u) => { try { const x = new URL(u); return x.protocol === "https:" ? x.href : ""; } catch (_) { return ""; } };
-        const matching = fKeys(d).find(k => fRef(d, k) === p.ref);
-        const url = p.ref && (safeUrl(p.url) || (matching && safeUrl(fUrl(d, matching))) || (O().urlOfRef && safeUrl(O().urlOfRef(p.ref))));
-        if (url) { const a = el("a", null, p.ref); a.href = url; a.target = "_blank"; a.rel = "noopener"; left.append(a); }
-        else left.append(el("b", null, p.ref || "Пройдено"));
-        // The reference is the NEXT passage; its completion must not be inferred
-        // from a flame earned on another schedule or from the previous passage.
-        const readOnPlan = fScheduleReadToday(p, t);
-        row.append(left, el("span", readOnPlan ? "ok" : "hint", readOnPlan ? "✓" : "следующий отрывок"));
-        reading.append(row);
+    const showFriendCity = cityId => {
+      if (!citySubline || !cityTextEl) return;
+      const mine = ++friendCityToken;
+      if (!cityId) { cityTextEl.textContent = ""; citySubline.hidden = true; return; }
+      resolveCityName(cityId).then(name => {
+        if (mine !== friendCityToken || !current()) return;
+        cityTextEl.textContent = name;
+        citySubline.hidden = !name;
       });
-    } else {
-    fKeys(d).forEach((k) => {
-      const done = fDone(d, k), planReadToday = d[k + "Last"] === t;
-      const row = el("div", "frow"), left = el("div");
-      const pace = fLiveAhead(d, k, t);
-      left.append(el("small", null, fLabel(d, k) + (pace === 0 ? "" : " · " + fmtAhead(pace))));
-      if (done) left.append(el("b", null, "Пройдено"));
-      else { const a = el("a", null, fRef(d, k)); a.href = fUrl(d, k); a.target = "_blank"; a.rel = "noopener"; left.append(a); }
-      row.append(left, el("span", planReadToday ? "ok" : "hint", planReadToday ? "✓" : "следующий отрывок"));
-      reading.append(row);
-    });
+    };
+    const updateOwnCity = () => {
+      if (!citySubline || !cityTextEl) return;
+      const mine = ++ownCityToken;
+      const cityId = localitySettings().ownCity;
+      if (!cityId) { cityTextEl.textContent = "Город не указан"; citySubline.hidden = false; return; }
+      resolveCityName(cityId).then(name => {
+        if (mine !== ownCityToken || !current()) return;
+        cityTextEl.textContent = name || "Город не указан";
+        citySubline.hidden = false;
+      });
+    };
+
+    let friendCityWatcher = false, ownLocalityHost = null;
+    const mountProfile = () => {
+      if(!current())return;
+      stopProfileLocality();
+      modal.append(sheet);
+      if(previousModal && previousModal.isConnected) previousModal.replaceWith(modal);
+      else document.body.append(modal);
+      if(friendCityWatcher){
+        const unsubscribe=watchFriendLocality(id, city=>{
+          if(!current()||!myFriends.includes(id)){showFriendCity("");return;}
+          showFriendCity(city);
+        });
+        profileLocalityCleanup=()=>{unsubscribe();friendCityToken++;};
+      }
+      if(ownLocalityHost){
+        const onSettings=()=>updateOwnCity();
+        ownLocalityHost.addEventListener("localitysettings", onSettings);
+        updateOwnCity();
+        profileLocalityCleanup=()=>{ownLocalityHost.removeEventListener("localitysettings", onSettings);ownCityToken++;};
+      }
+      x.focus({preventScroll:true});
+    };
+
+    const cBody = el("div", "c-body");
+    const sectionLabel = (title, meta) => {
+      const lbl = el("div", "c-label");
+      lbl.append(el("span", null, title));
+      if (meta) lbl.append(el("span", "c-meta", meta));
+      return lbl;
+    };
+
+    // Чтение: серия, рекорд, камни и заметка дня.
+    const readingSection = el("section", "c-section profile-reading");
+    const hideStreak = !!d.privacy?.streak;
+    const hideGems = !!d.privacy?.gems;
+    let statCards = false;
+    if (!hideStreak) {
+      const streak = d.streak || 0;
+      const card = el("div", "c-card c-streak-card");
+      const flameWrap = el("span", "c-flame" + (classic && readToday ? " lit" : ""));
+      flameWrap.setAttribute("aria-hidden", "true");
+      if (classic) {
+        flameWrap.classList.add("profile-line-icon");
+        flameWrap.innerHTML = window.OgonekIcons.iconSvg("flame");
+      } else flameWrap.append(flameSvg(readToday));
+      const line = el("div", "c-streak-line");
+      line.append(el("b", null, String(streak)));
+      const word = el("span", "c-streak-word");
+      word.append(O().plural(streak, "день", "дня", "дней"), document.createElement("br"), "подряд");
+      line.append(word);
+      const best = d.best || 0;
+      const record = el("div", "c-record");
+      record.append(el("span", null, "рекорд"), el("b", null, best + " " + O().plural(best, "день", "дня", "дней")));
+      card.append(flameWrap, line, record);
+      readingSection.append(card);
+      statCards = true;
+    }
+    if (!hideGems) {
+      const gemsGrid = el("div", "c-gems");
+      const gemCard = (kind, value, label) => {
+        const card = el("div", "c-card c-gem-card");
+        let icon;
+        if (classic) {
+          icon = el("span", "c-gem-art profile-line-icon");
+          icon.setAttribute("aria-hidden", "true");
+          icon.innerHTML = window.OgonekIcons.iconSvg(kind);
+        } else if (kind === "gem") {
+          icon = el("span", "gemicon c-gem-art");
+          icon.setAttribute("aria-hidden", "true");
+        } else {
+          icon = el("span", "knowledge-reward-icon c-gem-art");
+          icon.setAttribute("aria-hidden", "true");
+        }
+        const copy = el("div", "c-gem-copy");
+        copy.append(el("b", null, String(value)), el("span", null, label));
+        card.append(icon, copy);
+        return card;
+      };
+      const gems = d.gems || 0;
+      gemsGrid.append(gemCard("gem", gems, O().plural(gems, "алмаз", "алмаза", "алмазов")));
+      gemsGrid.append(gemCard("ruby", d.rubies ?? "—", d.rubies == null ? "Рубины" : O().plural(d.rubies, "рубин", "рубина", "рубинов")));
+      readingSection.append(gemsGrid);
+      statCards = true;
+    }
+    if (statCards) readingSection.prepend(sectionLabel("Чтение", readToday ? "отмечено сегодня" : "сегодня без отметки"));
+    let notesBox = null;
+    try { const nb = O().notesEl && O().notesEl(d.notes, isMe); if (nb) notesBox = nb; } catch (e) { console.warn(e); }
+    if (notesBox) readingSection.append(notesBox);
+    if (readingSection.childElementCount) cBody.append(readingSection);
+
+    // Действие друга: воодушевить или пригласить читать вместе.
+    const act = !isMe && friendAction(id, d);
+    if (act) cBody.append(act);
+    else if (!classic && !isMe && myFriends.includes(id) && !litToday(d) && !litToday(O().summary())) {
+      cBody.append(el("p", "hint profile-action-hint", "Прочитайте сегодняшний отрывок — и сможете воодушевить друга."));
     }
 
-    const aboutBox = el("div", "freading"); aboutBox.append(el("span", "label", "О себе"));
+    // Расписание друга: его текущие отрывки и темп.
+    if (!isMe && !d.privacy?.activity) {
+      const reading = el("div", "freading profile-schedule");
+      const schedule = readingSchedule(d);
+      const passages = Array.isArray(schedule?.passages)
+        ? schedule.passages.filter(p => p && typeof p.ref === "string").slice(0, 3) : [];
+      const scheduleName = schedule?.name || d.planName || (passages.length ? "Моё расписание" : "");
+      const safeUrl = (u) => { try { const x = new URL(u); return x.protocol === "https:" ? x.href : ""; } catch (_) { return ""; } };
+      if (passages.length) {
+        passages.forEach((p) => {
+          const row = el("div", "frow"), left = el("div");
+          const samePlan = schedule.name === d.planName;
+          const matchingKey = samePlan ? fKeys(d).find(k => fRef(d,k) === p.ref && (!p.key || p.key === k)) : null;
+          const pace = fLiveAhead(d, p.key || matchingKey, t, schedule === d.globeSchedule ? p : null);
+          const label = p.label === "НЗ" ? "Новый Завет" : p.label === "ВЗ" ? "Ветхий Завет" : p.label || "Отрывок";
+          left.append(el("small", null, label + (pace === 0 ? "" : pace === null ? " · нет данных о темпе" : " · " + fmtAhead(pace))));
+          const matching = fKeys(d).find(k => fRef(d, k) === p.ref);
+          const url = p.ref && (safeUrl(p.url) || (matching && safeUrl(fUrl(d, matching))) || (O().urlOfRef && safeUrl(O().urlOfRef(p.ref))));
+          if (url) { const a = el("a", null, p.ref); a.href = url; a.target = "_blank"; a.rel = "noopener"; left.append(a); }
+          else left.append(el("b", null, p.ref || "Пройдено"));
+          // The reference is the NEXT passage; its completion must not be inferred
+          // from a flame earned on another schedule or from the previous passage.
+          const readOnPlan = fScheduleReadToday(p, t);
+          row.append(left, el("span", readOnPlan ? "ok" : "hint", readOnPlan ? "✓" : "следующий отрывок"));
+          reading.append(row);
+        });
+      } else {
+        fKeys(d).forEach((k) => {
+          const done = fDone(d, k), planReadToday = d[k + "Last"] === t;
+          const row = el("div", "frow"), left = el("div");
+          const pace = fLiveAhead(d, k, t);
+          left.append(el("small", null, fLabel(d, k) + (pace === 0 ? "" : " · " + fmtAhead(pace))));
+          if (done) left.append(el("b", null, "Пройдено"));
+          else { const a = el("a", null, fRef(d, k)); a.href = fUrl(d, k); a.target = "_blank"; a.rel = "noopener"; left.append(a); }
+          row.append(left, el("span", planReadToday ? "ok" : "hint", planReadToday ? "✓" : "следующий отрывок"));
+          reading.append(row);
+        });
+      }
+      if (reading.childElementCount) {
+        const scheduleSection = el("section", "c-section profile-schedule-section");
+        scheduleSection.append(sectionLabel("Расписание", scheduleName || ""));
+        scheduleSection.append(reading);
+        cBody.append(scheduleSection);
+      }
+    }
+
+    // Награды списком с медалями и пояснениями.
+    if (!window.VSloveReaderMode?.isClassic()) {
+      const awards = Array.isArray(d.awards) ? d.awards : [];
+      let total = 0;
+      try { total = typeof O().awardsTotal === "function" ? O().awardsTotal() : 0; } catch (e) {}
+      const section = el("section", "c-section profile-awards");
+      section.append(sectionLabel("Награды", total ? awards.length + " из " + total : String(awards.length)));
+      const card = el("div", "c-card c-awards-card");
+      let shown = 0;
+      awards.forEach((aid) => {
+        const m = O().medal(aid, 38);
+        if (!m) return;
+        const row = el("div", "c-award-row");
+        row.title = m.name + " — " + m.desc;
+        const medal = el("span", "c-award-medal");
+        medal.setAttribute("aria-hidden", "true");
+        medal.innerHTML = m.svg;
+        const copy = el("div", "c-award-copy");
+        copy.append(el("strong", null, m.name), el("small", null, m.desc));
+        const check = el("span", "c-award-check");
+        check.setAttribute("aria-label", "Получена");
+        check.innerHTML = window.OgonekIcons.uiIconSvg("check");
+        row.append(medal, copy, check);
+        card.append(row);
+        shown++;
+      });
+      if (!shown) card.append(el("p", "hint c-empty", "Пока нет наград"));
+      section.append(card);
+      cBody.append(section);
+    }
+
+    // Книжная полка: прогресс и переход в библиотеку.
+    if (!d.privacy?.shelf) {
+      const bl = isMe ? null : (Array.isArray(d.books) ? d.books : []);
+      const bn = isMe ? O().booksCount() : bl.length;
+      const pct = Math.max(0, Math.min(100, bn / 66 * 100));
+      const profileButtonIcon = name => {
+        const icon = el("span", "ico");
+        icon.setAttribute("aria-hidden", "true");
+        icon.innerHTML = window.OgonekIcons.iconSvg(name);
+        return icon;
+      };
+      const shelfBtn = el("button", "bsbtn profile-shelf"); shelfBtn.type = "button";
+      const shelfLine = el("span", "profile-shelf-line");
+      const shelfName = isMe ? "Моя библиотека" : "Книжная полка";
+      const shelfText = el("span", "profile-shelf-text");
+      shelfText.append(el("strong", "profile-shelf-name", shelfName), el("small", "profile-shelf-count", "Прочитано " + bn + " из 66 книг"));
+      shelfLine.append(profileButtonIcon("lib"), shelfText, uiIconEl("chevron", "profile-shelf-arrow"));
+      const track = el("span", "profile-shelf-track"), fill = el("span", "profile-shelf-fill");
+      track.setAttribute("aria-hidden", "true");
+      fill.style.width = pct + "%";
+      track.append(fill);
+      shelfBtn.append(shelfLine, track);
+      shelfBtn.addEventListener("click", () => O().openBooks(isMe ? null : bl, isMe ? null : (d.name || "").split(" ")[0], isMe ? null : d.ministryBooks));
+      const section = el("section", "c-section profile-shelf-section");
+      section.append(sectionLabel("Полка", Math.round(pct) + "%"), shelfBtn);
+      cBody.append(section);
+    }
+
+    // О себе: текст или редактор для владельца профиля.
+    const aboutSection = el("section", "c-section profile-about");
+    const aboutLabel = el("div", "c-label");
+    aboutLabel.append(el("span", null, "О себе"));
+    if (isMe && !edit) {
+      const editAbout = el("button", "mini-link c-edit");
+      editAbout.type = "button";
+      editAbout.append(uiIconEl("pencil", "c-edit-icon"), document.createTextNode("Изменить"));
+      editAbout.addEventListener("click", () => openProfile("me", true, true));
+      aboutLabel.append(editAbout);
+    }
+    const aboutCard = el("div", "c-card c-about-card");
     if (isMe && edit) {
       const ta = document.createElement("textarea"); ta.maxLength = 300; ta.value = d.about || ""; ta.placeholder = "Пара слов о себе: церковь, город, любимая книга Библии…"; ta.style.minHeight = "160px"; ta.rows = 6;
       const save = el("button", "btn btn-xp aboutsave", "Сохранить"); save.type = "button";
@@ -1255,100 +1454,91 @@ async function main() {
         finally { save.disabled = false; }
       });
       const row = el("div", "aboutrow"); row.append(count, save);
-      aboutBox.append(ta, row);
+      aboutCard.append(ta, row);
+      aboutSection.append(aboutLabel, aboutCard);
+      cBody.append(aboutSection);
     } else if (isMe) {
-      aboutBox.append(el("p", "fabout" + (d.about ? "" : " empty"), d.about || "Вы пока ничего не написали."));
-      aboutBox.append(el("small", "hint", "Изменить можно через меню аккаунта → «Профиль»."));
-    } else aboutBox.append(el("p", "fabout" + (d.about ? "" : " empty"), d.about || O().genderText(d.gender, "Пока ничего не написал.", "Пока ничего не написала.", "Пока здесь пусто.")));
-
-    const badges = el("div", "freading"); badges.append(el("span", "label", "Награды: " + ((d.awards || []).length)));
-    const bw = el("div", "fbadges");
-    (d.awards || []).forEach((aid) => { const m = O().medal(aid, 40); if (!m) return; const w = el("div"); w.innerHTML = m.svg; w.title = m.name + " — " + m.desc; bw.append(w); });
-    if (!(d.awards || []).length) bw.append(el("span", "hint", "Пока нет наград"));
-    badges.append(bw);
-
-    // книжная полка: какие книги прочитаны и когда
-    const bl = isMe ? null : (Array.isArray(d.books) ? d.books : []);
-    const bn = isMe ? O().booksCount() : bl.length;
-    const profileButtonIcon = name => {
-      const icon = el("span", "ico");
-      icon.setAttribute("aria-hidden", "true");
-      icon.innerHTML = window.OgonekIcons.iconSvg(name);
-      return icon;
-    };
-    const shelfBtn = el("button", "bsbtn profile-shelf"); shelfBtn.type = "button";
-    const shelfLine = el("span", "profile-shelf-line");
-    const shelfName = isMe ? "Моя библиотека" : "Книжная полка";
-    shelfLine.append(profileButtonIcon("lib"), el("span", "profile-shelf-name", shelfName), el("span", "profile-shelf-count", bn + " из 66"));
-    const chevron = el("span", "profile-shelf-arrow");
-    chevron.setAttribute("aria-hidden", "true");
-    shelfLine.append(chevron);
-    const track = el("span", "profile-shelf-track"), fill = el("span", "profile-shelf-fill");
-    track.setAttribute("aria-hidden", "true");
-    fill.style.width = Math.max(0, Math.min(100, bn / 66 * 100)) + "%";
-    track.append(fill);
-    shelfBtn.append(shelfLine, track);
-    shelfBtn.addEventListener("click", () => O().openBooks(isMe ? null : bl, isMe ? null : (d.name || "").split(" ")[0], isMe ? null : d.ministryBooks));
-    sheet.append(head);
-    if (nameEditor) sheet.append(nameEditor);
-    let localityEditor=null;
-    if(!classic&&isMe&&window.OgonekGlobe?.createLocalityEditor){
-      startLocalities();
-      localityEditor=window.OgonekGlobe.createLocalityEditor({getState:localitySettings,onSave:saveLocality});
-      sheet.append(localityEditor);
-    }else if(!classic&&!isMe&&myFriends.includes(id)&&window.OgonekGlobe?.createFriendLocalityLabel){
-      friendLocality=window.OgonekGlobe.createFriendLocalityLabel();
-      sheet.append(friendLocality.element);
+      aboutCard.append(el("p", "fabout about-copy" + (d.about ? "" : " empty"), d.about || "Вы пока ничего не написали."));
+      aboutSection.append(aboutLabel, aboutCard);
+      cBody.append(aboutSection);
+    } else if (String(d.about || "").trim()) {
+      aboutCard.append(el("p", "fabout about-copy", d.about));
+      aboutSection.append(aboutLabel, aboutCard);
+      cBody.append(aboutSection);
     }
-    if(isMe){
-      const privacy=el("button","bsbtn profile-shelf","Конфиденциальность · "+audiences[myProfile.privacy?.audience||"public"]);
-      privacy.onclick=()=>{closeProfile();openPrivacy()};sheet.append(privacy);
-    }
-    if(stats.childElementCount) sheet.append(stats);
-    if(!d.privacy?.shelf)sheet.append(shelfBtn);
-    // Собственное расписание уже показано на главной и в разделе расписаний.
-    // В чужом профиле оставляем отрывки, чтобы друзья видели прогресс.
-    if (!isMe&&!d.privacy?.activity) sheet.append(reading);
-    const act = !isMe && friendAction(id, d);
-    if (act) sheet.append(act);
-    else if (!classic && !isMe && myFriends.includes(id) && !litToday(d) && !litToday(O().summary())) sheet.append(el("p", "hint", "Прочитайте сегодняшний отрывок — и сможете воодушевить друга."));
-    // стихи, которые затронули (из сводки профиля)
-    try { const nb = O().notesEl && O().notesEl(d.notes, isMe); if (nb) sheet.append(nb); } catch (e) { console.warn(e); }
-    if ((isMe && edit) || String(d.about || "").trim()) sheet.append(aboutBox);
-    if(!window.VSloveReaderMode?.isClassic())sheet.append(badges);
 
-    if (!isMe) {
-      if(!classic){
-        // друзья друга: можно сразу добавить к себе
-        const fof = el("div", "ffof"), others = (d.friends || []).filter((u) => u !== me.uid);
-        // я тоже его друг — показываем себя первым, а в счётчике учитываем
-        const meToo = myFriends.includes(id) || (d.friends || []).includes(me.uid), total = others.length + (meToo ? 1 : 0);
-        fof.append(el("span", "label", "Друзья · " + total));
-        if (meToo) { const r = el("div", "ffrow ffme"); r.append(avatarEl(myName(), myPhoto(), 34), el("span", null, myName() + " (вы)")); const b = el("span", "hint", "Это вы"); b.style.flex = "none"; r.append(b); fof.append(r); }
-        if (!total) fof.append(el("span", "hint", "Друзей пока нет"));
-        sheet.append(fof);
-        others.slice(0, 50).forEach(async (u) => {
-          const row = el("div", "ffrow"); fof.append(row);
-          let card;
-          try { card=await F.getDocFromServer(F.doc(db,"cards",u)); } catch {}
-          if(!card?.exists()){row.remove();return}
-          const {name:nm,photo:ph}=card.data();
-          row.append(avatarEl(nm, ph, 34), el("span", null, nm || "Читатель"));
-          row.style.cursor = "pointer"; row.title = "Открыть профиль";
-          row.addEventListener("click", (e) => { if (!e.target.closest("button")) openProfile(u); });
-          if (!nm) { const h = el("small", "hint", "имя появится, когда он откроет «В Слове»"); h.style.margin = "0"; row.querySelector("span").append(document.createElement("br"), h); }
-          if (myFriends.includes(u) || myFollowing.includes(u)) {
-            const action = compactFriendAction(u, serverVerifiedFriends.has(u) ? friendData[u] : null);
-            if (action) row.append(action);
-            else { const b = el("span", "hint", myFriends.includes(u) ? "Уже друзья" : "Заявка отправлена"); b.style.flex = "none"; row.append(b); }
-          }
-          else {
-            const b = el("button", "btn btn-xp", "Добавить"); b.type = "button";
-            b.addEventListener("click", async () => { b.disabled = true; const ok = await addFriendUid(u); b.textContent = ok ? "Заявка ✓" : "Добавить"; b.disabled = ok; });
-            row.append(b);
-          }
-        });
+    // Друзья друга: можно сразу добавить к себе.
+    if (!isMe && !classic) {
+      const fof = el("div", "ffof"), others = (d.friends || []).filter((u) => u !== me.uid);
+      // я тоже его друг — показываем себя первым, а в счётчике учитываем
+      const meToo = myFriends.includes(id) || (d.friends || []).includes(me.uid), total = others.length + (meToo ? 1 : 0);
+      fof.append(el("span", "label", "Друзья · " + total));
+      if (meToo) { const r = el("div", "ffrow ffme"); r.append(avatarEl(myName(), myPhoto(), 34), el("span", null, myName() + " (вы)")); const b = el("span", "hint", "Это вы"); b.style.flex = "none"; r.append(b); fof.append(r); }
+      if (!total) fof.append(el("span", "hint", "Друзей пока нет"));
+      cBody.append(fof);
+      others.slice(0, 50).forEach(async (u) => {
+        const row = el("div", "ffrow"); fof.append(row);
+        let card;
+        try { card=await F.getDocFromServer(F.doc(db,"cards",u)); } catch {}
+        if(!card?.exists()){row.remove();return}
+        const {name:nm,photo:ph}=card.data();
+        row.append(avatarEl(nm, ph, 34), el("span", null, nm || "Читатель"));
+        row.style.cursor = "pointer"; row.title = "Открыть профиль";
+        row.addEventListener("click", (e) => { if (!e.target.closest("button")) openProfile(u); });
+        if (!nm) { const h = el("small", "hint", "имя появится, когда он откроет «В Слове»"); h.style.margin = "0"; row.querySelector("span").append(document.createElement("br"), h); }
+        if (myFriends.includes(u) || myFollowing.includes(u)) {
+          const action = compactFriendAction(u, serverVerifiedFriends.has(u) ? friendData[u] : null);
+          if (action) row.append(action);
+          else { const b = el("span", "hint", myFriends.includes(u) ? "Уже друзья" : "Заявка отправлена"); b.style.flex = "none"; row.append(b); }
+        }
+        else {
+          const b = el("button", "btn btn-xp", "Добавить"); b.type = "button";
+          b.addEventListener("click", async () => { b.disabled = true; const ok = await addFriendUid(u); b.textContent = ok ? "Заявка ✓" : "Добавить"; b.disabled = ok; });
+          row.append(b);
+        }
+      });
+    }
+
+    // Собственный профиль: строки конфиденциальности и города.
+    let localityEditor = null;
+    if (isMe) {
+      const section = el("section", "c-section profile-account");
+      section.append(sectionLabel("Профиль", ""));
+      const list = el("div", "c-card list-card");
+      const privacyRow = el("button", "list-row profile-privacy-row");
+      privacyRow.type = "button";
+      const privacyText = el("span", "list-text");
+      const audienceKey = myProfile.privacy?.audience || "public";
+      const audienceDesc = {
+        public: "Профиль видят все читатели",
+        friends: "Профиль видят только друзья",
+        private: "Профиль виден только вам"
+      }[audienceKey] || audiences[audienceKey] || "";
+      privacyText.append(el("strong", null, "Конфиденциальность"), el("small", null, audienceDesc));
+      privacyRow.append(uiIconEl("lock", "list-ico"), privacyText, uiIconEl("chevron", "list-chev"));
+      privacyRow.addEventListener("click", () => { closeProfile(); openPrivacy(); });
+      list.append(privacyRow);
+      if (!classic && window.OgonekGlobe?.createLocalityEditor) {
+        startLocalities();
+        localityEditor = window.OgonekGlobe.createLocalityEditor({ getState: localitySettings, onSave: saveLocality });
+        ownLocalityHost = localityEditor;
+        const choose = localityEditor.querySelector(".locality-profile-button");
+        const title = choose?.querySelector(".locality-profile-title");
+        if (choose && title) {
+          const locText = el("span", "list-text");
+          title.classList.add("locality-profile-sub");
+          locText.append(el("strong", null, "Город и сообщество"), title);
+          choose.replaceChildren(uiIconEl("pin", "list-ico"), locText, uiIconEl("chevron", "list-chev"));
+          choose.classList.add("profile-locality-row");
+        }
+        list.append(el("div", "divider"), localityEditor);
       }
+      section.append(list);
+      cBody.append(section);
+    }
+
+    // Связь с чужим профилем: заявка, подписка или удаление.
+    if (!isMe) {
       const isFriend = myFriends.includes(id), isFollowing = myFollowing.includes(id), asksMe = pendingRequests().includes(id);
       if (!isFriend && !isFollowing) {
         // ещё не подписан: можно отправить заявку или принять входящую
@@ -1356,20 +1546,33 @@ async function main() {
         box.append(el("p", "hint", asksMe ? "Этот человек хочет стать вашим другом." : "Хотите читать вместе? Отправьте заявку — когда её примут, вы станете друзьями."));
         const go = el("button", "btn-main", asksMe ? "Принять заявку" : "Добавить в друзья"); go.type = "button";
         go.addEventListener("click", async () => { go.disabled = true; if (asksMe) await acceptRequest(id); else await addFriendUid(id); closeProfile(); });
-        box.append(go); sheet.insertBefore(box, sheet.children[1]);
-        mountProfile(); return;
+        box.append(go);
+        cBody.prepend(box);
+        sheet.append(topline, head);
+        if (nameEditor) sheet.append(nameEditor);
+        sheet.append(cBody);
+        mountProfile();
+        return;
       }
       const lbl = isFriend ? "Удалить из друзей" : "Отменить заявку и отписаться";
-      if (!isFriend) { const h = el("p", "hint", "Заявка в друзья отправлена. Пока друг её не примет, вы подписаны на него."); h.style.margin = "0"; sheet.insertBefore(h, sheet.children[1]); }
-      const rm = el("button", "linkbtn", lbl); rm.type = "button"; rm.style.alignSelf = "center";
+      if (!isFriend) {
+        const h = el("p", "hint profile-pending-hint", "Заявка в друзья отправлена. Пока друг её не примет, вы подписаны на него.");
+        h.style.margin = "0";
+        cBody.prepend(h);
+      }
+      const rm = el("button", "linkbtn profile-relation-btn", lbl); rm.type = "button"; rm.style.alignSelf = "center";
       rm.addEventListener("click", () => {
         if (rm.dataset.armed) { (isFriend ? removeFriend : unfollow)(id); closeProfile(); return; }
         rm.dataset.armed = "1"; rm.textContent = "Нажмите ещё раз для подтверждения"; setTimeout(() => { delete rm.dataset.armed; rm.textContent = lbl; }, 4000);
       });
-      sheet.append(rm);
+      cBody.append(rm);
     }
+
+    sheet.append(topline, head);
+    if (nameEditor) sheet.append(nameEditor);
+    sheet.append(cBody);
     mountProfile();
-    if(localityEditor&&localityEditor.isConnected)localityEditor.dispatchEvent(new Event("localitysettings"));
+    if (localityEditor && localityEditor.isConnected) localityEditor.dispatchEvent(new Event("localitysettings"));
   }
 
   let allOpen = false, allTab = "friends", inlineTab = "friends";
