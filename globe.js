@@ -994,7 +994,8 @@ body.globe-open .toast{z-index:45}
     const query=el("input","gcityinput"),results=el("div","gcityresults"),notice=el("p","gnotice"),status=el("p","gnotice");
     query.type="search";query.placeholder="Введите город";query.maxLength=100;query.autocomplete="off";query.setAttribute("aria-label","Выберите населённый пункт");
     results.setAttribute("aria-label","Подсказки населённых пунктов");notice.setAttribute("aria-live","polite");status.setAttribute("aria-live","polite");
-    const save=el("button","btn btn-xp gcitysave","Сохранить"),hint=el("p","gcityhint","После сохранения город будет виден друзьям в вашем профиле. Чтобы скрыть его, очистите поле и сохраните.");
+    const saveLabel=config.saveLabel||"Сохранить";
+    const save=el("button","btn btn-xp gcitysave",saveLabel),hint=el("p","gcityhint","После сохранения город будет виден друзьям в вашем профиле. Чтобы скрыть его, очистите поле и сохраните.");
     save.type="button";save.disabled=true;
     edit.append(query,results,notice,hint,save,status);
     const popular=LOCALITIES.slice().sort((a,b)=>a.name.localeCompare(b.name,"ru"));
@@ -1085,7 +1086,7 @@ body.globe-open .toast{z-index:45}
       invalidateSearch();showResults([]);saving=true;choose.disabled=query.disabled=save.disabled=true;save.textContent="Сохраняем…";
       try{return !!await config.onSave(id,!!id);}
       catch(e){console.warn("Locality save",e);return false;}
-      finally{saving=false;choose.disabled=query.disabled=false;updateSave();save.textContent="Сохранить";}
+      finally{saving=false;choose.disabled=query.disabled=false;updateSave();save.textContent=saveLabel;}
     }
     function selectCity(city){
       if(saving)return;

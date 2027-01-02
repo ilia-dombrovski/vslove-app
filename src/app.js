@@ -5908,6 +5908,19 @@ function openArchive(){
 }
 /* Legacy entry points also lead to the awards section in statistics. */
 function openMyAwards(){if(!window.VSloveReaderMode?.isClassic())openStatistics(true)}
+function openAllAwards(){
+  if(document.querySelector(".all-awards-modal"))return;
+  const modal=el("div","fmodal all-awards-modal"),sheet=el("div","fsheet menu-page all-awards-sheet");
+  sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");sheet.setAttribute("aria-label","Награды");
+  const close=()=>{modal.remove();document.removeEventListener("keydown",esc)};const esc=e=>{if(e.key==="Escape")close()};
+  modal.addEventListener("click",e=>{if(e.target===modal)close()});document.addEventListener("keydown",esc);
+  const head=el("div","fhead"),h=el("h2",null,"Награды"),x=el("button","fclose","×");x.type="button";x.setAttribute("aria-label","Закрыть");x.onclick=close;head.append(h,x);
+  const all=awards(),won=all.filter(a=>a.ok).length;
+  const summary=el("p","hint all-awards-summary","Получено "+won+" из "+all.length);
+  const source=$("badges"),list=source?source.cloneNode(true):el("div","badges");
+  list.removeAttribute("id");list.classList.add("all-awards-list");
+  sheet.append(head,summary,list);modal.append(sheet);document.body.append(modal);x.focus();
+}
 /* «Библиотека»: Мои книги → Достижения → Как читать Библию — одинаковые строки с иконками */
 function libLayout(){
   if(libLayout.done)return;libLayout.done=true;
@@ -6407,7 +6420,7 @@ window.Ogonek={
     const u=applyFreezes();render();if(u)toast("Серия сохранена благодаря чтению заранее");},
   setRemote(fn){remoteSave=fn},
   progressLoaded(){window.__ogLoaded=true;try{applyNoPlan()}catch(e){}setTimeout(()=>{try{churchRepair()}catch(e){}bkRecoverToday()},60)},
-  openPlans:()=>openPlans(), openFinished:(list,who)=>openFinished(list,who), openArchive:()=>openArchive(), openStatistics:()=>openStatistics(), openMyAwards:()=>openMyAwards(), finishedCount:()=>(state.finished||[]).length, openPlanEditor:()=>openPlanEditor(), myPlansCount:()=>myPlanList().length, openBooks:(list,who,ministryBooks)=>openBooks(list,who,ministryBooks), booksCount:shelfVisibleCount, awardsTotal:()=>awards().length, planId:SCHED.id, planName:SCHED.name, keysAll:["nt","ot"],
+  openPlans:()=>openPlans(), openFinished:(list,who)=>openFinished(list,who), openArchive:()=>openArchive(), openStatistics:()=>openStatistics(), openMyAwards:()=>openMyAwards(), openAllAwards:()=>openAllAwards(), openLibrary:()=>setPage("awards"), finishedCount:()=>(state.finished||[]).length, openPlanEditor:()=>openPlanEditor(), myPlansCount:()=>myPlanList().length, openBooks:(list,who,ministryBooks)=>openBooks(list,who,ministryBooks), booksCount:shelfVisibleCount, awardsTotal:()=>awards().length, planId:SCHED.id, planName:SCHED.name, keysAll:["nt","ot"],
   genderText, profileGender, myText, readLabel, toast
 };
 

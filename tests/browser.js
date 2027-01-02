@@ -746,7 +746,12 @@
       const editor = profile.querySelector(".profile-name-editor"), input = editor.querySelector("input");
       const save = editor.querySelector("button[type=submit]"), cancel = editor.querySelector("button[type=button]");
       equal(name.textContent, "Анна Читатель");
+      equal(parseFloat(child.getComputedStyle(profile.querySelector(".profile-name-pencil svg")).width)>=20, true);
       equal(profile.querySelectorAll(".freading .nickin").length, 0);
+      equal(!!editor.querySelector(".locality-profile"), true);
+      equal(profile.querySelector(".profile-account .c-label span").textContent, "Настройки");
+      equal(profile.querySelectorAll(".profile-account .list-row").length, 1);
+      equal(profile.querySelector(".profile-account .locality-profile"), null);
       equal(editor.hidden, true);
       name.click();
       equal(editor.hidden, false);
@@ -768,6 +773,9 @@
       await waitFor(() => profile.querySelector(".aboutsave").classList.contains("saved"));
       equal(child.startupFirebase.writes.find(w => w.ref === "profiles/startup-reader" && w.data.about)?.data, {about:"О себе"});
       equal(name.textContent, "Анна Новая");
+      profile.querySelector(".profile-shelf").click();
+      equal(child.document.querySelector(".profile-view"), null);
+      equal(child.document.body.dataset.page, "awards");
     } finally {
       frame.remove();
       localStorage.removeItem("ogonek-owner");
@@ -1619,6 +1627,21 @@
       element(".reading-statistics .fclose").click();app.openStatistics();
       equal([...document.querySelectorAll(".reading-statistics .rs-books")].every(x=>!x.open),true);
     }finally{document.querySelector(".reading-statistics .fclose")?.click()}
+  });
+
+  await run("Экран всех наград показывает полученные и ещё не полученные награды", () => {
+    app.setState({...app.fresh(),planChosen:true,best:7,seenAwards:["s3","s7"]});
+    const total=app.awardsTotal();
+    app.openAllAwards();
+    try{
+      const sheet=element(".all-awards-modal");
+      equal(sheet.querySelector("h2").textContent,"Награды");
+      equal(sheet.querySelector(".all-awards-summary").textContent,"Получено 2 из "+total);
+      equal(sheet.querySelectorAll(".all-awards-list .badge").length,total);
+      equal(sheet.querySelectorAll(".all-awards-list .badge:not(.locked)").length,2);
+      equal(sheet.querySelectorAll(".all-awards-list .badge.locked").length,total-2);
+      equal(sheet.querySelectorAll(".all-awards-list h4").length,4);
+    }finally{document.querySelector(".all-awards-modal .fclose")?.click()}
   });
 
   await run("Сундук показывает награду за серию один раз и сохраняет значок в статистике", () => {
