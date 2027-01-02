@@ -1,0 +1,30 @@
+name: Reading sync audit (read only)
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/scripts/audit_reading_sync.py"
+      - ".github/workflows/reading-sync-audit.yml"
+  workflow_dispatch:
+    inputs:
+      day:
+        description: "Date to examine (YYYY-MM-DD)"
+        default: "2027-01-01"
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "firebase-admin==6.5.0"
+      - run: python .github/scripts/audit_reading_sync.py
+        env:
+          AUDIT_DAY: ${{ inputs.day || '2027-01-01' }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
