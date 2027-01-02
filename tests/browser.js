@@ -1171,6 +1171,9 @@
         equal(element("#"+other.getAttribute("aria-controls")).hidden,true);
       };
       checkTab(diamond,ruby);
+      const testStyle=getComputedStyle(element(".gem-test-card"));
+      equal(testStyle.borderTopWidth,"0px");
+      equal(testStyle.backgroundColor,"rgba(0, 0, 0, 0)");
       equal(element(".gem-progress progress").max,10);
       const help=element(".gem-help");
       equal(help.open,false);
@@ -3039,7 +3042,14 @@
         equal(selected.backgroundColor,theme==="light"?"rgb(188, 223, 253)":"rgb(38, 76, 117)");
         equal(selected.boxShadow!=="none",true);
         window.ogSetPage("plan");
-        equal(invisible(element("#schedule")),false);
+        equal(invisible(element("#schedule")),true);
+        for(const card of [element("#scheduleDraftCard"),element("#calendarCard")]){
+          equal(invisible(card),false);
+          equal(card.open,false);
+          card.querySelector("summary").click();
+          equal(card.open,true);
+          card.querySelector("summary").click();
+        }
         equal(invisible(element("#schedList .slcompact")),false);
         equal(invisible(element("#schedList .sladd-action")),true);
         window.ogSetPage("awards");
