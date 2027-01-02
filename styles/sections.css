@@ -10,10 +10,10 @@
   --lift:0 3px 0 color-mix(in srgb,var(--line) 68%,transparent);
 }
 body[data-page]{
-  --ui-page-gutter:24px;
-  margin:0;min-height:100dvh;padding-block:0 48px;
-  padding-left:max(var(--ui-page-gutter),env(safe-area-inset-left,0px));
-  padding-right:max(var(--ui-page-gutter),env(safe-area-inset-right,0px))
+  margin:0;min-height:100dvh;padding-block:0 48px
+}
+:is(body[data-page],.auth,.onb){
+  padding-left:var(--ui-page-left);padding-right:var(--ui-page-right)
 }
 body[data-page]:not([data-page="home"]) #app>.top{
   padding:calc(14px + env(safe-area-inset-top)) 0 0;gap:6px;flex-wrap:nowrap;color:var(--ink)
@@ -278,7 +278,6 @@ body .umwho :is(strong,small){font-family:var(--body)}
 body .umwho strong{font-size:1.55rem}
 body .umwho small{font-size:.98rem}
 @media(max-width:375px){
-  body[data-page]:not([data-page="home"],[data-page="plan"]){--ui-page-gutter:14px}
   #friendsCard #friendsList>.friend{gap:7px;padding-inline:9px}
   #friendFilters button{font-size:.83rem;padding-inline:4px}
   #friendsCard .friend .friend-cheer-small{font-size:.71rem;padding-inline:4px}
@@ -342,9 +341,11 @@ body .gmodal .gtest .btn-main:enabled{color:var(--navy);background:var(--action)
 /* Globe — the canvas and surrounding controls follow the same theme. */
 body .reader-globe{
   background:var(--bg);color:var(--ink);gap:10px;
-  padding:calc(16px + env(safe-area-inset-top)) max(12px,(100% - 620px)/2) 12px
+  padding-block:calc(16px + env(safe-area-inset-top)) 12px;
+  padding-left:max(var(--ui-page-left),(100% - 620px)/2);
+  padding-right:max(var(--ui-page-right),(100% - 620px)/2)
 }
-.reader-globe .gtop h2{font-size:var(--ui-page-title-size);line-height:1.1;padding-inline:8px}
+.reader-globe .gtop h2{font-size:var(--ui-page-title-size);line-height:1.1}
 .reader-globe .gchips{display:grid;grid-template-columns:1fr 1.15fr 1.45fr 1fr .8fr;gap:4px}
 body .reader-globe .gchips .gchip{
   min-width:0;flex-direction:column;justify-content:center;gap:3px;min-height:62px;padding:5px 2px;
@@ -360,7 +361,8 @@ body .reader-globe .gzoom button,body .reader-globe .gbtn:not(.main){
   background:var(--panel);color:var(--link);border:1px solid var(--line);box-shadow:var(--lift);min-height:44px;min-width:44px
 }
 body .reader-globe .gcard{
-  width:min(520px,calc(100% - 28px));margin:auto;background:var(--surface);color:var(--ink);
+  left:var(--ui-page-left);right:var(--ui-page-right);max-width:520px;
+  margin:auto;background:var(--surface);color:var(--ink);
   border:1px solid var(--line);box-shadow:0 8px 30px #001c3740
 }
 body .reader-globe :is(.gline,.gmuted,.gfl,.ghint){color:var(--muted)}
