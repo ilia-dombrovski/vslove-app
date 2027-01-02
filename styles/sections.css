@@ -9,7 +9,12 @@
   --divider:color-mix(in srgb,var(--line) 64%,transparent);
   --lift:0 3px 0 color-mix(in srgb,var(--line) 68%,transparent);
 }
-body[data-page]:not([data-page="home"]){margin:0;padding:0 24px 48px;min-height:100dvh}
+body[data-page]{
+  --ui-page-gutter:24px;
+  margin:0;min-height:100dvh;padding-block:0 48px;
+  padding-left:max(var(--ui-page-gutter),env(safe-area-inset-left,0px));
+  padding-right:max(var(--ui-page-gutter),env(safe-area-inset-right,0px))
+}
 body[data-page]:not([data-page="home"]) #app>.top{
   padding:calc(14px + env(safe-area-inset-top)) 0 0;gap:6px;flex-wrap:nowrap;color:var(--ink)
 }
@@ -273,7 +278,7 @@ body .umwho :is(strong,small){font-family:var(--body)}
 body .umwho strong{font-size:1.55rem}
 body .umwho small{font-size:.98rem}
 @media(max-width:375px){
-  body[data-page]:not([data-page="home"]){padding-inline:14px}
+  body[data-page]:not([data-page="home"],[data-page="plan"]){--ui-page-gutter:14px}
   #friendsCard #friendsList>.friend{gap:7px;padding-inline:9px}
   #friendFilters button{font-size:.83rem;padding-inline:4px}
   #friendsCard .friend .friend-cheer-small{font-size:.71rem;padding-inline:4px}
