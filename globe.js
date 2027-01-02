@@ -994,12 +994,14 @@ body.globe-open .toast{z-index:45}
     const query=el("input","gcityinput"),results=el("div","gcityresults"),notice=el("p","gnotice"),status=el("p","gnotice");
     query.type="search";query.placeholder="Введите город";query.maxLength=100;query.autocomplete="off";query.setAttribute("aria-label","Выберите населённый пункт");
     results.setAttribute("aria-label","Подсказки населённых пунктов");notice.setAttribute("aria-live","polite");status.setAttribute("aria-live","polite");
-    const saveLabel=config.saveLabel||"Сохранить";
-    const save=el("button","btn btn-xp gcitysave",saveLabel),hint=el("p","gcityhint","После сохранения город будет виден друзьям в вашем профиле. Чтобы скрыть его, очистите поле и сохраните.");
+    const save=el("button","btn btn-xp gcitysave","Сохранить"),hint=el("p","gcityhint","После сохранения город будет виден друзьям в вашем профиле. Чтобы скрыть его, очистите поле и сохраните.");
     save.type="button";save.disabled=true;
-    edit.append(query,results,notice,hint,save,status);
+    const externalSave=!!config.externalSave;
+    edit.append(query,results,notice,hint);
+    if(!externalSave) edit.append(save);
+    edit.append(status);
     const popular=LOCALITIES.slice().sort((a,b)=>a.name.localeCompare(b.name,"ru"));
-    let searchRev=0,searchTimer=null,toolRev=0,saving=false,editing=false,currentSuggestions=[],pendingCity=null;
+    let searchRev=0,searchTimer=null,toolRev=0,saving=false,editing=false,dirty=false,currentSuggestions=[],pendingCity=null;
     function invalidateSearch(){searchRev++;clearTimeout(searchTimer);searchTimer=null;}
     const subtitle=suggestionArea;
     const rankPlaces=rankLocalitySuggestions;
@@ -1042,7 +1044,7 @@ body.globe-open .toast{z-index:45}
       }catch(e){if(rev===searchRev&&edit.isConnected&&!edit.hidden){showResults(rankPlaces(local,term));notice.textContent=local.length?"":"Поиск недоступен. Попробуйте ещё раз."}}
     }
     function scheduleSearch(){
-      invalidateSearch();editing=true;pendingCity=null;updateSave();status.textContent="";
+      invalidateSearch();editing=true;dirty=true;pendingCity=null;updateSave();status.textContent="";
       const term=query.value.trim(),rev=searchRev,{name}=searchParts(term);
       showResults(rankPlaces(localMatches(term),term));
       notice.textContent=name.length>=2?"Ищем…":"";
@@ -1069,13 +1071,13 @@ body.globe-open .toast{z-index:45}
       }
     };
     function closeEditor(){
-      edit.hidden=true;choose.setAttribute("aria-expanded","false");invalidateSearch();editing=false;pendingCity=null;
+      edit.hidden=true;choose.setAttribute("aria-expanded","false");invalidateSearch();editing=false;dirty=false;pendingCity=null;
       showResults([]);notice.textContent="";query.blur();syncTools();
     }
     function toggleEditor(){
       if(saving)return;
       if(!edit.hidden){closeEditor();return;}
-      edit.hidden=false;choose.setAttribute("aria-expanded","true");invalidateSearch();editing=false;showResults([]);notice.textContent="";
+      edit.hidden=false;choose.setAttribute("aria-expanded","true");invalidateSearch();editing=false;dirty=false;showResults([]);notice.textContent="";
       const existingCity=CITY_BY_ID.get(getState().ownCity);pendingCity=existingCity||null;query.value=existingCity?placeLabel(existingCity):"";
       updateSave();
       syncTools();query.focus();query.select();
@@ -1086,11 +1088,11 @@ body.globe-open .toast{z-index:45}
       invalidateSearch();showResults([]);saving=true;choose.disabled=query.disabled=save.disabled=true;save.textContent="Сохраняем…";
       try{return !!await config.onSave(id,!!id);}
       catch(e){console.warn("Locality save",e);return false;}
-      finally{saving=false;choose.disabled=query.disabled=false;updateSave();save.textContent=saveLabel;}
+      finally{saving=false;choose.disabled=query.disabled=false;updateSave();save.textContent="Сохранить";}
     }
     function selectCity(city){
       if(saving)return;
-      invalidateSearch();showResults([]);editing=true;pendingCity=city;query.value=placeLabel(city);query.blur();
+      invalidateSearch();showResults([]);editing=true;dirty=true;pendingCity=city;query.value=placeLabel(city);query.blur();
       notice.textContent="";status.textContent="";updateSave();
     }
     save.addEventListener("click",async()=>{
@@ -1101,6 +1103,28 @@ body.globe-open .toast{z-index:45}
     });
     host.addEventListener("localitysettings",syncTools);
     host.openLocalityEditor=()=>{if(edit.hidden)toggleEditor();};
+    host.closeLocalityEditor=()=>{if(!edit.hidden)closeEditor();};
+    host.localityChangeState=()=>{
+      if(!dirty)return "none";
+      if(canSave())return "valid";
+      if(!query.value.trim()&&!getState().ownCity)return "none";
+      return "invalid";
+    };
+    host.commitLocality=async()=>{
+      if(saving)return false;
+      if(!dirty)return true;
+      if(!canSave()){
+        if(!query.value.trim()&&!getState().ownCity)return true;
+        notice.textContent="Выберите населённый пункт из списка или очистите поле.";
+        query.focus();
+        return false;
+      }
+      notice.textContent="";status.textContent="";
+      const ok=await submit(pendingCity?.id||"");
+      if(ok)closeEditor();
+      else notice.textContent="Не удалось сохранить. Попробуйте снова.";
+      return ok;
+    };
     return host;
   }
   function setLocalities(state) {
