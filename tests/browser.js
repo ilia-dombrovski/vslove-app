@@ -3313,6 +3313,8 @@
     equal(document.querySelectorAll(".order-item .move-up,.order-item .move-down").length,0);
     const grip=element(".order-item:nth-child(2) .order-grip");
     equal(grip.parentElement.lastElementChild===grip,true);
+    equal(getComputedStyle(grip).backgroundColor,"rgba(0, 0, 0, 0)");
+    equal(getComputedStyle(grip).borderTopWidth,"0px");
     grip.dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowUp",bubbles:true}));
     element(".schedule-dialog[open] .btn-main").click();
     equal(order(),["one","Расписание церкви СПб","two"]);
@@ -3332,6 +3334,48 @@
     openActions();element(".plan-actions-dialog[open] .plan-remove").click();element("dialog[open] .btn-main").click();
     equal(!!app.getState().plans.one,false);equal(!!app.getState().myScheds.one,false);
     equal(!!app.getState().extra.two,true);
+  });
+
+  await run("Свайп расписания влево открывает удаление с подтверждением",()=>{
+    window.ogPlanAdd({id:"swipe-one",name:"Для свайпа",books:["Притч."],start:app.today(),by:"chapters",amount:1});
+    window.ogSetPage("plan");
+    const wrap=()=>[...document.querySelectorAll("#schedList .slwrap")].find(w=>w.querySelector(".slcompact-title")?.textContent==="Для свайпа");
+    equal(!!wrap().querySelector(".sl-delete-btn"),true);
+    const swipe=()=>{
+      const row=wrap().querySelector(".slrow");
+      const fire=(type,x)=>row.dispatchEvent(new PointerEvent(type,{bubbles:true,clientX:x,clientY:20,pointerId:11,pointerType:"touch",isPrimary:true,button:0}));
+      fire("pointerdown",300);fire("pointermove",260);fire("pointermove",220);fire("pointerup",220);
+    };
+    swipe();
+    equal(wrap().classList.contains("swipe-open"),true);
+    equal(getComputedStyle(wrap().querySelector(".sl-delete-btn")).visibility,"visible");
+    wrap().querySelector(".slrow").click();
+    equal(wrap().classList.contains("swipe-open"),false);
+    equal(wrap().classList.contains("open"),false);
+    swipe();
+    wrap().querySelector(".sl-delete-btn").click();
+    equal(!!document.querySelector(".schedule-delete[open]"),true);
+    equal(document.querySelector(".schedule-delete[open]").textContent.includes("Для свайпа"),true);
+    document.querySelector(".schedule-delete[open] .btn").click();
+    equal(!!app.getState().extra["swipe-one"],true);
+    swipe();
+    wrap().querySelector(".sl-delete-btn").click();
+    element("dialog[open] .btn-main").click();
+    equal(!!app.getState().plans["swipe-one"],false);
+  });
+
+  await run("В общем расписании церкви поясняется, что его нельзя изменить",()=>{
+    window.ogSetPage("plan");
+    const row=[...document.querySelectorAll("#schedList .slrow")].find(b=>b.querySelector(".slcompact-title")?.textContent==="Расписание церкви СПб");
+    row.click();
+    element("#schedList .slwrap.open .plan-more").click();
+    const note=element(".plan-actions-dialog[open] .plan-actions-note");
+    equal(note.textContent.includes("общее расписание"),true);
+    equal(note.textContent.includes("изменить или переименовать его нельзя"),true);
+    equal(note.textContent.includes("где сейчас читает церковь"),true);
+    equal(!!document.querySelector(".plan-actions-dialog[open] .plan-edit"),false);
+    equal(!!document.querySelector(".plan-actions-dialog[open] .plan-rename"),false);
+    element(".plan-actions-dialog[open] .plan-actions-cancel").click();
   });
 
   await run("Свободная книга без дат и отставания, произвольная отметка",()=>{
